@@ -1244,11 +1244,12 @@ def _dashes(pts, on, off):
     return pieces
 
 
-def _chevrons(surf, pts, color, every=56):
+def _chevrons(surf, pts, color, every=56, dist_to_next=None):
     """Small direction arrows along a polyline, like a navigation app."""
     ws = _world_scale()
     every = every * (1.25 if ZOOM < 0.65 else 1.0)
-    dist_to_next = every * 0.6
+    if dist_to_next is None:
+        dist_to_next = every * 0.6
     s = (2.3 if ZOOM >= 2.6 else 2.6) * ws
     lw = max(1, int(round(1.35 * SS)))
     for a, b in zip(pts, pts[1:]):
@@ -1263,6 +1264,7 @@ def _chevrons(surf, pts, color, every=56):
             pygame.draw.lines(surf, color, False, _ss([l, tip, r]), lw)
             dist_to_next += every
         dist_to_next -= seg
+    return dist_to_next
 
 
 FADE = 0.68                        # how far non-hovered routes fade into the parchment
@@ -1377,8 +1379,9 @@ def _draw_ahead(layer, track, highlight, fade=False, offset=(0, 0), bounds=None)
             circ(layer, col_l, (cx, cy), h)
 
 
-_AHEAD_PAD = 235                   # Gestaffelte Puffer-Ränder (entkoppelt von WarBorders=260/Regionen=190 -> kein >50-ms-Spike)
+_AHEAD_PAD = 255                   # Gestaffelte Puffer-Ränder (155/185/225/255/285 -> kein >50-ms-Spike)
 _TRAVEL_PAD = 285
+_TRAVEL_TIP_PAD = 160              # Puffer-Rand für zwischengespeicherte aktive Spitzen
 _PAD_REBUILT_FRAME = -1            # Verhindert, dass mehrere Puffer-Ebenen im selben Frame neu bauen
 _FRAME_COUNTER = 0
 
@@ -1912,18 +1915,35 @@ def draw_united_seals(surf, day, other_seals=None):
     return seal_rects
 
 
+def _track_leg_idx(track, day):
+    """Active leg index for `track` at `day`: -1 before start, len(kfs)-1 after end, else i with d0 <= day < d1."""
+    kfs = track["keyframes"]
+    if day < kfs[0][0]:
+        return -1
+    if day >= kfs[-1][0]:
+        return len(kfs) - 1
+    for i in range(len(kfs) - 1):
+        if kfs[i][0] <= day < kfs[i + 1][0]:
+            return i
+    return len(kfs) - 1
+
+
 def draw_tracks(surf, day, fast_zoom=False):
     """All routes, their stations and current positions; the hovered route on top
-    (the others fade into the parchment). Cached with a pan margin so panning & zooming stay < 2 ms."""
+    (the others fade into the parchment). Two-stage cache: completed legs in
+    travel_pad (rebuilt only on leg/view/hover changes) + active growing tips in a
+    tight 2x scratch buffer (< 0.8 ms per live playback frame)."""
     global _PAD_REBUILT_FRAME
     hovered = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None)
     fade = hovered is not None
     _blit_ahead_layer(surf, hovered, fast_zoom=fast_zoom)
 
     hname = hovered["name"] if hovered else None
-    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, round(day, 2))
+    leg_idxs = tuple(_track_leg_idx(t, day) for t in TRACKS)
+    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, leg_idxs)
     cached = _SCREEN_CACHE.get("travel_pad")
     sc = eff_scale()
+    pad_blitted = False
     if cached is not None and cached["tkey"] == tkey:
         dx = int(round((cached["cam_x"] - CAM_X) * sc))
         dy = int(round((cached["cam_y"] - CAM_Y) * sc))
@@ -1931,99 +1951,227 @@ def draw_tracks(surf, day, fast_zoom=False):
             _PAD_REBUILT_FRAME == _FRAME_COUNTER and abs(dx) <= _TRAVEL_PAD + 32 and abs(dy) <= _TRAVEL_PAD + 32
         ):
             surf.blit(cached["surf"], (dx - _TRAVEL_PAD, dy - _TRAVEL_PAD))
-            if hovered is not None:
-                placed = []
-                for loc in cached["first"]:
-                    _draw_label(surf, world(LOCATIONS[loc]), tr_location(LANG, loc), placed)
-            return
+            pad_blitted = True
 
-    if fast_zoom and cached is not None and cached.get("hname") == hname:
+    if not pad_blitted and fast_zoom and cached is not None and cached.get("hname") == hname:
         if _blit_scaled_pad(surf, cached, current_view()):
-            if hovered is not None:
-                placed = []
-                for loc in cached["first"]:
-                    _draw_label(surf, world(LOCATIONS[loc]), tr_location(LANG, loc), placed)
-            return
+            pad_blitted = True
 
-    _PAD_REBUILT_FRAME = _FRAME_COUNTER
+    if not pad_blitted:
+        _PAD_REBUILT_FRAME = _FRAME_COUNTER
+        screen_routes = _screen_routes()
 
-    pw, ph = MAP_W + 2 * _TRAVEL_PAD, MAP_H + 2 * _TRAVEL_PAD
-    big = _SCREEN_CACHE.get("big_travel_pad")
-    prev_r = _SCREEN_CACHE.get("big_travel_dirty")
-    if big is None or big.get_size() != (pw * SS, ph * SS):
-        big = _SCREEN_CACHE["big_travel_pad"] = pygame.Surface((pw * SS, ph * SS), pygame.SRCALPHA)
-    elif prev_r is not None and prev_r.w > 0 and prev_r.h > 0:
-        big.fill((0, 0, 0, 0), pygame.Rect(prev_r.x * SS, prev_r.y * SS, prev_r.w * SS, prev_r.h * SS))
-    else:
-        big.fill((0, 0, 0, 0))
+        pw, ph = MAP_W + 2 * _TRAVEL_PAD, MAP_H + 2 * _TRAVEL_PAD
+        big = _SCREEN_CACHE.get("big_travel_pad")
+        prev_r = _SCREEN_CACHE.get("big_travel_dirty")
+        if big is None or big.get_size() != (pw * SS, ph * SS):
+            big = _SCREEN_CACHE["big_travel_pad"] = pygame.Surface((pw * SS, ph * SS), pygame.SRCALPHA)
+        elif prev_r is not None and prev_r.w > 0 and prev_r.h > 0:
+            big.fill((0, 0, 0, 0), pygame.Rect(prev_r.x * SS, prev_r.y * SS, prev_r.w * SS, prev_r.h * SS))
+        else:
+            big.fill((0, 0, 0, 0))
 
-    ox, oy = _TRAVEL_PAD, _TRAVEL_PAD
-    dirty = _routes_pad_bbox(pw, ph, ox, oy, pad=36)
-    _SCREEN_CACHE["big_travel_dirty"] = dirty
+        ox, oy = _TRAVEL_PAD, _TRAVEL_PAD
+        dirty = _routes_pad_bbox(pw, ph, ox, oy, pad=36)
+        _SCREEN_CACHE["big_travel_dirty"] = dirty
 
-    def _shift(pts):
-        return [(x + ox, y + oy) for x, y in pts]
+        chev_rem = {}
 
-    def _draw_route_pad(track, highlight, f_flag=False):
-        col = _fade(track["color"], f_flag)
-        w, c_w = _route_widths(highlight)
-        if day < track["keyframes"][0][0]:
-            return None
-        done = _shift(_traveled_px(track, day))
-        if len(done) > 1:
+        def _draw_completed_pad(track, leg_i, highlight, f_flag=False):
+            if leg_i < 0:
+                return
+            kfs = track["keyframes"]
+            full = screen_routes[track["name"]]
+            done_raw = full if leg_i >= len(kfs) - 1 else full[:leg_i * SEG_SAMPLES + 1]
+            if len(done_raw) <= 1:
+                return
+            col = _fade(track["color"], f_flag)
+            w, c_w = _route_widths(highlight)
             ink_c = _fade(INK, f_flag)
-            # Mehrstufiger Sepia-Feder-Saum gegen Treppchen + Farbkern + feine Lichtlinie
+            done = [(x + ox, y + oy) for x, y in done_raw]
             _thick_line_layers(big, done, (
                 ((*ink_c[:3], 54 if not f_flag else 32), w + 2 * c_w + 1.5),
                 ((*ink_c[:3], 195 if not f_flag else 138), w + 2 * c_w),
                 (col, w),
                 (_mix(col, (252, 246, 230), 0.28), max(0.8, w * 0.34)),
             ))
-            _chevrons(big, done, _mix(col, (252, 246, 230), 0.72))
-        return done[-1]
+            chev_rem[track["name"]] = _chevrons(big, done, _mix(col, (252, 246, 230), 0.72))
 
-    for track in TRACKS:
-        if track is hovered:
-            continue
-        _draw_route_pad(track, False, fade)
-    latest = {}
-    for track in TRACKS:
-        if track is hovered:
-            continue
-        for d, loc in _stations(track):
-            prev = latest.get(loc)
-            if prev is None or (d <= day and (prev[0] > day or d >= prev[0])):
-                latest[loc] = (d, track["color"])
-    ws = _world_scale()
-    for loc, (d, color) in latest.items():
-        wx, wy = world(LOCATIONS[loc])
-        _draw_station(big, (wx + ox, wy + oy), color if d <= day else (250, 244, 228), INK, r=3.6 * ws, fade=fade)
+        for track, leg_i in zip(TRACKS, leg_idxs):
+            if track is hovered:
+                continue
+            _draw_completed_pad(track, leg_i, False, fade)
 
-    first = {}
-    if hovered is not None:
-        _draw_route_pad(hovered, True)
-        for d, loc in _stations(hovered):
-            first.setdefault(loc, d)
-        for loc, d in first.items():
+        latest = {}
+        for track in TRACKS:
+            if track is hovered:
+                continue
+            for d, loc in _stations(track):
+                prev = latest.get(loc)
+                if prev is None or (d <= day and (prev[0] > day or d >= prev[0])):
+                    latest[loc] = (d, track["color"])
+        ws = _world_scale()
+        for loc, (d, color) in latest.items():
             wx, wy = world(LOCATIONS[loc])
-            _draw_station(big, (wx + ox, wy + oy),
-                          hovered["color"] if day >= d else (250, 244, 228), INK, 4.8 * ws)
+            _draw_station(big, (wx + ox, wy + oy), color if d <= day else (250, 244, 228), INK, r=3.6 * ws, fade=fade)
 
-    # Nur relevanten Ausschnitt (Bounding-Box der Routen inkl. Padding) glatt herunterskalieren
-    layer = _reuse_pad_layer("travel_layer", pw, ph, dirty)
-    if dirty.w > 0 and dirty.h > 0:
-        src = pygame.Rect(dirty.x * SS, dirty.y * SS, dirty.w * SS, dirty.h * SS)
-        layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
-    vx, vy, vw, vh = current_view()
-    _SCREEN_CACHE["travel_pad"] = {
-        "tkey": tkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
-        "vx0": vx - ox / sc, "vy0": vy - oy / sc, "vw_cov": pw / sc, "vh_cov": ph / sc,
-        "surf": layer, "first": list(first.keys()),
-    }
-    surf.blit(layer, (-ox, -oy))
-    placed = []
-    for loc in first:
-        _draw_label(surf, world(LOCATIONS[loc]), tr_location(LANG, loc), placed)
+        first = {}
+        if hovered is not None:
+            hov_leg = _track_leg_idx(hovered, day)
+            _draw_completed_pad(hovered, hov_leg, True)
+            for d, loc in _stations(hovered):
+                first.setdefault(loc, d)
+            for loc, d in first.items():
+                wx, wy = world(LOCATIONS[loc])
+                _draw_station(big, (wx + ox, wy + oy),
+                              hovered["color"] if day >= d else (250, 244, 228), INK, 4.8 * ws)
+
+        # Nur relevanten Ausschnitt (Bounding-Box der Routen inkl. Padding) glatt herunterskalieren
+        layer = _reuse_pad_layer("travel_layer", pw, ph, dirty)
+        if dirty.w > 0 and dirty.h > 0:
+            src = pygame.Rect(dirty.x * SS, dirty.y * SS, dirty.w * SS, dirty.h * SS)
+            layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
+        vx, vy, vw, vh = current_view()
+        cached = _SCREEN_CACHE["travel_pad"] = {
+            "tkey": tkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
+            "vx0": vx - ox / sc, "vy0": vy - oy / sc, "vw_cov": pw / sc, "vh_cov": ph / sc,
+            "surf": layer, "first": list(first.keys()), "first_d": first,
+            "latest": latest, "chev_rem": chev_rem,
+        }
+        surf.blit(layer, (-ox, -oy))
+
+    # Aktive wachsende Endstücke (nur laufende Etappe i von kfs[i][0] bis day) in engem 2x-Scratch-Buffer + Pan-Cache
+    tip_key = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, round(day, 3))
+    tip_cache = _SCREEN_CACHE.get("travel_tips")
+    tip_blitted = False
+    if tip_cache is not None and tip_cache["key"] == tip_key:
+        tdx = int(round((tip_cache["cam_x"] - CAM_X) * sc))
+        tdy = int(round((tip_cache["cam_y"] - CAM_Y) * sc))
+        if abs(tdx) <= _TRAVEL_TIP_PAD and abs(tdy) <= _TRAVEL_TIP_PAD:
+            for s_1x, rx, ry in tip_cache["items"]:
+                surf.blit(s_1x, (rx + tdx, ry + tdy))
+            tip_blitted = True
+
+    if not tip_blitted:
+        vp_tip_rect = pygame.Rect(-_TRAVEL_TIP_PAD, -_TRAVEL_TIP_PAD,
+                                  MAP_W + 2 * _TRAVEL_TIP_PAD, MAP_H + 2 * _TRAVEL_TIP_PAD)
+        clusters = []   # [[box_rect, [(ord_idx, track, leg_i, is_hov, tip_pts), ...]], ...]
+        for ord_idx, (track, leg_i) in enumerate(zip(TRACKS, leg_idxs)):
+            kfs = track["keyframes"]
+            if not (0 <= leg_i < len(kfs) - 1):
+                continue
+            d0, d1 = kfs[leg_i][0], kfs[leg_i + 1][0]
+            if d1 <= d0 or day <= d0:
+                continue
+            t = (day - d0) / (d1 - d0)
+            pts = _control_points(track)
+            n_tip = max(6, min(SEG_SAMPLES, int(round(6 + 10 * t))))
+            tip_pts = [world(pts[leg_i])] + [
+                world(cr_eval(pts, leg_i, t * s / n_tip)) for s in range(1, n_tip + 1)
+            ]
+            xs = [p[0] for p in tip_pts]
+            ys = [p[1] for p in tip_pts]
+            r_tip = pygame.Rect(
+                int(math.floor(min(xs))) - 14,
+                int(math.floor(min(ys))) - 14,
+                int(math.ceil(max(xs) - min(xs))) + 28,
+                int(math.ceil(max(ys) - min(ys))) + 28,
+            ).clip(vp_tip_rect)
+            if r_tip.w <= 0 or r_tip.h <= 0:
+                continue
+            item = (ord_idx, track, leg_i, track is hovered, tip_pts)
+            # Überlappende Bounding-Boxes zusammenführen, räumlich getrennte Spitzen getrennt lassen
+            merged_box = r_tip
+            merged_items = [item]
+            kept = []
+            for c_box, c_items in clusters:
+                if merged_box.colliderect(c_box):
+                    merged_box = merged_box.union(c_box)
+                    merged_items.extend(c_items)
+                else:
+                    kept.append([c_box, c_items])
+            kept.append([merged_box, merged_items])
+            clusters = kept
+
+        tip_items = []
+        if clusters:
+            chev_rem = cached.get("chev_rem", {}) if cached else {}
+            latest = cached.get("latest", {}) if cached else {}
+            first_d = cached.get("first_d", {}) if cached else {}
+            ws = _world_scale()
+            big_tip = _SCREEN_CACHE.get("travel_tip_surf")
+            for tip_box, c_items in clusters:
+                if tip_box.w <= 0 or tip_box.h <= 0:
+                    continue
+                w2, h2 = tip_box.w * SS, tip_box.h * SS
+                if big_tip is None or big_tip.get_width() < w2 or big_tip.get_height() < h2:
+                    nw = max(w2, big_tip.get_width() if big_tip is not None else 0)
+                    nh = max(h2, big_tip.get_height() if big_tip is not None else 0)
+                    big_tip = _SCREEN_CACHE["travel_tip_surf"] = pygame.Surface((nw, nh), pygame.SRCALPHA)
+                sub = big_tip.subsurface((0, 0, w2, h2))
+                sub.fill((0, 0, 0, 0))
+                tx0, ty0 = tip_box.x, tip_box.y
+
+                def _draw_tip(track, highlight, f_flag, tip_pts):
+                    col = _fade(track["color"], f_flag)
+                    w, c_w = _route_widths(highlight)
+                    ink_c = _fade(INK, f_flag)
+                    local_pts = [(px - tx0, py - ty0) for px, py in tip_pts]
+                    _thick_line_layers(sub, local_pts, (
+                        ((*ink_c[:3], 54 if not f_flag else 32), w + 2 * c_w + 1.5),
+                        ((*ink_c[:3], 195 if not f_flag else 138), w + 2 * c_w),
+                        (col, w),
+                        (_mix(col, (252, 246, 230), 0.28), max(0.8, w * 0.34)),
+                    ))
+                    _chevrons(sub, local_pts, _mix(col, (252, 246, 230), 0.72),
+                              dist_to_next=chev_rem.get(track["name"]))
+
+                c_items.sort(key=lambda x: x[0])
+                for _, track, leg_i, is_hov, tip_pts in c_items:
+                    if not is_hov:
+                        _draw_tip(track, False, fade, tip_pts)
+
+                tip_inf = tip_box.inflate(16, 16)
+                seen_st = set()
+                for _, track, leg_i, is_hov, _ in c_items:
+                    if is_hov:
+                        continue
+                    kfs = track["keyframes"]
+                    for loc in (kfs[leg_i][1], kfs[leg_i + 1][1]):
+                        if isinstance(loc, str) and loc not in seen_st and loc in latest and loc not in first_d:
+                            seen_st.add(loc)
+                            wx, wy = world(LOCATIONS[loc])
+                            if tip_inf.collidepoint(wx, wy):
+                                d_st, col_st = latest[loc]
+                                _draw_station(sub, (wx - tx0, wy - ty0),
+                                              col_st if d_st <= day else (250, 244, 228), INK, r=3.6 * ws, fade=fade)
+
+                for _, track, leg_i, is_hov, tip_pts in c_items:
+                    if is_hov:
+                        _draw_tip(track, True, False, tip_pts)
+
+                if hovered is not None and first_d:
+                    for loc, d_st in first_d.items():
+                        wx, wy = world(LOCATIONS[loc])
+                        if tip_inf.collidepoint(wx, wy):
+                            _draw_station(sub, (wx - tx0, wy - ty0),
+                                          hovered["color"] if day >= d_st else (250, 244, 228), INK, 4.8 * ws)
+
+                s_1x = pygame.transform.smoothscale(sub, tip_box.size)
+                surf.blit(s_1x, tip_box.topleft)
+                tip_items.append((s_1x, tip_box.x, tip_box.y))
+
+        _SCREEN_CACHE["travel_tips"] = {
+            "key": tip_key,
+            "cam_x": CAM_X,
+            "cam_y": CAM_Y,
+            "items": tip_items,
+        }
+
+    if hovered is not None and cached is not None:
+        placed = []
+        for loc in cached["first"]:
+            _draw_label(surf, world(LOCATIONS[loc]), tr_location(LANG, loc), placed)
 
 
 def _seg_dist(p, a, b):

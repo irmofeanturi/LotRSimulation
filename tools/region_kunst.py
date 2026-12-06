@@ -1274,20 +1274,162 @@ def make_ancient_landmark(kind="annuminas", size=(86, 68), mode="papier"):
         d.polygon([(W * 0.46, by), (W * 0.47, by - H * 0.14), (W * 0.54, by - H * 0.10), (W * 0.55, by)], fill=stone_d, outline=ink)
 
     elif kind == "carn_dum":
-        # Carn Dûm: düstere gezackte schwarze Eisen-Zitadelle des Hexenkönigs auf schroffem Grat
-        base = [(W * 0.10, by), (W * 0.24, H * 0.56), (W * 0.76, H * 0.56), (W * 0.90, by)]
-        d.polygon(base, fill=iron_d, outline=ink)
-        crown = [
-            (W * 0.20, H * 0.62), (W * 0.23, H * 0.26), (W * 0.31, H * 0.46),
-            (W * 0.38, H * 0.18), (W * 0.45, H * 0.38), (W * 0.50, H * 0.08),
-            (W * 0.56, H * 0.36), (W * 0.64, H * 0.16), (W * 0.70, H * 0.44),
-            (W * 0.77, H * 0.24), (W * 0.80, H * 0.62),
+        # Cárn Dûm ("Roter Fels/Tal"): schroffe Basalt-/Schiefer-Felsgruppe mit dezentem
+        # Eisenoxid-/Rostschimmer, frostigen Gratkanten und organisch darauf sitzender,
+        # schlanker, halb verfallener Festung der Eisenkrone.
+        lw_rock = max(1, int(1.05 * ss))
+        lw_fort = max(1, int(0.90 * ss))
+        lw_fine = max(1, int(0.80 * ss))
+
+        if mode == "farbe":
+            rock_l = (104, 80, 76, 248)
+            rock_d = (74, 58, 56, 252)
+            slate_l = (92, 92, 98, 246)
+            slate_d = (54, 56, 62, 252)
+            frost = (206, 214, 224, 195)
+            cd_iron_l = (98, 100, 108, 246)
+            cd_iron_d = (48, 50, 56, 250)
+            ink_c = (28, 26, 30, 246)
+            ink_s = (52, 46, 48, 205)
+        else:
+            rock_l = (146, 128, 112, 246)
+            rock_d = (94, 80, 70, 250)
+            slate_l = (128, 120, 112, 244)
+            slate_d = (78, 70, 64, 248)
+            frost = (224, 218, 206, 185)
+            cd_iron_l = (114, 104, 96, 244)
+            cd_iron_d = (62, 54, 50, 248)
+            ink_c = (42, 34, 28, 242)
+            ink_s = (68, 56, 48, 198)
+
+        # 1. Breite, schroffe Basalt-/Schiefer-Felsgruppe mit zerlaufenden Ausläufern
+        def _rock_spur(pts_l, pts_r, ridge, col_l, col_d, frost_poly=None):
+            # pts_l: unten-links -> oben; ridge: oben -> unten-mitte; pts_r: oben -> unten-rechts
+            d.polygon(pts_l + ridge[1:], fill=col_l)
+            d.polygon(ridge + list(reversed(pts_r[1:])), fill=col_d)
+            if frost_poly:
+                d.polygon(frost_poly, fill=frost)
+            # Feine Hang-Schraffur auf der Schattenseite
+            for k in range(3):
+                u = (k + 1) / 4.2
+                idx = min(len(ridge) - 2, int(u * (len(ridge) - 1)))
+                rx, ry = ridge[idx]
+                fx, fy = pts_r[min(len(pts_r) - 1, idx + 1)]
+                d.line(
+                    [(rx, ry), (rx + (fx - rx) * 0.65, ry + (fy - ry) * 0.65)],
+                    fill=ink_s, width=lw_fine,
+                )
+            d.line(pts_l, fill=ink_c, width=lw_rock, joint="curve")
+            d.line(pts_r, fill=ink_c, width=lw_rock, joint="curve")
+            d.line(ridge, fill=ink_c, width=lw_fort, joint="curve")
+
+        # Linker & rechter Fels-Ausläufer (weicher, unregelmäßiger Fuß)
+        _rock_spur(
+            [(W * 0.06, H * 0.85), (W * 0.14, H * 0.72), (W * 0.22, H * 0.56)],
+            [(W * 0.22, H * 0.56), (W * 0.30, H * 0.68), (W * 0.36, H * 0.86)],
+            [(W * 0.22, H * 0.56), (W * 0.21, H * 0.71), (W * 0.23, H * 0.88)],
+            slate_l, slate_d,
+            frost_poly=[(W * 0.18, H * 0.63), (W * 0.22, H * 0.56), (W * 0.24, H * 0.62), (W * 0.21, H * 0.65)],
+        )
+        _rock_spur(
+            [(W * 0.64, H * 0.86), (W * 0.70, H * 0.67), (W * 0.77, H * 0.54)],
+            [(W * 0.77, H * 0.54), (W * 0.86, H * 0.70), (W * 0.94, H * 0.84)],
+            [(W * 0.77, H * 0.54), (W * 0.78, H * 0.70), (W * 0.76, H * 0.87)],
+            rock_l, rock_d,
+            frost_poly=[(W * 0.74, H * 0.61), (W * 0.77, H * 0.54), (W * 0.79, H * 0.60), (W * 0.76, H * 0.63)],
+        )
+        # Zentraler Carn-Felsrücken ("Roter Fels" + Schiefergrat)
+        _rock_spur(
+            [(W * 0.19, H * 0.88), (W * 0.28, H * 0.69), (W * 0.38, H * 0.53), (W * 0.49, H * 0.45)],
+            [(W * 0.49, H * 0.45), (W * 0.61, H * 0.54), (W * 0.72, H * 0.70), (W * 0.81, H * 0.87)],
+            [(W * 0.49, H * 0.45), (W * 0.51, H * 0.62), (W * 0.48, H * 0.78), (W * 0.51, H * 0.90)],
+            rock_l, rock_d,
+            frost_poly=[(W * 0.43, H * 0.50), (W * 0.49, H * 0.45), (W * 0.54, H * 0.50), (W * 0.49, H * 0.53)],
+        )
+        # Kleine zerlaufende Schiefer-Vorhügel am Fuß gegen harte Bodenkanten
+        for sx, sy, sw, sh, col_s in (
+            (0.15, 0.87, 0.14, 0.07, slate_l),
+            (0.36, 0.89, 0.18, 0.06, rock_l),
+            (0.64, 0.89, 0.18, 0.06, rock_d),
+            (0.85, 0.86, 0.14, 0.07, slate_d),
+        ):
+            pts_f = [(W * (sx - sw * 0.5), H * sy), (W * sx, H * (sy - sh)), (W * (sx + sw * 0.5), H * sy)]
+            d.polygon(pts_f, fill=col_s)
+            d.line(pts_f, fill=ink_s, width=lw_fine, joint="curve")
+        # Lockere Fuß-Schraffur & Geröllstriche (keine gerade Bodenkante!)
+        for gx0, gy0, gx1, gy1 in (
+            (0.08, 0.86, 0.17, 0.89), (0.28, 0.89, 0.40, 0.91),
+            (0.58, 0.90, 0.70, 0.88), (0.81, 0.87, 0.91, 0.85),
+        ):
+            d.line([(W * gx0, H * gy0), (W * gx1, H * gy1)], fill=ink_s, width=lw_fine, joint="curve")
+
+        # 2. Zwei verwitterte Seitenbastionen am Hang
+        for bx_f, top_f, bot_f, bw_f, brk_f in (
+            (0.275, 0.41, 0.65, 0.085, 0.45),
+            (0.725, 0.43, 0.66, 0.080, 0.48),
+        ):
+            bx, bw_h = W * bx_f, W * bw_f * 0.5
+            pts_b = [
+                (bx - bw_h, H * bot_f), (bx - bw_h * 0.88, H * top_f),
+                (bx - bw_h * 0.25, H * (top_f + 0.03)), (bx + bw_h * 0.30, H * brk_f),
+                (bx + bw_h * 0.90, H * (top_f + 0.02)), (bx + bw_h, H * bot_f),
+            ]
+            d.polygon(pts_b, fill=cd_iron_l)
+            d.polygon([
+                (bx, H * (top_f + 0.03)), (bx + bw_h * 0.30, H * brk_f),
+                (bx + bw_h * 0.90, H * (top_f + 0.02)), (bx + bw_h, H * bot_f), (bx, H * bot_f),
+            ], fill=cd_iron_d)
+            d.line(pts_b, fill=ink_c, width=lw_fort)
+
+        # 3. Abgestufte zerstörte Wehrmauern mit Zinnen zwischen Bastionen & Hauptturm
+        for wall_pts in (
+            [(0.315, 0.63), (0.315, 0.54), (0.345, 0.54), (0.345, 0.57), (0.375, 0.57),
+             (0.375, 0.51), (0.405, 0.51), (0.405, 0.55), (0.435, 0.55), (0.435, 0.63)],
+            [(0.565, 0.63), (0.565, 0.53), (0.595, 0.53), (0.595, 0.56), (0.625, 0.56),
+             (0.625, 0.52), (0.655, 0.52), (0.655, 0.57), (0.685, 0.57), (0.685, 0.63)],
+        ):
+            w_px = [(W * x, H * y) for x, y in wall_pts]
+            d.polygon(w_px, fill=cd_iron_l if wall_pts[0][0] < 0.5 else cd_iron_d)
+            d.line(w_px[:-1], fill=ink_c, width=lw_fort)
+
+        # 4. Gestufter schlanker Hauptturm mit feiner gebrochener Eisenkronen-Silhouette
+        # Unteres Turmgeschoss
+        lower_keep = [
+            (W * 0.425, H * 0.59), (W * 0.432, H * 0.38),
+            (W * 0.568, H * 0.38), (W * 0.575, H * 0.59),
         ]
-        d.polygon(crown, fill=iron_l)
-        d.polygon([(W * 0.50, H * 0.08), (W * 0.56, H * 0.36), (W * 0.64, H * 0.16),
-                   (W * 0.70, H * 0.44), (W * 0.77, H * 0.24), (W * 0.80, H * 0.62), (W * 0.50, H * 0.62)], fill=iron_d)
-        d.polygon(crown, outline=ink, width=lw)
-        d.polygon([(W * 0.45, by), (W * 0.47, H * 0.64), (W * 0.53, H * 0.64), (W * 0.55, by)], fill=(18, 16, 22, 245))
+        d.polygon(lower_keep, fill=cd_iron_l)
+        d.polygon([(W * 0.500, H * 0.38), (W * 0.568, H * 0.38), (W * 0.575, H * 0.59), (W * 0.500, H * 0.59)], fill=cd_iron_d)
+        d.line(lower_keep, fill=ink_c, width=lw_fort)
+        # Oberes schlankes Turmgeschoss
+        upper_keep = [
+            (W * 0.448, H * 0.38), (W * 0.455, H * 0.22),
+            (W * 0.545, H * 0.22), (W * 0.552, H * 0.38),
+        ]
+        d.polygon(upper_keep, fill=cd_iron_l)
+        d.polygon([(W * 0.500, H * 0.22), (W * 0.545, H * 0.22), (W * 0.552, H * 0.38), (W * 0.500, H * 0.38)], fill=cd_iron_d)
+        d.line(upper_keep, fill=ink_c, width=lw_fort)
+        # Gebrochene Eisenkrone (schlanke ungleiche Zinnen-Spitzen)
+        crown_pts = [
+            (W * 0.448, H * 0.22), (W * 0.452, H * 0.145), (W * 0.470, H * 0.205),
+            (W * 0.486, H * 0.115), (W * 0.502, H * 0.195), (W * 0.518, H * 0.105),
+            (W * 0.533, H * 0.190), (W * 0.547, H * 0.155), (W * 0.550, H * 0.22),
+        ]
+        d.polygon(crown_pts, fill=cd_iron_d)
+        d.line(crown_pts, fill=ink_c, width=lw_fine)
+        # Feine Schartenfenster im Hauptturm
+        for wx, wy0, wy1 in ((0.482, 0.27, 0.33), (0.516, 0.28, 0.34), (0.498, 0.43, 0.50)):
+            d.line([(W * wx, H * wy0), (W * wx, H * wy1)], fill=ink_c, width=lw_fine)
+
+        # 5. Kleiner dunkler Torbogen am Fuß der Ringmauer
+        gx, gy = W * 0.500, H * 0.695
+        gw, gh = W * 0.054, H * 0.095
+        gate_pts = [
+            (gx - gw * 0.5, gy), (gx - gw * 0.46, gy - gh * 0.62),
+            (gx, gy - gh), (gx + gw * 0.46, gy - gh * 0.62), (gx + gw * 0.5, gy),
+        ]
+        d.polygon(gate_pts, fill=(20, 18, 22, 245))
+        d.line(gate_pts, fill=ink_c, width=lw_fine, joint="curve")
 
     return _down(img, w, h)
 

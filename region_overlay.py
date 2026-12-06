@@ -67,7 +67,7 @@ def _over_layer(pm_r, pm_g, pm_b, pm_a, r, g, b, alpha_f):
 class RegionOverlay:
     """Volles 8192x5632-Mmap-Provinzraster für scharfes Screen-Space-Rendering & Detailinfos."""
 
-    PAD_PX = 190   # Gestaffelter Puffer-Rand (entkoppelt von WarBorders & Routen)
+    PAD_PX = 185   # Gestaffelter Puffer-Rand (entkoppelt von WarBorders & Routen)
 
     def __init__(self, np_mod, prov_full, region_tree, custom_names, region_infos):
         self.np = np_mod
@@ -92,6 +92,16 @@ class RegionOverlay:
         self._route_tier_hits = {}   # (tier, idx) -> [track_name, ...]
         self._moria_lut = None       # bool[max_pid] für die Innenberg-Hallen von Moria
         self._sub_lut = None         # bool[max_pid] für alle unterirdischen Zwergenhallen (ab Zoom >= 2.0x)
+
+        # 17-Werte-LUTs für 1-Pass-[1,2,1]-Tintengrenzen (duchy=120, county=96)
+        self._border_rgba_luts = {}
+        for tname, amax in (("duchy", 120), ("county", 96)):
+            blut = np_mod.zeros((17, 4), dtype=np_mod.uint8)
+            for v in range(17):
+                a = int(round(min(1.0, (v / 16.0) * 1.45) * amax))
+                if a > 0:
+                    blut[v] = (62, 44, 28, a)
+            self._border_rgba_luts[tname] = blut.view(np_mod.uint32).ravel()
 
         self._build_tier_luts()
 
@@ -548,38 +558,11 @@ class RegionOverlay:
             surf.blit(pygame.transform.scale(sub, (dw, dh)), (dx0, dy0))
         return True
 
-    def draw_region_highlight(self, surf, region_tuple, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False):
-        """Zeichnet Hover- oder ausgewählte Region in exakter 1:1-Bildschirmauflösung (100% scharf!)."""
-        if region_tuple is None or region_tuple[1] == 0:
-            return
-        tier, idx = region_tuple[0], region_tuple[1]
+    def _sample_pids(self, view, base_w, base_h, map_w, map_h):
+        """Sampelt prov_full für das gepufferte Overlay-Gitter via schnellem Zeilen-/Spaltenslice."""
+        np = self.np
         vx, vy, vw, vh = view
         dx, dy = map_w / vw, map_h / vh
-        mode = "sel" if selected else "hov"
-        zkey = (mode, tier, idx, round(vw, 3), round(vh, 3), map_w, map_h)
-
-        c = self._hl_cache.get(mode)
-        if c is not None and c.get("zkey") == zkey:
-            vx0_c, vy0_c = c.get("vx0", 0.0), c.get("vy0", 0.0)
-            vw_c, vh_c = c.get("vw_cov", 0.0), c.get("vh_cov", 0.0)
-            inside_cov = (vx >= vx0_c - 1e-6 and vy >= vy0_c - 1e-6
-                          and vx + vw <= vx0_c + vw_c + 1e-6 and vy + vh <= vy0_c + vh_c + 1e-6)
-            if c.get("surf") is None:
-                if inside_cov:
-                    return
-            else:
-                ox = int(round((vx0_c - vx) * dx))
-                oy = int(round((vy0_c - vy) * dy))
-                if ox <= 0 and oy <= 0 and ox + c["surf"].get_width() >= map_w and oy + c["surf"].get_height() >= map_h:
-                    surf.blit(c["surf"], (ox, oy))
-                    return
-
-        if fast_zoom and c is not None and c.get("id_key") == (tier, idx):
-            if c.get("surf") is not None:
-                self._blit_scaled_cache(surf, c, view, map_w, map_h)
-            return
-
-        np = self.np
         pad = self.PAD_PX
         pw = map_w + 2 * pad
         ph_px = map_h + 2 * pad
@@ -592,48 +575,112 @@ class RegionOverlay:
         ys = np.round((vy0 + np.arange(ph_px, dtype=np.float64) / dy) * (self.fh / base_h)).astype(np.int32)
         valid_x = (xs >= 0) & (xs < self.fw)
         valid_y = (ys >= 0) & (ys < self.fh)
-        pids = self.prov_full[np.clip(ys, 0, self.fh - 1)[:, None], np.clip(xs, 0, self.fw - 1)[None, :]]
+        xs_c = np.clip(xs, 0, self.fw - 1)
+        ys_c = np.clip(ys, 0, self.fh - 1)
+        x_lo = int(xs_c.min())
+        x_hi = int(xs_c.max()) + 1
+        pids = self.prov_full[ys_c, x_lo:x_hi][:, xs_c - x_lo]
+        return pids, valid_x, valid_y, pad, pw, ph_px, vx0, vy0, vw_cov, vh_cov, dx, dy
+
+    def draw_region_highlight(self, surf, region_tuple, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False):
+        """Zeichnet Hover- oder ausgewählte Region in exakter 1:1-Bildschirmauflösung (100% scharf!)."""
+        if region_tuple is None or region_tuple[1] == 0:
+            return
+        tier, idx = region_tuple[0], region_tuple[1]
+        vx, vy, vw, vh = view
+        dx, dy = map_w / vw, map_h / vh
+        mode = "sel" if selected else "hov"
+        zkey = (mode, tier, idx, round(vw, 3), round(vh, 3), map_w, map_h)
+
+        c = self._hl_cache.get(mode)
+        if c is not None and c.get("zkey") == zkey:
+            cov_x0 = c.get("cov_x0", c.get("vx0", 0.0))
+            cov_y0 = c.get("cov_y0", c.get("vy0", 0.0))
+            cov_x1 = c.get("cov_x1", cov_x0 + c.get("vw_cov", 0.0))
+            cov_y1 = c.get("cov_y1", cov_y0 + c.get("vh_cov", 0.0))
+            inside_cov = (vx >= cov_x0 - 1e-6 and vy >= cov_y0 - 1e-6
+                          and vx + vw <= cov_x1 + 1e-6 and vy + vh <= cov_y1 + 1e-6)
+            if c.get("surf") is None:
+                if inside_cov:
+                    return
+            elif inside_cov:
+                ox = int(round((c["vx0"] - vx) * dx))
+                oy = int(round((c["vy0"] - vy) * dy))
+                surf.blit(c["surf"], (ox, oy))
+                return
+
+        if fast_zoom and c is not None and c.get("id_key") == (tier, idx):
+            if c.get("surf") is not None:
+                self._blit_scaled_cache(surf, c, view, map_w, map_h)
+            return
+
+        np = self.np
+        pids, valid_x, valid_y, pad, pw, ph_px, vx0, vy0, vw_cov, vh_cov, dx, dy = self._sample_pids(
+            view, base_w, base_h, map_w, map_h
+        )
         lut = self.tier_luts[tier]
-        safe_pids = np.where(pids < len(lut), pids, 0)
-        mask = (lut[safe_pids] == idx)
+        if pids.max() >= len(lut):
+            pids[pids >= len(lut)] = 0
+        mask = (lut[pids] == idx)
         if not np.all(valid_x):
             mask[:, ~valid_x] = False
         if not np.all(valid_y):
             mask[~valid_y, :] = False
 
-        if not np.any(mask):
-            self._hl_cache[mode] = {
-                "zkey": zkey, "id_key": (tier, idx), "surf": None,
-                "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov,
-            }
-            return
-
-        # Weich geglättete Konturen & Füllung (ohne Treppchen) direkt in Bildschirm-Pixeln
-        s = _blur_smooth(mask.astype(np.float32), passes=2)
-        fill_w = np.clip((s - 0.34) / 0.36, 0.0, 1.0)
-        if selected:
-            edge_w = np.clip(1.0 - np.abs(s - 0.50) * 2.8, 0.0, 1.0)
-            outer_w = np.clip(1.0 - np.abs(s - 0.24) * 3.2, 0.0, 1.0) * (1.0 - edge_w * 0.72)
-        else:
-            edge_w = np.clip(1.0 - np.abs(s - 0.48) * 3.4, 0.0, 1.0)
-            outer_w = np.clip(1.0 - np.abs(s - 0.25) * 3.6, 0.0, 1.0) * (1.0 - edge_w * 0.75)
-
-        pm_r = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_g = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_b = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_a = np.zeros((ph_px, pw), dtype=np.float32)
-
         is_moria = selected and self.is_moria_region((tier, idx))
+        moria_all = None
         if is_moria and self._moria_lut is not None:
-            # Innenberg-Schnittansicht für Moria / Khazad-dûm (weich anti-aliased):
-            # 1. Gesamtes zusammenhängendes Hallennetz glätten
-            moria_all = self._moria_lut[safe_pids]
+            moria_all = self._moria_lut[pids]
             if not np.all(valid_x):
                 moria_all[:, ~valid_x] = False
             if not np.all(valid_y):
                 moria_all[~valid_y, :] = False
+            bbox_mask = mask | moria_all
+            margin = 8
+        else:
+            bbox_mask = mask
+            margin = 6
 
-            ms = _blur_smooth(moria_all.astype(np.float32), passes=2)
+        rows = np.flatnonzero(np.any(bbox_mask, axis=1))
+        if len(rows) == 0:
+            self._hl_cache[mode] = {
+                "zkey": zkey, "id_key": (tier, idx), "surf": None,
+                "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov,
+                "cov_x0": vx0, "cov_y0": vy0, "cov_x1": vx0 + vw_cov, "cov_y1": vy0 + vh_cov,
+            }
+            return
+
+        cols = np.flatnonzero(np.any(bbox_mask, axis=0))
+        by0 = max(0, int(rows[0]) - margin)
+        by1 = min(ph_px, int(rows[-1]) + margin + 1)
+        bx0 = max(0, int(cols[0]) - margin)
+        bx1 = min(pw, int(cols[-1]) + margin + 1)
+        bh_px = by1 - by0
+        bw_px = bx1 - bx0
+
+        mask_b = mask[by0:by1, bx0:bx1]
+
+        # Weich geglättete Konturen & Füllung (ohne Treppchen) ausschließlich auf enger BBox
+        s = _blur_smooth(mask_b.astype(np.float32), passes=2)
+        fill_w = np.clip((s - 0.34) / 0.36, 0.0, 1.0)
+        if selected:
+            edge_w = np.clip(1.0 - np.abs(s - 0.50) * 2.8, 0.0, 1.0)
+        else:
+            edge_w = np.clip(1.0 - np.abs(s - 0.48) * 3.4, 0.0, 1.0)
+        outer_w = np.clip(1.0 - np.abs(s - 0.30) * 4.8, 0.0, 1.0) * (1.0 - edge_w * 0.72)
+
+        pm_r = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_g = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_b = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_a = np.zeros((bh_px, bw_px), dtype=np.float32)
+
+        if moria_all is not None:
+            # Innenberg-Schnittansicht für Moria / Khazad-dûm (weich anti-aliased):
+            # 1. Gesamtes zusammenhängendes Hallennetz glätten
+            moria_b = moria_all[by0:by1, bx0:bx1]
+            pids_b = pids[by0:by1, bx0:bx1]
+
+            ms = _blur_smooth(moria_b.astype(np.float32), passes=2)
             ms_wide = _blur_smooth(ms, passes=3)
             rock_w = np.clip((ms_wide - 0.05) * 1.4, 0.0, 1.0) * (1.0 - np.clip(ms * 1.8, 0.0, 1.0))
             m_fill_w = np.clip((ms - 0.34) / 0.36, 0.0, 1.0)
@@ -649,9 +696,9 @@ class RegionOverlay:
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 232.0, 200.0, 128.0, fill_w * (178.0 / 255.0))
 
             # 5. Geglättete innere Raumgrenzen zwischen den einzelnen Hallen von Khazad-dûm
-            inner_e = np.zeros_like(moria_all)
-            inner_e[:-1, :] |= moria_all[:-1, :] & moria_all[1:, :] & (safe_pids[:-1, :] != safe_pids[1:, :])
-            inner_e[:, :-1] |= moria_all[:, :-1] & moria_all[:, 1:] & (safe_pids[:, :-1] != safe_pids[:, 1:])
+            inner_e = np.zeros_like(moria_b)
+            inner_e[:-1, :] |= moria_b[:-1, :] & moria_b[1:, :] & (pids_b[:-1, :] != pids_b[1:, :])
+            inner_e[:, :-1] |= moria_b[:, :-1] & moria_b[:, 1:] & (pids_b[:, :-1] != pids_b[:, 1:])
             inner_w = np.clip(_blur_smooth(inner_e.astype(np.float32), passes=1) * 1.55, 0.0, 1.0) * m_fill_w
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 98.0, 72.0, 42.0, inner_w * (175.0 / 255.0))
 
@@ -671,7 +718,7 @@ class RegionOverlay:
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 62.0, 42.0, 22.0, outer_w * (120.0 / 255.0))
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 146.0, 98.0, 36.0, edge_w * (200.0 / 255.0))
 
-        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        rgba = np.zeros((bh_px, bw_px, 4), dtype=np.uint8)
         nz = pm_a > 0.002
         if np.any(nz):
             a_nz = pm_a[nz]
@@ -680,12 +727,15 @@ class RegionOverlay:
             rgba[nz, 2] = np.clip(pm_b[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
             rgba[nz, 3] = np.clip(a_nz * 255.0, 0.0, 255.0).astype(np.uint8)
 
-        layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
+        layer = pygame.image.frombuffer(rgba.data, (bw_px, bh_px), "RGBA").convert_alpha()
+        surf_vx0 = vx0 + bx0 / dx
+        surf_vy0 = vy0 + by0 / dy
         self._hl_cache[mode] = {
             "zkey": zkey, "id_key": (tier, idx), "surf": layer,
-            "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov,
+            "vx0": surf_vx0, "vy0": surf_vy0, "vw_cov": bw_px / dx, "vh_cov": bh_px / dy,
+            "cov_x0": vx0, "cov_y0": vy0, "cov_x1": vx0 + vw_cov, "cov_y1": vy0 + vh_cov,
         }
-        surf.blit(layer, (-pad, -pad))
+        surf.blit(layer, (bx0 - pad, by0 - pad))
 
     def draw_hover_highlight(self, surf, info, view, base_w, base_h, map_w, map_h, fast_zoom=False):
         if fast_zoom:
@@ -705,19 +755,20 @@ class RegionOverlay:
 
         c = self._sub_cache
         if c.get("zkey") == zkey:
-            vx0_c, vy0_c = c.get("vx0", 0.0), c.get("vy0", 0.0)
-            vw_c, vh_c = c.get("vw_cov", 0.0), c.get("vh_cov", 0.0)
-            inside_cov = (vx >= vx0_c - 1e-6 and vy >= vy0_c - 1e-6
-                          and vx + vw <= vx0_c + vw_c + 1e-6 and vy + vh <= vy0_c + vh_c + 1e-6)
+            cov_x0 = c.get("cov_x0", c.get("vx0", 0.0))
+            cov_y0 = c.get("cov_y0", c.get("vy0", 0.0))
+            cov_x1 = c.get("cov_x1", cov_x0 + c.get("vw_cov", 0.0))
+            cov_y1 = c.get("cov_y1", cov_y0 + c.get("vh_cov", 0.0))
+            inside_cov = (vx >= cov_x0 - 1e-6 and vy >= cov_y0 - 1e-6
+                          and vx + vw <= cov_x1 + 1e-6 and vy + vh <= cov_y1 + 1e-6)
             if c.get("surf") is None:
                 if inside_cov:
                     return
-            else:
-                ox = int(round((vx0_c - vx) * dx))
-                oy = int(round((vy0_c - vy) * dy))
-                if ox <= 0 and oy <= 0 and ox + c["surf"].get_width() >= map_w and oy + c["surf"].get_height() >= map_h:
-                    surf.blit(c["surf"], (ox, oy))
-                    return
+            elif inside_cov:
+                ox = int(round((c["vx0"] - vx) * dx))
+                oy = int(round((c["vy0"] - vy) * dy))
+                surf.blit(c["surf"], (ox, oy))
+                return
 
         if fast_zoom:
             if c.get("surf") is not None:
@@ -725,50 +776,54 @@ class RegionOverlay:
             return
 
         np = self.np
-        pad = self.PAD_PX
-        pw = map_w + 2 * pad
-        ph_px = map_h + 2 * pad
-        vx0 = vx - pad / dx
-        vy0 = vy - pad / dy
-        vw_cov = pw / dx
-        vh_cov = ph_px / dy
-
-        xs = np.round((vx0 + np.arange(pw, dtype=np.float64) / dx) * (self.fw / base_w)).astype(np.int32)
-        ys = np.round((vy0 + np.arange(ph_px, dtype=np.float64) / dy) * (self.fh / base_h)).astype(np.int32)
-        valid_x = (xs >= 0) & (xs < self.fw)
-        valid_y = (ys >= 0) & (ys < self.fh)
-        pids = self.prov_full[np.clip(ys, 0, self.fh - 1)[:, None], np.clip(xs, 0, self.fw - 1)[None, :]]
-        safe_pids = np.where(pids < len(self._sub_lut), pids, 0)
-        in_hall = self._sub_lut[safe_pids]
+        pids, valid_x, valid_y, pad, pw, ph_px, vx0, vy0, vw_cov, vh_cov, dx, dy = self._sample_pids(
+            view, base_w, base_h, map_w, map_h
+        )
+        if pids.max() >= len(self._sub_lut):
+            pids[pids >= len(self._sub_lut)] = 0
+        in_hall = self._sub_lut[pids]
         if not np.all(valid_x):
             in_hall[:, ~valid_x] = False
         if not np.all(valid_y):
             in_hall[~valid_y, :] = False
 
-        if not np.any(in_hall):
+        rows = np.flatnonzero(np.any(in_hall, axis=1))
+        if len(rows) == 0:
             self._sub_cache = {
                 "zkey": zkey, "surf": None,
                 "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov,
+                "cov_x0": vx0, "cov_y0": vy0, "cov_x1": vx0 + vw_cov, "cov_y1": vy0 + vh_cov,
             }
             return
 
-        # Weich geglättete gravierte Bergschnitt-Lasur ohne harte Pixelblöcke
-        hs = _blur_smooth(in_hall.astype(np.float32), passes=2)
+        cols = np.flatnonzero(np.any(in_hall, axis=0))
+        by0 = max(0, int(rows[0]) - 6)
+        by1 = min(ph_px, int(rows[-1]) + 7)
+        bx0 = max(0, int(cols[0]) - 6)
+        bx1 = min(pw, int(cols[-1]) + 7)
+        bh_px = by1 - by0
+        bw_px = bx1 - bx0
+
+        in_hall_b = in_hall[by0:by1, bx0:bx1]
+        pids_b = pids[by0:by1, bx0:bx1]
+
+        # Weich geglättete gravierte Bergschnitt-Lasur ausschließlich auf enger BBox
+        hs = _blur_smooth(in_hall_b.astype(np.float32), passes=2)
         fill_w = np.clip((hs - 0.34) / 0.36, 0.0, 1.0)
         hs_wide = _blur_smooth(hs, passes=2)
         rock_w = np.clip((hs_wide - 0.04) * 1.4, 0.0, 1.0) * (1.0 - np.clip(hs * 1.6, 0.0, 1.0))
 
-        inner_e = np.zeros_like(in_hall)
-        inner_e[:-1, :] |= in_hall[:-1, :] & in_hall[1:, :] & (safe_pids[:-1, :] != safe_pids[1:, :])
-        inner_e[:, :-1] |= in_hall[:, :-1] & in_hall[:, 1:] & (safe_pids[:, :-1] != safe_pids[:, 1:])
+        inner_e = np.zeros_like(in_hall_b)
+        inner_e[:-1, :] |= in_hall_b[:-1, :] & in_hall_b[1:, :] & (pids_b[:-1, :] != pids_b[1:, :])
+        inner_e[:, :-1] |= in_hall_b[:, :-1] & in_hall_b[:, 1:] & (pids_b[:, :-1] != pids_b[:, 1:])
         inner_w = np.clip(_blur_smooth(inner_e.astype(np.float32), passes=1) * 1.55, 0.0, 1.0) * fill_w
         wall_w = np.clip(1.0 - np.abs(hs - 0.50) * 2.8, 0.0, 1.0)
 
         k = alpha_q / 10.0
-        pm_r = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_g = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_b = np.zeros((ph_px, pw), dtype=np.float32)
-        pm_a = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_r = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_g = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_b = np.zeros((bh_px, bw_px), dtype=np.float32)
+        pm_a = np.zeros((bh_px, bw_px), dtype=np.float32)
 
         # Hinweis: Hallen-Füllung bei Voll-Fade knapp über pygame-Maskenschwelle 127 (130),
         # gedämpfter warmer Bergton sorgt dennoch für dezente Eingliederung ins Gebirge.
@@ -783,7 +838,7 @@ class RegionOverlay:
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 94.0, 78.0, 58.0, inner_w * (122.0 * k / 255.0))
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 64.0, 48.0, 34.0, wall_w * (156.0 * k / 255.0))
 
-        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        rgba = np.zeros((bh_px, bw_px, 4), dtype=np.uint8)
         nz = pm_a > 0.002
         if np.any(nz):
             a_nz = pm_a[nz]
@@ -792,9 +847,15 @@ class RegionOverlay:
             rgba[nz, 2] = np.clip(pm_b[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
             rgba[nz, 3] = np.clip(a_nz * 255.0, 0.0, 255.0).astype(np.uint8)
 
-        layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
-        self._sub_cache = {"zkey": zkey, "surf": layer, "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov}
-        surf.blit(layer, (-pad, -pad))
+        layer = pygame.image.frombuffer(rgba.data, (bw_px, bh_px), "RGBA").convert_alpha()
+        surf_vx0 = vx0 + bx0 / dx
+        surf_vy0 = vy0 + by0 / dy
+        self._sub_cache = {
+            "zkey": zkey, "surf": layer,
+            "vx0": surf_vx0, "vy0": surf_vy0, "vw_cov": bw_px / dx, "vh_cov": bh_px / dy,
+            "cov_x0": vx0, "cov_y0": vy0, "cov_x1": vx0 + vw_cov, "cov_y1": vy0 + vh_cov,
+        }
+        surf.blit(layer, (bx0 - pad, by0 - pad))
 
     def draw_medium_borders(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False):
         """Zeichnet ab der Regionen-Stufe (>= 1.50x) weich anti-aliased Sepia-Tintengrenzen."""
@@ -819,42 +880,39 @@ class RegionOverlay:
             return
 
         np = self.np
-        pad = self.PAD_PX
-        pw = map_w + 2 * pad
-        ph_px = map_h + 2 * pad
-        vx0 = vx - pad / dx
-        vy0 = vy - pad / dy
-        vw_cov = pw / dx
-        vh_cov = ph_px / dy
-
-        xs = np.round((vx0 + np.arange(pw, dtype=np.float64) / dx) * (self.fw / base_w)).astype(np.int32)
-        ys = np.round((vy0 + np.arange(ph_px, dtype=np.float64) / dy) * (self.fh / base_h)).astype(np.int32)
-        valid_x = (xs >= 0) & (xs < self.fw)
-        valid_y = (ys >= 0) & (ys < self.fh)
-        pids = self.prov_full[np.clip(ys, 0, self.fh - 1)[:, None], np.clip(xs, 0, self.fw - 1)[None, :]]
+        pids, valid_x, valid_y, pad, pw, ph_px, vx0, vy0, vw_cov, vh_cov, dx, dy = self._sample_pids(
+            view, base_w, base_h, map_w, map_h
+        )
         lut = self.tier_luts[tier]
-        sub = lut[np.where(pids < len(lut), pids, 0)]
+        if pids.max() >= len(lut):
+            pids[pids >= len(lut)] = 0
+        sub = lut[pids]
         if not np.all(valid_x):
             sub[:, ~valid_x] = 0
         if not np.all(valid_y):
             sub[~valid_y, :] = 0
 
-        edge = np.zeros((ph_px, pw), dtype=bool)
-        edge[:, :-1] |= (sub[:, :-1] != sub[:, 1:]) & (sub[:, :-1] > 0) & (sub[:, 1:] > 0)
-        edge[:-1, :] |= (sub[:-1, :] != sub[1:, :]) & (sub[:-1, :] > 0) & (sub[1:, :] > 0)
+        pos = sub > 0
+        edge = np.zeros((ph_px, pw), dtype=np.uint8)
+        edge[:, :-1] = (sub[:, :-1] != sub[:, 1:]) & pos[:, :-1] & pos[:, 1:]
+        edge[:-1, :] |= (sub[:-1, :] != sub[1:, :]) & pos[:-1, :] & pos[1:, :]
 
-        edge_s = _blur_smooth(edge.astype(np.float32), passes=1)
-        weight = np.clip(edge_s * 1.45, 0.0, 1.0)
-        alpha_max = 120 if tier == "duchy" else 96
-        alpha_u8 = np.round(weight * alpha_max).astype(np.uint8)
+        # Schneller 1-Pass-[1,2,1]-Blur direkt in uint8 (0..16) + 32-Bit-LUT (0 Float-Arrays!)
+        tmp = np.empty((ph_px, pw), dtype=np.uint8)
+        tmp[0, :] = 4 * edge[0, :]
+        tmp[-1, :] = 4 * edge[-1, :]
+        np.add(edge[:-2, :], edge[2:, :], out=tmp[1:-1, :])
+        tmp[1:-1, :] += edge[1:-1, :]
+        tmp[1:-1, :] += edge[1:-1, :]
 
-        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
-        nz = alpha_u8 > 0
-        if np.any(nz):
-            rgba[nz, 0] = 62
-            rgba[nz, 1] = 44
-            rgba[nz, 2] = 28
-            rgba[nz, 3] = alpha_u8[nz]
-        layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
+        acc = np.empty((ph_px, pw), dtype=np.uint8)
+        acc[:, 0] = 4 * tmp[:, 0]
+        acc[:, -1] = 4 * tmp[:, -1]
+        np.add(tmp[:, :-2], tmp[:, 2:], out=acc[:, 1:-1])
+        acc[:, 1:-1] += tmp[:, 1:-1]
+        acc[:, 1:-1] += tmp[:, 1:-1]
+
+        rgba = self._border_rgba_luts[tier][acc].view(np.uint8).reshape(ph_px, pw, 4)
+        layer = pygame.image.frombuffer(rgba.data, (pw, ph_px), "RGBA").convert_alpha()
         self._border_cache = {"zkey": zkey, "surf": layer, "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov}
         surf.blit(layer, (-pad, -pad))

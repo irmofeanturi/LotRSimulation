@@ -689,17 +689,23 @@ class CityIcons:
         self._font = None
         self._caption_cache = {}
         self._pending_labels = []
-        # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Überqueren von Zoom 1,45x/2,5x
+        # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Zoomen
         seen = set()
         for city in CITIES:
             kind = city["kind"]
             if kind == "label_only":
                 continue
-            for base_px in (28, 34):
-                px = max(22, min(44, int(round(base_px * city["size"] / 2.0) * 2)))
+            min_px = self._icon_px(0.85, city["size"])
+            max_px = self._icon_px(5.0, city["size"])
+            for px in range(min_px, max_px + 1, 2):
                 if (kind, px) not in seen:
                     seen.add((kind, px))
                     self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
+
+    def _icon_px(self, zoom, city_size):
+        # Kontinuierliche Zoom-Skalierung: bei 1.45x kompakt (~14-16 px), erst im Detail-Zoom groß
+        base_px = max(14.0, min(36.0, 13.5 + max(0.0, float(zoom) - 1.35) * 6.5))
+        return max(14, min(42, int(round(base_px * float(city_size) / 2.0)) * 2))
 
     @classmethod
     def load(cls):
@@ -776,9 +782,9 @@ class CityIcons:
 
             fade = min(1.0, (zoom - t_min) / 0.30)
             kind = city["kind"]
+            px = 0
             if kind != "label_only":
-                base_px = 28 if zoom < 2.5 else 34
-                px = max(22, min(44, int(round(base_px * city["size"] / 2.0) * 2)))
+                px = self._icon_px(zoom, city["size"])
                 sp = self._get_sprite(kind, px)
                 ix = sx - px // 2
                 iy = sy - int(px * 0.80)
@@ -792,7 +798,7 @@ class CityIcons:
             name = city["en"] if lang == "en" else city["de"]
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            self._pending_labels.append((sx, sy, name, kind, fade))
+            self._pending_labels.append((sx, sy, name, kind, fade, px if kind != "label_only" else 0))
 
         if draw_labels:
             self.draw_labels(surf, map_w, map_h, map_style=map_style)
@@ -805,13 +811,13 @@ class CityIcons:
         city_placed = []
         bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
 
-        for sx, sy, name, kind, fade in self._pending_labels:
+        for sx, sy, name, kind, fade, px in self._pending_labels:
             cap = self._get_caption(name, map_style=map_style)
             candidates = (
                 cap.get_rect(midtop=(sx, sy + (2 if kind == "label_only" else 5))),
-                cap.get_rect(midbottom=(sx, sy - (6 if kind == "label_only" else 22))),
-                cap.get_rect(midleft=(sx + 14, sy - 6)),
-                cap.get_rect(midright=(sx - 14, sy - 6)),
+                cap.get_rect(midbottom=(sx, sy - (6 if kind == "label_only" else max(12, int(px * 0.80) + 2)))),
+                cap.get_rect(midleft=(sx + (10 if kind == "label_only" else max(10, px // 2 + 3)), sy - 5)),
+                cap.get_rect(midright=(sx - (10 if kind == "label_only" else max(10, px // 2 + 3)), sy - 5)),
             )
             chosen = None
             for crect in candidates:

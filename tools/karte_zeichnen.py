@@ -529,9 +529,9 @@ def generate_all_symbols(
     # Herausragende Berg- & Vorzeit-Wahrzeichen direkt in die Karte einzeichnen
     # (Erebor, Caradhras, Gundabad, Schicksalsberg + Wetterspitze & alte Vorzeit-Stätten)
     hero_mtns = [
-        (4334.9, 882.0,  1.06, "mtn_erebor",          0, 16.0),
+        (4334.9, 882.0,  1.22, "mtn_erebor",          0, 20.0),
         (3659.0, 1258.0, 1.08, "mtn_caradhras",       0, 15.0),
-        (3722.0, 772.0,  1.08, "mtn_gundabad",        0, 14.5),
+        (3722.0, 772.0,  1.18, "mtn_gundabad",        0, 15.5),
         (4309.0, 1822.0, 1.32 if mode == "farbe" else 1.20, "mtn_volcano", 0, 24.0),
         (3329.5, 1050.2, 1.12, "landmark_weathertop", 0, 18.0),
         (2794.0, 1070.9, 1.04, "landmark_elostirion", 0, 15.0),
@@ -539,7 +539,7 @@ def generate_all_symbols(
         (3153.3, 923.3,  1.06, "landmark_fornost",    0, 15.0),
         (3470.1, 1328.3, 1.06, "landmark_ost_edhil",  0, 15.0),
         (3293.1, 1310.9, 1.04, "landmark_tharbad",    0, 14.0),
-        (3413.6, 667.6,  1.12, "landmark_carn_dum",   0, 16.0),
+        (3413.6, 667.6,  1.06, "landmark_carn_dum",   0, 14.0),
     ]
     def _clear_around_hero(lst):
         out = []
@@ -552,14 +552,14 @@ def generate_all_symbols(
     big_mtns = _clear_around_hero(big_mtns)
     med_mtns = _clear_around_hero(med_mtns)
     special_mtns = [(hx, hy, hsc, hk, hv) for hx, hy, hsc, hk, hv, _ in hero_mtns]
-    # Organische Vorgebirgs-Ausläufer weich um den Fuß des Erebor (Thal bei 4356, 916 bleibt frei)
+    # Organische Vorgebirgs-Ausläufer weich um den größeren Fuß des Erebor (Südtal & Thal bei 4356, 916 bleiben frei)
     for fx, fy, fsc, fkd, fvar in (
-        (4307.0, 881.0, 0.60, "mtn_round", 0),
-        (4304.0, 892.0, 0.62, "mtn_round", 1),
-        (4316.0, 899.0, 0.68, "hill",      2),
-        (4330.0, 903.0, 0.64, "hill",      5),
-        (4348.0, 893.0, 0.58, "mtn_round", 4),
-        (4364.0, 893.0, 0.66, "hill",      6),
+        (4286.0, 886.0, 0.56, "mtn_round", 0),
+        (4293.0, 898.0, 0.60, "mtn_round", 1),
+        (4308.0, 905.0, 0.64, "hill",      2),
+        (4320.0, 910.0, 0.56, "hill",      5),
+        (4378.0, 891.0, 0.56, "mtn_round", 4),
+        (4392.0, 894.0, 0.64, "hill",      6),
     ):
         ix = min(w - 1, max(0, int(fx)))
         iy = min(h - 1, max(0, int(fy)))
