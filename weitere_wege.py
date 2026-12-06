@@ -260,10 +260,10 @@ class OtherPathsLayer:
             return entry["name_after_switch"].get(lang) or entry["name_after_switch"].get("de", "")
         return entry["name"].get(lang) or entry["name"].get("de", "")
 
-    def get_seal_surface(self, color, icon, radius=6, faded=False):
+    def get_seal_surface(self, color, icon, radius=6, faded=False, highlight=False):
         """Filigranes 4x-supersampeltes Siegel mit hauchfeinem Sepia-Rand (keine Pixelkanten)."""
         r_key = round(float(radius), 1)
-        key = (color, icon, r_key, faded)
+        key = (color, icon, r_key, bool(faded), bool(highlight))
         sp = self._seal_cache.get(key)
         if sp is not None:
             return sp
@@ -272,13 +272,14 @@ class OtherPathsLayer:
         big = pygame.Surface((dim * ss, dim * ss), pygame.SRCALPHA)
         c = dim * ss * 0.5
         r = r_key * ss
-        alpha = 148 if faded else 232
-        halo_col = (248, 242, 226, 52 if faded else 88)
-        ring_col = (58, 44, 32, int(alpha * 0.88))
+        alpha = 246 if highlight else (148 if faded else 232)
+        halo_col = (244, 214, 132, 150) if highlight else (248, 242, 226, 52 if faded else 88)
+        halo_rad = r + (1.9 if highlight else 1.45) * ss
+        ring_col = (42, 30, 20, 240) if highlight else (58, 44, 32, int(alpha * 0.88))
         fill_col = (*color[:3], alpha)
-        inner_hi = (252, 246, 232, 65 if faded else 108)
+        inner_hi = (252, 246, 232, 132 if highlight else (65 if faded else 108))
         fg_col = (248, 242, 228, alpha)
-        pygame.draw.circle(big, halo_col, (c, c), r + 1.45 * ss)
+        pygame.draw.circle(big, halo_col, (c, c), halo_rad)
         pygame.draw.circle(big, ring_col, (c, c), r + 0.78 * ss)
         pygame.draw.circle(big, fill_col, (c, c), r)
         pygame.draw.circle(big, inner_hi, (c, c), max(1.0, r - 0.52 * ss), max(1, int(round(0.55 * ss))))
@@ -287,7 +288,7 @@ class OtherPathsLayer:
         self._seal_cache[key] = sp
         return sp
 
-    def draw(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, fade_all=False, fast_zoom=False, minute=None, draw_seals=True):
+    def draw(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, fade_all=False, fast_zoom=False, minute=None, draw_seals=True, hover_id=None):
         """Zeichnet alle eingeschalteten weiteren Wege dünner & blasser als die Gefährten.
         Liefert eine Liste sichtbarer Siegel `[(pos, surf, pid, ended)]`, damit der HUD-Pass
         zusammengeschlossene Gruppen & Heere gemeinsam umschließen kann.
@@ -298,8 +299,14 @@ class OtherPathsLayer:
             return seals_out
         sx_scale = map_w / vw
         sy_scale = map_h / vh
+        z_sc = 1.0 if zoom >= 0.85 else max(0.56, min(1.0, 0.38 + zoom * 0.73))
 
-        for entry in self.paths:
+        ordered_paths = (
+            sorted(self.paths, key=lambda e: 1 if e["id"] == hover_id else 0)
+            if hover_id is not None else self.paths
+        )
+
+        for entry in ordered_paths:
             pid = entry["id"]
             if not self.enabled.get(pid, True):
                 continue
@@ -316,9 +323,13 @@ class OtherPathsLayer:
             sw = entry["switch_day"]
             base_col = entry["color"]
             sw_col = entry["color_after_switch"] or base_col
+            is_hov = (hover_id is not None and pid == hover_id)
 
-            # Mit Pergamentton entsättigen -> zurückhaltend, blasser als Gefährten
-            mix_p = 0.55 if (fade_all or ended) else 0.34
+            # Mit Pergamentton entsättigen -> zurückhaltend, blasser als Gefährten (bei Hover klar hervorheben)
+            if hover_id is not None:
+                mix_p = 0.08 if is_hov else 0.62
+            else:
+                mix_p = 0.55 if (fade_all or ended) else 0.34
             parch = (224, 214, 192)
             col1 = tuple(int(base_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
             col2 = tuple(int(sw_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
@@ -351,26 +362,30 @@ class OtherPathsLayer:
                     break
 
             w_line = 2 if zoom >= 1.8 else 1
+            w_draw = (w_line + 1) if is_hov else w_line
             for pts_sc, col in ((seg_a, col1), (seg_b, col2)):
                 if len(pts_sc) < 2:
                     continue
-                # Gestrichelte, dünne Spur (deutlich zurückhaltender als volle Gefährten-Linien)
+                # Gestrichelte, dünne Spur (bei Hover durchgehend & breiter hervorgehoben)
                 for idx in range(0, len(pts_sc) - 1):
                     a, b = pts_sc[idx], pts_sc[idx + 1]
                     if (max(a[0], b[0]) < -20 or min(a[0], b[0]) > map_w + 20 or
                             max(a[1], b[1]) < -20 or min(a[1], b[1]) > map_h + 20):
                         continue
-                    if (idx % 2) == 0 or fast_zoom:
-                        pygame.draw.line(surf, case_col, a, b, w_line + 2)
-                        pygame.draw.line(surf, col, a, b, w_line)
+                    if is_hov or (idx % 2) == 0 or fast_zoom:
+                        pygame.draw.line(surf, case_col, a, b, w_draw + 2)
+                        pygame.draw.line(surf, col, a, b, w_draw)
 
             # Kleines filigranes Siegel an der aktuellen Position (oder gesammelt zurückgeben für Gruppen-Umschließung)
             if cur_pos is not None:
                 px, py = cur_pos[0], cur_pos[1]
                 if -24 <= px <= map_w + 24 and -24 <= py <= map_h + 24:
                     seal_col = self.path_color(entry, day)
-                    r = 4.9 if ended else 5.8
-                    sp = self.get_seal_surface(seal_col, entry["icon"], radius=r, faded=(ended or fade_all))
+                    r = (4.9 if ended else 5.8) * z_sc
+                    if is_hov:
+                        r = max(5.8, r + 1.1)
+                    seal_faded = False if is_hov else (True if hover_id is not None else (ended or fade_all))
+                    sp = self.get_seal_surface(seal_col, entry["icon"], radius=r, faded=seal_faded, highlight=is_hov)
                     if draw_seals:
                         surf.blit(sp, (int(round(px)) - sp.get_width() // 2, int(round(py)) - sp.get_height() // 2))
                     else:
@@ -386,7 +401,7 @@ class OtherPathsLayer:
                             "id": pid,
                             "ended": ended,
                             "secondary": True,
-                            "highlight": False,
+                            "highlight": is_hov,
                             "hostile": is_hostile,
                         })
         return seals_out

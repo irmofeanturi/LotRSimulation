@@ -127,7 +127,7 @@ def _smoke_scenario(ctx):
     yield []
 
     # 7. Alle Knöpfe oben rechts per echtem Mausklick testen
-    btn_fns = [hud.lang_btn_rect, hud.fullscreen_btn_rect, hud.sidebar_btn_rect]
+    btn_fns = [hud.lang_btn_rect, hud.help_btn_rect, hud.fullscreen_btn_rect, hud.sidebar_btn_rect]
     if hud.WAR_BORDERS is not None:
         btn_fns.append(hud.borders_btn_rect)
     if "farbe" in hud._TILE_MAPS:

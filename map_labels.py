@@ -196,7 +196,15 @@ class MapLabels:
             "Fangorn", "Schattengebirge", "Ephel Dúath", "Aschengebirge", "Ered Lithui",
         }
 
-        for lb in self.labels:
+        is_world_zoom = zoom < 0.75
+        labels_iter = (
+            sorted(self.labels, key=lambda lb: -float(lb.get("size", 0)))
+            if is_world_zoom
+            else self.labels
+        )
+        placed_rects = []
+
+        for lb in labels_iter:
             min_z = float(lb.get("min_zoom", 0.0))
             max_z = float(lb.get("max_zoom", 99.0))
             if zoom < min_z or zoom > max_z + 0.5:
@@ -212,15 +220,29 @@ class MapLabels:
                 continue
 
             typ = lb.get("typ", "region")
+            base_size = float(lb["size"])
+            is_macro = (
+                (typ == "reich")
+                or (typ == "meer" and base_size >= 40.0)
+                or (typ == "gebirge" and base_size >= 28.0)
+            )
             scale_k = 1.05 if typ == "fluss" else 1.12
-            raw_sz = float(lb["size"]) * px_per_1x * scale_k
-            # Zu winzige Beschriftungen überspringen
-            if raw_sz < 8.5:
+            raw_sz = base_size * px_per_1x * scale_k
+            if is_world_zoom:
+                if is_macro:
+                    if raw_sz < 4.0:
+                        continue
+                    raw_sz = max(11.0, raw_sz * 1.38)
+                elif raw_sz < 8.5:
+                    continue
+            elif raw_sz < 8.5:
                 continue
             # Auf 2-px-Schritte quantisieren -> 100% Cache-Treffer beim Schieben!
             max_px = 24 if typ == "fluss" else 54
             size_px = max(10, min(max_px, int(round(raw_sz / 2.0) * 2)))
             tracking_px = max(0, int(round(float(lb.get("tracking", 0)) * px_per_1x * 0.90)))
+            if is_world_zoom:
+                tracking_px = min(tracking_px, 4)
             angle = float(lb.get("angle", 0.0))
             text = lb.get("en") if lang == "en" else lb.get("text")
             if not text:
@@ -245,14 +267,27 @@ class MapLabels:
                     sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark)
             else:
                 sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark)
+
+            dest_x = int(round(sx - sp.get_width() * 0.5))
+            dest_y = int(round(sy - sp.get_height() * 0.5))
+            if is_world_zoom:
+                rect = pygame.Rect(dest_x, dest_y, sp.get_width(), sp.get_height())
+                if rect.top < 56 and (rect.left < 280 or rect.right > map_w - 390):
+                    continue
+                check_rect = rect.inflate(4, 4)
+                if check_rect.collidelist(placed_rects) >= 0:
+                    continue
+                if is_macro:
+                    placed_rects.append(check_rect)
+
             # Sanftes Ausblenden beim Überschreiten von max_zoom (z. B. riesige Reichsnamen im Detail-Zoom)
             if zoom > max_z:
                 fade = max(0.0, 1.0 - (zoom - max_z) / 0.5)
                 sp2 = sp.copy()
                 sp2.set_alpha(int(255 * fade))
-                surf.blit(sp2, (int(round(sx - sp.get_width() * 0.5)), int(round(sy - sp.get_height() * 0.5))))
+                surf.blit(sp2, (dest_x, dest_y))
             else:
-                surf.blit(sp, (int(round(sx - sp.get_width() * 0.5)), int(round(sy - sp.get_height() * 0.5))))
+                surf.blit(sp, (dest_x, dest_y))
 
     def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de"):
         """Zeichnet die Namen der Innenberg-Hallen von Moria erst bei Auswahl oder sehr hohem Zoom (>= 3.2x),

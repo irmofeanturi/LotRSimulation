@@ -237,7 +237,12 @@ class BattlesLayer:
             # Bounding-Box auf dem Bildschirm prüfen (nur kleinen lokalen Overlay-Puffer anlegen -> < 0,15 ms!)
             xs = [p[0] for p in cur]
             ys = [p[1] for p in cur]
-            w_arr = max(7.0, min(20.0, m["width_px"] * (0.72 + zoom * 0.22)))
+            w_base = (
+                m["width_px"] * (0.34 + zoom * 0.65)
+                if zoom < 0.85
+                else m["width_px"] * (0.72 + zoom * 0.22)
+            )
+            w_arr = max(4.5, min(20.0, w_base))
             pad = int(math.ceil(w_arr * 2.2)) + 6
             r_box = pygame.Rect(
                 int(math.floor(min(xs))) - pad,
@@ -311,6 +316,14 @@ class BattlesLayer:
         sx_scale = map_w / vw
         sy_scale = map_h / vh
         now = time.perf_counter()
+        if zoom < 0.85:
+            scale_z = max(0.48, 0.30 + zoom * 0.65)
+            min_sz_act = 10
+            min_sz_past = 10
+        else:
+            scale_z = max(0.85, min(1.35, 0.80 + zoom * 0.16))
+            min_sz_act = 16
+            min_sz_past = 14
 
         for b in self.battles:
             if day < b["start_day"]:
@@ -327,12 +340,11 @@ class BattlesLayer:
             col_pale = tuple(st.get("pale", (150, 134, 118)))
 
             ix, iy = int(round(sx)), int(round(sy))
-            scale_z = max(0.85, min(1.35, 0.80 + zoom * 0.16))
 
             if is_active:
                 base_sz = 20 if is_side else 26
                 pulse = 1.0 + 0.10 * math.sin(now * 5.2)
-                sz = max(16, int(round(base_sz * scale_z * pulse / 2.0)) * 2)
+                sz = max(min_sz_act, int(round(base_sz * scale_z * pulse / 2.0)) * 2)
                 # Pulsierender Gefechtsring
                 ring_r = int(round(sz * 0.52 + 3.0 * (0.5 + 0.5 * math.sin(now * 5.2))))
                 ring_a = int(round((115 if is_side else 175) * (0.65 + 0.35 * math.sin(now * 5.2))))
@@ -355,7 +367,7 @@ class BattlesLayer:
             else:
                 # Nach der Schlacht: kleineres, blasses Zeichen mit dem Ausgang bis Ende der Zeitleiste
                 base_sz = 15 if is_side else 18
-                sz = max(14, int(round(base_sz * scale_z / 2.0)) * 2)
+                sz = max(min_sz_past, int(round(base_sz * scale_z / 2.0)) * 2)
                 sp = self._get_sprite(
                     f"past_{b['outcome_side']}_{int(is_side)}", sz,
                     col_strong if not is_side else col_pale,

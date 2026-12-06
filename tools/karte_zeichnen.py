@@ -1470,6 +1470,10 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         c_deep = np.array(farben["meer_tief"], dtype=np.float32)
         c_coast = np.array(farben["meer_kueste"], dtype=np.float32)
         sea_col = c_deep * (1.0 - near_t) + c_coast * near_t
+        if _G.get("mode") == "farbe":
+            shallow_t = np.exp(-dist_2x / 5.2)[:, :, None]
+            c_shallow = np.array([128.0, 180.0, 202.0], dtype=np.float32)
+            sea_col = sea_col * (1.0 - 0.42 * shallow_t) + c_shallow * (0.42 * shallow_t)
 
         # Seen (2) & große Flüsse (3, z. B. Anduin, Gwathló, Lhûn) deutlich blauer einfärben
         is_inland_u8 = ((wm_sub == 2) | (wm_sub == 3)).astype(np.uint8) * 255
@@ -1919,7 +1923,7 @@ def _apply_farbe_palette(stil):
     f["pergament_basis"] = [174, 184, 134]
     f["pergament_fleck"] = [148, 160, 114]
     f["meer_tief"] = [74, 118, 148]
-    f["meer_kueste"] = [96, 146, 174]
+    f["meer_kueste"] = [104, 156, 184]
     f["welle"] = [146, 186, 208]
     f["fluss_linie"] = [32, 74, 112]
     f["fluss_kern"] = [104, 172, 214]
@@ -1931,7 +1935,7 @@ def _apply_farbe_palette(stil):
         "wald_nadel":     [48, 84, 54, 0.58],
         "wald_dschungel": [58, 108, 56, 0.56],
         "huegel":         [156, 162, 116, 0.36],
-        "gebirge":        [114, 118, 126, 0.62],
+        "gebirge":        [128, 124, 118, 0.56],
         "schnee":         [234, 240, 246, 0.72],
         "wueste":         [218, 192, 138, 0.66],
         "steppe":         [192, 182, 126, 0.44],

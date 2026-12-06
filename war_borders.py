@@ -344,6 +344,14 @@ class WarBorders:
         e2 = e1.copy()
         e2[1:, :]  |= e1[:-1, :] & (sub[1:, :] == sub[:-1, :])
         e2[:, 1:]  |= e1[:, :-1] & (sub[:, 1:] == sub[:, :-1])
+        # 1-px Sepia-Haarlinie entlang der Außenseite jeder Fraktionsgrenze (Wappenkante, unterscheidet Grenzen klar von Flüssen)
+        sepia_outer = np.zeros((ph_px, pw), dtype=bool)
+        sepia_outer[1:, :]  |= e1[:-1, :] & ~e2[1:, :]
+        sepia_outer[:-1, :] |= e1[1:, :]  & ~e2[:-1, :]
+        sepia_outer[:, 1:]  |= e1[:, :-1] & ~e2[:, 1:]
+        sepia_outer[:, :-1] |= e1[:, 1:]  & ~e2[:, :-1]
+        sepia_outer &= (~e2)
+        rgba[sepia_outer] = (42, 30, 22, 155)
         rgba[e2] = self.border_lut[sub[e2]]
 
         layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()

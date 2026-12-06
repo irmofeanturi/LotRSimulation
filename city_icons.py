@@ -691,6 +691,7 @@ class CityIcons:
         self._sprites = {}
         self._font = None
         self._caption_cache = {}
+        self._pending_labels = []
         # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Überqueren von Zoom 1,45x/2,5x
         seen = set()
         for city in CITIES:
@@ -715,28 +716,35 @@ class CityIcons:
             self._sprites[key] = sp
         return sp
 
-    def _get_caption(self, text):
-        sp = self._caption_cache.get(text)
+    def _get_caption(self, text, map_style="papier"):
+        key = (text, map_style)
+        sp = self._caption_cache.get(key)
         if sp is not None:
             return sp
         if self._font is None:
             self._font = pygame.font.SysFont("Palatino,Georgia,serif", 12, bold=True)
-        fg = self._font.render(text, True, (42, 28, 18))
-        hl = self._font.render(text, True, (244, 235, 212))
-        w, h = fg.get_width() + 6, fg.get_height() + 4
+        fg = self._font.render(text, True, (38, 24, 14))
+        hl = self._font.render(text, True, (248, 240, 218))
+        pad_x, pad_y = 6, 4
+        w, h = fg.get_width() + pad_x * 2, fg.get_height() + pad_y * 2
         surf = pygame.Surface((w, h), pygame.SRCALPHA)
-        for ox, oy in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)):
-            surf.blit(hl, (3 + ox, 2 + oy))
-        surf.blit(fg, (3, 2))
-        self._caption_cache[text] = surf
+        if map_style == "farbe":
+            pygame.draw.rect(surf, (244, 235, 212, 168), (0, 0, w, h), border_radius=5)
+        for ox in range(-2, 3):
+            for oy in range(-2, 3):
+                if (ox != 0 or oy != 0) and (ox * ox + oy * oy <= 5):
+                    surf.blit(hl, (pad_x + ox, pad_y + oy))
+        surf.blit(fg, (pad_x, pad_y))
+        self._caption_cache[key] = surf
         return surf
 
-    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", skip_names=None, day=0.0):
+    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", skip_names=None, day=0.0, draw_labels=True, map_style="papier"):
         """Zeichnet alle sichtbaren Stadt-, Festungs- & Wahrzeichen-Icons inkl. sauberer DE/EN-Beschriftung.
         Nach der Ringvernichtung (`day > RING_FALL_DAY`):
           - Barad-dûr verschwindet vollständig.
           - Der Schicksalsberg wird als stiller, erloschener normaler Berg gezeichnet.
         """
+        self._pending_labels.clear()
         if zoom < self.TIER0_ZOOM:
             return
         vx, vy, vw, vh = view
@@ -745,7 +753,6 @@ class CityIcons:
         skip_norm = {_norm_label_key(n) for n in skip_names} if skip_names else None
         post_fall = float(day) > RING_FALL_DAY
 
-        placed_caps = []
         for city in CITIES:
             if post_fall and city.get("vanish_after_fall"):
                 continue
@@ -778,13 +785,52 @@ class CityIcons:
             name = city["en"] if lang == "en" else city["de"]
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            cap = self._get_caption(name)
-            crect = cap.get_rect(midtop=(sx, sy + (2 if kind == "label_only" else 5)))
-            if crect.collidelist(placed_caps) < 0 and not (crect.left < 275 and crect.top < 72):
-                placed_caps.append(crect)
-                if fade < 0.99:
-                    cap2 = cap.copy()
-                    cap2.set_alpha(int(235 * fade))
-                    surf.blit(cap2, crect.topleft)
-                else:
-                    surf.blit(cap, crect.topleft)
+            self._pending_labels.append((sx, sy, name, kind, fade))
+
+        if draw_labels:
+            self.draw_labels(surf, map_w, map_h, map_style=map_style)
+
+    def draw_labels(self, surf, map_w, map_h, map_style="papier", avoid_rects=None):
+        """Zeichnet die zuvor in draw() gesammelten Ortsnamen mit Kollisionsvermeidung über Routen."""
+        if not self._pending_labels:
+            return
+        placed = list(avoid_rects) if avoid_rects else []
+        city_placed = []
+        bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
+
+        for sx, sy, name, kind, fade in self._pending_labels:
+            cap = self._get_caption(name, map_style=map_style)
+            candidates = (
+                cap.get_rect(midtop=(sx, sy + (2 if kind == "label_only" else 5))),
+                cap.get_rect(midbottom=(sx, sy - (6 if kind == "label_only" else 22))),
+                cap.get_rect(midleft=(sx + 14, sy - 6)),
+                cap.get_rect(midright=(sx - 14, sy - 6)),
+            )
+            chosen = None
+            for crect in candidates:
+                if (
+                    bounds.contains(crect)
+                    and not (crect.left < 275 and crect.top < 72)
+                    and crect.collidelist(placed) < 0
+                ):
+                    chosen = crect
+                    break
+            if chosen is None:
+                pos1 = candidates[0]
+                if (
+                    bounds.contains(pos1)
+                    and not (pos1.left < 275 and pos1.top < 72)
+                    and pos1.collidelist(city_placed) < 0
+                ):
+                    chosen = pos1
+            if chosen is None:
+                continue
+
+            placed.append(chosen)
+            city_placed.append(chosen)
+            if fade < 0.99:
+                cap2 = cap.copy()
+                cap2.set_alpha(int(235 * fade))
+                surf.blit(cap2, chosen.topleft)
+            else:
+                surf.blit(cap, chosen.topleft)
