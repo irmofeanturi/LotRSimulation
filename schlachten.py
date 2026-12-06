@@ -256,20 +256,21 @@ class BattlesLayer:
             fcol = self.faction_colors.get(m["faction"], (92, 112, 148))
             alpha_fill = int(round(118 * fade_out))
             alpha_edge = int(round(190 * fade_out))
-            local = pygame.Surface(r_box.size, pygame.SRCALPHA)
-            loc_pts = [(p[0] - r_box.x, p[1] - r_box.y) for p in cur]
+            local_ss = pygame.Surface((r_box.w * 2, r_box.h * 2), pygame.SRCALPHA)
+            loc_pts = [((p[0] - r_box.x) * 2.0, (p[1] - r_box.y) * 2.0) for p in cur]
 
-            # Richtungsvektor an der Spitze
+            # Richtungsvektor an der Spitze (2x-Koordinaten für spiegelglatte Konturen)
             dx = loc_pts[-1][0] - loc_pts[-2][0]
             dy = loc_pts[-1][1] - loc_pts[-2][1]
             dl = math.hypot(dx, dy)
-            if dl < 1e-3:
+            if dl < 2e-3:
                 continue
             ux, uy = dx / dl, dy / dl
             px, py = -uy, ux
 
-            head_len = max(10.0, w_arr * 1.45)
-            head_half = w_arr * 1.08
+            w_arr_ss = w_arr * 2.0
+            head_len = max(20.0, w_arr_ss * 1.45)
+            head_half = w_arr_ss * 1.08
             tip = loc_pts[-1]
             base_head = (tip[0] - ux * head_len, tip[1] - uy * head_len)
 
@@ -278,7 +279,7 @@ class BattlesLayer:
             if math.hypot(tip[0] - loc_pts[-2][0], tip[1] - loc_pts[-2][1]) > head_len * 0.7:
                 shaft_pts.append(base_head)
             if len(shaft_pts) >= 2:
-                half_w = w_arr * 0.44
+                half_w = w_arr_ss * 0.44
                 left_side, right_side = [], []
                 for idx, pt in enumerate(shaft_pts):
                     if idx == 0:
@@ -293,8 +294,8 @@ class BattlesLayer:
                     left_side.append((pt[0] + nx * half_w * taper, pt[1] + ny * half_w * taper))
                     right_side.append((pt[0] - nx * half_w * taper, pt[1] - ny * half_w * taper))
                 poly_shaft = left_side + list(reversed(right_side))
-                pygame.draw.polygon(local, (*fcol, alpha_fill), poly_shaft)
-                pygame.draw.polygon(local, (*fcol, alpha_edge), poly_shaft, 1)
+                pygame.draw.polygon(local_ss, (*fcol, alpha_fill), poly_shaft)
+                pygame.draw.polygon(local_ss, (*fcol, alpha_edge), poly_shaft, 2)
 
             # Pfeilspitze
             head_poly = [
@@ -303,9 +304,9 @@ class BattlesLayer:
                 (base_head[0] + ux * (head_len * 0.18), base_head[1] + uy * (head_len * 0.18)),
                 (base_head[0] - px * head_half, base_head[1] - py * head_half),
             ]
-            pygame.draw.polygon(local, (*fcol, min(230, alpha_fill + 42)), head_poly)
-            pygame.draw.polygon(local, (42, 30, 22, alpha_edge), head_poly, 1)
-            surf.blit(local, r_box.topleft)
+            pygame.draw.polygon(local_ss, (*fcol, min(230, alpha_fill + 42)), head_poly)
+            pygame.draw.polygon(local_ss, (42, 30, 22, alpha_edge), head_poly, 2)
+            surf.blit(pygame.transform.smoothscale(local_ss, r_box.size), r_box.topleft)
 
     def draw_markers(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, mouse=None, suppress_hover=False):
         """Zeichnet gekreuzte Schwerter (aktiv pulsierend, danach blasses Ausgangszeichen)."""

@@ -51,6 +51,7 @@ class MapLabels:
         self.font_path = font_path if os.path.isfile(font_path) else None
         self._fonts = {}
         self._chamber_font_cache = {}
+        self._chamber_sprite_cache = {}
         self._sprite_cache = OrderedDict()
         self._last_label_sprite = {}   # (text, angle, typ, map_style, on_dark) -> (size_px, surf)
 
@@ -90,11 +91,46 @@ class MapLabels:
         return f
 
     def _get_chamber_font(self, size_px):
+        size_px = max(10, min(96, int(size_px)))
         f = self._chamber_font_cache.get(size_px)
         if f is None:
-            f = pygame.font.SysFont("Arial", size_px, bold=True)
+            f = pygame.font.SysFont("Palatino,Georgia,serif", size_px, bold=True)
             self._chamber_font_cache[size_px] = f
         return f
+
+    def _render_chamber_sprite(self, txt, size_px):
+        key = (txt, int(size_px))
+        hit = self._chamber_sprite_cache.get(key)
+        if hit is not None:
+            return hit
+        ss = 2
+        font = self._get_chamber_font(size_px * ss)
+        lbl = font.render(txt, True, (44, 30, 18))
+        halo = font.render(txt, True, (244, 236, 214))
+        r_halo = max(3, int(round(size_px * ss * 0.14)))
+        pad = r_halo + 3
+        big = pygame.Surface((lbl.get_width() + pad * 2, lbl.get_height() + pad * 2), pygame.SRCALPHA)
+
+        h_outer = halo.copy()
+        h_outer.set_alpha(145)
+        for ang_deg in range(0, 360, 45):
+            rad = math.radians(ang_deg)
+            big.blit(h_outer, (pad + int(round(math.cos(rad) * r_halo)), pad + int(round(math.sin(rad) * r_halo))))
+        r2 = max(1, r_halo // 2)
+        h_inner = halo.copy()
+        h_inner.set_alpha(205)
+        for ang_deg in range(0, 360, 60):
+            rad = math.radians(ang_deg)
+            big.blit(h_inner, (pad + int(round(math.cos(rad) * r2)), pad + int(round(math.sin(rad) * r2))))
+        lbl_fg = lbl.copy()
+        lbl_fg.set_alpha(242)
+        big.blit(lbl_fg, (pad, pad))
+
+        tw1 = max(2, int(round(big.get_width() / ss)))
+        th1 = max(2, int(round(big.get_height() / ss)))
+        sp = pygame.transform.smoothscale(big, (tw1, th1))
+        self._chamber_sprite_cache[key] = sp
+        return sp
 
     def _render_sprite(self, text, size_px, tracking_px, angle, typ, map_style="papier", on_dark=False):
         key = (text, size_px, tracking_px, round(angle, 1), typ, map_style, on_dark)
@@ -306,7 +342,6 @@ class MapLabels:
             return
 
         font_sz = 10 if zoom < 3.8 else 11
-        font = self._get_chamber_font(font_sz)
         placed = []
         # Sperrzonen rund um bestehende Stadt-/Pass-Beschriftungen (Caradhras, Moria-Westtor, Moria-Osttor)
         for rx1, ry1, pw_r, ph_r in (
@@ -331,15 +366,11 @@ class MapLabels:
                 continue
 
             txt = ch["en"] if lang == "en" else ch["de"]
-            lbl = font.render(txt, True, (44, 30, 18))
-            halo = font.render(txt, True, (244, 236, 214))
-            box = lbl.get_rect(center=(sx, sy)).inflate(12, 6)
+            sp = self._render_chamber_sprite(txt, font_sz)
+            box = sp.get_rect(center=(sx, sy)).inflate(6, 2)
             if box.left < 275 and box.top < 72:
                 continue
             if box.collidelist(placed) >= 0:
                 continue
             placed.append(box)
-            cx_t, cy_t = box.center
-            for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1)):
-                surf.blit(halo, halo.get_rect(center=(cx_t + ox, cy_t + oy)))
-            surf.blit(lbl, lbl.get_rect(center=(cx_t, cy_t)))
+            surf.blit(sp, sp.get_rect(center=(sx, sy)))

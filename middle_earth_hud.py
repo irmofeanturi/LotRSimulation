@@ -278,7 +278,7 @@ def track_active(track, day):
     return kfs[0][0] <= day <= kfs[-1][0]
 
 
-SEG_SAMPLES = 10          # line segments drawn per route leg (smoothness of the curve)
+SEG_SAMPLES = 22          # line segments drawn per route leg (smoothness of the curve)
 
 
 def _cr_segment(p0, p1, p2, p3, t, alpha=0.5):
@@ -1106,8 +1106,8 @@ def _mix(c, other, t):
 
 
 # Route graphics are drawn at SS x resolution and scaled down smoothly: SS=2
-# paired with our 3-layer feathered ink rim keeps diagonal edges smooth even at
-# 1.0x..1.5x zoom while cutting rebuild area by 2.25x compared to SS=3 (Review F2).
+# paired with our 4-layer feathered sepia rim keeps curves & diagonal edges
+# smooth even at 1.0x..1.5x zoom while keeping pan spikes well below 50 ms.
 SS = 2
 
 
@@ -1131,36 +1131,94 @@ def _route_widths(highlight=False):
     return core, case
 
 
-def _thick_line(surf, color, pts, width):
-    """Polyline with round joins and caps (pygame's own thick lines have gaps)."""
+def _filter_pts(pts, min_dist=0.75):
+    """Drop points closer than `min_dist` px to the previous one (preserves fine bends at high zoom)."""
     if len(pts) < 2:
-        return
-    # Drop points closer than ~1.5 px to the previous one (preserves fine bends at high zoom).
+        return pts
     kept = [pts[0]]
+    lx, ly = pts[0]
     for p in pts[1:-1]:
-        if abs(p[0] - kept[-1][0]) + abs(p[1] - kept[-1][1]) >= 1.5:
+        if abs(p[0] - lx) + abs(p[1] - ly) >= min_dist:
             kept.append(p)
+            lx, ly = p
     kept.append(pts[-1])
-    pts = _ss(kept)
-    h = width * SS / 2
-    sw, sh = surf.get_size()
-    lo_x, lo_y, hi_x, hi_y = -h, -h, sw + h, sh + h
-    # One filled quad per segment: clean edges (pygame's wide lines are built
-    # from parallel 1 px lines and look ragged), round joins and caps.
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+    return kept
+
+
+def _prepare_thick_segs(pts, surf_size, max_width, min_dist=0.75):
+    """Precompute SS-scaled segments, unit normals, and join/cap points once for multi-layer polylines."""
+    if len(pts) < 2:
+        return None
+    s_pts = _ss(_filter_pts(pts, min_dist))
+    h_max = max_width * SS / 2
+    sw, sh = surf_size
+    lo_x, lo_y, hi_x, hi_y = -h_max, -h_max, sw + h_max, sh + h_max
+    segs = []
+    caps = []
+    hypot = math.hypot
+    prev_u = None
+    prev_b = None
+    for (ax, ay), (bx, by) in zip(s_pts, s_pts[1:]):
         if (max(ax, bx) < lo_x or min(ax, bx) > hi_x or
                 max(ay, by) < lo_y or min(ay, by) > hi_y):
+            if prev_b is not None:
+                caps.append(prev_b)
+                prev_b = None
+            prev_u = None
             continue                                   # off screen
         dx, dy = bx - ax, by - ay
-        ln = math.hypot(dx, dy)
+        ln = hypot(dx, dy)
         if ln < 1e-6:
             continue
-        nx, ny = -dy / ln * h, dx / ln * h
-        pygame.draw.polygon(surf, color, ((ax + nx, ay + ny), (bx + nx, by + ny),
-                                          (bx - nx, by - ny), (ax - nx, ay - ny)))
-        pygame.draw.circle(surf, color, (bx, by), h)
-    if lo_x <= pts[0][0] <= hi_x and lo_y <= pts[0][1] <= hi_y:
-        pygame.draw.circle(surf, color, pts[0], h)
+        ux, uy = -dy / ln, dx / ln
+        segs.append((ax, ay, bx, by, ux, uy))
+        if prev_u is None:
+            caps.append((ax, ay))
+        elif prev_u[0] * ux + prev_u[1] * uy < 0.99:
+            caps.append((ax, ay))
+        prev_u = (ux, uy)
+        prev_b = (bx, by)
+    if prev_b is not None:
+        caps.append(prev_b)
+    return (segs, caps)
+
+
+def _draw_thick_segs(surf, prepared, color, width):
+    """Render one layer (round joins and caps) from precomputed segment geometry."""
+    if prepared is None:
+        return
+    segs, caps = prepared
+    if not segs and not caps:
+        return
+    h = width * SS / 2
+    poly = pygame.draw.polygon
+    circ = pygame.draw.circle
+    # One filled quad per segment: clean edges (pygame's wide lines are built
+    # from parallel 1 px lines and look ragged), round caps & corner joins.
+    for ax, ay, bx, by, ux, uy in segs:
+        nx, ny = ux * h, uy * h
+        poly(surf, color, ((ax + nx, ay + ny), (bx + nx, by + ny),
+                           (bx - nx, by - ny), (ax - nx, ay - ny)))
+    for cx, cy in caps:
+        circ(surf, color, (cx, cy), h)
+
+
+def _thick_line_layers(surf, pts, layers, min_dist=0.75):
+    """Draw concentric (color, width) layers along `pts`, sharing filtered geometry."""
+    if not layers or len(pts) < 2:
+        return
+    max_w = max(w for _, w in layers)
+    prep = _prepare_thick_segs(pts, surf.get_size(), max_w, min_dist=min_dist)
+    if prep is None:
+        return
+    for color, width in layers:
+        _draw_thick_segs(surf, prep, color, width)
+
+
+def _thick_line(surf, color, pts, width):
+    """Polyline with round joins and caps (pygame's own thick lines have gaps)."""
+    prep = _prepare_thick_segs(pts, surf.get_size(), width)
+    _draw_thick_segs(surf, prep, color, width)
 
 
 def _dashes(pts, on, off):
@@ -1270,25 +1328,73 @@ def _draw_ahead(layer, track, highlight, fade=False, offset=(0, 0), bounds=None)
     pts = _screen_routes()[track["name"]]
     if ox or oy:
         pts = [(x + ox, y + oy) for x, y in pts]
+    pts = _filter_pts(pts, 0.75)
     lo_x, lo_y, hi_x, hi_y = bounds if bounds is not None else (-24, -24, MAP_W + 24, MAP_H + 24)
     # Vorab grob auf sichtbare Segmente begrenzen, um off-screen Striche zu sparen
     ws = _world_scale()
     dw_case = (4.0 if highlight else 2.8) * max(0.68, ws)
     dw_core = (2.1 if highlight else 1.4) * ws
-    soft_rim = (*casing[:3], 80 if not fade else 45)
+    dw_halo = dw_case + 1.5 * max(0.68, ws)
+    feather_rim = (*casing[:3], 54 if not fade else 32)
+    soft_case = (*casing[:3], 195 if not fade else 138)
+
+    all_segs = []
+    all_caps = []
+    hypot = math.hypot
     for piece in _dashes(pts, 7, 6):
-        if (max(p[0] for p in piece) < lo_x or min(p[0] for p in piece) > hi_x or
-                max(p[1] for p in piece) < lo_y or min(p[1] for p in piece) > hi_y):
+        visible = False
+        for px, py in piece:
+            if lo_x <= px <= hi_x and lo_y <= py <= hi_y:
+                visible = True
+                break
+        if not visible:
             continue
-        _thick_line(layer, soft_rim, piece, dw_case + 1.1 * max(0.68, ws))
-        _thick_line(layer, casing, piece, dw_case)
-        _thick_line(layer, ahead_col, piece, dw_core)
+        p_filt = _filter_pts(piece, 0.75) if len(piece) > 2 else piece
+        s_pts = _ss(p_filt)
+        added = False
+        for (ax, ay), (bx, by) in zip(s_pts, s_pts[1:]):
+            dx, dy = bx - ax, by - ay
+            ln = hypot(dx, dy)
+            if ln < 1e-6:
+                continue
+            all_segs.append((ax, ay, bx, by, -dy / ln, dx / ln))
+            all_caps.append((bx, by))
+            added = True
+        if added:
+            all_caps.append(s_pts[0])
+
+    if not all_segs:
+        return
+    poly = pygame.draw.polygon
+    circ = pygame.draw.circle
+    for col_l, w_l in ((feather_rim, dw_halo), (soft_case, dw_case), (ahead_col, dw_core)):
+        h = w_l * SS / 2
+        for ax, ay, bx, by, ux, uy in all_segs:
+            nx, ny = ux * h, uy * h
+            poly(layer, col_l, ((ax + nx, ay + ny), (bx + nx, by + ny),
+                                (bx - nx, by - ny), (ax - nx, ay - ny)))
+        for cx, cy in all_caps:
+            circ(layer, col_l, (cx, cy), h)
 
 
-_AHEAD_PAD = 210                   # Gestaffelte Puffer-Ränder (entkoppelt von WarBorders/Regionen -> kein >50-ms-Spike)
-_TRAVEL_PAD = 145
+_AHEAD_PAD = 235                   # Gestaffelte Puffer-Ränder (entkoppelt von WarBorders=260/Regionen=190 -> kein >50-ms-Spike)
+_TRAVEL_PAD = 285
 _PAD_REBUILT_FRAME = -1            # Verhindert, dass mehrere Puffer-Ebenen im selben Frame neu bauen
 _FRAME_COUNTER = 0
+
+
+def _reuse_pad_layer(slot, pw, ph, dirty):
+    """Wiederverwendbare 1x-Zwischenebene für gepufferte Routen; löscht nur das alte dirty-Rechteck."""
+    layer = _SCREEN_CACHE.get(slot + "_surf")
+    prev_ld = _SCREEN_CACHE.get(slot + "_dirty")
+    if layer is None or layer.get_size() != (pw, ph):
+        layer = _SCREEN_CACHE[slot + "_surf"] = pygame.Surface((pw, ph), pygame.SRCALPHA)
+    elif prev_ld is not None and prev_ld.w > 0 and prev_ld.h > 0:
+        layer.fill((0, 0, 0, 0), prev_ld)
+    else:
+        layer.fill((0, 0, 0, 0))
+    _SCREEN_CACHE[slot + "_dirty"] = dirty
+    return layer
 
 
 def _routes_pad_bbox(pw, ph, ox, oy, pad=28):
@@ -1390,7 +1496,7 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
                 _draw_ahead(big, track, False, fade=hovered is not None, offset=off, bounds=bounds)
         if hovered is not None:
             _draw_ahead(big, hovered, True, offset=off, bounds=bounds)
-    layer = pygame.Surface((pw, ph), pygame.SRCALPHA)
+    layer = _reuse_pad_layer("ahead_layer", pw, ph, dirty)
     if dirty.w > 0 and dirty.h > 0:
         src = pygame.Rect(dirty.x * SS, dirty.y * SS, dirty.w * SS, dirty.h * SS)
         layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
@@ -1493,6 +1599,7 @@ def _glyph_colour(color):
 _FILIGREE_SEALS = {}
 _GROUP_ENCLOSURES = {}
 _FALLEN_SEALS = {}
+_WAYPOINT_DOTS = {}
 
 
 def _seal(surf, cx, cy, r, color, icon, ring=INK, ss=4, highlight=False, fade=False):
@@ -1610,13 +1717,38 @@ def _draw_label(surf, p, text, placed):
     surf.blit(img, img.get_rect(center=box.center))
 
 
+def _get_waypoint_dot(ws=1.0):
+    """Cached 4x-supersampeltes kleines Sepia-Siegelpünktchen mit leichtem Pergament-Halo."""
+    ws_q = round(float(ws), 2)
+    sp = _WAYPOINT_DOTS.get(ws_q)
+    if sp is not None:
+        return sp
+    ss = 4
+    r = max(1.4, 2.7 * ws_q)
+    size = int(math.ceil((r + 2.4) * 2))
+    big = pygame.Surface((size * ss, size * ss), pygame.SRCALPHA)
+    c = (size * ss * 0.5, size * ss * 0.5)
+    # Leichter Pergament-Halo, damit das Pünktchen ruhig auf jeder Karte steht
+    pygame.draw.circle(big, (248, 242, 224, 98), c, (r + 1.35) * ss)
+    # Feiner Sepia-Tintenkörper
+    pygame.draw.circle(big, (*INK[:3], 226), c, r * ss)
+    # Zarter warmer Siegelpunkt in der Mitte
+    pygame.draw.circle(big, (246, 238, 218, 165), c, max(0.75, r * 0.35) * ss)
+    sp = _WAYPOINT_DOTS[ws_q] = pygame.transform.smoothscale(big, (size, size))
+    return sp
+
+
 def draw_waypoints(surf):
-    """Places that are on no route (e.g. the Grey Havens): small ink dots."""
+    """Places that are on no route (e.g. the Grey Havens): small 4x anti-aliased sepia dots."""
     on_route = {loc for t in TRACKS for _, loc in t["keyframes"] if isinstance(loc, str)}
     on_route |= {f["location"] for f in FALLEN}      # those get a memorial instead
+    sp = _get_waypoint_dot(_world_scale())
+    hw, hh = sp.get_width() // 2, sp.get_height() // 2
     for name, p in LOCATIONS.items():
         if name not in on_route:
-            pygame.draw.circle(surf, INK, world(p), 3)
+            x, y = world(p)
+            if -12 <= x <= MAP_W + 12 and -12 <= y <= MAP_H + 12:
+                surf.blit(sp, (int(round(x)) - hw, int(round(y)) - hh))
 
 
 def _cluster_seals(items, near=13.0):
@@ -1840,11 +1972,13 @@ def draw_tracks(surf, day, fast_zoom=False):
         done = _shift(_traveled_px(track, day))
         if len(done) > 1:
             ink_c = _fade(INK, f_flag)
-            # Weicher 3-stufiger Tintenrand gegen Treppchen bei 1.0x..1.5x + feiner Lichtfaden innen
-            _thick_line(big, (*ink_c[:3], 78 if not f_flag else 44), done, w + 2 * c_w + 1.3)
-            _thick_line(big, (*ink_c[:3], 228 if not f_flag else 160), done, w + 2 * c_w)
-            _thick_line(big, col, done, w)
-            _thick_line(big, _mix(col, (250, 244, 224), 0.28), done, max(0.8, w * 0.34))
+            # Mehrstufiger Sepia-Feder-Saum gegen Treppchen + Farbkern + feine Lichtlinie
+            _thick_line_layers(big, done, (
+                ((*ink_c[:3], 54 if not f_flag else 32), w + 2 * c_w + 1.5),
+                ((*ink_c[:3], 195 if not f_flag else 138), w + 2 * c_w),
+                (col, w),
+                (_mix(col, (252, 246, 230), 0.28), max(0.8, w * 0.34)),
+            ))
             _chevrons(big, done, _mix(col, (252, 246, 230), 0.72))
         return done[-1]
 
@@ -1876,7 +2010,7 @@ def draw_tracks(surf, day, fast_zoom=False):
                           hovered["color"] if day >= d else (250, 244, 228), INK, 4.8 * ws)
 
     # Nur relevanten Ausschnitt (Bounding-Box der Routen inkl. Padding) glatt herunterskalieren
-    layer = pygame.Surface((pw, ph), pygame.SRCALPHA)
+    layer = _reuse_pad_layer("travel_layer", pw, ph, dirty)
     if dirty.w > 0 and dirty.h > 0:
         src = pygame.Rect(dirty.x * SS, dirty.y * SS, dirty.w * SS, dirty.h * SS)
         layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
@@ -3614,9 +3748,6 @@ def main():
         if MAP_LABELS is not None:
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                             map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names)
-        if CITY_ICONS is not None:
-            CITY_ICONS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
-                            skip_names=hover_station_names, day=day, draw_labels=False, map_style=MAP_STYLE)
         draw_waypoints(screen)
         other_seals = []
         if OTHER_PATHS is not None and SHOW_OTHER_PATHS:
@@ -3626,6 +3757,11 @@ def main():
                 draw_seals=False, hover_id=HOVER_OTHER_PATH,
             )
         draw_tracks(screen, day, fast_zoom=zooming)
+        if CITY_ICONS is not None:
+            CITY_ICONS.draw(
+                screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
+                skip_names=hover_station_names, day=day, draw_labels=False, map_style=MAP_STYLE,
+            )
         seal_rects = draw_united_seals(screen, day, other_seals=other_seals)
         draw_fallen(screen, day)
         if CITY_ICONS is not None:

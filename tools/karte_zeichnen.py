@@ -529,9 +529,9 @@ def generate_all_symbols(
     # Herausragende Berg- & Vorzeit-Wahrzeichen direkt in die Karte einzeichnen
     # (Erebor, Caradhras, Gundabad, Schicksalsberg + Wetterspitze & alte Vorzeit-Stätten)
     hero_mtns = [
-        (4334.9, 880.7,  1.34, "mtn_erebor",          0, 30.0),
-        (3659.0, 1258.0, 1.26, "mtn_caradhras",       0, 24.0),
-        (3722.0, 770.0,  1.34, "mtn_gundabad",        0, 28.0),
+        (4334.9, 882.0,  1.06, "mtn_erebor",          0, 16.0),
+        (3659.0, 1258.0, 1.08, "mtn_caradhras",       0, 15.0),
+        (3722.0, 772.0,  1.08, "mtn_gundabad",        0, 14.5),
         (4309.0, 1822.0, 1.32 if mode == "farbe" else 1.20, "mtn_volcano", 0, 24.0),
         (3329.5, 1050.2, 1.12, "landmark_weathertop", 0, 18.0),
         (2794.0, 1070.9, 1.04, "landmark_elostirion", 0, 15.0),
@@ -552,6 +552,19 @@ def generate_all_symbols(
     big_mtns = _clear_around_hero(big_mtns)
     med_mtns = _clear_around_hero(med_mtns)
     special_mtns = [(hx, hy, hsc, hk, hv) for hx, hy, hsc, hk, hv, _ in hero_mtns]
+    # Organische Vorgebirgs-Ausläufer weich um den Fuß des Erebor (Thal bei 4356, 916 bleibt frei)
+    for fx, fy, fsc, fkd, fvar in (
+        (4307.0, 881.0, 0.60, "mtn_round", 0),
+        (4304.0, 892.0, 0.62, "mtn_round", 1),
+        (4316.0, 899.0, 0.68, "hill",      2),
+        (4330.0, 903.0, 0.64, "hill",      5),
+        (4348.0, 893.0, 0.58, "mtn_round", 4),
+        (4364.0, 893.0, 0.66, "hill",      6),
+    ):
+        ix = min(w - 1, max(0, int(fx)))
+        iy = min(h - 1, max(0, int(fy)))
+        if not water_pad[iy, ix] and ((fx - 4356.0) ** 2 + (fy - 916.0) ** 2) >= 22.0 ** 2:
+            special_mtns.append((fx, fy, fsc, fkd, fvar))
 
     # Ausschlussmaske für Bäume/Hügel auf hohen Gebirgskämmen + saubere Lichtungen für Folio-Vignetten & Vorzeit-Wahrzeichen
     mtn_core_1x = np.repeat(np.repeat(mtn_score > 105.0, 2, axis=0), 2, axis=1)

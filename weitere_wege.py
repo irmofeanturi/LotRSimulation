@@ -8,6 +8,7 @@ Gefährten-Routen, ohne Hover-Vorrang, einzeln in der Legende oder komplett per
 Taste W / Ebenen-Menü ein- und ausblendbar.
 """
 
+from bisect import bisect_right
 import json
 import math
 import os
@@ -17,6 +18,64 @@ _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_JSON = os.path.join(_BASE_DIR, "weitere_wege.json")
 
 _INK_SOFT = (64, 52, 42)
+_PAD_PX = 160
+
+
+def _draw_round_segment(big_surf, color, a, b, width_px):
+    """Zeichnet ein abgerundetes Liniensegment (Kapsel + runde Endkreise) in 2x-Koordinaten."""
+    ax, ay = a
+    bx, by = b
+    h = max(0.5, float(width_px) * 0.5)
+    dx = bx - ax
+    dy = by - ay
+    ln = math.hypot(dx, dy)
+    if ln < 1e-6:
+        pygame.draw.circle(big_surf, color, (ax, ay), h)
+        return
+    nx = -dy / ln * h
+    ny = dx / ln * h
+    pygame.draw.polygon(
+        big_surf,
+        color,
+        ((ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny)),
+    )
+    pygame.draw.circle(big_surf, color, (ax, ay), h)
+    pygame.draw.circle(big_surf, color, (bx, by), h)
+
+
+def _blit_scaled_pad(surf, c, view, map_w, map_h):
+    """Skaliert einen vorhandenen Linien-Cache während aktivem Zoom (< 0,4 ms)."""
+    c_surf = c.get("surf")
+    if c_surf is None:
+        return False
+    vx, vy, vw, vh = view
+    vx0, vy0 = c["vx0"], c["vy0"]
+    vw_cov, vh_cov = c["vw_cov"], c["vh_cov"]
+    if vw <= 0 or vh <= 0 or vw_cov <= 0 or vh_cov <= 0:
+        return False
+    ix0, iy0 = max(vx, vx0), max(vy, vy0)
+    ix1, iy1 = min(vx + vw, vx0 + vw_cov), min(vy + vh, vy0 + vh_cov)
+    if ix1 <= ix0 or iy1 <= iy0:
+        return False
+    cw, ch = c_surf.get_size()
+    sx0 = max(0, min(cw, int(round((ix0 - vx0) / vw_cov * cw))))
+    sy0 = max(0, min(ch, int(round((iy0 - vy0) / vh_cov * ch))))
+    sx1 = max(0, min(cw, int(round((ix1 - vx0) / vw_cov * cw))))
+    sy1 = max(0, min(ch, int(round((iy1 - vy0) / vh_cov * ch))))
+    sw_px, sh_px = sx1 - sx0, sy1 - sy0
+    dx0 = int(round((ix0 - vx) / vw * map_w))
+    dy0 = int(round((iy0 - vy) / vh * map_h))
+    dx1 = int(round((ix1 - vx) / vw * map_w))
+    dy1 = int(round((iy1 - vy) / vh * map_h))
+    dw_px, dh_px = dx1 - dx0, dy1 - dy0
+    if sw_px <= 0 or sh_px <= 0 or dw_px <= 0 or dh_px <= 0:
+        return False
+    sub = c_surf.subsurface(pygame.Rect(sx0, sy0, sw_px, sh_px))
+    if sw_px == dw_px and sh_px == dh_px:
+        surf.blit(sub, (dx0, dy0))
+    else:
+        surf.blit(pygame.transform.scale(sub, (dw_px, dh_px)), (dx0, dy0))
+    return True
 
 
 def _draw_mini_emblem(surf, cx, cy, r, icon, fg):
@@ -141,6 +200,10 @@ class OtherPathsLayer:
         self.enabled = {}
         self._seal_cache = {}
         self._dense = {}
+        self._dense_days = {}
+        self._lines_cache = None
+        self._big_pad = None
+        self._big_pad_dirty = None
 
         for p in cfg.get("paths", []):
             pid = p["id"]
@@ -169,6 +232,7 @@ class OtherPathsLayer:
             self.paths.append(entry)
             self.enabled[pid] = True
             self._dense[pid] = self._sample_polyline(kfs)
+            self._dense_days[pid] = [pt[0] for pt in self._dense[pid]]
 
     @classmethod
     def load(cls, json_path=None):
@@ -182,7 +246,7 @@ class OtherPathsLayer:
             return None
         return cls(cfg)
 
-    def _sample_polyline(self, kfs, steps_per_seg=8):
+    def _sample_polyline(self, kfs, steps_per_seg=14):
         """Sanfte Catmull-Rom-Zwischenpunkte mit Tageswerten für weiche Kurven."""
         if len(kfs) < 2:
             return list(kfs)
@@ -288,6 +352,26 @@ class OtherPathsLayer:
         self._seal_cache[key] = sp
         return sp
 
+    def _pos_at_day(self, pid, eff_d):
+        """Liefert die interpolierte normierte Position (x, y) in O(log N) für den exakten eff_d."""
+        pts_d = self._dense.get(pid)
+        if not pts_d or len(pts_d) < 2:
+            return None
+        days = self._dense_days[pid]
+        if eff_d < days[0]:
+            return None
+        if eff_d >= days[-1]:
+            return (pts_d[-1][1], pts_d[-1][2])
+        idx = bisect_right(days, eff_d)
+        if idx <= 0:
+            return (pts_d[0][1], pts_d[0][2])
+        if idx >= len(pts_d):
+            return (pts_d[-1][1], pts_d[-1][2])
+        d0, x0, y0 = pts_d[idx - 1]
+        d1, x1, y1 = pts_d[idx]
+        t = (eff_d - d0) / max(1e-6, d1 - d0)
+        return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+
     def draw(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, fade_all=False, fast_zoom=False, minute=None, draw_seals=True, hover_id=None):
         """Zeichnet alle eingeschalteten weiteren Wege dünner & blasser als die Gefährten.
         Liefert eine Liste sichtbarer Siegel `[(pos, surf, pid, ended)]`, damit der HUD-Pass
@@ -306,6 +390,181 @@ class OtherPathsLayer:
             if hover_id is not None else self.paths
         )
 
+        enabled_key = tuple(sorted((k, bool(v)) for k, v in self.enabled.items()))
+        zkey = (
+            round(vw, 3),
+            round(vh, 3),
+            map_w,
+            map_h,
+            round(day, 2),
+            round(minute or 0.0, 1) if day <= 0.0 else 0.0,
+            bool(fade_all),
+            hover_id,
+            enabled_key,
+        )
+
+        c = self._lines_cache
+        lines_blitted = False
+        if c is not None and c["zkey"] == zkey:
+            dx = int(round((c["vx"] - vx) * sx_scale))
+            dy = int(round((c["vy"] - vy) * sy_scale))
+            if abs(dx) <= _PAD_PX and abs(dy) <= _PAD_PX:
+                ox = int(round((c["vx0"] - vx) * sx_scale))
+                oy = int(round((c["vy0"] - vy) * sy_scale))
+                if ox <= 0 and oy <= 0 and ox + c["surf"].get_width() >= map_w and oy + c["surf"].get_height() >= map_h:
+                    surf.blit(c["surf"], (ox, oy))
+                    lines_blitted = True
+
+        if (
+            not lines_blitted
+            and fast_zoom
+            and c is not None
+            and c.get("hover_id") == hover_id
+            and c.get("fade_all") == bool(fade_all)
+            and c.get("enabled_key") == enabled_key
+        ):
+            lines_blitted = _blit_scaled_pad(surf, c, view, map_w, map_h)
+
+        if not lines_blitted:
+            pad = _PAD_PX
+            pw = int(map_w) + 2 * pad
+            ph = int(map_h) + 2 * pad
+            vx0 = vx - pad / sx_scale
+            vy0 = vy - pad / sy_scale
+            vw_cov = pw / sx_scale
+            vh_cov = ph / sy_scale
+
+            big = self._big_pad
+            prev_r = self._big_pad_dirty
+            if big is None or big.get_size() != (pw * 2, ph * 2):
+                big = self._big_pad = pygame.Surface((pw * 2, ph * 2), pygame.SRCALPHA)
+            elif prev_r is not None and prev_r.w > 0 and prev_r.h > 0:
+                big.fill((0, 0, 0, 0), pygame.Rect(prev_r.x * 2, prev_r.y * 2, prev_r.w * 2, prev_r.h * 2))
+            else:
+                big.fill((0, 0, 0, 0))
+
+            min_x, min_y = 1e9, 1e9
+            max_x, max_y = -1e9, -1e9
+            w_line = 2 if zoom >= 1.8 else 1
+            parch = (224, 214, 192)
+
+            for entry in ordered_paths:
+                pid = entry["id"]
+                if not self.enabled.get(pid, True):
+                    continue
+                pts_d = self._dense[pid]
+                if len(pts_d) < 2:
+                    continue
+                eff_d = self.effective_day(entry, day, minute=minute)
+                if eff_d < pts_d[0][0]:
+                    continue
+
+                ended = eff_d > pts_d[-1][0]
+                sw = entry["switch_day"]
+                base_col = entry["color"]
+                sw_col = entry["color_after_switch"] or base_col
+                is_hov = (hover_id is not None and pid == hover_id)
+
+                if hover_id is not None:
+                    mix_p = 0.08 if is_hov else 0.62
+                else:
+                    mix_p = 0.55 if (fade_all or ended) else 0.34
+                col1 = tuple(int(base_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
+                col2 = tuple(int(sw_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
+                case_col = tuple(int(_INK_SOFT[i] * (1.0 - mix_p * 0.7) + parch[i] * (mix_p * 0.7)) for i in range(3))
+
+                seg_a = []
+                seg_b = []
+                for i in range(len(pts_d) - 1):
+                    d0, x0, y0 = pts_d[i]
+                    d1, x1, y1 = pts_d[i + 1]
+                    if d0 > eff_d:
+                        break
+                    p0_pad = ((x0 * base_w - vx) * sx_scale + pad, (y0 * base_h - vy) * sy_scale + pad)
+                    if d1 <= eff_d:
+                        p1_pad = ((x1 * base_w - vx) * sx_scale + pad, (y1 * base_h - vy) * sy_scale + pad)
+                    else:
+                        t = (eff_d - d0) / max(1e-6, d1 - d0)
+                        xm = x0 + (x1 - x0) * t
+                        ym = y0 + (y1 - y0) * t
+                        p1_pad = ((xm * base_w - vx) * sx_scale + pad, (ym * base_h - vy) * sy_scale + pad)
+
+                    target = seg_b if (sw is not None and d0 >= sw) else seg_a
+                    if not target:
+                        target.append(p0_pad)
+                    target.append(p1_pad)
+                    if d1 > eff_d:
+                        break
+
+                w_draw = (w_line + 1) if is_hov else w_line
+                w_case_2x = (w_draw + 2) * 2.0
+                w_core_2x = w_draw * 2.0
+                for pts_pad, col in ((seg_a, col1), (seg_b, col2)):
+                    if len(pts_pad) < 2:
+                        continue
+                    vis_segs = []
+                    for idx in range(0, len(pts_pad) - 1):
+                        if not (is_hov or (idx % 2) == 0):
+                            continue
+                        a, b = pts_pad[idx], pts_pad[idx + 1]
+                        if (max(a[0], b[0]) < -12 or min(a[0], b[0]) > pw + 12 or
+                                max(a[1], b[1]) < -12 or min(a[1], b[1]) > ph + 12):
+                            continue
+                        if a[0] < min_x:
+                            min_x = a[0]
+                        if b[0] < min_x:
+                            min_x = b[0]
+                        if a[0] > max_x:
+                            max_x = a[0]
+                        if b[0] > max_x:
+                            max_x = b[0]
+                        if a[1] < min_y:
+                            min_y = a[1]
+                        if b[1] < min_y:
+                            min_y = b[1]
+                        if a[1] > max_y:
+                            max_y = a[1]
+                        if b[1] > max_y:
+                            max_y = b[1]
+                        vis_segs.append(((a[0] * 2.0, a[1] * 2.0), (b[0] * 2.0, b[1] * 2.0)))
+                    for a2, b2 in vis_segs:
+                        _draw_round_segment(big, case_col, a2, b2, w_case_2x)
+                    for a2, b2 in vis_segs:
+                        _draw_round_segment(big, col, a2, b2, w_core_2x)
+
+            if max_x >= min_x:
+                pad_bb = 8
+                dirty = pygame.Rect(
+                    int(math.floor(min_x)) - pad_bb,
+                    int(math.floor(min_y)) - pad_bb,
+                    int(math.ceil(max_x - min_x)) + pad_bb * 2,
+                    int(math.ceil(max_y - min_y)) + pad_bb * 2,
+                ).clip(pygame.Rect(0, 0, pw, ph))
+            else:
+                dirty = pygame.Rect(0, 0, 0, 0)
+            self._big_pad_dirty = dirty
+
+            layer = pygame.Surface((pw, ph), pygame.SRCALPHA)
+            if dirty.w > 0 and dirty.h > 0:
+                src = pygame.Rect(dirty.x * 2, dirty.y * 2, dirty.w * 2, dirty.h * 2)
+                layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
+
+            self._lines_cache = {
+                "zkey": zkey,
+                "hover_id": hover_id,
+                "fade_all": bool(fade_all),
+                "enabled_key": enabled_key,
+                "vx": vx,
+                "vy": vy,
+                "vx0": vx0,
+                "vy0": vy0,
+                "vw_cov": vw_cov,
+                "vh_cov": vh_cov,
+                "surf": layer,
+            }
+            surf.blit(layer, (-pad, -pad))
+
+        # Siegelpositionen immer exakt in O(1)/O(log N) für aktuellen Tag/Minute berechnen
         for entry in ordered_paths:
             pid = entry["id"]
             if not self.enabled.get(pid, True):
@@ -314,94 +573,37 @@ class OtherPathsLayer:
             if len(pts_d) < 2:
                 continue
             eff_d = self.effective_day(entry, day, minute=minute)
-            d_start = pts_d[0][0]
-            if eff_d < d_start:
+            pos_norm = self._pos_at_day(pid, eff_d)
+            if pos_norm is None:
                 continue
-
-            # Zurückgelegte Strecke bis `eff_d` (nach Wegende blasser liegen lassen)
-            ended = eff_d > pts_d[-1][0]
-            sw = entry["switch_day"]
-            base_col = entry["color"]
-            sw_col = entry["color_after_switch"] or base_col
-            is_hov = (hover_id is not None and pid == hover_id)
-
-            # Mit Pergamentton entsättigen -> zurückhaltend, blasser als Gefährten (bei Hover klar hervorheben)
-            if hover_id is not None:
-                mix_p = 0.08 if is_hov else 0.62
-            else:
-                mix_p = 0.55 if (fade_all or ended) else 0.34
-            parch = (224, 214, 192)
-            col1 = tuple(int(base_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
-            col2 = tuple(int(sw_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
-            case_col = tuple(int(_INK_SOFT[i] * (1.0 - mix_p * 0.7) + parch[i] * (mix_p * 0.7)) for i in range(3))
-
-            seg_a = []
-            seg_b = []
-            cur_pos = None
-            for i in range(len(pts_d) - 1):
-                d0, x0, y0 = pts_d[i]
-                d1, x1, y1 = pts_d[i + 1]
-                if d0 > eff_d:
-                    break
-                p0_sc = ((x0 * base_w - vx) * sx_scale, (y0 * base_h - vy) * sy_scale)
-                if d1 <= eff_d:
-                    p1_sc = ((x1 * base_w - vx) * sx_scale, (y1 * base_h - vy) * sy_scale)
-                    cur_pos = p1_sc
+            px = (pos_norm[0] * base_w - vx) * sx_scale
+            py = (pos_norm[1] * base_h - vy) * sy_scale
+            if -24 <= px <= map_w + 24 and -24 <= py <= map_h + 24:
+                ended = eff_d > pts_d[-1][0]
+                sw = entry["switch_day"]
+                is_hov = (hover_id is not None and pid == hover_id)
+                seal_col = self.path_color(entry, day)
+                r = (4.9 if ended else 5.8) * z_sc
+                if is_hov:
+                    r = max(5.8, r + 1.1)
+                seal_faded = False if is_hov else (True if hover_id is not None else (ended or fade_all))
+                sp = self.get_seal_surface(seal_col, entry["icon"], radius=r, faded=seal_faded, highlight=is_hov)
+                if draw_seals:
+                    surf.blit(sp, (int(round(px)) - sp.get_width() // 2, int(round(py)) - sp.get_height() // 2))
                 else:
-                    t = (eff_d - d0) / max(1e-6, d1 - d0)
-                    xm = x0 + (x1 - x0) * t
-                    ym = y0 + (y1 - y0) * t
-                    p1_sc = ((xm * base_w - vx) * sx_scale, (ym * base_h - vy) * sy_scale)
-                    cur_pos = p1_sc
-
-                target = seg_b if (sw is not None and d0 >= sw) else seg_a
-                if not target:
-                    target.append(p0_sc)
-                target.append(p1_sc)
-                if d1 > eff_d:
-                    break
-
-            w_line = 2 if zoom >= 1.8 else 1
-            w_draw = (w_line + 1) if is_hov else w_line
-            for pts_sc, col in ((seg_a, col1), (seg_b, col2)):
-                if len(pts_sc) < 2:
-                    continue
-                # Gestrichelte, dünne Spur (bei Hover durchgehend & breiter hervorgehoben)
-                for idx in range(0, len(pts_sc) - 1):
-                    a, b = pts_sc[idx], pts_sc[idx + 1]
-                    if (max(a[0], b[0]) < -20 or min(a[0], b[0]) > map_w + 20 or
-                            max(a[1], b[1]) < -20 or min(a[1], b[1]) > map_h + 20):
-                        continue
-                    if is_hov or (idx % 2) == 0 or fast_zoom:
-                        pygame.draw.line(surf, case_col, a, b, w_draw + 2)
-                        pygame.draw.line(surf, col, a, b, w_draw)
-
-            # Kleines filigranes Siegel an der aktuellen Position (oder gesammelt zurückgeben für Gruppen-Umschließung)
-            if cur_pos is not None:
-                px, py = cur_pos[0], cur_pos[1]
-                if -24 <= px <= map_w + 24 and -24 <= py <= map_h + 24:
-                    seal_col = self.path_color(entry, day)
-                    r = (4.9 if ended else 5.8) * z_sc
-                    if is_hov:
-                        r = max(5.8, r + 1.1)
-                    seal_faded = False if is_hov else (True if hover_id is not None else (ended or fade_all))
-                    sp = self.get_seal_surface(seal_col, entry["icon"], radius=r, faded=seal_faded, highlight=is_hov)
-                    if draw_seals:
-                        surf.blit(sp, (int(round(px)) - sp.get_width() // 2, int(round(py)) - sp.get_height() // 2))
-                    else:
-                        is_hostile = (
-                            pid in ("black_riders", "morgul_host", "witch_king")
-                            or (pid == "corsair_fleet" and (sw is None or eff_d < sw))
-                            or (pid == "uruk_hai" and eff_d >= 158.15)
-                        )
-                        seals_out.append({
-                            "pos": (px, py),
-                            "surf": sp,
-                            "r": r,
-                            "id": pid,
-                            "ended": ended,
-                            "secondary": True,
-                            "highlight": is_hov,
-                            "hostile": is_hostile,
-                        })
+                    is_hostile = (
+                        pid in ("black_riders", "morgul_host", "witch_king")
+                        or (pid == "corsair_fleet" and (sw is None or eff_d < sw))
+                        or (pid == "uruk_hai" and eff_d >= 158.15)
+                    )
+                    seals_out.append({
+                        "pos": (px, py),
+                        "surf": sp,
+                        "r": r,
+                        "id": pid,
+                        "ended": ended,
+                        "secondary": True,
+                        "highlight": is_hov,
+                        "hostile": is_hostile,
+                    })
         return seals_out

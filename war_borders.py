@@ -14,6 +14,18 @@ REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 GRENZEN_JSON = os.path.join(REPO_DIR, "grenzen_ringkrieg.json")
 
 
+def _blur_smooth(mask_f, passes=2):
+    """2-Pass separabler [0.25, 0.5, 0.25]-Glättungskernel in Y und X (rein NumPy)."""
+    out = mask_f
+    for _ in range(passes):
+        tmp = out.copy()
+        tmp[1:-1, :] = 0.25 * out[:-2, :] + 0.5 * out[1:-1, :] + 0.25 * out[2:, :]
+        out2 = tmp.copy()
+        out2[:, 1:-1] = 0.25 * tmp[:, :-2] + 0.5 * tmp[:, 1:-1] + 0.25 * tmp[:, 2:]
+        out = out2
+    return out
+
+
 def _match_mod_rule(rule, ev):
     """Prüft deklarative Regel aus grenzen_ringkrieg.json['mod_history_rules'] gegen ein Mod-Ereignis (Review F5)."""
     tid = ev["title"]
@@ -325,34 +337,88 @@ class WarBorders:
         if not np.all(valid_y):
             sub[~valid_y, :] = 0
 
-        rgba = self.fill_lut[sub].copy()
+        # Feine, geglättete Diagonal-Schraffur für aktiv besetzte Kriegsgebiete (z. B. Westfold/Osgiliath/Pelennor)
+        occ_mask = ph["occ"][safe_pids] & (sub > 0)
+        stripe_w = None
+        occ_rows = np.flatnonzero(np.any(occ_mask, axis=1))
+        if len(occ_rows) > 0:
+            occ_cols = np.flatnonzero(np.any(occ_mask, axis=0))
+            oy0 = max(0, int(occ_rows[0]) - 3)
+            oy1 = min(ph_px, int(occ_rows[-1]) + 4)
+            ox0 = max(0, int(occ_cols[0]) - 3)
+            ox1 = min(pw, int(occ_cols[-1]) + 4)
+            occ_s = _blur_smooth(occ_mask[oy0:oy1, ox0:ox1].astype(np.float32), passes=1)
+            phase = (
+                np.arange(oy0, oy1, dtype=np.float32)[:, None]
+                + np.arange(ox0, ox1, dtype=np.float32)[None, :]
+            ) % 9.0
+            stripe_w_box = np.clip(1.30 - np.abs(phase - 1.5), 0.0, 1.0) * occ_s
+            stripe_w = (oy0, oy1, ox0, ox1, stripe_w_box)
 
-        # Feine, gestochen scharfe Diagonal-Schraffur für aktiv besetzte Kriegsgebiete (z. B. Westfold/Osgiliath/Pelennor)
-        occ_mask = ph["occ"][safe_pids]
-        if np.any(occ_mask):
-            stripes = ((np.arange(ph_px)[:, None] + np.arange(pw)[None, :]) % 9) < 2
-            occ_stripes = occ_mask & stripes
-            rgba[occ_stripes] = self.hatch_lut[sub[occ_stripes]]
+        # Seidenweiches Anti-Aliasing pro sichtbarer Fraktions-ID (kein SciPy nötig)
+        acc_rgb = np.zeros((ph_px, pw, 3), dtype=np.float32)
+        acc_a = np.zeros((ph_px, pw), dtype=np.float32)
 
-        # Gestochen scharfe 2-Screen-Pixel-Grenze direkt in Bildschirmauflösung!
-        e1 = np.zeros((ph_px, pw), dtype=bool)
-        e1[1:, :]  |= (sub[1:, :] != sub[:-1, :]) & (sub[1:, :] > 0)
-        e1[:-1, :] |= (sub[:-1, :] != sub[1:, :]) & (sub[:-1, :] > 0)
-        e1[:, 1:]  |= (sub[:, 1:] != sub[:, :-1]) & (sub[:, 1:] > 0)
-        e1[:, :-1] |= (sub[:, :-1] != sub[:, 1:]) & (sub[:, :-1] > 0)
-        # Zweiter innerer Pixel für klare 2-px-Linie (immer exakt 2 Bildschirm-Pixel bei jedem Zoom!)
-        e2 = e1.copy()
-        e2[1:, :]  |= e1[:-1, :] & (sub[1:, :] == sub[:-1, :])
-        e2[:, 1:]  |= e1[:, :-1] & (sub[:, 1:] == sub[:, :-1])
-        # 1-px Sepia-Haarlinie entlang der Außenseite jeder Fraktionsgrenze (Wappenkante, unterscheidet Grenzen klar von Flüssen)
-        sepia_outer = np.zeros((ph_px, pw), dtype=bool)
-        sepia_outer[1:, :]  |= e1[:-1, :] & ~e2[1:, :]
-        sepia_outer[:-1, :] |= e1[1:, :]  & ~e2[:-1, :]
-        sepia_outer[:, 1:]  |= e1[:, :-1] & ~e2[:, 1:]
-        sepia_outer[:, :-1] |= e1[:, 1:]  & ~e2[:, :-1]
-        sepia_outer &= (~e2)
-        rgba[sepia_outer] = (42, 30, 22, 155)
-        rgba[e2] = self.border_lut[sub[e2]]
+        fids = np.flatnonzero(np.bincount(sub.ravel())[1:]) + 1
+        for fid in fids:
+            fid_mask = (sub == fid)
+            rows = np.flatnonzero(np.any(fid_mask, axis=1))
+            cols = np.flatnonzero(np.any(fid_mask, axis=0))
+            y0 = max(0, int(rows[0]) - 4)
+            y1 = min(ph_px, int(rows[-1]) + 5)
+            x0 = max(0, int(cols[0]) - 4)
+            x1 = min(pw, int(cols[-1]) + 5)
+
+            f_sub = fid_mask[y0:y1, x0:x1]
+            s = _blur_smooth(f_sub.astype(np.float32), passes=2)
+            fill_w = np.clip((s - 0.34) / 0.36, 0.0, 1.0)
+            edge_w = np.clip(1.0 - np.abs(s - 0.50) * 2.8, 0.0, 1.0)
+            outer_w = np.clip(1.0 - np.abs(s - 0.26) * 3.4, 0.0, 1.0) * (1.0 - edge_w * 0.72)
+
+            fr, fg, fb, fa_u8 = self.fill_lut[fid]
+            br, bg, bb, ba_u8 = self.border_lut[fid]
+            fa = fill_w * (float(fa_u8) / 255.0)
+            f_r = float(fr) * fa
+            f_g = float(fg) * fa
+            f_b = float(fb) * fa
+
+            if stripe_w is not None:
+                oy0, oy1, ox0, ox1, sw_box = stripe_w
+                iy0, iy1 = max(y0, oy0), min(y1, oy1)
+                ix0, ix1 = max(x0, ox0), min(x1, ox1)
+                if iy0 < iy1 and ix0 < ix1 and np.any(occ_mask[iy0:iy1, ix0:ix1] & fid_mask[iy0:iy1, ix0:ix1]):
+                    hr, hg, hb, ha_u8 = self.hatch_lut[fid]
+                    sw = sw_box[iy0 - oy0:iy1 - oy0, ix0 - ox0:ix1 - ox0] * fill_w[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0]
+                    ha = sw * (float(ha_u8) / 255.0)
+                    fa_slice = fa[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0]
+                    fa_base = fa_slice * (1.0 - sw)
+                    fa_new = fa_base + ha
+                    fa[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = fa_new
+                    f_r[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = float(fr) * fa_base + float(hr) * ha
+                    f_g[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = float(fg) * fa_base + float(hg) * ha
+                    f_b[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = float(fb) * fa_base + float(hb) * ha
+
+            # Zarte Sepia-Außenkante (42, 30, 22, 142) -> Füllung/Schraffur -> Fraktionsgrenze
+            oa = outer_w * (142.0 / 255.0)
+            inv_fa = 1.0 - fa
+            a1 = fa + oa * inv_fa
+            r1 = f_r + 42.0 * oa * inv_fa
+            g1 = f_g + 30.0 * oa * inv_fa
+            b1 = f_b + 22.0 * oa * inv_fa
+
+            ea = edge_w * (float(ba_u8) / 255.0)
+            inv_ea = 1.0 - ea
+            acc_rgb[y0:y1, x0:x1, 0] += float(br) * ea + r1 * inv_ea
+            acc_rgb[y0:y1, x0:x1, 1] += float(bg) * ea + g1 * inv_ea
+            acc_rgb[y0:y1, x0:x1, 2] += float(bb) * ea + b1 * inv_ea
+            acc_a[y0:y1, x0:x1] += ea + a1 * inv_ea
+
+        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        nz = acc_a > 0.002
+        if np.any(nz):
+            a_nz = acc_a[nz]
+            rgba[nz, :3] = np.clip(acc_rgb[nz] / a_nz[:, None], 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 3] = np.clip(a_nz * 255.0, 0.0, 255.0).astype(np.uint8)
 
         layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
         self._cache = {

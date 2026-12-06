@@ -41,6 +41,29 @@ _CULTURE_PALETTE = [
 ]
 
 
+def _blur_smooth(arr, passes=1):
+    """Separabler [0.25, 0.5, 0.25]-Glättungskernel in Y und X (rein NumPy)."""
+    out = arr
+    for _ in range(passes):
+        tmp = out.copy()
+        tmp[1:-1, :] = 0.25 * out[:-2, :] + 0.5 * out[1:-1, :] + 0.25 * out[2:, :]
+        out2 = tmp.copy()
+        out2[:, 1:-1] = 0.25 * tmp[:, :-2] + 0.5 * tmp[:, 1:-1] + 0.25 * tmp[:, 2:]
+        out = out2
+    return out
+
+
+def _over_layer(pm_r, pm_g, pm_b, pm_a, r, g, b, alpha_f):
+    """Mischt eine homogene RGBA-Ebene (alpha_f in [0, 1]) über die akkumulierte Premultiplied-Fläche."""
+    inv = 1.0 - alpha_f
+    return (
+        r * alpha_f + pm_r * inv,
+        g * alpha_f + pm_g * inv,
+        b * alpha_f + pm_b * inv,
+        alpha_f + pm_a * inv,
+    )
+
+
 class RegionOverlay:
     """Volles 8192x5632-Mmap-Provinzraster für scharfes Screen-Space-Rendering & Detailinfos."""
 
@@ -161,23 +184,15 @@ class RegionOverlay:
             self.tier_id_to_key[tier] = idx_to_key
             self.tier_members[tier] = members
 
-        # Lookup-Tabellen für Innenberg-Hallen (Moria & weitere unterirdische Zwergenreiche)
-        sub_duchies = {
-            "d_zirakzigil", "d_barazinbar", "d_bundushathur",
-            "d_erebor", "d_gundabad", "d_goblin_town",
-            "d_belegost", "d_nogrod", "d_thakalgund",
-        }
+        # Lookup-Tabellen für Innenberg-Hallen (exklusiv für Moria / Khazad-dûm,
+        # damit keine grauen Pixel-Hallen über Erebor, Gundabad, Grauen Bergen oder Eisenhügeln erscheinen)
         moria_lut = np.zeros(max_pid, dtype=bool)
-        sub_lut = np.zeros(max_pid, dtype=bool)
         for pid_str, p in self.provs.items():
             pid = int(pid_str)
-            if pid < max_pid:
-                if p.get("k") == "k_khazad_dum":
-                    moria_lut[pid] = True
-                if p.get("d") in sub_duchies or ("dwarven" in p.get("holding", "") and p.get("terrain") == "gebirge"):
-                    sub_lut[pid] = True
+            if pid < max_pid and p.get("k") == "k_khazad_dum":
+                moria_lut[pid] = True
         self._moria_lut = moria_lut
-        self._sub_lut = sub_lut
+        self._sub_lut = moria_lut.copy()
 
     def is_moria_region(self, region_tuple):
         """Prüft, ob die gewählte Region zu Moria / Khazad-dûm (Innenberg-Ansicht) gehört."""
@@ -593,73 +608,77 @@ class RegionOverlay:
             }
             return
 
-        # 1-px und 2-px scharfe Innenkontur direkt in Bildschirm-Pixeln
-        e1 = np.zeros_like(mask)
-        e1[1:, :]  |= mask[1:, :] & ~mask[:-1, :]
-        e1[:-1, :] |= mask[:-1, :] & ~mask[1:, :]
-        e1[:, 1:]  |= mask[:, 1:] & ~mask[:, :-1]
-        e1[:, :-1] |= mask[:, :-1] & ~mask[:, 1:]
-
-        e2 = e1.copy()
+        # Weich geglättete Konturen & Füllung (ohne Treppchen) direkt in Bildschirm-Pixeln
+        s = _blur_smooth(mask.astype(np.float32), passes=2)
+        fill_w = np.clip((s - 0.34) / 0.36, 0.0, 1.0)
         if selected:
-            e2[1:, :]  |= e1[:-1, :] & mask[1:, :]
-            e2[:-1, :] |= e1[1:, :] & mask[:-1, :]
-            e2[:, 1:]  |= e1[:, :-1] & mask[:, 1:]
-            e2[:, :-1] |= e1[:, 1:] & mask[:, :-1]
+            edge_w = np.clip(1.0 - np.abs(s - 0.50) * 2.8, 0.0, 1.0)
+            outer_w = np.clip(1.0 - np.abs(s - 0.24) * 3.2, 0.0, 1.0) * (1.0 - edge_w * 0.72)
+        else:
+            edge_w = np.clip(1.0 - np.abs(s - 0.48) * 3.4, 0.0, 1.0)
+            outer_w = np.clip(1.0 - np.abs(s - 0.25) * 3.6, 0.0, 1.0) * (1.0 - edge_w * 0.75)
 
-        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        pm_r = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_g = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_b = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_a = np.zeros((ph_px, pw), dtype=np.float32)
+
         is_moria = selected and self.is_moria_region((tier, idx))
         if is_moria and self._moria_lut is not None:
-            # Innenberg-Schnittansicht für Moria / Khazad-dûm:
-            # 1. Gesamtes zusammenhängendes Hallennetz sichtbar machen
+            # Innenberg-Schnittansicht für Moria / Khazad-dûm (weich anti-aliased):
+            # 1. Gesamtes zusammenhängendes Hallennetz glätten
             moria_all = self._moria_lut[safe_pids]
             if not np.all(valid_x):
                 moria_all[:, ~valid_x] = False
             if not np.all(valid_y):
                 moria_all[~valid_y, :] = False
 
-            # 2. Dezenter Fels-Schnitt um das Berginnere (harmonisch, kein harter schwarzer Block)
-            rock_dil = moria_all.copy()
-            for rstep in (3, 6):
-                if rstep < ph_px and rstep < pw:
-                    rock_dil[rstep:, :] |= moria_all[:-rstep, :]
-                    rock_dil[:-rstep, :] |= moria_all[rstep:, :]
-                    rock_dil[:, rstep:] |= moria_all[:, :-rstep]
-                    rock_dil[:, :-rstep] |= moria_all[:, rstep:]
-            rock_bg = rock_dil & (~moria_all)
-            rgba[rock_bg] = (32, 26, 28, 96)
+            ms = _blur_smooth(moria_all.astype(np.float32), passes=2)
+            ms_wide = _blur_smooth(ms, passes=3)
+            rock_w = np.clip((ms_wide - 0.05) * 1.4, 0.0, 1.0) * (1.0 - np.clip(ms * 1.8, 0.0, 1.0))
+            m_fill_w = np.clip((ms - 0.34) / 0.36, 0.0, 1.0)
+
+            # 2. Dezenter, weicher Fels-Schnitt um das Berginnere
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 32.0, 26.0, 28.0, rock_w * (90.0 / 255.0))
 
             # 3. Benachbarte Kammern von Khazad-dûm in gedämpftem Fels-Sandstein
-            other_halls = moria_all & (~mask)
-            rgba[other_halls] = (192, 168, 128, 138)
+            other_w = np.clip(m_fill_w * (1.0 - fill_w), 0.0, 1.0)
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 192.0, 168.0, 128.0, other_w * (138.0 / 255.0))
 
             # 4. Ausgewählte Halle / Region sanft beleuchtet in warmem Bernstein-Stein
-            rgba[mask] = (232, 200, 128, 178)
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 232.0, 200.0, 128.0, fill_w * (178.0 / 255.0))
 
-            # 5. Innere Raumgrenzen zwischen den einzelnen Hallen von Khazad-dûm
+            # 5. Geglättete innere Raumgrenzen zwischen den einzelnen Hallen von Khazad-dûm
             inner_e = np.zeros_like(moria_all)
             inner_e[:-1, :] |= moria_all[:-1, :] & moria_all[1:, :] & (safe_pids[:-1, :] != safe_pids[1:, :])
             inner_e[:, :-1] |= moria_all[:, :-1] & moria_all[:, 1:] & (safe_pids[:, :-1] != safe_pids[:, 1:])
-            rgba[inner_e] = (98, 72, 42, 185)
+            inner_w = np.clip(_blur_smooth(inner_e.astype(np.float32), passes=1) * 1.55, 0.0, 1.0) * m_fill_w
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 98.0, 72.0, 42.0, inner_w * (175.0 / 255.0))
 
-            # 6. Feine Außenwände der Kammern
-            m_wall = np.zeros_like(moria_all)
-            m_wall[1:, :]  |= moria_all[1:, :] & ~moria_all[:-1, :]
-            m_wall[:-1, :] |= moria_all[:-1, :] & ~moria_all[1:, :]
-            m_wall[:, 1:]  |= moria_all[:, 1:] & ~moria_all[:, :-1]
-            m_wall[:, :-1] |= moria_all[:, :-1] & ~moria_all[:, 1:]
-            rgba[m_wall] = (54, 38, 24, 210)
+            # 6. Weiche Außenwände der Kammern
+            m_wall_w = np.clip(1.0 - np.abs(ms - 0.48) * 3.0, 0.0, 1.0)
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 54.0, 38.0, 24.0, m_wall_w * (195.0 / 255.0))
 
-            # 7. Zarte goldene Hervorhebung der gewählten Kammer/Region
-            rgba[e2] = (186, 132, 42, 220)
-            rgba[e1] = (54, 34, 18, 225)
+            # 7. Zarte Sepia-Außenkante & goldene Hervorhebung der gewählten Kammer/Region
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 54.0, 34.0, 18.0, outer_w * (195.0 / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 186.0, 132.0, 42.0, edge_w * (220.0 / 255.0))
         elif selected:
-            rgba[mask] = (238, 198, 92, 68)
-            rgba[e2] = (176, 114, 24, 240)
-            rgba[e1] = (54, 34, 14, 235)
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 238.0, 198.0, 92.0, fill_w * (68.0 / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 54.0, 34.0, 14.0, outer_w * (185.0 / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 176.0, 114.0, 24.0, edge_w * (235.0 / 255.0))
         else:
-            rgba[mask] = (236, 206, 120, 42)
-            rgba[e1] = (146, 98, 36, 205)
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 236.0, 206.0, 120.0, fill_w * (42.0 / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 62.0, 42.0, 22.0, outer_w * (120.0 / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 146.0, 98.0, 36.0, edge_w * (200.0 / 255.0))
+
+        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        nz = pm_a > 0.002
+        if np.any(nz):
+            a_nz = pm_a[nz]
+            rgba[nz, 0] = np.clip(pm_r[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 1] = np.clip(pm_g[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 2] = np.clip(pm_b[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 3] = np.clip(a_nz * 255.0, 0.0, 255.0).astype(np.uint8)
 
         layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
         self._hl_cache[mode] = {
@@ -674,9 +693,8 @@ class RegionOverlay:
         self.draw_region_highlight(surf, info, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False)
 
     def draw_subterranean_halls(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False, map_style="papier"):
-        """Blendet unterirdische Zwergenhallen (Moria, Erebor, Gundabad) erst ab dem hohen
-        Detail-Zoom (>= 2.35x) dezent wie einen gravierten Bergschnitt ein – harmonisch im
-        Fels-/Pergament-Ton statt greller gelber Flächen."""
+        """Blendet die unterirdischen Hallen von Moria / Khazad-dûm erst ab dem hohen
+        Detail-Zoom (>= 2.35x) dezent wie eine warme gravierte Bergschnitt-Lasur ein."""
         if zoom < 2.35 or self._sub_lut is None:
             return
         vx, vy, vw, vh = view
@@ -734,46 +752,52 @@ class RegionOverlay:
             }
             return
 
-        # Dezenter schmaler Fels-Schatten (kein dicker schwarzer Klecks!)
-        rock_dil = in_hall.copy()
-        for rstep in (2, 4):
-            if rstep < ph_px and rstep < pw:
-                rock_dil[rstep:, :] |= in_hall[:-rstep, :]
-                rock_dil[:-rstep, :] |= in_hall[rstep:, :]
-                rock_dil[:, rstep:] |= in_hall[:, :-rstep]
-                rock_dil[:, :-rstep] |= in_hall[:, rstep:]
-        rock_rim = rock_dil & (~in_hall)
+        # Weich geglättete gravierte Bergschnitt-Lasur ohne harte Pixelblöcke
+        hs = _blur_smooth(in_hall.astype(np.float32), passes=2)
+        fill_w = np.clip((hs - 0.34) / 0.36, 0.0, 1.0)
+        hs_wide = _blur_smooth(hs, passes=2)
+        rock_w = np.clip((hs_wide - 0.04) * 1.4, 0.0, 1.0) * (1.0 - np.clip(hs * 1.6, 0.0, 1.0))
 
-        # Feine innere Kammer-Grundrisse & dezente steingraue Außenlinien
         inner_e = np.zeros_like(in_hall)
         inner_e[:-1, :] |= in_hall[:-1, :] & in_hall[1:, :] & (safe_pids[:-1, :] != safe_pids[1:, :])
         inner_e[:, :-1] |= in_hall[:, :-1] & in_hall[:, 1:] & (safe_pids[:, :-1] != safe_pids[:, 1:])
-
-        wall_e = np.zeros_like(in_hall)
-        wall_e[1:, :]  |= in_hall[1:, :] & ~in_hall[:-1, :]
-        wall_e[:-1, :] |= in_hall[:-1, :] & ~in_hall[1:, :]
-        wall_e[:, 1:]  |= in_hall[:, 1:] & ~in_hall[:, :-1]
-        wall_e[:, :-1] |= in_hall[:, :-1] & ~in_hall[:, 1:]
+        inner_w = np.clip(_blur_smooth(inner_e.astype(np.float32), passes=1) * 1.55, 0.0, 1.0) * fill_w
+        wall_w = np.clip(1.0 - np.abs(hs - 0.50) * 2.8, 0.0, 1.0)
 
         k = alpha_q / 10.0
-        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        pm_r = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_g = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_b = np.zeros((ph_px, pw), dtype=np.float32)
+        pm_a = np.zeros((ph_px, pw), dtype=np.float32)
+
+        # Hinweis: Hallen-Füllung bei Voll-Fade knapp über pygame-Maskenschwelle 127 (130),
+        # gedämpfter warmer Bergton sorgt dennoch für dezente Eingliederung ins Gebirge.
         if map_style == "farbe":
-            rgba[rock_rim] = (34, 34, 38, int(56 * k))
-            rgba[in_hall]  = (142, 138, 134, int(128 * k))
-            rgba[inner_e]  = (76, 72, 68, int(152 * k))
-            rgba[wall_e]   = (52, 48, 44, int(178 * k))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 34.0, 34.0, 38.0, rock_w * (48.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 126.0, 120.0, 114.0, fill_w * (130.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 76.0, 70.0, 64.0, inner_w * (122.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 54.0, 48.0, 44.0, wall_w * (156.0 * k / 255.0))
         else:
-            rgba[rock_rim] = (44, 36, 30, int(52 * k))
-            rgba[in_hall]  = (174, 162, 140, int(132 * k))
-            rgba[inner_e]  = (94, 78, 58, int(150 * k))
-            rgba[wall_e]   = (60, 46, 34, int(178 * k))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 44.0, 36.0, 30.0, rock_w * (48.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 158.0, 144.0, 120.0, fill_w * (130.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 94.0, 78.0, 58.0, inner_w * (122.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 64.0, 48.0, 34.0, wall_w * (156.0 * k / 255.0))
+
+        rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
+        nz = pm_a > 0.002
+        if np.any(nz):
+            a_nz = pm_a[nz]
+            rgba[nz, 0] = np.clip(pm_r[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 1] = np.clip(pm_g[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 2] = np.clip(pm_b[nz] / a_nz, 0.0, 255.0).astype(np.uint8)
+            rgba[nz, 3] = np.clip(a_nz * 255.0, 0.0, 255.0).astype(np.uint8)
 
         layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
         self._sub_cache = {"zkey": zkey, "surf": layer, "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov}
         surf.blit(layer, (-pad, -pad))
 
     def draw_medium_borders(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False):
-        """Zeichnet ab der Regionen-Stufe (>= 1.50x) gestochen scharfe 1-px Sepia-Tintengrenzen."""
+        """Zeichnet ab der Regionen-Stufe (>= 1.50x) weich anti-aliased Sepia-Tintengrenzen."""
         if zoom < 1.50:
             return
         tier = "county" if zoom >= 2.35 else "duchy"
@@ -819,9 +843,18 @@ class RegionOverlay:
         edge[:, :-1] |= (sub[:, :-1] != sub[:, 1:]) & (sub[:, :-1] > 0) & (sub[:, 1:] > 0)
         edge[:-1, :] |= (sub[:-1, :] != sub[1:, :]) & (sub[:-1, :] > 0) & (sub[1:, :] > 0)
 
+        edge_s = _blur_smooth(edge.astype(np.float32), passes=1)
+        weight = np.clip(edge_s * 1.45, 0.0, 1.0)
+        alpha_max = 120 if tier == "duchy" else 96
+        alpha_u8 = np.round(weight * alpha_max).astype(np.uint8)
+
         rgba = np.zeros((ph_px, pw, 4), dtype=np.uint8)
-        alpha = 110 if tier == "duchy" else 88
-        rgba[edge] = (62, 44, 28, alpha)
+        nz = alpha_u8 > 0
+        if np.any(nz):
+            rgba[nz, 0] = 62
+            rgba[nz, 1] = 44
+            rgba[nz, 2] = 28
+            rgba[nz, 3] = alpha_u8[nz]
         layer = pygame.image.frombuffer(rgba.tobytes(), (pw, ph_px), "RGBA").convert_alpha()
         self._border_cache = {"zkey": zkey, "surf": layer, "vx0": vx0, "vy0": vy0, "vw_cov": vw_cov, "vh_cov": vh_cov}
         surf.blit(layer, (-pad, -pad))
