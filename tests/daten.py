@@ -226,7 +226,7 @@ def _check_translations(errors):
         _check_bilingual_pair(ch, f"map_labels.MORIA_CHAMBER_LABELS[{idx}]", errors)
 
     # 8. Künftige JSON-Dateien aus Paket B–D automatisch mitprüfen, sobald vorhanden
-    for rel in ("kartenschmuck.json", "mondschrift.json", "atmosphaere.json", "weitere_wege.json", "schlachten.json"):
+    for rel in ("kartenschmuck.json", "mondschrift.json", "atmosphaere.json", "weitere_wege.json", "schlachten.json", "mikro_details.json"):
         p = os.path.join(REPO_DIR, rel)
         if os.path.isfile(p):
             with open(p, encoding="utf-8") as f:

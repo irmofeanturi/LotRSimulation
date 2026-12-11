@@ -104,6 +104,56 @@ CITIES = [
     {"de": "Carn Dûm",       "en": "Carn Dûm",       "x": 3413.6, "y": 678.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Moria-Westtor",  "en": "West Gate",      "x": 3626.0, "y": 1309.5, "kind": "dwarven_gate", "tier": 2, "size": 0.96},
     {"de": "Moria-Osttor",   "en": "East Gate",      "x": 3697.5, "y": 1301.5, "kind": "dwarven_gate", "tier": 2, "size": 0.96},
+    {"de": "Aldburg",        "en": "Aldburg",        "x": 3735.0, "y": 1712.5, "kind": "town",         "tier": 2, "size": 0.88},
+    {"de": "Calembel",       "en": "Calembel",       "x": 3757.9, "y": 1843.2, "kind": "town",         "tier": 2, "size": 0.86},
+    {"de": "Linhir",         "en": "Linhir",         "x": 3850.0, "y": 2039.2, "kind": "town",         "tier": 2, "size": 0.86},
+    {"de": "Ethring",        "en": "Ethring",        "x": 3815.1, "y": 1876.9, "kind": "town",         "tier": 2, "size": 0.84},
+    {"de": "Tarnost",        "en": "Tarnost",        "x": 3841.6, "y": 1957.6, "kind": "town",         "tier": 2, "size": 0.84},
+    {"de": "Forlond",        "en": "Forlond",        "x": 2455.4, "y": 1025.4, "kind": "harbor_ship",  "tier": 2, "size": 0.90},
+    {"de": "Harlond (Lindon)", "en": "Harlond (Lindon)", "x": 2588.2, "y": 1162.1, "kind": "harbor_ship", "tier": 2, "size": 0.88},
+    {"de": "Framsburg",      "en": "Framsburg",      "x": 3916.3, "y": 837.8,  "kind": "ruin",         "tier": 2, "size": 0.86},
+    {"de": "Carrock",        "en": "The Carrock",    "x": 3970.4, "y": 997.8,  "kind": "ruin",         "tier": 2, "size": 0.86},
+    {"de": "Durthang",       "en": "Durthang",       "x": 4194.3, "y": 1752.2, "kind": "fortress",     "tier": 2, "size": 0.86},
+    {"de": "Carach Angren",  "en": "Carach Angren",  "x": 4236.8, "y": 1750.7, "kind": "fortress",     "tier": 2, "size": 0.86},
+
+    # --- Mikro-Orte, Dörfer, Furten, Häfen & Leuchtfeuer-Gipfel (tier 3: ab Tiefenzoom ~2.70x) ---
+    {"de": "Wasserau",       "en": "Bywater",        "x": 3005.0, "y": 1050.6, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Michelbinge",    "en": "Michel Delving", "x": 2913.3, "y": 1077.8, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Tuckbühl",       "en": "Tuckborough",    "x": 2990.3, "y": 1071.1, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Wegscheid",      "en": "Waymeet",        "x": 2953.4, "y": 1049.3, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Bockenburg",     "en": "Bucklebury",     "x": 3073.7, "y": 1067.3, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Budgefurt",      "en": "Budgeford",      "x": 3044.6, "y": 1045.5, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Dachsbauten",    "en": "Brockenborings", "x": 3041.4, "y": 1021.2, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Langgrund",      "en": "Longbottom",     "x": 3036.3, "y": 1108.7, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Grünfeld",       "en": "Greenfields",    "x": 3030.2, "y": 985.4,  "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Haferbarton",    "en": "Oatbarton",      "x": 3001.2, "y": 1010.6, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Nadelhohl",      "en": "Needlehole",     "x": 2948.2, "y": 1025.1, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Niemandsflasche","en": "Nobottle",       "x": 2918.3, "y": 1108.0, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Schlucht",       "en": "Pincup",         "x": 2980.0, "y": 1086.4, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Stadel",         "en": "Staddle",        "x": 3224.6, "y": 1053.4, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Brandyweinbrücke","en": "Brandywine Bridge","x": 3069.1, "y": 1039.2, "kind": "ford_mark", "tier": 3, "size": 1.0},
+    {"de": "Letzte Brücke",  "en": "Last Bridge",    "x": 3494.2, "y": 1059.9, "kind": "ford_mark",    "tier": 3, "size": 1.0},
+    {"de": "Bruinen-Furt",   "en": "Ford of Bruinen","x": 3602.1, "y": 1071.1, "kind": "ford_mark",    "tier": 3, "size": 1.0},
+    {"de": "Sarn-Furt",      "en": "Sarn Ford",      "x": 3018.8, "y": 1187.8, "kind": "ford_mark",    "tier": 3, "size": 1.0},
+    {"de": "Furten des Isen","en": "Fords of Isen",  "x": 3538.2, "y": 1595.9, "kind": "ford_mark",    "tier": 3, "size": 1.0},
+    {"de": "Grimslade",      "en": "Grimslade",      "x": 3519.6, "y": 1618.8, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Eorls Hügel",    "en": "Eorl's Hallow",  "x": 3943.6, "y": 1491.7, "kind": "ruin",         "tier": 3, "size": 1.0},
+    {"de": "Harlond",        "en": "Harlond",        "x": 4098.1, "y": 1894.6, "kind": "harbor_ship",  "tier": 3, "size": 1.0},
+    {"de": "Henneth Annûn",  "en": "Henneth Annûn",  "x": 4148.2, "y": 1772.7, "kind": "cave_arch",    "tier": 3, "size": 1.0},
+    {"de": "Cormallen",      "en": "Field of Cormallen", "x": 4130.6, "y": 1780.4, "kind": "village_dot", "tier": 3, "size": 1.0},
+    {"de": "Tumladen",       "en": "Tumladen",       "x": 4009.3, "y": 1941.0, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Poros-Furten",   "en": "Crossings of Poros", "x": 4120.0, "y": 2151.8, "kind": "ford_mark", "tier": 3, "size": 1.0},
+    {"de": "Amon Dîn",       "en": "Amon Dîn",       "x": 4087.0, "y": 1859.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Eilenach",       "en": "Eilenach",       "x": 4046.0, "y": 1837.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Nardol",         "en": "Nardol",         "x": 4012.0, "y": 1824.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Erelas",         "en": "Erelas",         "x": 3968.0, "y": 1815.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Min-Rimmon",     "en": "Min-Rimmon",     "x": 3905.0, "y": 1824.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Calenhad",       "en": "Calenhad",       "x": 3873.0, "y": 1794.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Halifirien",     "en": "Halifirien",     "x": 3823.0, "y": 1797.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Alte Furt",      "en": "Old Ford",       "x": 3964.5, "y": 1106.6, "kind": "ford_mark",    "tier": 3, "size": 1.0},
+    {"de": "Beorns Haus",    "en": "Beorn's Hall",   "x": 3985.1, "y": 1022.0, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Rabenberg",      "en": "Ravenhill",      "x": 4326.2, "y": 886.1,  "kind": "beacon_peak",  "tier": 3, "size": 1.0},
+    {"de": "Sarn Gebir",     "en": "Sarn Gebir",     "x": 4056.9, "y": 1559.5, "kind": "label_only",   "tier": 3, "size": 1.0},
 ]
 
 
@@ -202,7 +252,10 @@ def _render_icon_sprite(kind, target_px=34):
     lw = max(1, int(round(0.62 * u)))
     thin_lw = max(1, lw - 1)
 
-    if kind not in ("lonely_mountain", "caradhras_peak", "mount_doom_active", "mount_doom_dormant", "ghost_pass"):
+    if kind not in (
+        "lonely_mountain", "caradhras_peak", "mount_doom_active", "mount_doom_dormant",
+        "ghost_pass", "village_dot", "ford_mark", "beacon_peak", "cave_arch",
+    ):
         _draw_base_shadow(s, cx, by, u)
 
     if kind == "lonely_mountain":
@@ -659,6 +712,52 @@ def _render_icon_sprite(kind, target_px=34):
         pygame.draw.polygon(s, INK, body, lw)
         _draw_pointed_arch(s, cx, by, 2.4 * u, 4.4 * u, INK_DARK, INK, thin_lw)
 
+    elif kind == "village_dot":
+        # Kompaktes kartografisches Dorf-Quadrat / Giebelpunkt für Tier-3-Orte (Vorbild Puckett/Fonstad)
+        sz = 8.4 * u
+        rx = cx - sz * 0.5
+        ry = by - sz * 0.85
+        _draw_faceted_rect(s, rx, ry, sz, sz, PARCH_HI, STONE_SH, INK, max(2, lw + 1), shade_frac=0.35, border_radius=max(1, int(0.8 * u)))
+
+    elif kind == "ford_mark":
+        # Furt-/Brückenzeichen: zwei geschwungene parallele Stege quer über die Flussachse
+        bar_w = max(2, lw + 1)
+        for dy in (-2.2 * u, 1.4 * u):
+            pts = [(cx - 6.8 * u, by - 4.0 * u + dy), (cx, by - 5.2 * u + dy), (cx + 6.8 * u, by - 4.0 * u + dy)]
+            pygame.draw.lines(s, PARCH_HI, False, pts, bar_w + 2)
+            pygame.draw.lines(s, INK, False, pts, bar_w)
+
+    elif kind == "cave_arch":
+        # Kleiner Felsbogen mit zartem Wasserfall-Strich (Henneth Annûn)
+        arch = [(cx - 7.5 * u, by), (cx - 5.2 * u, by - 9.6 * u), (cx, by - 12.6 * u),
+                (cx + 5.2 * u, by - 9.6 * u), (cx + 7.5 * u, by)]
+        pygame.draw.polygon(s, STONE, arch)
+        pygame.draw.polygon(s, STONE_SH, [(cx, by - 12.6 * u), (cx + 5.2 * u, by - 9.6 * u), (cx + 7.5 * u, by), (cx, by)])
+        pygame.draw.polygon(s, INK, arch, max(1, lw))
+        _draw_pointed_arch(s, cx, by, 5.2 * u, 7.2 * u, (24, 28, 30), INK, lw)
+        pygame.draw.line(s, (186, 214, 228, 195), (cx, by - 11.4 * u), (cx, by + 0.5 * u), max(2, lw + 1))
+
+    elif kind == "beacon_peak":
+        # Scharfes Leuchtfeuer-Gipfeldreieck mit kleinem Glutpunkt
+        tri = [(cx - 7.2 * u, by), (cx, by - 12.4 * u), (cx + 7.2 * u, by)]
+        pygame.draw.polygon(s, STONE_LT, tri)
+        pygame.draw.polygon(s, STONE_SH, [(cx, by - 12.4 * u), (cx + 7.2 * u, by), (cx, by)])
+        pygame.draw.polygon(s, INK, tri, max(1, lw))
+        pygame.draw.circle(s, EMBER, (int(cx), int(by - 13.0 * u)), max(2, int(1.6 * u)))
+        pygame.draw.circle(s, LAVA_HI, (int(cx), int(by - 13.0 * u)), max(1, int(0.8 * u)))
+
+    elif kind == "harbor_ship":
+        # Kleines Gondor-/Elben-Segelschiff mit zarten Wasserlinien (Harlond, Forlond)
+        _draw_wave_lines(s, cx, by, u, lw, span=8.0, y_offsets=(0.6,))
+        hull = [(cx - 7.2 * u, by - 2.0 * u), (cx + 7.4 * u, by - 2.0 * u),
+                (cx + 4.4 * u, by + 0.8 * u), (cx - 4.4 * u, by + 0.8 * u)]
+        pygame.draw.polygon(s, CORSAIR_OCHRE, hull)
+        pygame.draw.polygon(s, INK, hull, lw)
+        pygame.draw.line(s, INK, (cx, by - 2.0 * u), (cx, by - 13.4 * u), lw)
+        sail = [(cx, by - 12.4 * u), (cx + 5.8 * u, by - 5.2 * u), (cx - 0.6 * u, by - 3.6 * u)]
+        pygame.draw.polygon(s, PARCH_HI, sail)
+        pygame.draw.polygon(s, INK, sail, lw)
+
     else:
         # "town": Bree / Pelargir / Thal / Seestadt – gemütliche Giebelhäuser mit West-/Ost-Facetten
         for dx, hw, hh, r_lt, r_sh in (
@@ -673,6 +772,33 @@ def _render_icon_sprite(kind, target_px=34):
     return pygame.transform.smoothscale(s, (target_px, target_px))
 
 
+def _render_lod_marker(kind, px=10):
+    """Schlichter kartografischer Marker für mittleren Zoom (1.18x .. 1.55x) bevor volle Icons einblenden."""
+    ss = 4
+    w = px * ss
+    s = pygame.Surface((w, w), pygame.SRCALPHA)
+    cx = cy = w // 2
+    u = w / 10.0
+    lw = max(1, int(round(0.9 * u)))
+    if kind in ("dark_tower", "black_gate", "morgul", "dol_guldur", "orthanc"):
+        r = 3.2 * u
+        pts = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+        fill = DARK_IRON if kind != "morgul" else MORGUL_SH
+        pygame.draw.polygon(s, fill, pts)
+        pygame.draw.polygon(s, INK_DARK, pts, lw)
+    elif kind in ("white_city", "helms_deep", "golden_hall", "dol_amroth", "rivendell", "lothlorien", "elvenking_halls", "grey_havens", "osgiliath", "umbar"):
+        r = 2.9 * u
+        rect = pygame.Rect(cx - r, cy - r, 2 * r, 2 * r)
+        fill = PARCH_HI if kind in ("white_city", "rivendell", "grey_havens") else STONE
+        pygame.draw.rect(s, fill, rect, border_radius=max(1, int(0.6 * u)))
+        pygame.draw.rect(s, INK, rect, lw, border_radius=max(1, int(0.6 * u)))
+    else:
+        r = 2.4 * u
+        pygame.draw.rect(s, STONE_LT, pygame.Rect(cx - r, cy - r, 2 * r, 2 * r))
+        pygame.draw.rect(s, INK, pygame.Rect(cx - r, cy - r, 2 * r, 2 * r), lw)
+    return pygame.transform.smoothscale(s, (px, px))
+
+
 def _norm_label_key(s):
     return (s or "").strip().lower().replace("ó", "o").replace("û", "u").replace("ú", "u").replace("á", "a").replace("é", "e").replace("í", "i")
 
@@ -681,12 +807,16 @@ class CityIcons:
     """Zeichnet handgezeichnete Städte-, Festungs- & Berg-Wahrzeichen-Icons je nach Zoomstufe & Tag."""
 
     TIER0_ZOOM = 0.85
-    TIER1_ZOOM = 1.45
+    TIER1_MARKER_ZOOM = 1.18
+    TIER1_ZOOM = 1.55
     TIER2_ZOOM = 2.05
+    TIER3_ZOOM = 2.70
 
     def __init__(self):
         self._sprites = {}
+        self._lod_markers = {}
         self._font = None
+        self._font_small = None
         self._caption_cache = {}
         self._pending_labels = []
         # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Zoomen
@@ -695,15 +825,27 @@ class CityIcons:
             kind = city["kind"]
             if kind == "label_only":
                 continue
-            min_px = self._icon_px(0.85, city["size"])
-            max_px = self._icon_px(5.0, city["size"])
-            for px in range(min_px, max_px + 1, 2):
-                if (kind, px) not in seen:
-                    seen.add((kind, px))
-                    self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
+            tier = city["tier"]
+            if tier == 1 and kind not in self._lod_markers:
+                self._lod_markers[kind] = _render_lod_marker(kind, 10)
+            if tier == 3:
+                for px in (10, 12, 14):
+                    if (kind, px) not in seen:
+                        seen.add((kind, px))
+                        self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
+            else:
+                min_px = self._icon_px(0.85, city["size"], tier=tier)
+                max_px = self._icon_px(5.0, city["size"], tier=tier)
+                for px in range(min_px, max_px + 1, 2):
+                    if (kind, px) not in seen:
+                        seen.add((kind, px))
+                        self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
 
-    def _icon_px(self, zoom, city_size):
-        # Kontinuierliche Zoom-Skalierung: bei 1.45x kompakt (~14-16 px), erst im Detail-Zoom groß
+    def _icon_px(self, zoom, city_size, tier=1):
+        if tier == 3:
+            base_px = max(10.0, min(14.0, 9.5 + max(0.0, float(zoom) - 2.65) * 2.5))
+            return max(10, min(14, int(round(base_px * float(city_size) / 2.0)) * 2))
+        # Kontinuierliche Zoom-Skalierung: bei 1.55x kompakt (~14-18 px), erst im Detail-Zoom groß
         base_px = max(14.0, min(36.0, 13.5 + max(0.0, float(zoom) - 1.35) * 6.5))
         return max(14, min(42, int(round(base_px * float(city_size) / 2.0)) * 2))
 
@@ -719,26 +861,40 @@ class CityIcons:
             self._sprites[key] = sp
         return sp
 
-    def _get_caption(self, text, map_style="papier"):
-        key = text
+    def _get_caption(self, text, map_style="papier", small=False):
+        key = (text, bool(small))
         sp = self._caption_cache.get(key)
         if sp is not None:
             return sp
         ss = 2
-        if self._font is None:
-            self._font = pygame.font.SysFont("Palatino,Georgia,serif", 13 * ss, bold=True)
-        fg = self._font.render(text, True, (36, 24, 14))
-        hl_outer = self._font.render(text, True, (246, 238, 216))
-        hl_outer.set_alpha(140)
-        hl_inner = self._font.render(text, True, (250, 244, 226))
-        hl_inner.set_alpha(228)
+        if small:
+            if self._font_small is None:
+                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", 11 * ss, bold=False, italic=True)
+            font = self._font_small
+            fg = font.render(text, True, (46, 32, 20))
+            hl_outer = font.render(text, True, (246, 238, 216))
+            hl_outer.set_alpha(118)
+            hl_inner = font.render(text, True, (250, 244, 226))
+            hl_inner.set_alpha(198)
+            pad_x, pad_y = 4 * ss, 3 * ss
+            radii = ((2.4, hl_outer), (1.3, hl_inner))
+        else:
+            if self._font is None:
+                self._font = pygame.font.SysFont("Palatino,Georgia,serif", 13 * ss, bold=True)
+            font = self._font
+            fg = font.render(text, True, (36, 24, 14))
+            hl_outer = font.render(text, True, (246, 238, 216))
+            hl_outer.set_alpha(140)
+            hl_inner = font.render(text, True, (250, 244, 226))
+            hl_inner.set_alpha(228)
+            pad_x, pad_y = 5 * ss, 4 * ss
+            radii = ((3.0, hl_outer), (1.6, hl_inner))
 
-        pad_x, pad_y = 5 * ss, 4 * ss
         w_hi = fg.get_width() + pad_x * 2
         h_hi = fg.get_height() + pad_y * 2
         surf_hi = pygame.Surface((w_hi, h_hi), pygame.SRCALPHA)
 
-        for r, hl_surf in ((3.0, hl_outer), (1.6, hl_inner)):
+        for r, hl_surf in radii:
             for dx, dy in _HALO_DIRS:
                 ox = int(round(r * dx))
                 oy = int(round(r * dy))
@@ -751,11 +907,13 @@ class CityIcons:
         self._caption_cache[key] = surf
         return surf
 
-    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", skip_names=None, day=0.0, draw_labels=True, map_style="papier"):
+    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", skip_names=None, day=0.0, draw_labels=True, map_style="papier", fast_zoom=False):
         """Zeichnet alle sichtbaren Stadt-, Festungs- & Wahrzeichen-Icons inkl. sauberer DE/EN-Beschriftung.
-        Nach der Ringvernichtung (`day > RING_FALL_DAY`):
-          - Barad-dûr verschwindet vollständig.
-          - Der Schicksalsberg wird als stiller, erloschener normaler Berg gezeichnet.
+        Vierstufiges LOD:
+          - 1.18x .. 1.55x: schlichte kartografische Klein-Marker für Hauptstädte (Label ab 1.45x)
+          - ab 1.55x: volle 4x-Architektur-Icons für Hauptstädte (tier 1)
+          - ab 2.05x: sekundäre Städte & Festungen (tier 2)
+          - ab 2.70x: Dörfer, Furten, Häfen & Leuchtfeuer-Gipfel (tier 3)
         """
         self._pending_labels.clear()
         if zoom < self.TIER0_ZOOM:
@@ -770,9 +928,49 @@ class CityIcons:
             if post_fall and city.get("vanish_after_fall"):
                 continue
             tier = city["tier"]
-            t_min = self.TIER0_ZOOM if tier == 0 else (self.TIER1_ZOOM if tier == 1 else self.TIER2_ZOOM)
+            if fast_zoom and tier >= 3:
+                continue
+            kind = city["kind"]
+
+            if tier == 1 and kind != "label_only" and zoom < self.TIER1_ZOOM:
+                if zoom < self.TIER1_MARKER_ZOOM:
+                    continue
+                bx = city["x"] / DATA_W * base_w
+                by = city["y"] / DATA_H * base_h
+                sx = int(round((bx - vx) / vw * map_w))
+                sy = int(round((by - vy) / vh * map_h))
+                if sx < -24 or sx > map_w + 24 or sy < -24 or sy > map_h + 24:
+                    continue
+                m_fade = min(1.0, (zoom - self.TIER1_MARKER_ZOOM) / 0.18)
+                sp_m = self._lod_markers.get(kind)
+                if sp_m is None:
+                    sp_m = self._lod_markers[kind] = _render_lod_marker(kind, 10)
+                ix = sx - sp_m.get_width() // 2
+                iy = sy - sp_m.get_height() // 2
+                if m_fade < 0.99:
+                    sp2 = sp_m.copy()
+                    sp2.set_alpha(int(232 * m_fade))
+                    surf.blit(sp2, (ix, iy))
+                else:
+                    surf.blit(sp_m, (ix, iy))
+                if zoom >= 1.45:
+                    name = city["en"] if lang == "en" else city["de"]
+                    if not (skip_norm and _norm_label_key(name) in skip_norm):
+                        lbl_fade = min(1.0, (zoom - 1.45) / 0.25)
+                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10))
+                continue
+
+            if tier == 0:
+                t_min = self.TIER0_ZOOM
+            elif tier == 1:
+                t_min = 1.45 if kind == "label_only" else self.TIER1_ZOOM
+            elif tier == 2:
+                t_min = self.TIER2_ZOOM
+            else:
+                t_min = self.TIER3_ZOOM
             if zoom < t_min:
                 continue
+
             bx = city["x"] / DATA_W * base_w
             by = city["y"] / DATA_H * base_h
             sx = int(round((bx - vx) / vw * map_w))
@@ -781,10 +979,9 @@ class CityIcons:
                 continue
 
             fade = min(1.0, (zoom - t_min) / 0.30)
-            kind = city["kind"]
             px = 0
             if kind != "label_only":
-                px = self._icon_px(zoom, city["size"])
+                px = self._icon_px(zoom, city["size"], tier=tier)
                 sp = self._get_sprite(kind, px)
                 ix = sx - px // 2
                 iy = sy - int(px * 0.80)
@@ -798,41 +995,62 @@ class CityIcons:
             name = city["en"] if lang == "en" else city["de"]
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            self._pending_labels.append((sx, sy, name, kind, fade, px if kind != "label_only" else 0))
+            self._pending_labels.append((tier, sx, sy, name, kind, fade, px if kind != "label_only" else 0))
 
         if draw_labels:
-            self.draw_labels(surf, map_w, map_h, map_style=map_style)
+            self.draw_labels(surf, map_w, map_h, map_style=map_style, fast_zoom=fast_zoom)
 
-    def draw_labels(self, surf, map_w, map_h, map_style="papier", avoid_rects=None):
+    def draw_labels(self, surf, map_w, map_h, map_style="papier", avoid_rects=None, fast_zoom=False):
         """Zeichnet die zuvor in draw() gesammelten Ortsnamen mit Kollisionsvermeidung über Routen."""
         if not self._pending_labels:
             return
         placed = list(avoid_rects) if avoid_rects else []
         city_placed = []
         bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
+        ordered = sorted(self._pending_labels, key=lambda item: item[0])
 
-        for sx, sy, name, kind, fade, px in self._pending_labels:
-            cap = self._get_caption(name, map_style=map_style)
-            candidates = (
-                cap.get_rect(midtop=(sx, sy + (2 if kind == "label_only" else 5))),
-                cap.get_rect(midbottom=(sx, sy - (6 if kind == "label_only" else max(12, int(px * 0.80) + 2)))),
-                cap.get_rect(midleft=(sx + (10 if kind == "label_only" else max(10, px // 2 + 3)), sy - 5)),
-                cap.get_rect(midright=(sx - (10 if kind == "label_only" else max(10, px // 2 + 3)), sy - 5)),
-            )
+        for tier, sx, sy, name, kind, fade, px in ordered:
+            is_small = (tier == 3)
+            if fast_zoom and (name, is_small) not in self._caption_cache:
+                continue
+            cap = self._get_caption(name, map_style=map_style, small=is_small)
+            if kind == "label_only":
+                candidates = (
+                    cap.get_rect(midtop=(sx, sy + 2)),
+                    cap.get_rect(midbottom=(sx, sy - 6)),
+                    cap.get_rect(midleft=(sx + 10, sy - 5)),
+                    cap.get_rect(midright=(sx - 10, sy - 5)),
+                )
+            elif px <= 14:
+                candidates = (
+                    cap.get_rect(midtop=(sx, sy + 3)),
+                    cap.get_rect(midbottom=(sx, sy - max(9, int(px * 0.80) + 1))),
+                    cap.get_rect(midleft=(sx + max(7, px // 2 + 2), sy - 4)),
+                    cap.get_rect(midright=(sx - max(7, px // 2 + 2), sy - 4)),
+                )
+            else:
+                candidates = (
+                    cap.get_rect(midtop=(sx, sy + 5)),
+                    cap.get_rect(midbottom=(sx, sy - max(12, int(px * 0.80) + 2))),
+                    cap.get_rect(midleft=(sx + max(10, px // 2 + 3), sy - 5)),
+                    cap.get_rect(midright=(sx - max(10, px // 2 + 3), sy - 5)),
+                )
             chosen = None
             for crect in candidates:
                 if (
                     bounds.contains(crect)
                     and not (crect.left < 275 and crect.top < 72)
+                    and not (crect.top < 56 and crect.right > map_w - 390)
                     and crect.collidelist(placed) < 0
                 ):
                     chosen = crect
                     break
-            if chosen is None:
+            if chosen is None and tier < 3:
                 pos1 = candidates[0]
                 if (
                     bounds.contains(pos1)
                     and not (pos1.left < 275 and pos1.top < 72)
+                    and not (pos1.top < 56 and pos1.right > map_w - 390)
                     and pos1.collidelist(city_placed) < 0
                 ):
                     chosen = pos1
@@ -841,9 +1059,10 @@ class CityIcons:
 
             placed.append(chosen)
             city_placed.append(chosen)
-            if fade < 0.99:
+            alpha_max = 224 if tier == 3 else 235
+            if fade < 0.99 or tier == 3:
                 cap2 = cap.copy()
-                cap2.set_alpha(int(235 * fade))
+                cap2.set_alpha(int(alpha_max * fade))
                 surf.blit(cap2, chosen.topleft)
             else:
                 surf.blit(cap, chosen.topleft)

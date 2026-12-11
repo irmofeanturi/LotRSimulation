@@ -47,6 +47,7 @@ REGION_OV = None                  # RegionOverlay-Instanz im Modus 'eigene' (ode
 WAR_BORDERS = None                # WarBorders-Instanz (Schritt 6b / E2)
 MAP_LABELS = None                 # Dynamische zweisprachige Kartenbeschriftungen (DE/EN)
 CITY_ICONS = None                 # Handgezeichnete Städte- & Festungs-Icons ab Regionen-Zoom
+MIKRO_DETAILS = None              # Tiefenzoom-Details (Viertelgrenzen, Parzellen, Rammas Echor, Furten)
 MAP_ART = None                    # Kartenschmuck (Kompassrose, Maßstab, Rahmen, Kartusche, Schiffe, B.2)
 MOON_RUNES = None                 # Versteckte Mondschrift (Moria-Westtor & Lórien-Spiegel, B.3)
 ATMOSPHERE = None                 # Atmosphäre auf der Zeitleiste (Leuchtfeuer, Schatten, Sturm, Auge, Paket C)
@@ -3552,7 +3553,7 @@ def _toggle_map_style():
 # --------------------------------------------------------------------------- Main loop
 def main():
     global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE
-    global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
+    global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
     global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
     global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
     args = parse_app_args()
@@ -3613,6 +3614,7 @@ def main():
         from war_borders import WarBorders
         from map_labels import MapLabels
         from city_icons import CityIcons
+        from mikro_details import MikroDetails
         from kartenschmuck import MapArt
         from mondschrift import MoonRunes
         from atmosphaere import AtmosphereLayer
@@ -3622,6 +3624,7 @@ def main():
         WAR_BORDERS = WarBorders.load(map_cfg["import_dir"], region_ov=REGION_OV)
         MAP_LABELS = MapLabels.load()
         CITY_ICONS = CityIcons.load()
+        MIKRO_DETAILS = MikroDetails.load()
         MAP_ART = MapArt.load()
         MOON_RUNES = MoonRunes.load()
         ATMOSPHERE = AtmosphereLayer.load()
@@ -3632,6 +3635,7 @@ def main():
         WAR_BORDERS = None
         MAP_LABELS = None
         CITY_ICONS = None
+        MIKRO_DETAILS = None
         MAP_ART = None
         MOON_RUNES = None
         ATMOSPHERE = None
@@ -3893,6 +3897,9 @@ def main():
             ht_obj = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None)
             if ht_obj is not None:
                 hover_station_names = {tr_location(LANG, loc) for _, loc in _stations(ht_obj)}
+        if MIKRO_DETAILS is not None and SHOW_MAP_ART:
+            MIKRO_DETAILS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
+                               map_style=MAP_STYLE, fast_zoom=zooming)
         if MAP_LABELS is not None:
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                             map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names)
@@ -3908,17 +3915,22 @@ def main():
         if CITY_ICONS is not None:
             CITY_ICONS.draw(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
-                skip_names=hover_station_names, day=day, draw_labels=False, map_style=MAP_STYLE,
+                skip_names=hover_station_names, day=day, draw_labels=False,
+                map_style=MAP_STYLE, fast_zoom=zooming,
             )
         seal_rects = draw_united_seals(screen, day, other_seals=other_seals)
         draw_fallen(screen, day)
         if CITY_ICONS is not None:
-            CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE, avoid_rects=seal_rects)
+            CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE,
+                                   avoid_rects=seal_rects, fast_zoom=zooming)
         if BATTLES is not None and SHOW_BATTLES:
             BATTLES.draw_markers(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
                 mouse=mouse, suppress_hover=(HOVER_TRACK is not None or LAYERS_MENU_OPEN),
             )
+        if MIKRO_DETAILS is not None and SHOW_MAP_ART:
+            MIKRO_DETAILS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
+                               map_style=MAP_STYLE, fast_zoom=zooming)
         if MAP_LABELS is not None:
             moria_sel = REGION_OV is not None and REGION_OV.is_moria_region(SELECTED_REGION)
             MAP_LABELS.draw_moria_chambers(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, moria_sel, LANG)
