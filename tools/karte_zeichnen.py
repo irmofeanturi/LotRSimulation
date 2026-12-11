@@ -919,12 +919,12 @@ def generate_all_symbols(
         bush_score[dead_marsh_half > 128] = 0.0
     bushes = _place_poisson_from_mask(
         bush_score,
-        min_dist_1x=22.0,
-        threshold=75.0,
+        min_dist_1x=32.0,
+        threshold=78.0,
         rng=rng,
-        max_count=16000,
+        max_count=9500,
         exclude_mask=no_tree,
-        scale_fn=lambda x, y, v, r: float(r.uniform(0.72, 1.15)),
+        scale_fn=lambda x, y, v, r: float(r.uniform(0.72, 1.12)),
         kind_fn=lambda x, y, v, r: ("bush", int(r.integers(0, 6))),
     )
 
@@ -943,12 +943,12 @@ def generate_all_symbols(
         grass_score[mordor_nurn_half > 35] = 0.0
     grasses = _place_poisson_from_mask(
         grass_score,
-        min_dist_1x=26.0,
-        threshold=52.0,
+        min_dist_1x=38.0,
+        threshold=56.0,
         rng=rng,
-        max_count=14000,
+        max_count=8000,
         exclude_mask=no_tree,
-        scale_fn=lambda x, y, v, r: float(r.uniform(0.75, 1.18)),
+        scale_fn=lambda x, y, v, r: float(r.uniform(0.75, 1.14)),
         kind_fn=lambda x, y, v, r: ("grass", int(r.integers(0, 6))),
     )
 
@@ -1397,10 +1397,11 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         wcol = np.array(wash[:3], dtype=np.float32)
         rgb = rgb * (1.0 - alpha) + wcol * alpha
 
-    # 2b. Regionsspezifische Tolkien-Tönungen (Mordor immer dunkler; im Farb-Look volle Biome!)
+    # 2b. Regionsspezifische Tolkien-Tönungen (Papier, Farbe & Kupferstich/Nacht)
+    mode_str = _G.get("mode", "papier")
     biome_masks = _G.get("biome_masks")
     if biome_masks is not None:
-        if _G.get("mode") == "farbe":
+        if mode_str == "farbe":
             region_washes = [
                 ("shire",       (82.0,  164.0, 62.0),  0.66),
                 ("rohan",       (184.0, 184.0, 108.0), 0.34),
@@ -1410,6 +1411,17 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
                 ("mirkwood",    (22.0,  38.0,  30.0),  0.80),
                 ("mordor_nurn", (82.0,  76.0,  58.0),  0.62),
                 ("mordor_core", (48.0,  38.0,  38.0),  0.82),
+            ]
+        elif mode_str == "nacht":
+            region_washes = [
+                ("shire",       (48.0, 60.0, 42.0), 0.42),
+                ("rohan",       (54.0, 50.0, 40.0), 0.28),
+                ("gondor",      (44.0, 50.0, 48.0), 0.28),
+                ("fangorn_old", (22.0, 36.0, 28.0), 0.62),
+                ("lothlorien",  (82.0, 68.0, 36.0), 0.48),
+                ("mirkwood",    (18.0, 26.0, 24.0), 0.72),
+                ("mordor_nurn", (42.0, 36.0, 32.0), 0.56),
+                ("mordor_core", (30.0, 20.0, 22.0), 0.78),
             ]
         else:
             # Im Papier-Look: Mordor dezent asche-dunkler absetzen, damit es sich sofort abhebt
@@ -1431,8 +1443,16 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         y1_col = (y0_2x + np.arange(h_2x, dtype=np.float32)) * (1.0 / scale)
         if y1_col.min() < 760.0:
             arctic_f = np.clip((740.0 - y1_col) / 360.0, 0.0, 1.0) ** 1.35
-            frost_col = np.array([234.0, 240.0, 244.0] if _G.get("mode") == "farbe" else [236.0, 234.0, 224.0], dtype=np.float32)
-            fa = (arctic_f * (0.46 if _G.get("mode") == "farbe" else 0.28))[:, None, None]
+            if mode_str == "farbe":
+                frost_col = np.array([234.0, 240.0, 244.0], dtype=np.float32)
+                frost_str = 0.46
+            elif mode_str == "nacht":
+                frost_col = np.array([66.0, 78.0, 92.0], dtype=np.float32)
+                frost_str = 0.44
+            else:
+                frost_col = np.array([236.0, 234.0, 224.0], dtype=np.float32)
+                frost_str = 0.28
+            fa = (arctic_f * frost_str)[:, None, None]
             rgb = rgb * (1.0 - fa) + frost_col * fa
 
         # Angmar düsterer absetzen (nach der Nord-Frost-Lasur, damit das Hexenreich kalt-dunkel bleibt!)
@@ -1440,8 +1460,11 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         if ang_m is not None:
             a_up = upsample_half(ang_m) * (1.0 / 255.0)
             if a_up.max() >= 0.03:
-                if _G.get("mode") == "farbe":
+                if mode_str == "farbe":
                     ang_col = np.array([62.0, 68.0, 76.0], dtype=np.float32)
+                    ang_str = 0.54
+                elif mode_str == "nacht":
+                    ang_col = np.array([30.0, 36.0, 46.0], dtype=np.float32)
                     ang_str = 0.54
                 else:
                     ang_col = np.array([148.0, 142.0, 134.0], dtype=np.float32)
@@ -1449,15 +1472,46 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
                 aa = np.clip(a_up * ang_str, 0.0, 0.80)[:, :, None]
                 rgb = rgb * (1.0 - aa) + ang_col * aa
 
-        # Im Farb-Look: dezenter roter Vulkanglut-Schein auf dem Ascheboden um den Schicksalsberg
-        if _G.get("mode") == "farbe":
+        # Dezenter roter Vulkanglut-Schein auf dem Ascheboden um den Schicksalsberg (Farbe & Nacht)
+        if mode_str in ("farbe", "nacht"):
             vx_2x, vy_2x = 4309.0 * scale, 1822.0 * scale
             if x0_2x - 140 <= vx_2x <= x0_2x + w_2x + 140 and y0_2x - 140 <= vy_2x <= y0_2x + h_2x + 140:
                 yy = (y0_2x + np.arange(h_2x, dtype=np.float32))[:, None] - vy_2x
                 xx = (x0_2x + np.arange(w_2x, dtype=np.float32))[None, :] - vx_2x
-                glow = np.exp(-(xx * xx + yy * yy) / (2.0 * 64.0 * 64.0)) * 0.42
+                glow_s = 0.42 if mode_str == "farbe" else 0.38
+                glow_rgb = [218.0, 56.0, 26.0] if mode_str == "farbe" else [176.0, 56.0, 28.0]
+                glow = np.exp(-(xx * xx + yy * yy) / (2.0 * 64.0 * 64.0)) * glow_s
                 ga = glow[:, :, None]
-                rgb = rgb * (1.0 - ga) + np.array([218.0, 56.0, 26.0], dtype=np.float32) * ga
+                rgb = rgb * (1.0 - ga) + np.array(glow_rgb, dtype=np.float32) * ga
+
+        # 2c. Vulkanisches Asche-Stippling in Gorgoroth & der Verwüstung Smaugs (alle 3 Stile)
+        ash_mask = None
+        mc_m = biome_masks.get("mordor_core")
+        if mc_m is not None:
+            mc_up = upsample_half(mc_m) * (1.0 / 255.0)
+            if mc_up.max() > 0.25:
+                ash_mask = np.clip((mc_up - 0.25) / 0.55, 0.0, 1.0)
+        cx1_a, cx1_b = x0_2x / float(scale), (x0_2x + w_2x) / float(scale)
+        cy1_a, cy1_b = y0_2x / float(scale), (y0_2x + h_2x) / float(scale)
+        if cx1_b >= 4235.0 and cx1_a <= 4430.0 and cy1_b >= 765.0 and cy1_a <= 890.0:
+            wx1 = (x0_2x + np.arange(w_2x, dtype=np.float32))[None, :] * (1.0 / scale)
+            wy1 = (y0_2x + np.arange(h_2x, dtype=np.float32))[:, None] * (1.0 / scale)
+            sm_r = np.hypot((wx1 - 4332.0) / 88.0, (wy1 - 826.0) / 52.0)
+            sm_m = np.clip(1.0 - sm_r, 0.0, 1.0)
+            ash_mask = sm_m if ash_mask is None else np.maximum(ash_mask, sm_m)
+        if ash_mask is not None and ash_mask.max() > 0.05:
+            px_i = (x0_2x + np.arange(w_2x, dtype=np.int64))[None, :]
+            py_i = (y0_2x + np.arange(h_2x, dtype=np.int64))[:, None]
+            sp_h = _hash2d(px_i, py_i, 7717)
+            if mode_str == "nacht":
+                ash_col, ash_a = (216.0, 208.0, 188.0), 0.48
+            elif mode_str == "farbe":
+                ash_col, ash_a = (178.0, 166.0, 152.0), 0.28
+            else:
+                ash_col, ash_a = (86.0, 74.0, 66.0), 0.34
+            stip = (sp_h > 0.980).astype(np.float32) * ash_mask * ash_a
+            sa = stip[:, :, None]
+            rgb = rgb * (1.0 - sa) + np.array(ash_col, dtype=np.float32) * sa
 
     # 3. Sehr dezentes Relief (Hillshading aus heightmap)
     hm_sub = heightmap[sy0:sy1, sx0:sx1].astype(np.float32) * (1.0 / 65535.0)
@@ -1483,7 +1537,7 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         c_deep = np.array(farben["meer_tief"], dtype=np.float32)
         c_coast = np.array(farben["meer_kueste"], dtype=np.float32)
         sea_col = c_deep * (1.0 - near_t) + c_coast * near_t
-        if _G.get("mode") == "farbe":
+        if mode_str == "farbe":
             shallow_t = np.exp(-dist_2x / 5.2)[:, :, None]
             c_shallow = np.array([128.0, 180.0, 202.0], dtype=np.float32)
             sea_col = sea_col * (1.0 - 0.42 * shallow_t) + c_shallow * (0.42 * shallow_t)
@@ -1499,9 +1553,12 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         y1_sea = (y0_2x + np.arange(h_2x, dtype=np.float32)) * (1.0 / scale)
         if y1_sea.min() < 980.0:
             north_t = (np.clip((960.0 - y1_sea) / 560.0, 0.0, 1.0) ** 1.15)[:, None, None]
-            if _G.get("mode") == "farbe":
+            if mode_str == "farbe":
                 ice_sea = np.array([180.0, 218.0, 236.0], dtype=np.float32)
                 water_col = water_col * (1.0 - north_t * 0.78) + ice_sea * (north_t * 0.78)
+            elif mode_str == "nacht":
+                ice_sea = np.array([44.0, 64.0, 80.0], dtype=np.float32)
+                water_col = water_col * (1.0 - north_t * 0.56) + ice_sea * (north_t * 0.56)
             else:
                 ice_sea = np.array([202.0, 214.0, 218.0], dtype=np.float32)
                 water_col = water_col * (1.0 - north_t * 0.48) + ice_sea * (north_t * 0.48)
@@ -1523,15 +1580,15 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
         ) * (1.0 / 255.0)
         # Sanfte antike See-Patina (offenes Meer leicht lebendig gewölkt, Flüsse klar)
         open_sea_f = np.clip(1.0 - inland_t[:, :, 0], 0.0, 1.0)
-        patina = 1.0 + (mottle_2x - 0.50) * (0.14 if _G.get("mode") == "papier" else 0.12) * open_sea_f
+        patina = 1.0 + (mottle_2x - 0.50) * (0.14 if mode_str == "papier" else 0.12) * open_sea_f
         water_col = water_col * patina[:, :, None]
 
-        w_mix = 0.72 + 0.14 * inland_t
+        w_mix = (0.86 + 0.10 * inland_t) if mode_str == "nacht" else (0.72 + 0.14 * inland_t)
         water_blend = water_col * w_mix + rgb * (1.0 - w_mix)
         wa = water_alpha[:, :, None]
         rgb = rgb * (1.0 - wa) + water_blend * wa
 
-        # 5. Wellenschraffur in Küstennähe (horizontale, leicht gewellte, unterbrochene Federstriche)
+        # 5. Küstenschraffur: 6 konzentrische Küsten-Wellenlinien + feine gewellte Schraffur
         max_wdist = float(stil["kueste"]["wellen_max_dist_1x"])
         wave_zone = (water_alpha > 0.75) & (dist_2x > 1.8) & (dist_2x < max_wdist)
         if np.any(wave_zone):
@@ -1550,19 +1607,32 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
             brk = np.array(Image.fromarray((brk4 * 255.0).astype(np.uint8)).resize((w_2x, h_2x), Image.Resampling.BILINEAR), dtype=np.float32) * (1.0 / 255.0)
 
             spacing = float(stil["kueste"]["wellen_abstand_2x"])
-            # Horizontale gewellte Federstriche (wie flatmap.dds!) + 2-3 feine Küstenbegleitlinien
+            # Horizontale gewellte Federstriche (wie flatmap.dds!) + 6 konzentrische Küsten-Konturringe
             phase = ((wy + warp) / spacing) % 1.0
             line_h = np.exp(-((phase - 0.5) * 6.5) ** 2)
             # Unterbrechen je nach Abstand zur Küste (nah: dichter, fern: sanft auslaufend)
             falloff = np.clip(1.0 - (dist_2x - 1.5) / (max_wdist - 1.5), 0.0, 1.0) ** 1.15
             dash_mask = np.clip((brk - (0.28 + (1.0 - falloff) * 0.38)) * 5.2, 0.0, 1.0)
-            ring1 = np.exp(-((dist_2x - 2.6) * 1.25) ** 2) * 0.65
-            ring2 = np.exp(-((dist_2x - 5.6) * 1.05) ** 2) * 0.42
-            ring3 = np.exp(-((dist_2x - 9.0) * 0.90) ** 2) * 0.25
-            hatch = np.clip(
-                np.maximum(line_h * dash_mask * falloff * 0.78, (ring1 + ring2 + ring3) * (0.55 + 0.45 * brk)),
-                0.0, 0.80,
-            )
+            rings = np.zeros_like(dist_2x)
+            for r_dist, r_sharp, r_amp in (
+                (2.6,  1.35, 0.78),
+                (6.0,  1.18, 0.58),
+                (10.2, 1.05, 0.42),
+                (15.2, 0.94, 0.29),
+                (21.0, 0.85, 0.19),
+                (27.6, 0.78, 0.12),
+            ):
+                rings = np.maximum(rings, np.exp(-((dist_2x - r_dist) * r_sharp) ** 2) * r_amp)
+            if mode_str == "nacht":
+                hatch = np.clip(
+                    np.maximum(line_h * dash_mask * falloff * 0.28, rings * (0.76 + 0.24 * brk)),
+                    0.0, 0.82,
+                )
+            else:
+                hatch = np.clip(
+                    np.maximum(line_h * dash_mask * falloff * 0.72, rings * (0.58 + 0.42 * brk)),
+                    0.0, 0.80,
+                )
             hatch[~wave_zone] = 0.0
 
             wcol = np.array(farben["welle"], dtype=np.float32)
@@ -1706,11 +1776,17 @@ def _draw_rivers_roads(img, visible_segs, x0_2x, y0_2x, w_2x, h_2x, min_river_wi
 
     riv_bank = tuple(farben["fluss_linie"]) + (225,)
     riv_core = tuple(farben["fluss_kern"]) + (245,)
-    riv_glint = (158, 198, 212, 165)
+    mode_str = _G.get("mode", "papier")
+    if mode_str == "nacht":
+        riv_glint = (182, 200, 212, 145)
+    elif mode_str == "farbe":
+        riv_glint = (158, 198, 212, 165)
+    else:
+        riv_glint = (178, 198, 198, 130)
 
     segs = [s for s in visible_segs if s[4] >= min_river_width]
     for ax, ay, bxp, byp, rw in segs:
-        lw_b = max(3, int(round(2.6 + rw * 0.95)))
+        lw_b = max(2, int(round(2.1 + rw * 0.85)))
         draw.line([(ax, ay), (bxp, byp)], fill=riv_bank, width=lw_b)
         if lw_b >= 4:
             r_j = lw_b * 0.45
@@ -1718,7 +1794,7 @@ def _draw_rivers_roads(img, visible_segs, x0_2x, y0_2x, w_2x, h_2x, min_river_wi
             draw.ellipse([bxp - r_j, byp - r_j, bxp + r_j, byp + r_j], fill=riv_bank)
 
     for ax, ay, bxp, byp, rw in segs:
-        lw_c = max(2, int(round(1.4 + rw * 0.72)))
+        lw_c = max(1, int(round(1.2 + rw * 0.62)))
         draw.line([(ax, ay), (bxp, byp)], fill=riv_core, width=lw_c)
         if lw_c >= 3:
             r_j = lw_c * 0.44
@@ -1727,7 +1803,7 @@ def _draw_rivers_roads(img, visible_segs, x0_2x, y0_2x, w_2x, h_2x, min_river_wi
         if rw >= 4 and lw_c >= 4:
             draw.line([(ax, ay), (bxp, byp)], fill=riv_glint, width=max(1, lw_c - 3))
 
-    road_col = tuple(farben["strasse"]) + (195,)
+    road_col = tuple(farben["strasse"]) + (212 if mode_str == "nacht" else 195,)
     for road in roads:
         pts = road["punkte"]
         step = 11.0 if road.get("typ") == "haupt" else 13.5
@@ -1958,6 +2034,39 @@ def _apply_farbe_palette(stil):
     }
 
 
+def _apply_nacht_palette(stil):
+    """Überschreibt stil['farben'] mit dem fein nuancierten Kupferstich-/Nacht-Stil."""
+    f = stil["farben"]
+    f["pergament_hell"] = [48, 43, 37]
+    f["pergament_basis"] = [37, 33, 28]
+    f["pergament_fleck"] = [27, 23, 20]
+    f["tinte"] = [214, 204, 180]
+    f["tinte_weich"] = [172, 162, 140]
+    f["tinte_wasser"] = [168, 196, 212]
+    f["meer_tief"] = [18, 25, 32]
+    f["meer_kueste"] = [28, 39, 48]
+    f["welle"] = [158, 152, 134]
+    f["see"] = [34, 50, 62]
+    f["fluss_gross"] = [42, 62, 76]
+    f["fluss_linie"] = [188, 184, 166]
+    f["fluss_kern"] = [62, 86, 102]
+    f["strasse"] = [198, 178, 136]
+    stil["relief"]["staerke"] = 0.22
+    f["gelaende_washes"] = {
+        "wald_laub":      [30, 44, 34, 0.48],
+        "wald_nadel":     [24, 36, 32, 0.54],
+        "wald_dschungel": [28, 42, 34, 0.50],
+        "huegel":         [48, 44, 36, 0.34],
+        "gebirge":        [46, 44, 46, 0.46],
+        "schnee":         [74, 84, 94, 0.54],
+        "wueste":         [66, 52, 38, 0.44],
+        "steppe":         [52, 46, 36, 0.32],
+        "ackerland":      [46, 52, 38, 0.38],
+        "sumpf":          [32, 40, 38, 0.54],
+        "vulkan":         [28, 18, 20, 0.78],
+    }
+
+
 def prepare_global_data(import_dir=IMPORT_DIR, bake_labels=False, mode="papier"):
     t0 = time.perf_counter()
     print(f"[Zeichner] Lade Stil ({mode}), Import-Daten und erzeuge Symbole ...", flush=True)
@@ -1965,6 +2074,8 @@ def prepare_global_data(import_dir=IMPORT_DIR, bake_labels=False, mode="papier")
         stil = json.load(f)
     if mode == "farbe":
         _apply_farbe_palette(stil)
+    elif mode == "nacht":
+        _apply_nacht_palette(stil)
     with open(ROADS_JSON, encoding="utf-8") as f:
         roads = json.load(f)["strassen"]
     with open(LABELS_JSON, encoding="utf-8") as f:
@@ -2107,8 +2218,8 @@ def _tiles_up_to_date(tiles_dir, expected_sig):
 
 def main():
     parser = argparse.ArgumentParser(description="Zeichnet unsere eigene Mittelerde-Karte als Kachelpyramide.")
-    parser.add_argument("--stil", choices=("papier", "farbe"), default="papier",
-                        help="Kartenstil: 'papier' (Pergament, Standard) oder 'farbe' (Tolkien-Farb-Atlas).")
+    parser.add_argument("--stil", choices=("papier", "farbe", "nacht"), default="papier",
+                        help="Kartenstil: 'papier' (Pergament, Standard), 'farbe' (Tolkien-Farb-Atlas) oder 'nacht' (Kupferstich/Nacht).")
     parser.add_argument("--bbox", nargs=4, type=int, metavar=("X0", "Y0", "X1", "Y1"),
                         help="Nur Ausschnitt in 1x-Datenkoordinaten rendern (Prototyp-Modus).")
     parser.add_argument("--out", default=None, help="Ausgabepfad für --bbox-Bild.")
@@ -2121,7 +2232,10 @@ def main():
 
     import_dir = args.import_dir
     if args.tiles_dir is None:
-        args.tiles_dir = TILES_DIR if args.stil == "papier" else os.path.join(os.path.dirname(TILES_DIR), "tiles_farbe")
+        if args.stil == "papier":
+            args.tiles_dir = TILES_DIR
+        else:
+            args.tiles_dir = os.path.join(os.path.dirname(TILES_DIR), f"tiles_{args.stil}")
 
     if not os.path.isfile(os.path.join(import_dir, "manifest.json")):
         print(f"[Zeichner] Fehler: Import-Daten fehlen in {import_dir}. Bitte zuerst tools/karte_import.py ausführen.",

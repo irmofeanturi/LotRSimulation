@@ -1097,8 +1097,9 @@ def make_rhun_nomads(size_2x=230, mode="papier"):
 
 
 def make_weathertop_landmark(size=(106, 86), mode="papier"):
-    """Wetterspitze (Amon Sûl): steiler, schroffer Felsberg gekrönt von der markanten
-    zerbrochenen Rundturm-Ruine & alten Ringmauer des Nordkönigreichs Arnor.
+    """Wetterspitze (Amon Sûl): organischer, zerklüfteter Höhenrücken der Wetterberge mit
+    asymmetrischen Felshängen, Federschraffur, moosbewachsenen Grasflanken und der alten
+    geborstenen Rundturm-Krone & Ringmauer von Arnor.
     """
     ss = 4
     w, h = size
@@ -1106,66 +1107,95 @@ def make_weathertop_landmark(size=(106, 86), mode="papier"):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
 
-    ink = (42, 34, 28, 244) if mode == "papier" else (28, 30, 34, 248)
-    ink_s = (72, 60, 48, 200) if mode == "papier" else (50, 54, 60, 205)
-    rock_l = (182, 166, 144, 248) if mode == "papier" else (142, 146, 140, 250)
-    rock_d = (122, 108, 92, 248) if mode == "papier" else (86, 92, 90, 252)
-    turf = (146, 152, 112, 232) if mode == "papier" else (112, 134, 82, 235)
-    stone_l = (224, 216, 198, 248)
-    stone_d = (152, 144, 130, 248)
-    lw = max(2, int(1.15 * ss))
-    lw_t = max(1, int(0.75 * ss))
+    if mode == "nacht":
+        ink = (224, 214, 188, 245)
+        ink_s = (176, 166, 144, 200)
+        rock_l = (158, 148, 132, 248)
+        rock_d = (56, 52, 50, 250)
+        turf = (66, 82, 58, 236)
+        stone_l = (196, 188, 166, 246)
+        stone_d = (98, 92, 82, 248)
+    elif mode == "farbe":
+        ink = (28, 30, 34, 248)
+        ink_s = (50, 54, 60, 205)
+        rock_l = (152, 154, 146, 250)
+        rock_d = (86, 90, 88, 252)
+        turf = (112, 134, 82, 235)
+        stone_l = (224, 216, 198, 248)
+        stone_d = (146, 140, 126, 248)
+    else:
+        ink = (42, 34, 28, 244)
+        ink_s = (72, 60, 48, 200)
+        rock_l = (182, 166, 144, 248)
+        rock_d = (118, 104, 88, 248)
+        turf = (144, 150, 108, 232)
+        stone_l = (222, 214, 194, 248)
+        stone_d = (148, 138, 124, 248)
+    lw = max(2, int(1.05 * ss))
+    lw_t = max(1, int(0.70 * ss))
     by = H * 0.90
 
-    # Steiler, charakteristisch gekappter Fels- & Grashügel von Amon Sûl
+    # Vorgelagerte zerklüftete Schulter rechts/links (betten den Berg natürlich ins Gelände ein)
+    spur_l = [(W * 0.02, by), (W * 0.11, H * 0.72), (W * 0.21, H * 0.60), (W * 0.29, H * 0.70), (W * 0.34, by)]
+    spur_r = [(W * 0.66, by), (W * 0.72, H * 0.66), (W * 0.82, H * 0.62), (W * 0.91, H * 0.76), (W * 0.97, by)]
+    d.polygon(spur_l, fill=turf)
+    d.polygon(spur_r, fill=rock_d)
+    d.line(spur_l[:-1], fill=ink_s, width=lw_t)
+    d.line(spur_r[:-1], fill=ink_s, width=lw_t)
+
+    # Zerklüfteter asymmetrischer Felshang von Amon Sûl
     hill_pts = [
-        (W * 0.06, by), (W * 0.16, H * 0.68), (W * 0.25, H * 0.50),
-        (W * 0.34, H * 0.38), (W * 0.66, H * 0.38),
-        (W * 0.76, H * 0.52), (W * 0.85, H * 0.70), (W * 0.94, by),
+        (W * 0.10, by), (W * 0.16, H * 0.74), (W * 0.22, H * 0.58),
+        (W * 0.28, H * 0.45), (W * 0.34, H * 0.37), (W * 0.49, H * 0.36),
+        (W * 0.65, H * 0.37), (W * 0.72, H * 0.48), (W * 0.80, H * 0.63),
+        (W * 0.86, H * 0.78), (W * 0.91, by),
     ]
     d.polygon(hill_pts, fill=rock_l)
-    # Schattenseite rechts & steile Klippenkante
+    # Schattenflanke mit schräger Gratlinie
     d.polygon([
-        (W * 0.52, H * 0.38), (W * 0.66, H * 0.38), (W * 0.76, H * 0.52),
-        (W * 0.85, H * 0.70), (W * 0.94, by), (W * 0.54, by),
+        (W * 0.48, H * 0.36), (W * 0.65, H * 0.37), (W * 0.72, H * 0.48),
+        (W * 0.80, H * 0.63), (W * 0.86, H * 0.78), (W * 0.91, by),
+        (W * 0.56, by), (W * 0.53, H * 0.68), (W * 0.51, H * 0.48),
     ], fill=rock_d)
-    # Grasbewachsene Fußböschung links/rechts
-    d.polygon([(W * 0.06, by), (W * 0.16, H * 0.68), (W * 0.28, H * 0.76), (W * 0.34, by)], fill=turf)
-    d.polygon([(W * 0.72, H * 0.74), (W * 0.85, H * 0.70), (W * 0.94, by), (W * 0.66, by)], fill=turf)
-    # Steile Felsschraffur am Hang
-    for k in range(5):
-        fx = W * (0.26 + k * 0.11)
-        d.line([(fx, H * 0.44), (fx + W * (0.04 if fx > W * 0.5 else -0.04), H * 0.78)], fill=ink_s, width=lw_t)
-    d.line(hill_pts, fill=ink, width=lw)
+    # Grasbewachsene Fußböschungen
+    d.polygon([(W * 0.10, by), (W * 0.17, H * 0.72), (W * 0.29, H * 0.79), (W * 0.36, by)], fill=turf)
+    d.polygon([(W * 0.73, H * 0.74), (W * 0.84, H * 0.73), (W * 0.91, by), (W * 0.67, by)], fill=turf)
+    # Gebogene Felsschraffuren im Federzeichnungs-Stil
+    for fx0, fx1, y0f, y1f in (
+        (0.24, 0.20, 0.52, 0.77), (0.31, 0.27, 0.43, 0.74), (0.38, 0.36, 0.43, 0.66),
+        (0.55, 0.61, 0.42, 0.78), (0.63, 0.71, 0.42, 0.76), (0.70, 0.79, 0.50, 0.74),
+    ):
+        xm = (fx0 + fx1) * 0.5 + (0.015 if fx1 > fx0 else -0.015)
+        ym = (y0f + y1f) * 0.5
+        d.line([(W * fx0, H * y0f), (W * xm, H * ym), (W * fx1, H * y1f)], fill=ink_s, width=lw_t, joint="curve")
+    d.line(hill_pts, fill=ink, width=lw, joint="curve")
 
     # Äußere zerbrochene Ringmauer am Gipfelplateau
     d.polygon([
-        (W * 0.31, H * 0.42), (W * 0.33, H * 0.32), (W * 0.38, H * 0.35), (W * 0.41, H * 0.31),
-        (W * 0.43, H * 0.41),
+        (W * 0.32, H * 0.41), (W * 0.34, H * 0.32), (W * 0.38, H * 0.35), (W * 0.41, H * 0.31),
+        (W * 0.43, H * 0.40),
     ], fill=stone_l, outline=ink)
     d.polygon([
-        (W * 0.57, H * 0.41), (W * 0.60, H * 0.31), (W * 0.65, H * 0.35), (W * 0.69, H * 0.33),
-        (W * 0.70, H * 0.42),
+        (W * 0.57, H * 0.40), (W * 0.60, H * 0.31), (W * 0.64, H * 0.35), (W * 0.68, H * 0.33),
+        (W * 0.69, H * 0.41),
     ], fill=stone_d, outline=ink)
 
-    # Markante geborstene Rundturm-Krone des alten Wachturms Amon Sûl (mit Zacken & Bogenfenster)
+    # Markante geborstene Rundturm-Krone des alten Wachturms Amon Sûl
     tower = [
-        (W * 0.39, H * 0.40), (W * 0.40, H * 0.14), (W * 0.45, H * 0.21),
-        (W * 0.49, H * 0.11), (W * 0.54, H * 0.18), (W * 0.58, H * 0.15),
-        (W * 0.61, H * 0.25), (W * 0.61, H * 0.40),
+        (W * 0.40, H * 0.39), (W * 0.41, H * 0.16), (W * 0.45, H * 0.22),
+        (W * 0.49, H * 0.13), (W * 0.53, H * 0.20), (W * 0.57, H * 0.16),
+        (W * 0.60, H * 0.26), (W * 0.60, H * 0.39),
     ]
     d.polygon(tower, fill=stone_l)
     d.polygon([
-        (W * 0.51, H * 0.15), (W * 0.54, H * 0.18), (W * 0.58, H * 0.15),
-        (W * 0.61, H * 0.25), (W * 0.61, H * 0.40), (W * 0.51, H * 0.40),
+        (W * 0.51, H * 0.17), (W * 0.53, H * 0.20), (W * 0.57, H * 0.16),
+        (W * 0.60, H * 0.26), (W * 0.60, H * 0.39), (W * 0.51, H * 0.39),
     ], fill=stone_d)
     d.polygon(tower, outline=ink, width=lw)
-    # Dunkler gewölbter Bogeneingang + altes Turmfenster
-    d.pieslice([W * 0.46, H * 0.29, W * 0.54, H * 0.44], 180, 360, fill=(32, 28, 26, 240), outline=ink, width=lw_t)
-    d.rectangle([W * 0.485, H * 0.20, W * 0.515, H * 0.26], fill=(32, 28, 26, 230))
-    # Kleine zerbrochene Steine am Plateau
-    for rx, ry in ((0.35, 0.44), (0.64, 0.45), (0.44, 0.43)):
-        d.ellipse([W * rx - 2.2 * ss, H * ry - 1.3 * ss, W * rx + 2.2 * ss, H * ry + 1.3 * ss], fill=stone_d, outline=ink, width=max(1, lw_t))
+    d.pieslice([W * 0.46, H * 0.29, W * 0.54, H * 0.42], 180, 360, fill=(26, 22, 20, 240), outline=ink, width=lw_t)
+    d.rectangle([W * 0.485, H * 0.20, W * 0.515, H * 0.25], fill=(26, 22, 20, 230))
+    for rx, ry in ((0.35, 0.43), (0.64, 0.44), (0.44, 0.42)):
+        d.ellipse([W * rx - 2.0 * ss, H * ry - 1.2 * ss, W * rx + 2.0 * ss, H * ry + 1.2 * ss], fill=stone_d, outline=ink, width=max(1, lw_t))
 
     return _down(img, w, h)
 
@@ -1479,47 +1509,95 @@ def make_relic_ancient(variant=0, size=(38, 34), mode="papier"):
     return _down(img, w, h)
 
 
+def _recolor_for_nacht(img):
+    """Wandelt regionale Sprites/Vignetten in warmen Kupferstich für dunklen Nachtgrund um."""
+    import numpy as np
+    arr = np.array(img, dtype=np.float32)
+    a = arr[:, :, 3]
+    vis = a > 2.0
+    if not np.any(vis):
+        return img
+    rgb = arr[:, :, :3]
+    mx = rgb.max(axis=2)
+    mn = rgb.min(axis=2)
+    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
+    sat = np.where(mx > 1e-3, (mx - mn) / np.maximum(1.0, mx), 0.0)
+
+    out = rgb.copy()
+    dark_ink = vis & (lum < 0.34) & (sat < 0.42)
+    if np.any(dark_ink):
+        t = np.clip((0.34 - lum[dark_ink]) / 0.34, 0.0, 1.0)
+        out[dark_ink, 0] = 154.0 + 66.0 * t
+        out[dark_ink, 1] = 146.0 + 62.0 * t
+        out[dark_ink, 2] = 128.0 + 54.0 * t
+
+    bright_paper = vis & (lum > 0.62) & (sat < 0.24)
+    if np.any(bright_paper):
+        out[bright_paper, 0] = 98.0 + (rgb[bright_paper, 0] - 160.0) * 0.28
+        out[bright_paper, 1] = 92.0 + (rgb[bright_paper, 1] - 160.0) * 0.28
+        out[bright_paper, 2] = 80.0 + (rgb[bright_paper, 2] - 160.0) * 0.26
+
+    mid = vis & (~dark_ink) & (~bright_paper)
+    if np.any(mid):
+        scale_c = np.where(sat[mid] >= 0.24, 0.68, 0.58)[:, None]
+        out[mid] = rgb[mid] * scale_c + 16.0
+
+    arr[:, :, :3] = np.clip(out, 0.0, 255.0)
+    return Image.fromarray(arr.astype(np.uint8))
+
+
 def build_regional_symbol_bank(mode="papier"):
     """Liefert alle regionalen Kleinsymbole, Vorzeit-Wahrzeichen & kulturspezifischen Dorfstile für sym_bank."""
-    return {
-        "village_shire":       [make_village_shire(i, mode=mode) for i in range(6)],
-        "village_rohan":       [make_village_rohan(i, mode=mode) for i in range(6)],
-        "village_gondor":      [make_village_gondor(i, mode=mode) for i in range(6)],
-        "village_harad":       [make_village_harad(i, mode=mode) for i in range(6)],
-        "village_rhun":        [make_village_rhun(i, mode=mode) for i in range(6)],
-        "ruin_arnor":          [make_ruin_arnor(i, mode=mode) for i in range(6)],
-        "ruin_elven":          [make_ruin_elven(i, mode=mode) for i in range(6)],
-        "relic_ancient":       [make_relic_ancient(i, mode=mode) for i in range(6)],
-        "elven_spire":         [make_elven_spire(i, mode=mode) for i in range(6)],
-        "barrow_eriador":      [make_barrow_eriador(i, mode=mode) for i in range(6)],
-        "angmar_spire":        [make_angmar_spire(i, mode=mode) for i in range(6)],
-        "barrow_rohan":        [make_barrow_rohan(i, mode=mode) for i in range(6)],
-        "vineyard":            [make_vineyard(i, mode=mode) for i in range(6)],
-        "oasis":               [make_oasis(i, mode=mode) for i in range(6)],
-        "desert_mesa":         [make_desert_mesa(i, mode=mode) for i in range(6)],
-        "ice_floe":            [make_ice_floe(i, mode=mode) for i in range(6)],
+    src_mode = "papier" if mode == "nacht" else mode
+    bank = {
+        "village_shire":       [make_village_shire(i, mode=src_mode) for i in range(6)],
+        "village_rohan":       [make_village_rohan(i, mode=src_mode) for i in range(6)],
+        "village_gondor":      [make_village_gondor(i, mode=src_mode) for i in range(6)],
+        "village_harad":       [make_village_harad(i, mode=src_mode) for i in range(6)],
+        "village_rhun":        [make_village_rhun(i, mode=src_mode) for i in range(6)],
+        "ruin_arnor":          [make_ruin_arnor(i, mode=src_mode) for i in range(6)],
+        "ruin_elven":          [make_ruin_elven(i, mode=src_mode) for i in range(6)],
+        "relic_ancient":       [make_relic_ancient(i, mode=src_mode) for i in range(6)],
+        "elven_spire":         [make_elven_spire(i, mode=src_mode) for i in range(6)],
+        "barrow_eriador":      [make_barrow_eriador(i, mode=src_mode) for i in range(6)],
+        "angmar_spire":        [make_angmar_spire(i, mode=src_mode) for i in range(6)],
+        "barrow_rohan":        [make_barrow_rohan(i, mode=src_mode) for i in range(6)],
+        "vineyard":            [make_vineyard(i, mode=src_mode) for i in range(6)],
+        "oasis":               [make_oasis(i, mode=src_mode) for i in range(6)],
+        "desert_mesa":         [make_desert_mesa(i, mode=src_mode) for i in range(6)],
+        "ice_floe":            [make_ice_floe(i, mode=src_mode) for i in range(6)],
         "landmark_weathertop": [make_weathertop_landmark(mode=mode)],
-        "landmark_elostirion": [make_ancient_landmark("elostirion", mode=mode)],
-        "landmark_annuminas":  [make_ancient_landmark("annuminas", mode=mode)],
-        "landmark_fornost":    [make_ancient_landmark("fornost", mode=mode)],
-        "landmark_ost_edhil":  [make_ancient_landmark("ost_in_edhil", mode=mode)],
-        "landmark_tharbad":    [make_ancient_landmark("tharbad", mode=mode)],
-        "landmark_carn_dum":   [make_ancient_landmark("carn_dum", mode=mode)],
+        "landmark_elostirion": [make_ancient_landmark("elostirion", mode=src_mode)],
+        "landmark_annuminas":  [make_ancient_landmark("annuminas", mode=src_mode)],
+        "landmark_fornost":    [make_ancient_landmark("fornost", mode=src_mode)],
+        "landmark_ost_edhil":  [make_ancient_landmark("ost_in_edhil", mode=src_mode)],
+        "landmark_tharbad":    [make_ancient_landmark("tharbad", mode=src_mode)],
+        "landmark_carn_dum":   [make_ancient_landmark("carn_dum", mode=src_mode)],
     }
+    if mode == "nacht":
+        for k, lst in bank.items():
+            if k == "landmark_weathertop":
+                continue
+            bank[k] = [_recolor_for_nacht(im) for im in lst]
+    return bank
 
 
 def build_regional_vignettes(mode="papier", scale=2):
     """Große, direkt in die Karte eingebettete Tolkien-Folio-Vignetten (nur auf Land).
     Liefert Liste von `(x_2x, y_2x, pil_rgba, name)` — frei von Symbol-/Fluss-Überlagerung!
     """
-    return [
+    src_mode = "papier" if mode == "nacht" else mode
+    items = [
         # 3 Drachen im Drachengebiet nordöstlich des Erebor & um die Grauen Berge
-        (4590.0 * scale, 650.0 * scale,  make_withered_dragon(142 * scale, mode=mode),                   "withered_dragon"),
-        (4190.0 * scale, 610.0 * scale,  make_soaring_dragon(118 * scale, mode=mode, cold=True),         "grey_mtns_cold_drake"),
-        (4815.0 * scale, 695.0 * scale,  make_soaring_dragon(112 * scale, mode=mode, cold=False, flip_x=True), "east_wyrm"),
+        (4590.0 * scale, 650.0 * scale,  make_withered_dragon(142 * scale, mode=src_mode),                   "withered_dragon"),
+        (4190.0 * scale, 610.0 * scale,  make_soaring_dragon(118 * scale, mode=src_mode, cold=True),         "grey_mtns_cold_drake"),
+        (4815.0 * scale, 695.0 * scale,  make_soaring_dragon(112 * scale, mode=src_mode, cold=False, flip_x=True), "east_wyrm"),
         # 2 Mûmakil-Herden in offenen Ebenen von Nah-Harad & Mûmakan
-        (4460.0 * scale, 2760.0 * scale, make_mumakil_train(134 * scale, mode=mode),                     "harad_mumakil"),
-        (5280.0 * scale, 4180.0 * scale, make_mumakil_train(138 * scale, mode=mode),                     "mumakan_mumakil"),
+        (4460.0 * scale, 2760.0 * scale, make_mumakil_train(134 * scale, mode=src_mode),                     "harad_mumakil"),
+        (5280.0 * scale, 4180.0 * scale, make_mumakil_train(138 * scale, mode=src_mode),                     "mumakan_mumakil"),
         # Ostling-Wagenlager in Rhûn
-        (5135.0 * scale, 1480.0 * scale, make_rhun_nomads(118 * scale, mode=mode),                       "rhun_nomads"),
+        (5135.0 * scale, 1480.0 * scale, make_rhun_nomads(118 * scale, mode=src_mode),                       "rhun_nomads"),
     ]
+    if mode == "nacht":
+        return [(x, y, _recolor_for_nacht(im), nm) for x, y, im, nm in items]
+    return items

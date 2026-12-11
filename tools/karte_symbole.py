@@ -841,7 +841,15 @@ def make_gundabad_mountain(size=(170, 116), mode="papier"):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    if mode == "farbe":
+    if mode == "nacht":
+        light_col = (128, 134, 142, 255)
+        shade_col = (54, 58, 66, 252)
+        dark_col = (26, 28, 34, 255)
+        ink_col = (218, 214, 196, 245)
+        ink_soft = (176, 174, 160, 205)
+        ink_faint = (132, 134, 128, 150)
+        snow_col = (224, 230, 236, 220)
+    elif mode == "farbe":
         light_col = (112, 114, 120, 255)
         shade_col = (66, 70, 78, 250)
         dark_col = (38, 42, 48, 255)
@@ -997,7 +1005,7 @@ def make_gundabad_mountain(size=(170, 116), mode="papier"):
     return _downscale(img, w, h)
 
 
-def make_hill(variant=0, size=(72, 28)):
+def make_hill(variant=0, size=(72, 28), mode="papier"):
     """Sehr dezente, flache Hügel-Bögen im Stil von flatmap.dds."""
     rng = random.Random(2100 + variant * 41)
     ss = 4
@@ -1005,6 +1013,13 @@ def make_hill(variant=0, size=(72, 28)):
     W, H = w * ss, h * ss
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+
+    if mode == "nacht":
+        main_col = (196, 186, 162, 195)
+        shade_col = (138, 128, 110, 128)
+    else:
+        main_col = (76, 58, 42, 192)
+        shade_col = (102, 82, 60, 120)
 
     curves = [(0.08, 0.88, 0.80, 0.28 + rng.uniform(-0.06, 0.10))]
     if variant % 2 == 0:
@@ -1026,10 +1041,10 @@ def make_hill(variant=0, size=(72, 28)):
                 ax, ay = pts[idx]
                 d.line(
                     [(ax, ay + ss * 1.5), (ax + ss * 3.5, min(H * ybf, ay + ss * 6.5))],
-                    fill=(102, 82, 60, 120),
+                    fill=shade_col,
                     width=max(1, int(0.95 * ss)),
                 )
-        d.line(pts, fill=(82, 62, 44, 185), width=max(1, int(1.35 * ss)), joint="curve")
+        d.line(pts, fill=main_col, width=max(1, int(1.35 * ss)), joint="curve")
 
     return _downscale(img, w, h)
 
@@ -1634,8 +1649,8 @@ def make_spiderweb(variant=0, size=(42, 42)):
     return _downscale(img, w, h)
 
 
-def make_marsh(variant=0, size=(38, 22)):
-    """Sumpf-Signatur: feine Schilfbüschel über kurzem horizontalen Wasserstrich."""
+def make_marsh(variant=0, size=(38, 22), mode="papier"):
+    """Sumpf-Signatur: gestaffelte Wasserstriche mit feinen Binsen- & Schilfhalmen."""
     rng = random.Random(6100 + variant * 29)
     ss = 4
     w, h = size
@@ -1643,23 +1658,33 @@ def make_marsh(variant=0, size=(38, 22)):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    y0 = H * 0.72
-    d.line([(W * 0.14, y0), (W * 0.86, y0)], fill=INK_SOFT, width=int(1.1 * ss))
-    d.line([(W * 0.26, y0 + ss * 3), (W * 0.74, y0 + ss * 3)], fill=INK_FAINT, width=int(0.9 * ss))
+    if mode == "nacht":
+        c_reed = (178, 186, 168, 200)
+        c_water = (128, 140, 132, 165)
+        c_faint = (108, 124, 120, 120)
+    else:
+        c_reed = INK
+        c_water = INK_SOFT
+        c_faint = INK_FAINT
 
-    blades = [(-0.22, -0.45), (-0.09, -0.58), (0.02, -0.62), (0.14, -0.52), (0.24, -0.40)]
+    y0 = H * 0.68
+    d.line([(W * 0.12, y0), (W * 0.88, y0)], fill=c_water, width=int(1.05 * ss))
+    d.line([(W * 0.24, y0 + ss * 2.8), (W * 0.78, y0 + ss * 2.8)], fill=c_faint, width=int(0.85 * ss))
+    d.line([(W * 0.36, y0 + ss * 5.2), (W * 0.66, y0 + ss * 5.2)], fill=c_faint, width=int(0.75 * ss))
+
+    blades = [(-0.26, -0.40), (-0.15, -0.52), (-0.05, -0.60), (0.04, -0.56), (0.14, -0.48), (0.24, -0.36)]
     for bx, bh in blades:
-        if rng.random() < 0.18:
+        if rng.random() < 0.14:
             continue
-        sx = W * (0.5 + bx * 0.85)
-        ex = sx + W * bx * 0.45
-        ey = y0 + H * bh * rng.uniform(0.8, 1.1)
-        d.line([(sx, y0), (ex, ey)], fill=INK, width=int(1.1 * ss))
+        sx = W * (0.5 + bx * 0.82)
+        ex = sx + W * bx * 0.48
+        ey = y0 + H * bh * rng.uniform(0.78, 1.08)
+        d.line([(sx, y0), (ex, ey)], fill=c_reed, width=max(1, int(0.95 * ss)))
 
     return _downscale(img, w, h)
 
 
-def make_dune(variant=0, size=(64, 22)):
+def make_dune(variant=0, size=(64, 22), mode="papier"):
     """Zarte Wüstendünen-Welle mit leichter Punktierung."""
     rng = random.Random(7100 + variant * 31)
     ss = 4
@@ -1668,17 +1693,18 @@ def make_dune(variant=0, size=(64, 22)):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
+    col = (176, 152, 118, 175) if mode == "nacht" else INK_FAINT
     pts = []
     for i in range(17):
         t = i / 16
         x = W * (0.08 + 0.84 * t)
         y = H * (0.68 - 0.34 * math.sin(math.pi * t) ** 1.2 + 0.08 * math.sin(2 * math.pi * t + variant))
         pts.append((x, y))
-    d.line(pts, fill=INK_FAINT, width=int(1.2 * ss))
+    d.line(pts, fill=col, width=int(1.2 * ss))
     for _ in range(8):
         dx = rng.uniform(W * 0.22, W * 0.78)
         dy = rng.uniform(H * 0.56, H * 0.84)
-        d.ellipse([dx - ss, dy - ss, dx + ss, dy + ss], fill=INK_FAINT)
+        d.ellipse([dx - ss, dy - ss, dx + ss, dy + ss], fill=col)
 
     return _downscale(img, w, h)
 
@@ -1830,8 +1856,97 @@ def make_rock(variant=0, size=(22, 14), mode="papier"):
     return _downscale(img, w, h)
 
 
+def _to_nacht_engraving(img):
+    """Wandelt ein Papier-Sprite in warmen Kupferstich für dunklen Nachtgrund um."""
+    import numpy as np
+    arr = np.array(img, dtype=np.float32)
+    a = arr[:, :, 3]
+    vis = a > 2.0
+    if not np.any(vis):
+        return img
+    rgb = arr[:, :, :3]
+    mx = rgb.max(axis=2)
+    mn = rgb.min(axis=2)
+    lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
+    sat = np.where(mx > 1e-3, (mx - mn) / np.maximum(1.0, mx), 0.0)
+
+    out = rgb.copy()
+    dark_ink = vis & (lum < 0.34) & (sat < 0.42)
+    if np.any(dark_ink):
+        t = np.clip((0.34 - lum[dark_ink]) / 0.34, 0.0, 1.0)
+        out[dark_ink, 0] = 152.0 + 66.0 * t
+        out[dark_ink, 1] = 144.0 + 62.0 * t
+        out[dark_ink, 2] = 128.0 + 54.0 * t
+
+    bright_paper = vis & (lum > 0.62) & (sat < 0.24)
+    if np.any(bright_paper):
+        out[bright_paper, 0] = 96.0 + (rgb[bright_paper, 0] - 160.0) * 0.28
+        out[bright_paper, 1] = 90.0 + (rgb[bright_paper, 1] - 160.0) * 0.28
+        out[bright_paper, 2] = 78.0 + (rgb[bright_paper, 2] - 160.0) * 0.26
+
+    mid = vis & (~dark_ink) & (~bright_paper)
+    if np.any(mid):
+        scale_c = np.where(sat[mid] >= 0.24, 0.66, 0.56)[:, None]
+        out[mid] = rgb[mid] * scale_c + 16.0
+
+    arr[:, :, :3] = np.clip(out, 0.0, 255.0)
+    return Image.fromarray(arr.astype(np.uint8))
+
+
 def build_symbol_bank(mode="papier"):
-    """Erzeugt alle Symbol-Varianten einmalig im Speicher (für 'papier' oder 'farbe')."""
+    """Erzeugt alle Symbol-Varianten einmalig im Speicher (für 'papier', 'farbe' oder 'nacht')."""
+    if mode == "nacht":
+        nacht_mtn = {
+            "ink": (224, 214, 190, 245), "ink_soft": (184, 174, 152, 205), "ink_faint": (140, 132, 116, 150),
+            "light": (176, 166, 144, 255), "shade": (58, 54, 52, 252), "dark": (26, 24, 26, 255),
+            "snow": (228, 232, 236, 255),
+        }
+        nacht_round = {
+            "ink": (212, 202, 178, 240), "ink_soft": (172, 162, 142, 198), "ink_faint": (132, 124, 110, 145),
+            "light": (154, 146, 126, 255), "shade": (52, 48, 44, 250), "dark": (26, 24, 22, 252),
+            "snow": (222, 226, 230, 255),
+        }
+        nacht_mordor = {
+            "ink": (206, 168, 146, 240), "ink_soft": (166, 128, 112, 210), "ink_faint": (122, 92, 84, 165),
+            "light": (118, 88, 80, 255), "shade": (44, 30, 32, 254), "dark": (20, 14, 16, 255),
+        }
+        nacht_volcano = {
+            "ink": (218, 176, 146, 245), "ink_soft": (178, 134, 112, 215), "ink_faint": (136, 94, 78, 175),
+            "light": (118, 84, 74, 255), "shade": (42, 28, 30, 255), "dark": (20, 14, 14, 255),
+            "fiery": True,
+        }
+        return {
+            "mtn_sharp":   [make_mountain(i, shape="sharp", size=(108, 72), palette=nacht_mtn) for i in range(8)],
+            "mtn_round":   [make_mountain(i, shape="round", size=(106, 62), palette=nacht_round) for i in range(8)],
+            "mtn_crag":    [make_mountain(i, shape="crag",  size=(106, 68), palette=nacht_mtn) for i in range(8)],
+            "mtn_snow":    [make_mountain(i, shape="sharp" if i % 3 != 2 else "crag", snow=True, size=(120, 78), palette=nacht_mtn) for i in range(8)],
+            "mtn_mordor":    [make_mountain(i, shape="sharp" if i % 2 == 0 else "crag", size=(122, 78), palette=nacht_mordor) for i in range(8)],
+            "mtn_volcano":   [make_mountain(99, shape="sharp", volcano=True, size=(144, 96), palette=nacht_volcano)],
+            "mtn_erebor":    [make_erebor_mountain(size=(188, 126), palette=nacht_mtn)],
+            "mtn_caradhras": [make_caradhras_mountain(size=(144, 98), palette=nacht_mtn)],
+            "mtn_gundabad":  [make_gundabad_mountain(size=(170, 116), mode="nacht")],
+            "hill":          [make_hill(i, size=(68, 26), mode="nacht") for i in range(8)],
+            "tree_leaf":     [make_tree_leaf(i, size=(28, 32), light_col=(74, 96, 68, 238), dark_col=(36, 52, 38, 246), ink_col=(204, 198, 174, 232)) for i in range(10)],
+            "tree_pine":     [make_tree_pine(i, size=(24, 36), light_col=(54, 78, 64, 240), dark_col=(26, 40, 34, 248), ink_col=(196, 194, 172, 228)) for i in range(10)],
+            "tree_ancient":  [make_tree_ancient(i, size=(48, 56), light_col=(58, 86, 60, 244), dark_col=(24, 42, 30, 250), ink_col=(208, 200, 176, 235)) for i in range(12)],
+            "tree_mallorn":  [make_tree_leaf(i, size=(30, 34), light_col=(188, 156, 76, 246), dark_col=(114, 88, 38, 248), ink_col=(236, 214, 148, 240)) for i in range(8)],
+            "tree_mirkwood": [make_tree_pine(i, size=(25, 40), light_col=(42, 54, 48, 246), dark_col=(18, 24, 22, 252), ink_col=(172, 174, 162, 218)) for i in range(8)],
+            "spiderweb":     [_to_nacht_engraving(make_spiderweb(i, size=(44, 44))) for i in range(4)],
+            "tree_jungle":   [make_tree_jungle(i, size=(30, 30), light_col=(62, 92, 58, 240), dark_col=(28, 48, 32, 248), ink_col=(194, 188, 162, 228)) for i in range(8)],
+            "marsh":         [make_marsh(i, size=(38, 22), mode="nacht") for i in range(6)],
+            "marsh_fallen":  [_to_nacht_engraving(make_marsh_fallen(i, size=(44, 32), mode="papier")) for i in range(8)],
+            "dune":          [make_dune(i, size=(62, 22), mode="nacht") for i in range(6)],
+            "mordor_pit":    [_to_nacht_engraving(make_mordor_pit(i, size=(46, 30), mode="papier")) for i in range(6)],
+            "mordor_crack":  [_to_nacht_engraving(make_mordor_crack(i, size=(54, 28), mode="papier")) for i in range(6)],
+            "orc_camp":      [_to_nacht_engraving(make_orc_camp(i, size=(48, 34), mode="papier")) for i in range(6)],
+            "dead_tree":     [_to_nacht_engraving(make_dead_tree(i, size=(28, 36), mode="papier")) for i in range(6)],
+            "village":     [_to_nacht_engraving(make_village(i, mode="papier")) for i in range(6)],
+            "field_patch": [_to_nacht_engraving(make_field_patch(i, mode="papier")) for i in range(6)],
+            "bush":        [_to_nacht_engraving(make_bush(i, mode="papier")) for i in range(6)],
+            "grass":       [_to_nacht_engraving(make_grass(i, mode="papier")) for i in range(6)],
+            "rock":        [_to_nacht_engraving(make_rock(i, mode="papier")) for i in range(6)],
+        }
+
     if mode != "farbe":
         mordor_paper = {
             "light": (144, 130, 120, 255), "shade": (82, 68, 60, 250), "dark": (56, 44, 38, 255),

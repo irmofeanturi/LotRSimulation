@@ -2354,7 +2354,7 @@ def update_hover(mouse, drag=None):
                    or help_btn_rect().collidepoint(mouse)
                    or lang_btn_rect().collidepoint(mouse)
                    or (WAR_BORDERS is not None and borders_btn_rect().collidepoint(mouse))
-                   or ("farbe" in _TILE_MAPS and style_btn_rect().collidepoint(mouse))
+                   or (len(_TILE_MAPS) > 1 and style_btn_rect().collidepoint(mouse))
                    or (_DETAIL_CARD_RECT is not None and _DETAIL_CARD_RECT.collidepoint(mouse))):
         on_ui = True
         on_map = False
@@ -2551,23 +2551,31 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
     global _LAYER_ITEM_RECTS
     btns = [(lang_btn_rect(), "lang"), (help_btn_rect(), "help"), (fullscreen_btn_rect(), "fs"), (sidebar_btn_rect(), "sb")]
     btns.insert(0, (layers_btn_rect(), "layers"))
-    if "farbe" in _TILE_MAPS:
+    if len(_TILE_MAPS) > 1:
         btns.insert(0, (style_btn_rect(), "style"))
     for rect, kind in btns:
         hov = rect.collidepoint(mouse)
         bg = (46, 41, 52) if hov else (28, 25, 32)
-        bd = GOLD if (
-            hov
-            or (kind == "layers" and LAYERS_MENU_OPEN)
-            or (kind == "style" and MAP_STYLE == "farbe")
-            or (kind == "help" and SHOW_HELP)
-        ) else (130, 114, 82)
+        if kind == "style" and MAP_STYLE == "nacht":
+            style_bd = (162, 182, 206)
+        elif kind == "style" and MAP_STYLE == "farbe":
+            style_bd = GOLD
+        else:
+            style_bd = None
+        bd = style_bd if style_bd is not None else (
+            GOLD if (
+                hov
+                or (kind == "layers" and LAYERS_MENU_OPEN)
+                or (kind == "help" and SHOW_HELP)
+            ) else (130, 114, 82)
+        )
         pygame.draw.rect(surf, bg, rect, border_radius=6)
         pygame.draw.rect(surf, bd, rect, 1, border_radius=6)
         cx, cy = rect.center
         if kind == "style":
-            stxt = tr(LANG, "style_farbe" if MAP_STYLE == "farbe" else "style_papier")
-            col = GOLD if MAP_STYLE == "farbe" else (216, 206, 184)
+            style_key = {"papier": "style_papier", "farbe": "style_farbe", "nacht": "style_nacht"}.get(MAP_STYLE, "style_papier")
+            stxt = tr(LANG, style_key)
+            col = GOLD if MAP_STYLE == "farbe" else ((220, 226, 238) if MAP_STYLE == "nacht" else (216, 206, 184))
             lbl = fonts["tiny"].render(stxt, True, col)
             surf.blit(lbl, lbl.get_rect(center=(cx, cy)))
         elif kind == "layers":
@@ -2646,7 +2654,7 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
             ((156, 36, 30), "Mordor"),
         ]
         leg_w = sum(fonts["tiny"].size(n)[0] + 22 for _, n in fac_items)
-        right_reserve = 398 if "farbe" in _TILE_MAPS else 294
+        right_reserve = 398 if len(_TILE_MAPS) > 1 else 294
         bw = min(MAP_W - right_reserve, max(s_ph.get_width() + 24, leg_w + 20))
         bh = s_lbl.get_height() + s_ph.get_height() + 26
         if bw > 140:
@@ -3542,11 +3550,13 @@ def _toggle_language():
 
 
 def _toggle_map_style():
-    """Schaltet ohne Neustart zwischen Papier-Look und Tolkien-Farb-Atlas um (Taste C)."""
+    """Schaltet ohne Neustart zyklisch zwischen Papier, Farbe und Nacht um (Taste C)."""
     global MAP_STYLE
-    if "farbe" not in _TILE_MAPS:
+    order = [s for s in ("papier", "farbe", "nacht") if s in _TILE_MAPS]
+    if len(order) < 2:
         return None
-    MAP_STYLE = "farbe" if MAP_STYLE == "papier" else "papier"
+    idx = order.index(MAP_STYLE) if MAP_STYLE in order else 0
+    MAP_STYLE = order[(idx + 1) % len(order)]
     return _TILE_MAPS.get(MAP_STYLE)
 
 
@@ -3590,6 +3600,11 @@ def main():
             if tm_farbe is not None:
                 tm_farbe.BG_COLOR = (74, 118, 148)
                 _TILE_MAPS["farbe"] = tm_farbe
+            nacht_dir = os.path.join(os.path.dirname(map_cfg["tiles_dir"]), "tiles_nacht")
+            tm_nacht = TileMap.load(nacht_dir)
+            if tm_nacht is not None:
+                tm_nacht.BG_COLOR = (18, 25, 32)
+                _TILE_MAPS["nacht"] = tm_nacht
             MAP_SRC_W, MAP_SRC_H = tile_map.full_w, tile_map.full_h
             BASE_H = BASE_W * MAP_SRC_H / MAP_SRC_W
         else:
@@ -3760,7 +3775,7 @@ def main():
                     _toggle_layer(hit_layer_item)
                 elif layers_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = not LAYERS_MENU_OPEN
-                elif "farbe" in _TILE_MAPS and style_btn_rect().collidepoint(pos):
+                elif len(_TILE_MAPS) > 1 and style_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
                     nxt = _toggle_map_style()
                     if nxt is not None:
@@ -3933,7 +3948,7 @@ def main():
                                map_style=MAP_STYLE, fast_zoom=zooming)
         if MAP_LABELS is not None:
             moria_sel = REGION_OV is not None and REGION_OV.is_moria_region(SELECTED_REGION)
-            MAP_LABELS.draw_moria_chambers(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, moria_sel, LANG)
+            MAP_LABELS.draw_moria_chambers(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, moria_sel, LANG, map_style=MAP_STYLE)
         if MOON_RUNES is not None and SHOW_MAP_ART:
             MOON_RUNES.draw_on_map(screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM)
         if ATMOSPHERE is not None and SHOW_ATMOSPHERE:

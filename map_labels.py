@@ -109,15 +109,16 @@ class MapLabels:
             self._chamber_font_cache[size_px] = f
         return f
 
-    def _render_chamber_sprite(self, txt, size_px):
-        key = (txt, int(size_px))
+    def _render_chamber_sprite(self, txt, size_px, map_style="papier"):
+        is_night = (map_style == "nacht")
+        key = (txt, int(size_px), is_night)
         hit = self._chamber_sprite_cache.get(key)
         if hit is not None:
             return hit
         ss = 2
         font = self._get_chamber_font(size_px * ss)
-        lbl = font.render(txt, True, (44, 30, 18))
-        halo = font.render(txt, True, (244, 236, 214))
+        lbl = font.render(txt, True, (232, 222, 198) if is_night else (44, 30, 18))
+        halo = font.render(txt, True, (20, 18, 16) if is_night else (244, 236, 214))
         r_halo = max(3, int(round(size_px * ss * 0.14)))
         pad = r_halo + 3
         big = pygame.Surface((lbl.get_width() + pad * 2, lbl.get_height() + pad * 2), pygame.SRCALPHA)
@@ -165,7 +166,28 @@ class MapLabels:
         fg_a = 242
         r_frac = 0.11 if typ in ("gebirge", "wald") else 0.09
 
-        if map_style == "farbe":
+        if map_style == "nacht":
+            halo = (18, 16, 14)
+            if typ == "meer":
+                fg = (176, 204, 222)
+                halo = (14, 20, 28)
+            elif typ == "fluss":
+                fg = (186, 212, 226)
+                halo = (16, 22, 30)
+                halo_out_a, halo_in_a = 140, 200
+            elif typ == "subregion":
+                fg = (222, 212, 186)
+                r_frac, halo_out_a, halo_in_a = 0.08, 145, 215
+            elif typ == "tal":
+                fg = (212, 202, 178)
+                r_frac, halo_out_a, halo_in_a = 0.08, 140, 205
+            elif typ == "notiz":
+                fg = (196, 186, 164)
+                r_frac, halo_out_a, halo_in_a, fg_a = 0.075, 130, 195, 224
+            else:
+                fg = (236, 226, 200)
+                halo_out_a, halo_in_a = 155, 220
+        elif map_style == "farbe":
             if typ == "meer":
                 fg = (224, 238, 248)
                 halo = (30, 56, 76)
@@ -472,7 +494,7 @@ class MapLabels:
             else:
                 surf.blit(sp, (dest_x, dest_y))
 
-    def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de"):
+    def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de", map_style="papier"):
         """Zeichnet die Namen der Innenberg-Hallen von Moria erst bei Auswahl oder sehr hohem Zoom (>= 3.2x),
         als filigrane, überlagerungsfreie Pergament-Halo-Schrift statt klobiger gestapelter Textboxen."""
         if not moria_selected and zoom < 3.2:
@@ -513,7 +535,7 @@ class MapLabels:
                 continue
 
             txt = ch["en"] if lang == "en" else ch["de"]
-            sp = self._render_chamber_sprite(txt, font_sz)
+            sp = self._render_chamber_sprite(txt, font_sz, map_style=map_style)
             box = sp.get_rect(center=(sx, sy)).inflate(6, 2)
             if box.left < 275 and box.top < 72:
                 continue

@@ -135,11 +135,13 @@ def _eigene_shots(ctx):
     yield key_tap(pygame, pygame.K_b)
 
     # 03 Farbstil 1x
-    yield key_tap(pygame, pygame.K_c)
+    while hud.MAP_STYLE != "farbe" and "farbe" in hud._TILE_MAPS:
+        yield key_tap(pygame, pygame.K_c)
     yield from _settle(8, 0.04)
     ctx["shot_name"][0] = "03_farbe_1x"
     yield []
-    yield key_tap(pygame, pygame.K_c)
+    while hud.MAP_STYLE != "papier":
+        yield key_tap(pygame, pygame.K_c)
 
     # 04 Tag 162 Rohan 1.9x
     yield _jump_day(pygame, hud, 162)
@@ -177,13 +179,15 @@ def _eigene_shots(ctx):
     mouse[:] = [hud.WIN_W - 4, hud.WIN_H - 4]
 
     # 11 Farbstil Mordor 2.2x
-    yield key_tap(pygame, pygame.K_c)
+    while hud.MAP_STYLE != "farbe" and "farbe" in hud._TILE_MAPS:
+        yield key_tap(pygame, pygame.K_c)
     hud.reset_view()
     hud.set_zoom(2.2, focus=loc_screen(hud, "Mount Doom"))
     yield from _settle(10, 0.04)
     ctx["shot_name"][0] = "11_farbe_mordor_22x"
     yield []
-    yield key_tap(pygame, pygame.K_c)
+    while hud.MAP_STYLE != "papier":
+        yield key_tap(pygame, pygame.K_c)
 
     # 06 Moria 3.2x (Tag 113)
     yield _jump_day(pygame, hud, 113)

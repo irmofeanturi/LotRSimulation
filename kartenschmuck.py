@@ -37,6 +37,18 @@ def _load_uncial(size_px):
 
 
 def _palette(map_style):
+    if map_style == "nacht":
+        return {
+            "ink": (224, 214, 190),
+            "ink_dark": (20, 24, 30),
+            "accent": (222, 184, 96),
+            "fill_light": (232, 224, 202),
+            "fill_dark": (38, 48, 60),
+            "sail": (236, 228, 206),
+            "hull": (88, 70, 52),
+            "sea_ink": (176, 202, 218),
+            "foam": (222, 220, 204),
+        }
     if map_style == "farbe":
         return {
             "ink": (230, 224, 204),
@@ -73,7 +85,7 @@ def _render_compass_labels(px, cardinals, map_style):
     R = W * 0.44
     f_sz = max(12, int(round(R * 0.25)))
     font = _load_uncial(f_sz)
-    halo_c = (232, 224, 204, 195) if map_style == "papier" else (26, 46, 66, 205)
+    halo_c = (232, 224, 204, 195) if map_style == "papier" else ((18, 25, 32, 210) if map_style == "nacht" else (26, 46, 66, 205))
     fg_c = (48, 34, 22) if map_style == "papier" else (238, 230, 204)
     dirs = [(0, -1.04), (1.01, 0), (0, 1.02), (-1.01, 0)]
     for txt, (dx, dy) in zip(cardinals, dirs):
@@ -217,7 +229,9 @@ class MapArt:
         max_a = int(self.cfg.get("aging", {}).get("vignette_alpha", 42))
         if map_style == "farbe":
             max_a = int(max_a * 0.72)
-        col = (44, 30, 18) if map_style == "papier" else (18, 22, 28)
+        elif map_style == "nacht":
+            max_a = int(max_a * 0.68)
+        col = (44, 30, 18) if map_style == "papier" else ((10, 12, 16) if map_style == "nacht" else (18, 22, 28))
         for y in range(sh):
             dy = (y / (sh - 1) - 0.5) * 2.0
             for x in range(sw):

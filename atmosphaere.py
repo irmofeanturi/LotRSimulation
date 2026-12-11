@@ -868,10 +868,10 @@ class AtmosphereLayer:
 
         ix, iy = int(round(sx)), int(round(sy))
         flick = 0.86 + 0.14 * math.sin(now * 3.1)
-        # 1. Weicher roter Vulkanschein direkt auf der Bergspitze (stärker im Farbstil)
-        glow_sz = max(12, int(round(r_px * (4.4 if map_style == "farbe" else 3.4))))
+        # 1. Weicher roter Vulkanschein direkt auf der Bergspitze (stärker in Farbe/Nacht)
+        glow_sz = max(12, int(round(r_px * (4.4 if map_style in ("farbe", "nacht") else 3.4))))
         spr_o = self._scaled_sprite("md_amb_out", self._erupt_glow_outer, glow_sz)
-        spr_o.set_alpha(min(255, int(round((225 if map_style == "farbe" else 185) * flick))))
+        spr_o.set_alpha(min(255, int(round((225 if map_style in ("farbe", "nacht") else 185) * flick))))
         surf.blit(spr_o, (ix - spr_o.get_width() // 2, iy - spr_o.get_height() // 2))
 
         # 2. Heißer Magmakrater & zarte Lavarinne direkt im Gipfelkrater
@@ -888,7 +888,7 @@ class AtmosphereLayer:
         # 3. Feine treibende Vulkan-Rauchfahne ostwärts
         ash_sz = max(10, int(round(r_px * 2.8)))
         spr_a = self._scaled_sprite("md_amb_ash", self._erupt_ash, ash_sz)
-        spr_a.set_alpha(120 if map_style == "farbe" else 95)
+        spr_a.set_alpha(120 if map_style in ("farbe", "nacht") else 95)
         drift = math.sin(now * 0.9) * (r_px * 0.3)
         surf.blit(spr_a, (int(round(ix + r_px * 0.8 + drift - spr_a.get_width() / 2)),
                           int(round(iy - r_px * 1.05 - spr_a.get_height() / 2))))
@@ -912,7 +912,7 @@ class AtmosphereLayer:
         b_peak = scfg.get("bbox_1x_peak", [3480.0, 1520.0, 4690.0, 2210.0])
         box = [b_start[i] + (b_peak[i] - b_start[i]) * reach for i in range(4)]
 
-        max_a = float(scfg.get("max_alpha_farbe" if map_style == "farbe" else "max_alpha_papier", 174))
+        max_a = float(scfg.get("max_alpha_farbe" if map_style in ("farbe", "nacht") else "max_alpha_papier", 174))
         drift_spd = float(scfg.get("drift_px_per_sec", 8.5))
         # Sanftes, langsames Treiben nach Westen von Barad-dûr aus
         drift_x = math.sin(now * 0.22) * drift_spd * 1.4
@@ -1165,7 +1165,7 @@ class AtmosphereLayer:
         c_mid = tuple(bcols.get("flame_mid", (248, 138, 36)))
         c_core = tuple(bcols.get("flame_core", (255, 244, 188)))
         c_cairn = tuple(bcols.get("cairn", (74, 58, 44)))
-        dark_boost = 1.12 if map_style == "farbe" else 1.0
+        dark_boost = 1.12 if map_style in ("farbe", "nacht") else 1.0
 
         # Wenn die 5,5-s-Zündkette aktiv läuft: wandernden goldenen Signal-Funken zwischen Gipfel i und i+1 zeigen
         if self._beacon_chain_start is not None and len(self._beacon_peaks) >= 2:

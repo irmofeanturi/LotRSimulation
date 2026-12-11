@@ -827,7 +827,12 @@ class RegionOverlay:
 
         # Hinweis: Hallen-Füllung bei Voll-Fade knapp über pygame-Maskenschwelle 127 (130),
         # gedämpfter warmer Bergton sorgt dennoch für dezente Eingliederung ins Gebirge.
-        if map_style == "farbe":
+        if map_style == "nacht":
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 24.0, 22.0, 24.0, rock_w * (48.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 166.0, 152.0, 128.0, fill_w * (130.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 108.0, 96.0, 82.0, inner_w * (122.0 * k / 255.0))
+            pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 212.0, 202, 178.0, wall_w * (156.0 * k / 255.0))
+        elif map_style == "farbe":
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 34.0, 34.0, 38.0, rock_w * (48.0 * k / 255.0))
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 126.0, 120.0, 114.0, fill_w * (130.0 * k / 255.0))
             pm_r, pm_g, pm_b, pm_a = _over_layer(pm_r, pm_g, pm_b, pm_a, 76.0, 70.0, 64.0, inner_w * (122.0 * k / 255.0))
