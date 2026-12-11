@@ -60,61 +60,61 @@ RING_FALL_DAY = 185.85
 # (kein aufgeklebtes Berg-Overlay) und erhalten hier nur eine saubere DE/EN-Beschriftung ab 1,55x.
 CITIES = [
     # --- Direkt in die Karte gezeichnete Berg- & Vorzeit-Wahrzeichen (nur Beschriftung, kein Overlay-Icon) ---
-    {"de": "Erebor",         "en": "Lonely Mountain", "x": 4334.9, "y": 890.0,  "kind": "label_only", "tier": 1, "size": 1.0},
-    {"de": "Caradhras",      "en": "Caradhras",       "x": 3659.0, "y": 1266.0, "kind": "label_only", "tier": 1, "size": 1.0},
-    {"de": "Berg Gundabad",  "en": "Mount Gundabad",  "x": 3722.0, "y": 782.0,  "kind": "label_only", "tier": 1, "size": 1.0},
+    {"de": "Erebor",         "en": "Lonely Mountain", "x": 4334.9, "y": 890.0,  "kind": "label_only", "tier": 1, "size": 1.0, "label_pos": "top"},
+    {"de": "Caradhras",      "en": "Caradhras",       "x": 3659.0, "y": 1266.0, "kind": "label_only", "tier": 1, "size": 1.0, "label_pos": "top"},
+    {"de": "Berg Gundabad",  "en": "Mount Gundabad",  "x": 3722.0, "y": 782.0,  "kind": "label_only", "tier": 1, "size": 1.0, "label_pos": "top"},
     {"de": "Schicksalsberg", "en": "Mount Doom",      "x": 4309.0, "y": 1830.0, "kind": "label_only", "tier": 1, "size": 1.0},
     {"de": "Wetterspitze",   "en": "Weathertop",      "x": 3329.5, "y": 1061.0, "kind": "label_only", "tier": 1, "size": 1.0},
 
-    # --- Große Hauptstädte & Festungen (tier 1: ab ~1.45x) ---
-    {"de": "Minas Tirith",   "en": "Minas Tirith",   "x": 4106.1, "y": 1882.9, "kind": "white_city",   "tier": 1, "size": 1.24},
+    # --- Große Hauptstädte & Festungen (direkt in Kacheln eingezeichnet; Barad-dûr bleibt dynamisch wegen Tag 185) ---
+    {"de": "Minas Tirith",   "en": "Minas Tirith",   "x": 4106.1, "y": 1882.9, "kind": "label_only",   "tier": 1, "size": 1.24, "label_pos": "left"},
     {"de": "Barad-dûr",      "en": "Barad-dûr",      "x": 4342.2, "y": 1801.4, "kind": "dark_tower",   "tier": 1, "size": 1.24, "vanish_after_fall": True},
-    {"de": "Isengart",       "en": "Isengard",       "x": 3528.9, "y": 1534.3, "kind": "orthanc",      "tier": 1, "size": 1.20},
-    {"de": "Minas Morgul",   "en": "Minas Morgul",   "x": 4205.0, "y": 1854.0, "kind": "morgul",       "tier": 1, "size": 1.12},
-    {"de": "Edoras",         "en": "Edoras",         "x": 3680.8, "y": 1703.2, "kind": "golden_hall",  "tier": 1, "size": 1.16},
-    {"de": "Helms Klamm",    "en": "Helm's Deep",    "x": 3569.0, "y": 1650.7, "kind": "helms_deep",   "tier": 1, "size": 1.14},
-    {"de": "Bruchtal",       "en": "Rivendell",      "x": 3648.7, "y": 1063.7, "kind": "rivendell",    "tier": 1, "size": 1.16},
-    {"de": "Caras Galadhon", "en": "Caras Galadhon", "x": 3822.0, "y": 1340.6, "kind": "lothlorien",   "tier": 1, "size": 1.16},
-    {"de": "Thranduils Hallen", "en": "Elvenking's Halls", "x": 4249.0, "y": 918.5, "kind": "elvenking_halls", "tier": 1, "size": 1.14},
-    {"de": "Graue Anfurten", "en": "Grey Havens",    "x": 2726.0, "y": 1025.0, "kind": "grey_havens",  "tier": 1, "size": 1.22},
-    {"de": "Dol Amroth",     "en": "Dol Amroth",     "x": 3626.1, "y": 2045.3, "kind": "dol_amroth",   "tier": 1, "size": 1.12},
-    {"de": "Dol Guldur",     "en": "Dol Guldur",     "x": 4031.6, "y": 1328.7, "kind": "dol_guldur",   "tier": 1, "size": 1.14},
-    {"de": "Osgiliath",      "en": "Osgiliath",      "x": 4131.0, "y": 1877.0, "kind": "osgiliath",    "tier": 1, "size": 1.06},
-    {"de": "Umbar",          "en": "Umbar",          "x": 3792.6, "y": 2655.7, "kind": "umbar",        "tier": 1, "size": 1.14},
-    {"de": "Schwarzes Tor",  "en": "Black Gate",     "x": 4215.6, "y": 1710.1, "kind": "black_gate",   "tier": 1, "size": 1.12},
-    {"de": "Hobbingen",      "en": "Hobbiton",       "x": 2986.1, "y": 1030.8, "kind": "hobbit_hole",  "tier": 1, "size": 1.04},
-    {"de": "Bree",           "en": "Bree",           "x": 3205.2, "y": 1052.8, "kind": "town",         "tier": 1, "size": 1.00},
-    {"de": "Pelargir",       "en": "Pelargir",       "x": 4027.0, "y": 2057.0, "kind": "town",         "tier": 1, "size": 1.02},
+    {"de": "Isengart",       "en": "Isengard",       "x": 3528.9, "y": 1534.3, "kind": "label_only",   "tier": 1, "size": 1.20},
+    {"de": "Minas Morgul",   "en": "Minas Morgul",   "x": 4205.0, "y": 1854.0, "kind": "label_only",   "tier": 1, "size": 1.12, "label_pos": "top"},
+    {"de": "Edoras",         "en": "Edoras",         "x": 3680.8, "y": 1703.2, "kind": "label_only",   "tier": 1, "size": 1.16, "label_pos": "top"},
+    {"de": "Helms Klamm",    "en": "Helm's Deep",    "x": 3569.0, "y": 1650.7, "kind": "label_only",   "tier": 1, "size": 1.14, "label_pos": "left"},
+    {"de": "Bruchtal",       "en": "Rivendell",      "x": 3648.7, "y": 1063.7, "kind": "label_only",   "tier": 1, "size": 1.16},
+    {"de": "Caras Galadhon", "en": "Caras Galadhon", "x": 3822.0, "y": 1340.6, "kind": "label_only",   "tier": 1, "size": 1.16},
+    {"de": "Thranduils Hallen", "en": "Elvenking's Halls", "x": 4249.0, "y": 918.5, "kind": "label_only", "tier": 1, "size": 1.14},
+    {"de": "Graue Anfurten", "en": "Grey Havens",    "x": 2726.0, "y": 1025.0, "kind": "label_only",   "tier": 1, "size": 1.22},
+    {"de": "Dol Amroth",     "en": "Dol Amroth",     "x": 3626.1, "y": 2045.3, "kind": "label_only",   "tier": 1, "size": 1.12},
+    {"de": "Dol Guldur",     "en": "Dol Guldur",     "x": 4031.6, "y": 1328.7, "kind": "label_only",   "tier": 1, "size": 1.14},
+    {"de": "Osgiliath",      "en": "Osgiliath",      "x": 4131.0, "y": 1877.0, "kind": "label_only",   "tier": 1, "size": 1.06, "label_pos": "right"},
+    {"de": "Umbar",          "en": "Umbar",          "x": 3792.6, "y": 2655.7, "kind": "label_only",   "tier": 1, "size": 1.14},
+    {"de": "Schwarzes Tor",  "en": "Black Gate",     "x": 4215.6, "y": 1710.1, "kind": "label_only",   "tier": 1, "size": 1.12, "label_pos": "top"},
+    {"de": "Hobbingen",      "en": "Hobbiton",       "x": 2986.1, "y": 1030.8, "kind": "label_only",   "tier": 1, "size": 1.04},
+    {"de": "Bree",           "en": "Bree",           "x": 3205.2, "y": 1052.8, "kind": "label_only",   "tier": 1, "size": 1.00},
+    {"de": "Pelargir",       "en": "Pelargir",       "x": 4027.0, "y": 2057.0, "kind": "label_only",   "tier": 1, "size": 1.02},
 
-    # --- Kleinere Orte, Pässe & Vorzeit-Wahrzeichen (tier 2: ab Detail-Zoom ~2.05x) ---
-    {"de": "Pfade der Toten", "en": "Paths of the Dead", "x": 3671.0, "y": 1764.0, "kind": "ghost_pass", "tier": 2, "size": 1.14},
-    {"de": "Cirith Ungol",   "en": "Cirith Ungol",   "x": 4234.0, "y": 1849.0, "kind": "fortress",     "tier": 2, "size": 0.90},
-    {"de": "Dunharg",        "en": "Dunharrow",      "x": 3677.0, "y": 1734.0, "kind": "ruin",         "tier": 2, "size": 0.90},
-    {"de": "Erech",          "en": "Erech",          "x": 3664.3, "y": 1794.1, "kind": "ruin",         "tier": 2, "size": 0.90},
-    {"de": "Argonath",       "en": "Argonath",       "x": 4046.0, "y": 1609.2, "kind": "pillars",      "tier": 2, "size": 0.98},
-    {"de": "Amon Hen",       "en": "Amon Hen",       "x": 4018.0, "y": 1649.0, "kind": "ruin",         "tier": 2, "size": 0.90},
-    {"de": "Cair Andros",    "en": "Cair Andros",    "x": 4130.0, "y": 1810.6, "kind": "fortress",     "tier": 2, "size": 0.90},
-    {"de": "Thal",           "en": "Dale",           "x": 4356.0, "y": 916.0,  "kind": "town",         "tier": 2, "size": 0.94},
-    {"de": "Seestadt",       "en": "Lake-town",      "x": 4348.8, "y": 965.9,  "kind": "town",         "tier": 2, "size": 0.94},
+    # --- Kleinere Orte, Pässe & Vorzeit-Wahrzeichen (tier 2: ab Kachelstufe 3 direkt in Karte, Label ab ~2.05x) ---
+    {"de": "Pfade der Toten", "en": "Paths of the Dead", "x": 3671.0, "y": 1764.0, "kind": "label_only", "tier": 2, "size": 1.14, "label_pos": "left"},
+    {"de": "Cirith Ungol",   "en": "Cirith Ungol",   "x": 4234.0, "y": 1849.0, "kind": "label_only",   "tier": 2, "size": 0.90, "label_pos": "right"},
+    {"de": "Dunharg",        "en": "Dunharrow",      "x": 3677.0, "y": 1734.0, "kind": "label_only",   "tier": 2, "size": 0.90, "label_pos": "right"},
+    {"de": "Erech",          "en": "Erech",          "x": 3664.3, "y": 1794.1, "kind": "label_only",   "tier": 2, "size": 0.90},
+    {"de": "Argonath",       "en": "Argonath",       "x": 4046.0, "y": 1609.2, "kind": "label_only",   "tier": 2, "size": 0.98, "label_pos": "top"},
+    {"de": "Amon Hen",       "en": "Amon Hen",       "x": 4018.0, "y": 1649.0, "kind": "label_only",   "tier": 2, "size": 0.90, "label_pos": "left"},
+    {"de": "Cair Andros",    "en": "Cair Andros",    "x": 4130.0, "y": 1810.6, "kind": "label_only",   "tier": 2, "size": 0.90},
+    {"de": "Thal",           "en": "Dale",           "x": 4356.0, "y": 916.0,  "kind": "label_only",   "tier": 2, "size": 0.94, "label_pos": "right"},
+    {"de": "Seestadt",       "en": "Lake-town",      "x": 4348.8, "y": 965.9,  "kind": "label_only",   "tier": 2, "size": 0.94, "label_pos": "right"},
     {"de": "Tharbad",        "en": "Tharbad",        "x": 3293.1, "y": 1320.0, "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Elostirion",     "en": "Elostirion",     "x": 2794.0, "y": 1080.0, "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Annúminas",      "en": "Annúminas",      "x": 3009.2, "y": 930.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Fornost Erain",  "en": "Fornost Erain",  "x": 3153.3, "y": 933.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Ost-in-Edhil",   "en": "Ost-in-Edhil",   "x": 3470.1, "y": 1338.0, "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Carn Dûm",       "en": "Carn Dûm",       "x": 3413.6, "y": 678.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
-    {"de": "Moria-Westtor",  "en": "West Gate",      "x": 3626.0, "y": 1309.5, "kind": "dwarven_gate", "tier": 2, "size": 0.96},
-    {"de": "Moria-Osttor",   "en": "East Gate",      "x": 3697.5, "y": 1301.5, "kind": "dwarven_gate", "tier": 2, "size": 0.96},
-    {"de": "Aldburg",        "en": "Aldburg",        "x": 3735.0, "y": 1712.5, "kind": "town",         "tier": 2, "size": 0.88},
-    {"de": "Calembel",       "en": "Calembel",       "x": 3757.9, "y": 1843.2, "kind": "town",         "tier": 2, "size": 0.86},
-    {"de": "Linhir",         "en": "Linhir",         "x": 3850.0, "y": 2039.2, "kind": "town",         "tier": 2, "size": 0.86},
-    {"de": "Ethring",        "en": "Ethring",        "x": 3815.1, "y": 1876.9, "kind": "town",         "tier": 2, "size": 0.84},
-    {"de": "Tarnost",        "en": "Tarnost",        "x": 3841.6, "y": 1957.6, "kind": "town",         "tier": 2, "size": 0.84},
-    {"de": "Forlond",        "en": "Forlond",        "x": 2455.4, "y": 1025.4, "kind": "harbor_ship",  "tier": 2, "size": 0.90},
-    {"de": "Harlond (Lindon)", "en": "Harlond (Lindon)", "x": 2588.2, "y": 1162.1, "kind": "harbor_ship", "tier": 2, "size": 0.88},
-    {"de": "Framsburg",      "en": "Framsburg",      "x": 3916.3, "y": 837.8,  "kind": "ruin",         "tier": 2, "size": 0.86},
-    {"de": "Carrock",        "en": "The Carrock",    "x": 3970.4, "y": 997.8,  "kind": "ruin",         "tier": 2, "size": 0.86},
-    {"de": "Durthang",       "en": "Durthang",       "x": 4194.3, "y": 1752.2, "kind": "fortress",     "tier": 2, "size": 0.86},
-    {"de": "Carach Angren",  "en": "Carach Angren",  "x": 4236.8, "y": 1750.7, "kind": "fortress",     "tier": 2, "size": 0.86},
+    {"de": "Moria-Westtor",  "en": "West Gate",      "x": 3626.0, "y": 1309.5, "kind": "label_only",   "tier": 2, "size": 0.96, "label_pos": "left"},
+    {"de": "Moria-Osttor",   "en": "East Gate",      "x": 3697.5, "y": 1301.5, "kind": "label_only",   "tier": 2, "size": 0.96, "label_pos": "right"},
+    {"de": "Aldburg",        "en": "Aldburg",        "x": 3735.0, "y": 1712.5, "kind": "label_only",   "tier": 2, "size": 0.88, "label_pos": "right"},
+    {"de": "Calembel",       "en": "Calembel",       "x": 3757.9, "y": 1843.2, "kind": "label_only",   "tier": 2, "size": 0.86},
+    {"de": "Linhir",         "en": "Linhir",         "x": 3850.0, "y": 2039.2, "kind": "label_only",   "tier": 2, "size": 0.86},
+    {"de": "Ethring",        "en": "Ethring",        "x": 3815.1, "y": 1876.9, "kind": "label_only",   "tier": 2, "size": 0.84},
+    {"de": "Tarnost",        "en": "Tarnost",        "x": 3841.6, "y": 1957.6, "kind": "label_only",   "tier": 2, "size": 0.84},
+    {"de": "Forlond",        "en": "Forlond",        "x": 2455.4, "y": 1025.4, "kind": "label_only",   "tier": 2, "size": 0.90},
+    {"de": "Harlond (Lindon)", "en": "Harlond (Lindon)", "x": 2588.2, "y": 1162.1, "kind": "label_only", "tier": 2, "size": 0.88},
+    {"de": "Framsburg",      "en": "Framsburg",      "x": 3916.3, "y": 837.8,  "kind": "label_only",   "tier": 2, "size": 0.86},
+    {"de": "Carrock",        "en": "The Carrock",    "x": 3970.4, "y": 997.8,  "kind": "label_only",   "tier": 2, "size": 0.86},
+    {"de": "Durthang",       "en": "Durthang",       "x": 4194.3, "y": 1752.2, "kind": "label_only",   "tier": 2, "size": 0.86, "label_pos": "left"},
+    {"de": "Carach Angren",  "en": "Carach Angren",  "x": 4236.8, "y": 1750.7, "kind": "label_only",   "tier": 2, "size": 0.86, "label_pos": "right"},
 
     # --- Mikro-Orte, Dörfer, Furten, Häfen & Leuchtfeuer-Gipfel (tier 3: ab Tiefenzoom ~2.70x) ---
     {"de": "Wasserau",       "en": "Bywater",        "x": 3005.0, "y": 1050.6, "kind": "village_dot",  "tier": 3, "size": 1.0},
@@ -819,6 +819,9 @@ class CityIcons:
         self._font_small = None
         self._caption_cache = {}
         self._pending_labels = []
+        self._icon_rects = []
+        self.last_placed_rects = []
+        self.last_zoom = 1.0
         # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Zoomen
         seen = set()
         for city in CITIES:
@@ -910,6 +913,9 @@ class CityIcons:
           - ab 2.70x: Dörfer, Furten, Häfen & Leuchtfeuer-Gipfel (tier 3)
         """
         self._pending_labels.clear()
+        self._icon_rects.clear()
+        self.last_placed_rects = []
+        self.last_zoom = float(zoom)
         if zoom < self.TIER0_ZOOM:
             return
         vx, vy, vw, vh = view
@@ -925,6 +931,7 @@ class CityIcons:
             if fast_zoom and tier >= 3:
                 continue
             kind = city["kind"]
+            lpos = city.get("label_pos")
 
             if tier == 1 and kind != "label_only" and zoom < self.TIER1_ZOOM:
                 if zoom < self.TIER1_MARKER_ZOOM:
@@ -941,6 +948,7 @@ class CityIcons:
                     sp_m = self._lod_markers[kind] = _render_lod_marker(kind, 10)
                 ix = sx - sp_m.get_width() // 2
                 iy = sy - sp_m.get_height() // 2
+                self._icon_rects.append(pygame.Rect(ix, iy, sp_m.get_width(), sp_m.get_height()))
                 if m_fade < 0.99:
                     sp2 = sp_m.copy()
                     sp2.set_alpha(int(232 * m_fade))
@@ -951,7 +959,7 @@ class CityIcons:
                     name = city["en"] if lang == "en" else city["de"]
                     if not (skip_norm and _norm_label_key(name) in skip_norm):
                         lbl_fade = min(1.0, (zoom - 1.45) / 0.25)
-                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10))
+                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10, lpos))
                 continue
 
             if tier == 0:
@@ -979,33 +987,55 @@ class CityIcons:
                 sp = self._get_sprite(kind, px)
                 ix = sx - px // 2
                 iy = sy - int(px * 0.80)
+                self._icon_rects.append(pygame.Rect(ix, iy, px, px))
                 if fade < 0.99:
                     sp2 = sp.copy()
                     sp2.set_alpha(int(242 * fade))
                     surf.blit(sp2, (ix, iy))
                 else:
                     surf.blit(sp, (ix, iy))
+            else:
+                anchor_r = max(12, int(round(zoom * 8.0))) if tier == 1 else max(9, int(round(zoom * 5.2)))
+                px = anchor_r
+                self._icon_rects.append(pygame.Rect(sx - anchor_r, sy - int(anchor_r * 1.3), anchor_r * 2, int(anchor_r * 1.5)))
 
             name = city["en"] if lang == "en" else city["de"]
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            self._pending_labels.append((tier, sx, sy, name, kind, fade, px if kind != "label_only" else 0))
+            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos))
 
         if draw_labels:
             self.draw_labels(surf, map_w, map_h, map_style=map_style, fast_zoom=fast_zoom)
 
     def draw_labels(self, surf, map_w, map_h, map_style="papier", avoid_rects=None, fast_zoom=False):
-        """Zeichnet die zuvor in draw() gesammelten Ortsnamen mit Kollisionsvermeidung über Routen."""
+        """Zeichnet die zuvor in draw() gesammelten Ortsnamen mit 8-fach-Kollisionsvermeidung über Routen."""
+        self.last_placed_rects = list(self._icon_rects)
         if not self._pending_labels:
             return
         placed = list(avoid_rects) if avoid_rects else []
+        placed.extend(self._icon_rects)
         city_placed = []
         bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
         ordered = sorted(self._pending_labels, key=lambda item: item[0])
         zoom_cap_builds = 0
         max_zoom_cap_builds = 4
 
-        for tier, sx, sy, name, kind, fade, px in ordered:
+        def _valid_box(r):
+            return (
+                bounds.contains(r)
+                and not (r.left < 275 and r.top < 72)
+                and not (r.top < 56 and r.right > map_w - 390)
+            )
+
+        def _overlap_area(r, rects):
+            tot = 0
+            for p in rects:
+                if r.colliderect(p):
+                    c = r.clip(p)
+                    tot += c.width * c.height
+            return tot
+
+        for tier, sx, sy, name, kind, fade, px, lpos in ordered:
             is_small = (tier == 3)
             was_cached = (name, map_style == "nacht", is_small) in self._caption_cache
             if fast_zoom and not was_cached:
@@ -1014,50 +1044,72 @@ class CityIcons:
                 zoom_cap_builds += 1
             cap = self._get_caption(name, map_style=map_style, small=is_small)
             if kind == "label_only":
-                candidates = (
-                    cap.get_rect(midtop=(sx, sy + 2)),
-                    cap.get_rect(midbottom=(sx, sy - 6)),
-                    cap.get_rect(midleft=(sx + 10, sy - 5)),
-                    cap.get_rect(midright=(sx - 10, sy - 5)),
-                )
+                hw = max(8, px)
+                top_y = sy - int(hw * 1.45)
+                bot_y = sy + max(4, hw // 3)
+                mid_y = sy - max(4, hw // 2)
+                named_cands = {
+                    "bottom":       cap.get_rect(midtop=(sx, bot_y)),
+                    "top":          cap.get_rect(midbottom=(sx, top_y)),
+                    "right":        cap.get_rect(midleft=(sx + hw + 3, mid_y)),
+                    "left":         cap.get_rect(midright=(sx - hw - 3, mid_y)),
+                    "bottom-right": cap.get_rect(topleft=(sx + max(4, hw // 2), bot_y - 1)),
+                    "bottom-left":  cap.get_rect(topright=(sx - max(4, hw // 2), bot_y - 1)),
+                    "top-right":    cap.get_rect(bottomleft=(sx + max(4, hw // 2), top_y + 1)),
+                    "top-left":     cap.get_rect(bottomright=(sx - max(4, hw // 2), top_y + 1)),
+                }
             elif px <= 14:
-                candidates = (
-                    cap.get_rect(midtop=(sx, sy + 3)),
-                    cap.get_rect(midbottom=(sx, sy - max(9, int(px * 0.80) + 1))),
-                    cap.get_rect(midleft=(sx + max(7, px // 2 + 2), sy - 4)),
-                    cap.get_rect(midright=(sx - max(7, px // 2 + 2), sy - 4)),
-                )
+                off_x = max(7, px // 2 + 2)
+                top_y = sy - max(9, int(px * 0.80) + 1)
+                bot_y = sy + 3
+                named_cands = {
+                    "bottom":       cap.get_rect(midtop=(sx, bot_y)),
+                    "top":          cap.get_rect(midbottom=(sx, top_y)),
+                    "right":        cap.get_rect(midleft=(sx + off_x, sy - 4)),
+                    "left":         cap.get_rect(midright=(sx - off_x, sy - 4)),
+                    "bottom-right": cap.get_rect(topleft=(sx + max(4, px // 3), bot_y)),
+                    "bottom-left":  cap.get_rect(topright=(sx - max(4, px // 3), bot_y)),
+                    "top-right":    cap.get_rect(bottomleft=(sx + max(4, px // 3), top_y)),
+                    "top-left":     cap.get_rect(bottomright=(sx - max(4, px // 3), top_y)),
+                }
             else:
-                candidates = (
-                    cap.get_rect(midtop=(sx, sy + 5)),
-                    cap.get_rect(midbottom=(sx, sy - max(12, int(px * 0.80) + 2))),
-                    cap.get_rect(midleft=(sx + max(10, px // 2 + 3), sy - 5)),
-                    cap.get_rect(midright=(sx - max(10, px // 2 + 3), sy - 5)),
-                )
+                off_x = max(10, px // 2 + 3)
+                top_y = sy - max(12, int(px * 0.80) + 2)
+                bot_y = sy + 5
+                named_cands = {
+                    "bottom":       cap.get_rect(midtop=(sx, bot_y)),
+                    "top":          cap.get_rect(midbottom=(sx, top_y)),
+                    "right":        cap.get_rect(midleft=(sx + off_x, sy - 5)),
+                    "left":         cap.get_rect(midright=(sx - off_x, sy - 5)),
+                    "bottom-right": cap.get_rect(topleft=(sx + max(6, px // 3), bot_y)),
+                    "bottom-left":  cap.get_rect(topright=(sx - max(6, px // 3), bot_y)),
+                    "top-right":    cap.get_rect(bottomleft=(sx + max(6, px // 3), top_y)),
+                    "top-left":     cap.get_rect(bottomright=(sx - max(6, px // 3), top_y)),
+                }
+
+            order_keys = ["bottom", "top", "right", "left", "bottom-right", "bottom-left", "top-right", "top-left"]
+            if lpos in named_cands:
+                order_keys.remove(lpos)
+                order_keys.insert(0, lpos)
+            candidates = [named_cands[k] for k in order_keys]
+
             chosen = None
             for crect in candidates:
-                if (
-                    bounds.contains(crect)
-                    and not (crect.left < 275 and crect.top < 72)
-                    and not (crect.top < 56 and crect.right > map_w - 390)
-                    and crect.collidelist(placed) < 0
-                ):
+                if _valid_box(crect) and crect.collidelist(placed) < 0:
                     chosen = crect
                     break
             if chosen is None and tier < 3:
-                pos1 = candidates[0]
-                if (
-                    bounds.contains(pos1)
-                    and not (pos1.left < 275 and pos1.top < 72)
-                    and not (pos1.top < 56 and pos1.right > map_w - 390)
-                    and pos1.collidelist(city_placed) < 0
-                ):
-                    chosen = pos1
+                valid_cands = [r for r in candidates if _valid_box(r)]
+                no_city = [r for r in valid_cands if r.collidelist(city_placed) < 0]
+                pool = no_city if no_city else valid_cands
+                if pool:
+                    chosen = min(pool, key=lambda r: _overlap_area(r, placed))
             if chosen is None:
                 continue
 
             placed.append(chosen)
             city_placed.append(chosen)
+            self.last_placed_rects.append(chosen.inflate(4, 2))
             alpha_max = 224 if tier == 3 else 235
             if fade < 0.99 or tier == 3:
                 cap2 = cap.copy()

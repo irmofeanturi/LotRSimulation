@@ -3061,6 +3061,34 @@ def _draw_ornate_divider(surf, x0, x1, y):
     pygame.draw.polygon(surf, GOLD, [(mx, y - 3), (mx + 4, y), (mx, y + 3), (mx - 4, y)])
 
 
+def _draw_folio_rule(surf, x0, x1, y, subtle=False):
+    """Symmetrische Buch-/Atlas-Haarlinie mit kleiner Raute und feinen Endpunkten."""
+    line_col = (68, 56, 40) if subtle else (106, 86, 54)
+    gem_col = (158, 130, 74) if subtle else GOLD
+    pygame.draw.line(surf, line_col, (x0, y), (x1, y), 1)
+    mx = (x0 + x1) // 2
+    r = 2 if subtle else 3
+    pygame.draw.polygon(surf, gem_col, [(mx, y - r), (mx + r + 1, y), (mx, y + r), (mx - r - 1, y)])
+    pygame.draw.circle(surf, line_col, (x0, y), 1)
+    pygame.draw.circle(surf, line_col, (x1, y), 1)
+
+
+def _draw_manuscript_plaque(surf_target, rect, border_alpha=215):
+    """Symmetrische Obsidian-Plakette mit doppeltem Gravur-Rahmen und zarten Eckpunkten."""
+    pygame.draw.rect(surf_target, (23, 21, 28, 246), rect, border_radius=4)
+    pygame.draw.rect(surf_target, (*GOLD, border_alpha), rect, 1, border_radius=4)
+    inner = rect.inflate(-6, -6)
+    if inner.width > 8 and inner.height > 8:
+        pygame.draw.rect(surf_target, (88, 72, 48, border_alpha), inner, 1, border_radius=3)
+    for cx, cy in (
+        (rect.left + 4, rect.top + 4),
+        (rect.right - 5, rect.top + 4),
+        (rect.left + 4, rect.bottom - 5),
+        (rect.right - 5, rect.bottom - 5),
+    ):
+        pygame.draw.circle(surf_target, (*GOLD, border_alpha), (cx, cy), 1)
+
+
 def _draw_sidebar_tooltip(surf, fonts, mouse, day):
     """Zeigt bei Hover über einem Weiteren Weg oder gekürzter Gefallenen-Notiz den Volltext links neben der Leiste."""
     if not SIDEBAR_OPEN or MAP_W < 180 or MAP_H < 120:
@@ -3090,34 +3118,35 @@ def _draw_sidebar_tooltip(surf, fonts, mouse, day):
     if tip_title is None:
         return
 
-    pad = 12
+    pad = 13
     max_w = min(320, max(180, MAP_W - 24))
     inner_w = max_w - 2 * pad
-    title_lines = wrap_text(tip_title, fonts["panel_med"], inner_w) or [tip_title]
+    title_lines = wrap_text(tip_title, fonts["panel_med"], inner_w - 14) or [tip_title]
     body_lines = wrap_text(tip_body, fonts["panel_sm"], inner_w) if tip_body else []
-    widths = [fonts["panel_med"].size(ln)[0] for ln in title_lines]
+    widths = [fonts["panel_med"].size(ln)[0] + 14 for ln in title_lines]
     widths.extend(fonts["panel_sm"].size(ln)[0] for ln in body_lines)
     w = min(max_w, max(widths or [120]) + 2 * pad)
     lh_t = fonts["panel_med"].get_height() + 2
     lh_b = fonts["panel_sm"].get_height() + 2
-    h = pad * 2 + len(title_lines) * lh_t + (6 + len(body_lines) * lh_b if body_lines else 0)
+    h = pad * 2 + len(title_lines) * lh_t + (8 + len(body_lines) * lh_b if body_lines else 0)
     h = min(h, max(48, MAP_H - 24))
 
     tx = max(12, MAP_W - w - 12)
     ty = max(54, min(MAP_H - h - 12, int(mouse[1]) - h // 2))
 
     card = pygame.Surface((w, h), pygame.SRCALPHA)
-    pygame.draw.rect(card, (24, 21, 28, 244), card.get_rect(), border_radius=8)
-    pygame.draw.rect(card, (*GOLD, 215), card.get_rect(), 1, border_radius=8)
-    pygame.draw.rect(card, (*tip_accent[:3], 224), pygame.Rect(1, 8, 3, max(4, h - 16)), border_radius=2)
+    _draw_manuscript_plaque(card, card.get_rect())
 
     cy = pad
-    for ln in title_lines:
-        card.blit(fonts["panel_med"].render(ln, True, GOLD), (pad, cy))
+    # Kleine farbige Raute direkt neben der Überschrift statt Seitenbalken
+    dc = (pad + 4, cy + fonts["panel_med"].get_height() // 2)
+    pygame.draw.polygon(card, tip_accent, [(dc[0], dc[1] - 4), (dc[0] + 4, dc[1]), (dc[0], dc[1] + 4), (dc[0] - 4, dc[1])])
+    for idx_t, ln in enumerate(title_lines):
+        card.blit(fonts["panel_med"].render(ln, True, GOLD), (pad + (12 if idx_t == 0 else 0), cy))
         cy += lh_t
     if body_lines:
-        pygame.draw.line(card, (96, 80, 52), (pad, cy + 2), (w - pad, cy + 2), 1)
-        cy += 6
+        _draw_folio_rule(card, pad, w - pad, cy + 3, subtle=True)
+        cy += 8
         for ln in body_lines:
             if cy + lh_b > h - pad + 4:
                 break
@@ -3135,108 +3164,80 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
     if mouse is None:
         mouse = _current_mouse_pos()
     px = MAP_W
-    pygame.draw.rect(surf, (22, 20, 26), (px, 0, PANEL_W, MAP_H))
-    # Edle Doppel-Goldleiste + vertikale Innenschattierung links
+    pygame.draw.rect(surf, (23, 21, 27), (px, 0, PANEL_W, MAP_H))
+    # Edle Doppel-Goldleiste + zarte Innenschattierung links
     pygame.draw.rect(surf, GOLD, (px, 0, 1, MAP_H))
     pygame.draw.rect(surf, (52, 42, 30), (px + 1, 0, 1, MAP_H))
     pygame.draw.rect(surf, (116, 92, 54), (px + 2, 0, 1, MAP_H))
     pygame.draw.rect(surf, (14, 12, 17), (px + 3, 0, 1, MAP_H))
     pygame.draw.rect(surf, (18, 16, 22), (px + 4, 0, 1, MAP_H))
-    pygame.draw.rect(surf, (20, 18, 24), (px + 5, 0, 1, MAP_H))
+    pygame.draw.rect(surf, (21, 19, 25), (px + 5, 0, 1, MAP_H))
 
     ev_idx, ev = current_event_with_idx(minute)
     date, film_disp, title, text = tr_event(LANG, ev_idx, ev)
     film_en = ev[3]
     _, _, tif, rt = split_minute(minute)
     fc = FILM_COLORS.get(film_en, HUD_TEXT)
-    pad = 16
+    pad = 18
+    inner_w = PANEL_W - 2 * pad
     compact = (OTHER_PATHS is not None and MAP_H < 820)
 
-    # --- Strukturierte Chronik- & Ereignis-Karte (Vorarbeit für Follow along) ---
-    card_x = px + 12
-    card_y = 10 if compact else 14
-    card_w = PANEL_W - 24
-    c_pad = 12
-    inner_w = card_w - 2 * c_pad
+    # --- Ruhige Buch-/Atlas-Typografie direkt auf dem Folio-Grund (ohne KI-Kacheln) ---
+    y = 12 if compact else 15
+    _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, y, subtle=True)
+    y += 7 if compact else 9
+
+    surf.blit(fonts["panel_lbl"].render(tr(LANG, "date"), True, HUD_DIM), (px + pad, y))
+    idx_txt = f"{ev_idx + 1} / {len(EVENTS)}"
+    idx_surf = fonts["panel_lbl"].render(idx_txt, True, (176, 148, 86))
+    surf.blit(idx_surf, (px + PANEL_W - pad - idx_surf.get_width(), y))
+    y += 16 if compact else 18
 
     date_surf = fonts["panel_big"].render(date, True, GOLD)
     if date_surf.get_width() > inner_w:
         scaled_h = max(12, int(round(date_surf.get_height() * inner_w / date_surf.get_width())))
         date_surf = pygame.transform.smoothscale(date_surf, (inner_w, scaled_h))
+    surf.blit(date_surf, (px + pad, y))
+    y += max(27 if compact else 31, date_surf.get_height() + 3)
 
     tc_txt = f"{fmt_tc(tif)} / {fmt_tc(rt)}"
     tc_surf = fonts["card_lbl"].render(tc_txt, True, HUD_DIM)
-    film_max_w = max(120, inner_w - tc_surf.get_width() - 8)
+    film_max_w = max(120, inner_w - tc_surf.get_width() - 10)
     film_lines = wrap_text(film_disp, fonts["panel_med"], film_max_w) or [film_disp]
+    lh_film = 19 if compact else 21
+    for i_f, line in enumerate(film_lines):
+        surf.blit(fonts["panel_med"].render(line, True, fc), (px + pad, y))
+        if i_f == 0:
+            surf.blit(tc_surf, (px + PANEL_W - pad - tc_surf.get_width(), y + 4))
+        y += lh_film
+
+    # 1-px-gravierte Fortschritts-Haarlinie mit winziger Gold-Raute
+    ly = y + 4
+    lx0, lx1 = px + pad, px + PANEL_W - pad
+    pygame.draw.line(surf, (62, 54, 44), (lx0, ly), (lx1, ly), 1)
+    frac = max(0.0, min(1.0, tif / max(1.0, float(rt))))
+    mx_prog = int(round(lx0 + (lx1 - lx0) * frac))
+    if mx_prog > lx0:
+        pygame.draw.line(surf, fc, (lx0, ly), (mx_prog, ly), 1)
+    pygame.draw.polygon(surf, GOLD, [(mx_prog, ly - 3), (mx_prog + 3, ly), (mx_prog, ly + 3), (mx_prog - 3, ly)])
+    y += 12 if compact else 14
+
     title_lines = wrap_text(title, fonts["panel_med"], inner_w) or [title]
     body_lines = wrap_text(text, fonts["panel_sm"], inner_w)
-
-    lh_film = 19 if compact else 21
     lh_title = 19 if compact else 21
     lh_body = 16 if compact else 18
-    date_h = max(26 if compact else 30, date_surf.get_height() + 2)
-    card_h = (
-        c_pad
-        + (16 if compact else 18)                 # Kopfzeile (DATUM + EREIGNIS X/24)
-        + date_h
-        + 3
-        + len(film_lines) * lh_film
-        + 10                                      # Schlanker Film-Fortschrittsbalken
-        + 11                                      # Feine Trennlinie
-        + len(title_lines) * lh_title
-        + 2
-        + len(body_lines) * lh_body
-        + (c_pad - 2)
-    )
-    card_rect = pygame.Rect(card_x, card_y, card_w, card_h)
-    pygame.draw.rect(surf, (31, 28, 38), card_rect, border_radius=8)
-    pygame.draw.rect(surf, (88, 73, 49), card_rect, 1, border_radius=8)
-    pygame.draw.rect(surf, fc, pygame.Rect(card_x + 8, card_y, card_w - 16, 2), border_radius=1)
-
-    cy = card_y + c_pad
-    cx = card_x + c_pad
-    surf.blit(fonts["panel_lbl"].render(tr(LANG, "date"), True, HUD_DIM), (cx, cy))
-    badge_txt = tr(LANG, "event_counter").format(i=ev_idx + 1, n=len(EVENTS))
-    badge_surf = fonts["card_lbl"].render(badge_txt, True, GOLD)
-    badge_rect = pygame.Rect(card_rect.right - c_pad - badge_surf.get_width() - 12, cy - 1,
-                             badge_surf.get_width() + 12, 16)
-    pygame.draw.rect(surf, (44, 38, 30), badge_rect, border_radius=4)
-    pygame.draw.rect(surf, (136, 110, 62), badge_rect, 1, border_radius=4)
-    surf.blit(badge_surf, (badge_rect.x + 6, badge_rect.y + 2))
-    cy += 16 if compact else 18
-
-    surf.blit(date_surf, (cx, cy))
-    cy += date_h + 3
-
-    for i_f, line in enumerate(film_lines):
-        surf.blit(fonts["panel_med"].render(line, True, fc), (cx, cy))
-        if i_f == 0:
-            surf.blit(tc_surf, (card_rect.right - c_pad - tc_surf.get_width(), cy + 3))
-        cy += lh_film
-
-    prog_rect = pygame.Rect(cx, cy + 2, inner_w, 3)
-    pygame.draw.rect(surf, (48, 44, 56), prog_rect, border_radius=2)
-    frac = max(0.0, min(1.0, tif / max(1.0, float(rt))))
-    fill_w = max(4, int(round(inner_w * frac)))
-    pygame.draw.rect(surf, fc, pygame.Rect(cx, cy + 2, fill_w, 3), border_radius=2)
-    cy += 10
-
-    pygame.draw.line(surf, (68, 56, 40), (cx, cy + 3), (card_rect.right - c_pad, cy + 3), 1)
-    cy += 11
-
     for line in title_lines:
-        surf.blit(fonts["panel_med"].render(line, True, HUD_TEXT), (cx, cy))
-        cy += lh_title
-    cy += 2
+        surf.blit(fonts["panel_med"].render(line, True, HUD_TEXT), (px + pad, y))
+        y += lh_title
+    y += 2
     for line in body_lines:
-        surf.blit(fonts["panel_sm"].render(line, True, HUD_DIM), (cx, cy))
-        cy += lh_body
+        surf.blit(fonts["panel_sm"].render(line, True, HUD_DIM), (px + pad, y))
+        y += lh_body
+    y += 7 if compact else 10
 
-    y = card_rect.bottom + (8 if compact else 10)
-
-    # Legend: every group's colour + name + aktuelles Gebiet (Schritt 6)
+    # Legend: every group's colour + name + aktuelles Gebiet
     has_other = OTHER_PATHS is not None
-    footer_res = 34
+    footer_res = 32
     if has_other:
         n_leg = len(TRACKS) + len(FALLEN)
         other_rows_cnt = (len(OTHER_PATHS.paths) + 1) // 2
@@ -3251,21 +3252,23 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
         name_dy = max(14, min(22, row_step // 2 + 1))
     sub_dy = row_step - name_dy
     seal_r = 6 if (has_other and row_step < 27) else (7 if has_other else 9)
-    _draw_ornate_divider(surf, px + pad, px + PANEL_W - pad, y); y += 6 if compact else 8
+    _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, y); y += 7 if compact else 9
     surf.blit(fonts["panel_lbl"].render(tr(LANG, "legend"), True, HUD_DIM), (px + pad, y)); y += 16 if compact else 18
     LEGEND_ROWS.clear()
     for track in TRACKS:
         active = track_active(track, day)
-        row = pygame.Rect(px + 10, y - 2, PANEL_W - 20, row_step)
+        row = pygame.Rect(px + 12, y - 2, PANEL_W - 24, row_step)
         LEGEND_ROWS.append((row, track["name"]))
-        if track["name"] == HOVER_TRACK:                  # hovered: highlight the row cleanly
-            pygame.draw.rect(surf, (38, 34, 46), row, border_radius=6)
-            pygame.draw.rect(surf, track["color"], row, 1, border_radius=6)
-            pygame.draw.rect(surf, track["color"], pygame.Rect(row.x + 1, row.y + 4, 3, max(4, row.height - 8)), border_radius=2)
+        is_hov_tr = (track["name"] == HOVER_TRACK)
+        if is_hov_tr:
+            pygame.draw.rect(surf, (35, 31, 42), row)
+            pygame.draw.line(surf, (108, 88, 56), (row.left, row.top), (row.right, row.top), 1)
+            pygame.draw.line(surf, (108, 88, 56), (row.left, row.bottom - 1), (row.right, row.bottom - 1), 1)
         col = track["color"] if active else (74, 70, 66)
-        legend_seal(surf, (px + pad + 7, y + 8), col, track.get("icon", "star"), r=seal_r)
-        if active:
-            pygame.draw.circle(surf, track["color"], (row.right - 9, row.centery), 2)
+        seal_c = (px + pad + 7, y + 8)
+        legend_seal(surf, seal_c, col, track.get("icon", "star"), r=seal_r)
+        if is_hov_tr:
+            pygame.draw.circle(surf, GOLD, seal_c, seal_r + 3, 1)
         name_col = HUD_TEXT if active else (104, 98, 92)
         lbl_txt = tr_track_name(LANG, track_label(track, day))
         f_name = fonts["panel_sm"] if has_other else fonts["panel_med"]
@@ -3282,7 +3285,7 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
         else:
             sub = f"- {tr(LANG, 'journey_ended')} -"
         sub_col = HUD_DIM if active else (90, 86, 82)
-        max_sub_w = PANEL_W - 2 * pad - 30
+        max_sub_w = PANEL_W - 2 * pad - 24
         while len(sub) > 10 and fonts["panel_sm"].size(sub)[0] > max_sub_w:
             sub = sub[:-2] + "…"
         surf.blit(fonts["panel_sm"].render(sub, True, sub_col), (px + pad + 22, y)); y += sub_dy
@@ -3291,7 +3294,7 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
     FALLEN_ROWS.clear()
     for f in FALLEN:
         fallen = day >= f["day"]
-        row_f = pygame.Rect(px + 10, y - 2, PANEL_W - 20, row_step)
+        row_f = pygame.Rect(px + 12, y - 2, PANEL_W - 24, row_step)
         cx, cy = px + pad + 7, y + 8
         fname, fnote, fwith = tr_fallen(LANG, f)
         if fallen:
@@ -3316,11 +3319,11 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
         FALLEN_ROWS.append((row_f, fname, full_note, note_clipped))
         surf.blit(fonts["panel_sm"].render(note, True, note_col), (px + pad + 22, y)); y += sub_dy
 
-    # Paket D.1: Weitere Wege (kompaktes 2-Spalten-Raster mit runden Chips)
+    # Paket D.1: Weitere Wege als luftiger 2-Spalten-Buchindex ohne Kachel-Rahmen
     OTHER_PATH_ROWS.clear()
     if OTHER_PATHS is not None and y + 36 < MAP_H - footer_res:
         y += 3
-        _draw_ornate_divider(surf, px + pad, px + PANEL_W - pad, y); y += 6
+        _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, y); y += 7
         hdr_col = HUD_DIM if SHOW_OTHER_PATHS else (104, 98, 92)
         surf.blit(fonts["panel_lbl"].render(tr(LANG, "other_paths_legend"), True, hdr_col), (px + pad, y)); y += 14 if compact else 15
         col_w = (PANEL_W - 2 * pad - 6) // 2
@@ -3335,43 +3338,39 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
             pid = entry["id"]
             on = SHOW_OTHER_PATHS and OTHER_PATHS.is_enabled(pid)
             active_p = OTHER_PATHS.path_active(entry, day, minute=minute)
-            row = pygame.Rect(rx - 2, ry - 1, col_w + 3, row_h - 1)
+            row = pygame.Rect(rx - 2, ry - 1, col_w + 2, row_h - 1)
             OTHER_PATH_ROWS.append((row, pid))
             col = OTHER_PATHS.path_color(entry, day) if (on and active_p) else (88, 82, 76)
             is_hov = (pid == HOVER_OTHER_PATH)
             if is_hov:
-                pygame.draw.rect(surf, (42, 38, 52), row, border_radius=5)
-                pygame.draw.rect(surf, col, row, 1, border_radius=5)
-            elif on:
-                pygame.draw.rect(surf, (33, 30, 40), row, border_radius=5)
-                pygame.draw.rect(surf, (62, 54, 42), row, 1, border_radius=5)
-            dot_c = (rx + 6, row.centery)
+                pygame.draw.rect(surf, (34, 30, 41), row)
+                pygame.draw.line(surf, (96, 78, 48), (row.left, row.bottom - 1), (row.right, row.bottom - 1), 1)
+            dc_x, dc_y = rx + 5, row.centery
+            diamond_pts = [(dc_x, dc_y - 3), (dc_x + 3, dc_y), (dc_x, dc_y + 3), (dc_x - 3, dc_y)]
             if on:
-                pygame.draw.circle(surf, GOLD, dot_c, 3)
+                pygame.draw.polygon(surf, GOLD, diamond_pts)
             else:
-                pygame.draw.circle(surf, (92, 86, 80), dot_c, 3, 1)
+                pygame.draw.polygon(surf, (92, 86, 80), diamond_pts, 1)
             sp = OTHER_PATHS.get_seal_surface(col, entry["icon"], radius=5, faded=(not on or not active_p))
-            surf.blit(sp, (rx + 18 - sp.get_width() // 2, row.centery - sp.get_height() // 2))
+            surf.blit(sp, (rx + 17 - sp.get_width() // 2, row.centery - sp.get_height() // 2))
             lbl = OTHER_PATHS.path_label(entry, day, LANG)
-            max_tw = col_w - 27
+            max_tw = col_w - 26
             while len(lbl) > 6 and fonts["panel_sm"].size(lbl)[0] > max_tw:
                 lbl = lbl[:-2] + "…"
-            tcol = (HUD_TEXT if active_p else HUD_DIM) if on else (96, 90, 84)
-            surf.blit(fonts["panel_sm"].render(lbl, True, tcol), (rx + 27, row.y + (row.height - fonts["panel_sm"].get_height()) // 2))
+            tcol = (HUD_TEXT if (is_hov or (on and active_p)) else HUD_DIM) if on else (96, 90, 84)
+            surf.blit(fonts["panel_sm"].render(lbl, True, tcol), (rx + 26, row.y + (row.height - fonts["panel_sm"].get_height()) // 2))
 
-    # --- Elegante Fußzeile ---
-    pygame.draw.line(surf, (56, 48, 38), (px + 12, MAP_H - 31), (px + PANEL_W - 12, MAP_H - 31), 1)
+    # --- Schlichte Buch-Fußzeile (ohne Pill-Kasten) ---
+    pygame.draw.line(surf, (56, 48, 38), (px + pad, MAP_H - 30), (px + PANEL_W - pad, MAP_H - 30), 1)
     status = tr(LANG, "playing") if playing else tr(LANG, "paused")
     st_surf = fonts["card_lbl"].render(status, True, GOLD)
-    st_rect = pygame.Rect(px + 14, MAP_H - 25, st_surf.get_width() + 24, 20)
-    pygame.draw.rect(surf, (34, 31, 42), st_rect, border_radius=10)
-    pygame.draw.rect(surf, (76, 66, 52), st_rect, 1, border_radius=10)
     dot_col = (106, 196, 118) if playing else GOLD
-    pygame.draw.circle(surf, dot_col, (st_rect.x + 10, st_rect.centery), 3)
-    surf.blit(st_surf, (st_rect.x + 17, st_rect.y + 4))
+    fy = MAP_H - 18
+    pygame.draw.polygon(surf, dot_col, [(px + pad + 4, fy - 4), (px + pad + 8, fy), (px + pad + 4, fy + 4), (px + pad, fy)])
+    surf.blit(st_surf, (px + pad + 14, fy - st_surf.get_height() // 2))
 
     hint_surf = fonts["card_lbl"].render(tr(LANG, "sidebar_hint"), True, (116, 110, 102))
-    surf.blit(hint_surf, (px + PANEL_W - 14 - hint_surf.get_width(), st_rect.y + 4))
+    surf.blit(hint_surf, (px + PANEL_W - pad - hint_surf.get_width(), fy - hint_surf.get_height() // 2))
     _draw_sidebar_tooltip(surf, fonts, mouse, day)
 
 
@@ -3538,27 +3537,27 @@ def _draw_timeline_event_tooltip(surf, fonts, ev_idx, ev, anchor_x):
     s_title = fonts["panel_med"].render(title, True, HUD_TEXT)
     s_film = fonts["panel_sm"].render(film_disp, True, fc)
 
-    pad = 11
-    w = max(180, min(360, max(s_hdr.get_width(), s_title.get_width(), s_film.get_width()) + pad * 2 + 6))
+    pad = 12
+    w = max(188, min(360, max(s_hdr.get_width() + 12, s_title.get_width(), s_film.get_width()) + pad * 2))
     h = pad * 2 + s_hdr.get_height() + s_title.get_height() + s_film.get_height() + 8
     max_right = max(w + 12, _bar_split_x() - 12)
     tx = int(round(max(12, min(max_right - w, anchor_x - w * 0.5))))
     ty = MAP_H - h - 10
 
     card = pygame.Surface((w, h), pygame.SRCALPHA)
-    pygame.draw.rect(card, (24, 21, 29, 244), card.get_rect(), border_radius=8)
-    pygame.draw.rect(card, (*GOLD, 215), card.get_rect(), 1, border_radius=8)
-    pygame.draw.rect(card, (*fc[:3], 235), pygame.Rect(1, 8, 3, max(4, h - 16)), border_radius=2)
+    _draw_manuscript_plaque(card, card.get_rect())
 
     cy = pad
-    card.blit(s_hdr, (pad + 2, cy)); cy += s_hdr.get_height() + 3
-    card.blit(s_title, (pad + 2, cy)); cy += s_title.get_height() + 3
-    card.blit(s_film, (pad + 2, cy))
+    dc = (pad + 4, cy + s_hdr.get_height() // 2)
+    pygame.draw.polygon(card, fc, [(dc[0], dc[1] - 3), (dc[0] + 3, dc[1]), (dc[0], dc[1] + 3), (dc[0] - 3, dc[1])])
+    card.blit(s_hdr, (pad + 12, cy)); cy += s_hdr.get_height() + 3
+    card.blit(s_title, (pad, cy)); cy += s_title.get_height() + 3
+    card.blit(s_film, (pad, cy))
     surf.blit(card, (tx, ty))
 
     px_tip = int(round(max(tx + 12, min(tx + w - 12, anchor_x))))
     tri = [(px_tip - 6, ty + h - 1), (px_tip + 6, ty + h - 1), (px_tip, ty + h + 6)]
-    pygame.draw.polygon(surf, (24, 21, 29), tri)
+    pygame.draw.polygon(surf, (23, 21, 28), tri)
     pygame.draw.lines(surf, GOLD, False, [tri[0], tri[2], tri[1]], 1)
 
 
@@ -4317,7 +4316,7 @@ def main():
                                map_style=MAP_STYLE, fast_zoom=zooming)
         if MAP_LABELS is not None:
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
-                            map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names)
+                            map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names, layer="macro")
         draw_waypoints(screen)
         other_seals = []
         if OTHER_PATHS is not None and SHOW_OTHER_PATHS:
@@ -4336,8 +4335,14 @@ def main():
         seal_rects = draw_united_seals(screen, day, other_seals=other_seals)
         draw_fallen(screen, day)
         if CITY_ICONS is not None:
+            macro_avoid = MAP_LABELS.last_macro_rects if MAP_LABELS is not None else []
             CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE,
-                                   avoid_rects=seal_rects, fast_zoom=zooming)
+                                   avoid_rects=seal_rects + macro_avoid, fast_zoom=zooming)
+        if MAP_LABELS is not None:
+            city_avoid = CITY_ICONS.last_placed_rects if CITY_ICONS is not None else []
+            MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
+                            map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names,
+                            layer="detail", avoid_rects=seal_rects + city_avoid)
         if BATTLES is not None and SHOW_BATTLES:
             BATTLES.draw_markers(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,

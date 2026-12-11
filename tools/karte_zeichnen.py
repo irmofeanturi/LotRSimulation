@@ -57,6 +57,14 @@ _SYMBOL_LAYER_RANK = {
     "ruin_arnor": 3, "ruin_elven": 3, "relic_ancient": 3, "elven_spire": 3, "angmar_spire": 3, "oasis": 3,
     "landmark_weathertop": 3, "landmark_elostirion": 3, "landmark_annuminas": 3,
     "landmark_fornost": 3, "landmark_ost_edhil": 3, "landmark_tharbad": 3, "landmark_carn_dum": 3,
+    "landmark_helms_deep": 3, "landmark_minas_tirith": 3, "landmark_isengard": 3, "landmark_edoras": 3,
+    "landmark_minas_morgul": 3, "landmark_rivendell": 3, "landmark_lothlorien": 3,
+    "landmark_elvenking_halls": 3, "landmark_grey_havens": 3, "landmark_dol_amroth": 3,
+    "landmark_dol_guldur": 3, "landmark_osgiliath": 3, "landmark_black_gate": 3,
+    "landmark_umbar": 3, "landmark_hobbiton": 3, "landmark_bree": 3, "landmark_pelargir": 3,
+    "landmark_ghost_pass": 3, "landmark_argonath": 3, "landmark_cirith_ungol": 3,
+    "landmark_dwarven_gate": 3, "landmark_dale": 3, "landmark_laketown": 3,
+    "landmark_atlas_town": 3, "landmark_atlas_fort": 3, "landmark_atlas_ruin": 3, "landmark_atlas_harbor": 3,
     "village": 3, "village_shire": 3, "village_rohan": 3, "village_gondor": 3, "village_harad": 3, "village_rhun": 3,
     "orc_camp": 3, "spiderweb": 3,
 }
@@ -526,26 +534,74 @@ def generate_all_symbols(
         kind_fn=_mtn_med_kind,
     )
 
-    # Herausragende Berg- & Vorzeit-Wahrzeichen direkt in die Karte einzeichnen
-    # (Erebor, Caradhras, Gundabad, Schicksalsberg + Wetterspitze & alte Vorzeit-Stätten)
+    # Herausragende Berg-, Stadt-, Festungs- & Vorzeit-Wahrzeichen direkt in die Karte einzeichnen
+    # (Erebor, Caradhras, Gundabad, Schicksalsberg + Wetterspitze, Vorzeit-Stätten & alle 17 Hauptstädte/-festungen)
     hero_mtns = [
-        (4334.9, 882.0,  1.22, "mtn_erebor",          0, 20.0),
-        (3659.0, 1258.0, 1.08, "mtn_caradhras",       0, 15.0),
-        (3722.0, 772.0,  1.18, "mtn_gundabad",        0, 15.5),
+        (4334.9, 882.0,  1.22, "mtn_erebor",             0, 20.0),
+        (3659.0, 1258.0, 1.08, "mtn_caradhras",          0, 15.0),
+        (3722.0, 772.0,  1.18, "mtn_gundabad",           0, 15.5),
         (4309.0, 1822.0, 1.32 if mode == "farbe" else 1.20, "mtn_volcano", 0, 24.0),
-        (3329.5, 1050.2, 1.12, "landmark_weathertop", 0, 18.0),
-        (2794.0, 1070.9, 1.04, "landmark_elostirion", 0, 15.0),
-        (3009.2, 920.0,  1.04, "landmark_annuminas",  0, 15.0),
-        (3153.3, 923.3,  1.06, "landmark_fornost",    0, 15.0),
-        (3470.1, 1328.3, 1.06, "landmark_ost_edhil",  0, 15.0),
-        (3293.1, 1310.9, 1.04, "landmark_tharbad",    0, 14.0),
-        (3413.6, 667.6,  1.06, "landmark_carn_dum",   0, 14.0),
+        (3329.5, 1050.2, 1.12, "landmark_weathertop",    0, 18.0),
+        (2794.0, 1070.9, 1.04, "landmark_elostirion",    0, 15.0),
+        (3009.2, 920.0,  1.04, "landmark_annuminas",     0, 15.0),
+        (3153.3, 923.3,  1.06, "landmark_fornost",       0, 15.0),
+        (3470.1, 1328.3, 1.06, "landmark_ost_edhil",     0, 15.0),
+        (3293.1, 1310.9, 1.04, "landmark_tharbad",       0, 14.0),
+        (3413.6, 667.6,  1.06, "landmark_carn_dum",      0, 14.0),
+        (4106.1, 1874.5, 1.08, "landmark_minas_tirith",    0, 14.0),
+        (3528.9, 1525.5, 1.04, "landmark_isengard",        0, 13.0),
+        (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 12.0),
+        (3680.8, 1695.0, 1.02, "landmark_edoras",          0, 12.0),
+        (3569.0, 1642.5, 1.04, "landmark_helms_deep",      0, 13.0),
+        (3648.7, 1055.5, 1.00, "landmark_rivendell",       0, 12.0),
+        (3822.0, 1332.5, 1.02, "landmark_lothlorien",      0, 12.0),
+        (4249.0, 910.5,  1.00, "landmark_elvenking_halls", 0, 12.0),
+        (2726.0, 1017.0, 1.06, "landmark_grey_havens",     0, 13.0),
+        (3626.1, 2037.0, 1.00, "landmark_dol_amroth",      0, 12.0),
+        (4031.6, 1320.5, 1.00, "landmark_dol_guldur",      0, 12.0),
+        (4131.0, 1869.0, 0.98, "landmark_osgiliath",       0, 11.0),
+        (3792.6, 2647.5, 1.02, "landmark_umbar",           0, 12.0),
+        (4215.6, 1701.5, 1.02, "landmark_black_gate",      0, 13.0),
+        (2986.1, 1023.5, 0.96, "landmark_hobbiton",        0, 10.0),
+        (3205.2, 1045.5, 0.95, "landmark_bree",            0, 10.0),
+        (4027.0, 2049.5, 0.96, "landmark_pelargir",        0, 10.0),
+    ]
+    # Tier-2-Wahrzeichen (ab Kachelstufe 3 / Regionen-Zoom direkt in der Karte)
+    tier1_landmarks = [
+        (3671.0, 1758.0, 0.96, "landmark_ghost_pass",   0),
+        (4046.0, 1603.0, 0.94, "landmark_argonath",     0),
+        (4234.0, 1843.0, 0.90, "landmark_cirith_ungol", 0),
+        (3626.0, 1304.0, 0.92, "landmark_dwarven_gate", 0),
+        (3697.5, 1296.0, 0.92, "landmark_dwarven_gate", 0),
+        (4356.0, 910.0,  0.94, "landmark_dale",         0),
+        (4348.8, 960.0,  0.94, "landmark_laketown",     0),
+        (3677.0, 1729.0, 0.90, "landmark_atlas_ruin",   0),
+        (3664.3, 1789.0, 0.90, "landmark_atlas_ruin",   0),
+        (4018.0, 1644.0, 0.90, "landmark_atlas_ruin",   0),
+        (4130.0, 1805.0, 0.90, "landmark_atlas_fort",   0),
+        (3735.0, 1707.0, 0.88, "landmark_atlas_town",   0),
+        (3757.9, 1838.0, 0.86, "landmark_atlas_town",   0),
+        (3850.0, 2034.0, 0.86, "landmark_atlas_town",   0),
+        (3815.1, 1871.5, 0.84, "landmark_atlas_town",   0),
+        (3841.6, 1952.0, 0.84, "landmark_atlas_town",   0),
+        (2455.4, 1020.0, 0.90, "landmark_atlas_harbor", 0),
+        (2588.2, 1157.0, 0.88, "landmark_atlas_harbor", 0),
+        (3916.3, 832.5,  0.86, "landmark_atlas_ruin",   0),
+        (3970.4, 992.5,  0.86, "landmark_atlas_ruin",   0),
+        (4194.3, 1747.0, 0.86, "landmark_atlas_fort",   0),
+        (4236.8, 1745.5, 0.86, "landmark_atlas_fort",   0),
+    ]
+    clear_circles = [(hx, hy, hr) for hx, hy, _, _, _, hr in hero_mtns] + [
+        (3671.0, 1758.0, 10.0),  # Pfade der Toten
+        (4234.0, 1843.0, 9.0),   # Cirith Ungol
+        (3626.0, 1304.0, 9.0),   # Moria-Westtor
+        (3697.5, 1296.0, 9.0),   # Moria-Osttor
     ]
     def _clear_around_hero(lst):
         out = []
         for s in lst:
             sx, sy = s[0], s[1]
-            if any((sx - hx) ** 2 + (sy - hy) ** 2 < hr * hr for hx, hy, _, _, _, hr in hero_mtns):
+            if any((sx - hx) ** 2 + (sy - hy) ** 2 < hr * hr for hx, hy, hr in clear_circles):
                 continue
             out.append(s)
         return out
@@ -583,6 +639,29 @@ def generate_all_symbols(
         (3470, 1328, 16, 14),  # Ost-in-Edhil
         (3293, 1311, 15, 13),  # Tharbad
         (3414, 668,  18, 15),  # Carn Dûm
+        (4106, 1874, 15, 13),  # Minas Tirith
+        (3529, 1525, 14, 12),  # Isengart
+        (4205, 1846, 13, 11),  # Minas Morgul
+        (3681, 1695, 13, 11),  # Edoras
+        (3569, 1642, 14, 12),  # Helms Klamm
+        (3649, 1055, 13, 11),  # Bruchtal
+        (3822, 1332, 14, 12),  # Lothlórien
+        (4249, 910,  14, 12),  # Thranduils Hallen
+        (2726, 1017, 14, 12),  # Graue Anfurten
+        (3626, 2037, 13, 11),  # Dol Amroth
+        (4032, 1320, 13, 11),  # Dol Guldur
+        (4131, 1869, 12, 10),  # Osgiliath
+        (3793, 2647, 13, 11),  # Umbar
+        (4216, 1701, 14, 12),  # Schwarzes Tor
+        (2986, 1023, 11, 10),  # Hobbingen
+        (3205, 1045, 11, 10),  # Bree
+        (4027, 2049, 11, 10),  # Pelargir
+        (3671, 1758, 10, 9),   # Pfade der Toten
+        (4046, 1603, 10, 9),   # Argonath
+        (4234, 1843, 9,  8),   # Cirith Ungol
+        (3626, 1304, 9,  8),   # Moria-Westtor
+        (3698, 1296, 9,  8),   # Moria-Osttor
+        (4356, 910,  10, 9),   # Thal
     ):
         y0_v, y1_v = max(0, vy - ry_v), min(h, vy + ry_v + 1)
         x0_v, x1_v = max(0, vx - rx_v), min(w, vx + rx_v + 1)
@@ -1231,6 +1310,7 @@ def generate_all_symbols(
         (angmar_spires, 0), (oases, 0), (desert_mesas, 0), (ice_floes, 0),
         (leaves, 0), (pines, 0), (jungles, 0), (fangorn_giants, 0),
         (med_mtns, 0), (big_mtns, 0), (special_mtns, 0), (spiderwebs, 0),
+        (tier1_landmarks, 1),
         (fields_major, 1), (villages_major, 1), (marsh_fallen_detail, 1), (dead_trees, 1),
         (ruins_arnor, 1), (ruins_elven, 1), (ancient_relics, 1), (rohan_barrows, 1), (vineyards, 1),
         (fields_minor, 2), (villages_minor, 2),

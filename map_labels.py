@@ -57,6 +57,7 @@ class MapLabels:
         self._sprite_cache = OrderedDict()
         self._last_label_sprite = {}   # (text, angle, curve, typ, map_style, on_dark) -> (size_px, surf)
         self._sorted_labels = None
+        self.last_macro_rects = []
 
     @classmethod
     def load(cls):
@@ -392,11 +393,18 @@ class MapLabels:
             self._sprite_cache.popitem(last=False)
         return surf
 
-    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", map_style="papier", fast_zoom=False, skip_names=None):
-        """Zeichnet alle sichtbaren geografischen Beschriftungen in der aktuellen Sprache."""
+    def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", map_style="papier", fast_zoom=False, skip_names=None, layer="all", avoid_rects=None):
+        """Zeichnet sichtbare geografische Beschriftungen (layer='macro', 'detail' oder 'all') mit 3-Phasen-Kollisionsvermeidung."""
         vx, vy, vw, vh = view
         if vw <= 0 or vh <= 0:
             return
+        macro_types = {"reich", "meer", "region", "gebirge", "wald"}
+        detail_types = {"subregion", "fluss", "tal", "notiz"}
+        if layer == "macro":
+            self.last_macro_rects = []
+        elif layer == "all":
+            self.last_macro_rects = []
+
         skip_norm = {_norm_label_key(n) for n in skip_names} if skip_names else None
         # Bildschirm-Pixel pro 1x-Datenpixel (8192 x 5632)
         px_per_1x = (map_w / vw) * (base_w / DATA_W)
@@ -431,10 +439,16 @@ class MapLabels:
         )
         placed_rects = []
         detail_placed = []
+        blocked_ext = (list(self.last_macro_rects) if layer == "detail" else []) + (list(avoid_rects) if avoid_rects else [])
         zoom_builds = 0
         max_zoom_builds = 4
 
         for lb in labels_iter:
+            typ = lb.get("typ", "region")
+            if layer == "macro" and typ not in macro_types:
+                continue
+            if layer == "detail" and typ not in detail_types:
+                continue
             min_z = float(lb.get("min_zoom", 0.0))
             max_z = float(lb.get("max_zoom", 99.0))
             if zoom < min_z or zoom > max_z + 0.5:
@@ -449,14 +463,13 @@ class MapLabels:
             if sx < -260 or sx > map_w + 260 or sy < -160 or sy > map_h + 160:
                 continue
 
-            typ = lb.get("typ", "region")
             base_size = float(lb["size"])
             is_macro = (
                 (typ == "reich")
                 or (typ == "meer" and base_size >= 40.0)
                 or (typ == "gebirge" and base_size >= 28.0)
             )
-            scale_k = 1.05 if typ in ("fluss", "subregion", "tal", "notiz") else 1.12
+            scale_k = 1.05 if typ in detail_types else 1.12
             raw_sz = base_size * px_per_1x * scale_k
             min_sz_floor = 8.4 if typ == "notiz" else 8.8
             if is_world_zoom:
@@ -483,6 +496,15 @@ class MapLabels:
             if skip_norm and _norm_label_key(text) in skip_norm:
                 continue
             on_dark = (map_style == "farbe") and (lb.get("text", "") in dark_names or text in dark_names)
+
+            # Sanftes Ein- und Ausblenden an min_zoom und max_zoom vor teurer Sprite-Erzeugung prüfen
+            fade = 1.0
+            if min_z > 0.0 and zoom < min_z + 0.35:
+                fade *= max(0.0, (zoom - min_z) / 0.35)
+            if zoom > max_z:
+                fade *= max(0.0, 1.0 - (zoom - max_z) / 0.5)
+            if fade <= 0.02:
+                continue
 
             angle_q = round(angle, 1)
             curve_eff = round(curve, 1) if size_px >= 16 else 0.0
@@ -521,28 +543,37 @@ class MapLabels:
                     continue
                 if is_macro:
                     placed_rects.append(check_rect)
-            elif typ in ("subregion", "tal", "notiz", "fluss"):
-                if rect.left < 275 and rect.top < 72:
+                if typ in macro_types:
+                    self.last_macro_rects.append(rect.inflate(6, 4))
+            elif typ in detail_types:
+                offsets = (
+                    ((0, 0), (0, -12), (0, 12))
+                    if (typ == "fluss" or abs(angle_q) > 0.3)
+                    else ((0, 0), (0, -14), (0, 14), (-24, 0), (24, 0))
+                )
+                chosen_rect = None
+                for ox, oy in offsets:
+                    cand = pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height())
+                    if cand.left < 4 or cand.right > map_w - 4 or cand.top < 4 or cand.bottom > map_h - 4:
+                        continue
+                    if cand.left < 275 and cand.top < 72:
+                        continue
+                    if cand.top < 56 and cand.right > map_w - 390:
+                        continue
+                    chk = cand.inflate(4, 2)
+                    if chk.collidelist(detail_placed) >= 0 or chk.collidelist(placed_rects) >= 0 or chk.collidelist(blocked_ext) >= 0:
+                        continue
+                    chosen_rect = cand
+                    break
+                if chosen_rect is None:
                     continue
-                if rect.top < 56 and rect.right > map_w - 390:
-                    continue
-                check_rect = rect.inflate(4, 2)
-                if check_rect.collidelist(detail_placed) >= 0:
-                    continue
-                if typ in ("subregion", "tal", "notiz") and check_rect.collidelist(placed_rects) >= 0:
-                    continue
-                detail_placed.append(check_rect)
-            elif typ in ("reich", "region", "wald", "gebirge"):
-                placed_rects.append(rect.inflate(4, 2))
+                dest_x, dest_y = chosen_rect.x, chosen_rect.y
+                detail_placed.append(chosen_rect.inflate(4, 2))
+            elif typ in macro_types:
+                inf = rect.inflate(4, 2)
+                placed_rects.append(inf)
+                self.last_macro_rects.append(rect.inflate(6, 4))
 
-            # Sanftes Ein- und Ausblenden an min_zoom und max_zoom
-            fade = 1.0
-            if min_z > 0.0 and zoom < min_z + 0.35:
-                fade *= max(0.0, (zoom - min_z) / 0.35)
-            if zoom > max_z:
-                fade *= max(0.0, 1.0 - (zoom - max_z) / 0.5)
-            if fade <= 0.02:
-                continue
             if fade < 0.99:
                 sp2 = sp.copy()
                 sp2.set_alpha(int(255 * fade))
