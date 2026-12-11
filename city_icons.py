@@ -867,58 +867,37 @@ class CityIcons:
         sp = self._caption_cache.get(key)
         if sp is not None:
             return sp
-        ss = 2
+        # Native 1:1 FreeType-Rasterung mit feinem 1-px-8-Nachbarn-Halo (kein Weichzeichner!)
         if small:
             if self._font_small is None:
-                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", 11 * ss, bold=False, italic=True)
+                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", 11, bold=False, italic=False)
             font = self._font_small
-            if is_night:
-                fg = font.render(text, True, (218, 208, 186))
-                hl_outer = font.render(text, True, (18, 16, 14))
-                hl_outer.set_alpha(150)
-                hl_inner = font.render(text, True, (18, 16, 14))
-                hl_inner.set_alpha(224)
-            else:
-                fg = font.render(text, True, (46, 32, 20))
-                hl_outer = font.render(text, True, (246, 238, 216))
-                hl_outer.set_alpha(118)
-                hl_inner = font.render(text, True, (250, 244, 226))
-                hl_inner.set_alpha(198)
-            pad_x, pad_y = 4 * ss, 3 * ss
-            radii = ((2.4, hl_outer), (1.3, hl_inner))
+            fg_col = (218, 208, 186) if is_night else (46, 32, 20)
+            hl_col = (18, 16, 14) if is_night else (248, 240, 220)
+            card_a = 200 if is_night else 185
+            diag_a = 110 if is_night else 88
         else:
             if self._font is None:
-                self._font = pygame.font.SysFont("Palatino,Georgia,serif", 13 * ss, bold=True)
+                self._font = pygame.font.SysFont("Palatino,Georgia,serif", 13, bold=True)
             font = self._font
-            if is_night:
-                fg = font.render(text, True, (236, 226, 202))
-                hl_outer = font.render(text, True, (18, 16, 14))
-                hl_outer.set_alpha(160)
-                hl_inner = font.render(text, True, (18, 16, 14))
-                hl_inner.set_alpha(232)
-            else:
-                fg = font.render(text, True, (36, 24, 14))
-                hl_outer = font.render(text, True, (246, 238, 216))
-                hl_outer.set_alpha(140)
-                hl_inner = font.render(text, True, (250, 244, 226))
-                hl_inner.set_alpha(228)
-            pad_x, pad_y = 5 * ss, 4 * ss
-            radii = ((3.0, hl_outer), (1.6, hl_inner))
+            fg_col = (236, 226, 202) if is_night else (36, 24, 14)
+            hl_col = (18, 16, 14) if is_night else (248, 240, 220)
+            card_a = 215 if is_night else 205
+            diag_a = 120 if is_night else 100
 
-        w_hi = fg.get_width() + pad_x * 2
-        h_hi = fg.get_height() + pad_y * 2
-        surf_hi = pygame.Surface((w_hi, h_hi), pygame.SRCALPHA)
+        fg = font.render(text, True, fg_col)
+        hl_card = font.render(text, True, hl_col)
+        hl_card.set_alpha(card_a)
+        hl_diag = font.render(text, True, hl_col)
+        hl_diag.set_alpha(diag_a)
 
-        for r, hl_surf in radii:
-            for dx, dy in _HALO_DIRS:
-                ox = int(round(r * dx))
-                oy = int(round(r * dy))
-                surf_hi.blit(hl_surf, (pad_x + ox, pad_y + oy))
-        surf_hi.blit(fg, (pad_x, pad_y))
-
-        w = max(1, (w_hi + ss - 1) // ss)
-        h = max(1, (h_hi + ss - 1) // ss)
-        surf = pygame.transform.smoothscale(surf_hi, (w, h))
+        pad_x, pad_y = 2, 2
+        surf = pygame.Surface((fg.get_width() + pad_x * 2, fg.get_height() + pad_y * 2), pygame.SRCALPHA)
+        for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            surf.blit(hl_diag, (pad_x + ox, pad_y + oy))
+        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            surf.blit(hl_card, (pad_x + ox, pad_y + oy))
+        surf.blit(fg, (pad_x, pad_y))
         self._caption_cache[key] = surf
         return surf
 
@@ -1023,11 +1002,16 @@ class CityIcons:
         city_placed = []
         bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
         ordered = sorted(self._pending_labels, key=lambda item: item[0])
+        zoom_cap_builds = 0
+        max_zoom_cap_builds = 4
 
         for tier, sx, sy, name, kind, fade, px in ordered:
             is_small = (tier == 3)
-            if fast_zoom and (name, map_style == "nacht", is_small) not in self._caption_cache:
-                continue
+            was_cached = (name, map_style == "nacht", is_small) in self._caption_cache
+            if fast_zoom and not was_cached:
+                if zoom_cap_builds >= max_zoom_cap_builds:
+                    continue
+                zoom_cap_builds += 1
             cap = self._get_caption(name, map_style=map_style, small=is_small)
             if kind == "label_only":
                 candidates = (

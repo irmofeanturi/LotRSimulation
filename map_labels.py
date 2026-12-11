@@ -50,6 +50,7 @@ class MapLabels:
         self.farben = farben
         self.font_path = font_path if os.path.isfile(font_path) else None
         self._fonts = {}
+        self._regular_fonts = {}
         self._italic_fonts = {}
         self._chamber_font_cache = {}
         self._chamber_sprite_cache = {}
@@ -92,6 +93,15 @@ class MapLabels:
             self._fonts[size_px] = f
         return f
 
+    def _get_regular_font(self, size_px, bold=False):
+        size_px = max(10, min(144, int(size_px)))
+        k = (size_px, bool(bold))
+        f = self._regular_fonts.get(k)
+        if f is None:
+            f = pygame.font.SysFont("Palatino,Georgia,serif", size_px, bold=bool(bold), italic=False)
+            self._regular_fonts[k] = f
+        return f
+
     def _get_italic_font(self, size_px, bold=False):
         size_px = max(10, min(144, int(size_px)))
         k = (size_px, bool(bold))
@@ -115,56 +125,48 @@ class MapLabels:
         hit = self._chamber_sprite_cache.get(key)
         if hit is not None:
             return hit
-        ss = 2
-        font = self._get_chamber_font(size_px * ss)
+        # Native 1:1 FreeType-Rasterung mit feinem 1-px-Halo für messerscharfe kleine Schriften
+        font = self._get_chamber_font(size_px)
         lbl = font.render(txt, True, (232, 222, 198) if is_night else (44, 30, 18))
         halo = font.render(txt, True, (20, 18, 16) if is_night else (244, 236, 214))
-        r_halo = max(3, int(round(size_px * ss * 0.14)))
-        pad = r_halo + 3
-        big = pygame.Surface((lbl.get_width() + pad * 2, lbl.get_height() + pad * 2), pygame.SRCALPHA)
+        pad = 2
+        sp = pygame.Surface((lbl.get_width() + pad * 2, lbl.get_height() + pad * 2), pygame.SRCALPHA)
 
-        h_outer = halo.copy()
-        h_outer.set_alpha(145)
-        for ang_deg in range(0, 360, 45):
-            rad = math.radians(ang_deg)
-            big.blit(h_outer, (pad + int(round(math.cos(rad) * r_halo)), pad + int(round(math.sin(rad) * r_halo))))
-        r2 = max(1, r_halo // 2)
-        h_inner = halo.copy()
-        h_inner.set_alpha(205)
-        for ang_deg in range(0, 360, 60):
-            rad = math.radians(ang_deg)
-            big.blit(h_inner, (pad + int(round(math.cos(rad) * r2)), pad + int(round(math.sin(rad) * r2))))
+        h_card = halo.copy()
+        h_card.set_alpha(205)
+        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            sp.blit(h_card, (pad + ox, pad + oy))
+        h_diag = halo.copy()
+        h_diag.set_alpha(110)
+        for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            sp.blit(h_diag, (pad + ox, pad + oy))
         lbl_fg = lbl.copy()
-        lbl_fg.set_alpha(242)
-        big.blit(lbl_fg, (pad, pad))
+        lbl_fg.set_alpha(245)
+        sp.blit(lbl_fg, (pad, pad))
 
-        tw1 = max(2, int(round(big.get_width() / ss)))
-        th1 = max(2, int(round(big.get_height() / ss)))
-        sp = pygame.transform.smoothscale(big, (tw1, th1))
         self._chamber_sprite_cache[key] = sp
         return sp
 
     def _render_sprite(self, text, size_px, tracking_px, angle, typ, map_style="papier", on_dark=False, curve=0.0):
-        curve_q = round(float(curve), 1)
+        curve_eff = round(float(curve), 1) if size_px >= 16 else 0.0
         angle_q = round(float(angle), 1)
-        key = (text, size_px, tracking_px, angle_q, curve_q, typ, map_style, on_dark)
+        key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark)
         hit = self._sprite_cache.get(key)
         if hit is not None:
             self._sprite_cache.move_to_end(key)
             return hit
 
-        # 2x-Übersampling + smoothscale -> gestochen scharfe, seidenweiche Schrift auch bei 1.0x Zoom!
-        ss = 2
-        if typ in ("fluss", "subregion", "tal", "notiz"):
-            font = self._get_italic_font(size_px * ss, bold=(typ == "subregion"))
-        else:
-            font = self._get_font(size_px * ss)
-        tr_ss = tracking_px * ss
+        def _pick_font(px_sz):
+            if typ == "subregion":
+                return self._get_regular_font(px_sz, bold=True)
+            if typ in ("fluss", "tal", "notiz"):
+                return self._get_italic_font(px_sz, bold=False)
+            return self._get_font(px_sz)
 
-        halo_out_a = 145
-        halo_in_a = 205
-        fg_a = 242
-        r_frac = 0.11 if typ in ("gebirge", "wald") else 0.09
+        halo_out_a = 115
+        halo_in_a = 185
+        fg_a = 244
+        r_frac = 0.085 if typ in ("gebirge", "wald") else 0.072
 
         if map_style == "nacht":
             halo = (18, 16, 14)
@@ -174,19 +176,15 @@ class MapLabels:
             elif typ == "fluss":
                 fg = (186, 212, 226)
                 halo = (16, 22, 30)
-                halo_out_a, halo_in_a = 140, 200
             elif typ == "subregion":
-                fg = (222, 212, 186)
-                r_frac, halo_out_a, halo_in_a = 0.08, 145, 215
+                fg = (224, 214, 188)
             elif typ == "tal":
                 fg = (212, 202, 178)
-                r_frac, halo_out_a, halo_in_a = 0.08, 140, 205
             elif typ == "notiz":
                 fg = (196, 186, 164)
-                r_frac, halo_out_a, halo_in_a, fg_a = 0.075, 130, 195, 224
+                fg_a = 222
             else:
                 fg = (236, 226, 200)
-                halo_out_a, halo_in_a = 155, 220
         elif map_style == "farbe":
             if typ == "meer":
                 fg = (224, 238, 248)
@@ -198,26 +196,22 @@ class MapLabels:
                 halo = (22, 16, 16)
                 if typ == "subregion":
                     fg = (234, 222, 194)
-                    r_frac, halo_out_a, halo_in_a = 0.08, 120, 185
                 elif typ == "tal":
                     fg = (226, 214, 188)
-                    r_frac, halo_out_a, halo_in_a = 0.08, 115, 180
                 elif typ == "notiz":
                     fg = (214, 202, 178)
-                    r_frac, halo_out_a, halo_in_a, fg_a = 0.075, 105, 165, 220
+                    fg_a = 220
                 else:
                     fg = (238, 224, 192)
             else:
                 halo = (236, 232, 206)
                 if typ == "subregion":
                     fg = (44, 32, 22)
-                    r_frac, halo_out_a, halo_in_a = 0.08, 120, 185
                 elif typ == "tal":
                     fg = (46, 36, 28)
-                    r_frac, halo_out_a, halo_in_a = 0.08, 115, 180
                 elif typ == "notiz":
                     fg = (58, 46, 36)
-                    r_frac, halo_out_a, halo_in_a, fg_a = 0.075, 105, 165, 220
+                    fg_a = 220
                 else:
                     fg = (32, 22, 16)
         else:
@@ -228,123 +222,172 @@ class MapLabels:
             elif typ == "fluss":
                 fg = (44, 68, 82)
                 halo = perg_halo
-                halo_out_a, halo_in_a = 135, 195
             elif typ == "subregion":
                 fg = (64, 46, 32)
                 halo = perg_halo
-                r_frac, halo_out_a, halo_in_a, fg_a = 0.08, 115, 180, 240
+                fg_a = 242
             elif typ == "tal":
                 fg = (70, 54, 40)
                 halo = perg_halo
-                r_frac, halo_out_a, halo_in_a, fg_a = 0.08, 115, 180, 236
+                fg_a = 238
             elif typ == "notiz":
                 fg = (82, 64, 48)
                 halo = perg_halo
-                r_frac, halo_out_a, halo_in_a, fg_a = 0.075, 105, 165, 215
+                fg_a = 222
             else:
                 fg = tuple(self.farben.get("tinte", [48, 34, 24]))
                 halo = perg_halo
 
-        # Einzelzeichen mit Tracking (Buchstabenabstand) zusammensetzen
-        if (tr_ss > 0 or abs(curve_q) > 0.5) and len(text) > 1:
-            glyphs_fg = [font.render(ch, True, fg) for ch in text]
-            glyphs_hl = [font.render(ch, True, halo) for ch in text]
-            tw = sum(g.get_width() for g in glyphs_fg) + tr_ss * (len(text) - 1)
-            th = max(g.get_height() for g in glyphs_fg)
-        else:
-            glyphs_fg = [font.render(text, True, fg)]
-            glyphs_hl = [font.render(text, True, halo)]
-            tw = glyphs_fg[0].get_width()
-            th = glyphs_fg[0].get_height()
+        straight_horizontal = (abs(angle_q) <= 0.3 and abs(curve_eff) <= 0.5)
+        if straight_horizontal:
+            # Fall A: Native 1:1 FreeType-Rasterung ohne smoothscale-Weichzeichner
+            font = _pick_font(size_px)
+            if tracking_px > 0 and len(text) > 1:
+                glyphs_fg = [font.render(ch, True, fg) for ch in text]
+                glyphs_hl = [font.render(ch, True, halo) for ch in text]
+                tw = sum(g.get_width() for g in glyphs_fg) + tracking_px * (len(text) - 1)
+                th = max(g.get_height() for g in glyphs_fg)
+            else:
+                glyphs_fg = [font.render(text, True, fg)]
+                glyphs_hl = [font.render(text, True, halo)]
+                tw = glyphs_fg[0].get_width()
+                th = glyphs_fg[0].get_height()
 
-        r_halo = max(2, int(round(size_px * ss * r_frac)))
+            big_titles = (size_px >= 24)
+            pad = 3 if big_titles else 2
+            surf = pygame.Surface((tw + pad * 2, th + pad * 2), pygame.SRCALPHA)
 
-        if abs(curve_q) > 0.5 and len(text) > 1 and tw > 4:
-            abs_arc = math.radians(min(95.0, abs(curve_q)))
-            sign = 1.0 if curve_q > 0 else -1.0
-            rad_arc = tw / abs_arc
-            sag = rad_arc * (1.0 - math.cos(abs_arc * 0.5))
-            pad_x = r_halo + max(8, int(round(th * 0.75)))
-            pad_y = r_halo + max(8, int(round(sag + th * 0.75)))
-            big_w = int(math.ceil(tw)) + pad_x * 2
-            big_h = int(math.ceil(th + sag)) + pad_y * 2
-            big = pygame.Surface((big_w, big_h), pygame.SRCALPHA)
-            arc_cx = big_w * 0.5
-            arc_cy = big_h * 0.5
-
-            placed_glyphs = []
-            cur_x = 0.0
-            for g_fg, g_hl in zip(glyphs_fg, glyphs_hl):
-                gw = g_fg.get_width()
-                x_mid = cur_x + gw * 0.5
-                cur_x += gw + tr_ss
-                theta = -abs_arc * 0.5 + (x_mid / max(1.0, float(tw))) * abs_arc
-                px = arc_cx + rad_arc * math.sin(theta)
-                py = arc_cy - sign * (rad_arc * (1.0 - math.cos(theta)) - sag * 0.5)
-                rot_deg = sign * math.degrees(theta)
-                rg_fg = pygame.transform.rotozoom(g_fg, rot_deg, 1.0)
-                rg_hl = pygame.transform.rotozoom(g_hl, rot_deg, 1.0)
-                placed_glyphs.append((px, py, rg_fg, rg_hl))
-
-            for ang_deg in range(0, 360, 60):
-                rad = math.radians(ang_deg)
-                ox = int(round(math.cos(rad) * r_halo))
-                oy = int(round(math.sin(rad) * r_halo))
-                for px, py, _, rg_hl in placed_glyphs:
-                    gh = rg_hl.copy()
-                    gh.set_alpha(halo_out_a)
-                    big.blit(gh, gh.get_rect(center=(int(round(px)) + ox, int(round(py)) + oy)))
-            r2 = max(1, r_halo // 2)
-            for ang_deg in range(0, 360, 60):
-                rad = math.radians(ang_deg)
-                ox = int(round(math.cos(rad) * r2))
-                oy = int(round(math.sin(rad) * r2))
-                for px, py, _, rg_hl in placed_glyphs:
-                    gh = rg_hl.copy()
-                    gh.set_alpha(halo_in_a)
-                    big.blit(gh, gh.get_rect(center=(int(round(px)) + ox, int(round(py)) + oy)))
-            for px, py, rg_fg, _ in placed_glyphs:
-                if fg_a < 255:
-                    gf = rg_fg.copy()
-                    gf.set_alpha(fg_a)
-                    big.blit(gf, gf.get_rect(center=(int(round(px)), int(round(py)))))
-                else:
-                    big.blit(rg_fg, rg_fg.get_rect(center=(int(round(px)), int(round(py)))))
-        else:
-            pad = r_halo + 4
-            big = pygame.Surface((tw + pad * 2, th + pad * 2), pygame.SRCALPHA)
-
-            def blit_row(glyphs, ox, oy, alpha_val=255):
+            def blit_row_1x(glyphs, ox, oy, alpha_val=255):
                 cx = pad + ox
                 for g in glyphs:
                     if alpha_val < 255:
                         g2 = g.copy()
                         g2.set_alpha(alpha_val)
-                        big.blit(g2, (cx, pad + oy))
+                        surf.blit(g2, (cx, pad + oy))
                     else:
-                        big.blit(g, (cx, pad + oy))
-                    cx += g.get_width() + tr_ss
+                        surf.blit(g, (cx, pad + oy))
+                    cx += g.get_width() + tracking_px
 
-            # Weicher zweistufiger Halo bei 2x Auflösung
-            for ang_deg in range(0, 360, 45):
-                rad = math.radians(ang_deg)
-                blit_row(glyphs_hl, int(round(math.cos(rad) * r_halo)), int(round(math.sin(rad) * r_halo)), halo_out_a)
-            r2 = max(2, r_halo // 2)
-            for ang_deg in range(0, 360, 60):
-                rad = math.radians(ang_deg)
-                blit_row(glyphs_hl, int(round(math.cos(rad) * r2)), int(round(math.sin(rad) * r2)), halo_in_a)
-            blit_row(glyphs_fg, 0, 0, fg_a)
+            card_a = 165 if typ == "notiz" else (210 if map_style == "nacht" else 195)
+            diag_a = 85 if typ == "notiz" else (120 if map_style == "nacht" else 100)
+            if big_titles:
+                for ox, oy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+                    blit_row_1x(glyphs_hl, ox, oy, 68)
+            for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                blit_row_1x(glyphs_hl, ox, oy, diag_a)
+            for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                blit_row_1x(glyphs_hl, ox, oy, card_a)
+            fg_a_1x = 222 if typ == "notiz" else 245
+            blit_row_1x(glyphs_fg, 0, 0, fg_a_1x)
+        else:
+            # Fall B: Gedreht oder gebogen -> 2x-Übersampling mit maximal EINEM rotozoom
+            ss = 2
+            font = _pick_font(size_px * ss)
+            tr_ss = tracking_px * ss
 
-        if abs(angle_q) > 0.3:
-            big = pygame.transform.rotozoom(big, -angle_q, 1.0)
+            if (tr_ss > 0 or abs(curve_eff) > 0.5) and len(text) > 1:
+                glyphs_fg = [font.render(ch, True, fg) for ch in text]
+                glyphs_hl = [font.render(ch, True, halo) for ch in text]
+                tw = sum(g.get_width() for g in glyphs_fg) + tr_ss * (len(text) - 1)
+                th = max(g.get_height() for g in glyphs_fg)
+            else:
+                glyphs_fg = [font.render(text, True, fg)]
+                glyphs_hl = [font.render(text, True, halo)]
+                tw = glyphs_fg[0].get_width()
+                th = glyphs_fg[0].get_height()
 
-        # Glattes Herunterskalieren 2x -> 1x für perfekte Anti-Aliasing-Kanten bei jedem Zoom!
-        tw1 = max(2, int(round(big.get_width() / ss)))
-        th1 = max(2, int(round(big.get_height() / ss)))
-        surf = pygame.transform.smoothscale(big, (tw1, th1))
+            r_halo = max(2, min(4, int(round(size_px * ss * r_frac))))
+
+            if abs(curve_eff) > 0.5 and len(text) > 1 and tw > 4:
+                abs_arc = math.radians(min(95.0, abs(curve_eff)))
+                sign = 1.0 if curve_eff > 0 else -1.0
+                rad_arc = tw / abs_arc
+                sag = rad_arc * (1.0 - math.cos(abs_arc * 0.5))
+                ang_rad = math.radians(angle_q)
+                cos_a = math.cos(ang_rad)
+                sin_a = math.sin(ang_rad)
+                span_x = abs(tw * cos_a) + abs((th + sag) * sin_a)
+                span_y = abs(tw * sin_a) + abs((th + sag) * cos_a)
+                pad_g = r_halo + max(12, int(round(th * 0.9)))
+                big_w = int(math.ceil(span_x)) + pad_g * 2
+                big_h = int(math.ceil(span_y)) + pad_g * 2
+                big = pygame.Surface((big_w, big_h), pygame.SRCALPHA)
+                arc_cx = big_w * 0.5
+                arc_cy = big_h * 0.5
+
+                placed_glyphs = []
+                cur_x = 0.0
+                for g_fg, g_hl in zip(glyphs_fg, glyphs_hl):
+                    gw = g_fg.get_width()
+                    x_mid = cur_x + gw * 0.5
+                    cur_x += gw + tr_ss
+                    theta = -abs_arc * 0.5 + (x_mid / max(1.0, float(tw))) * abs_arc
+                    lx = rad_arc * math.sin(theta)
+                    ly = -sign * (rad_arc * (1.0 - math.cos(theta)) - sag * 0.5)
+                    px = arc_cx + lx * cos_a - ly * sin_a
+                    py = arc_cy + lx * sin_a + ly * cos_a
+                    rot_deg = sign * math.degrees(theta) - angle_q
+                    rg_fg = pygame.transform.rotozoom(g_fg, rot_deg, 1.0)
+                    rg_hl = pygame.transform.rotozoom(g_hl, rot_deg, 1.0)
+                    placed_glyphs.append((px, py, rg_fg, rg_hl))
+
+                for ang_deg in range(0, 360, 60):
+                    rad = math.radians(ang_deg)
+                    ox = int(round(math.cos(rad) * r_halo))
+                    oy = int(round(math.sin(rad) * r_halo))
+                    for px, py, _, rg_hl in placed_glyphs:
+                        gh = rg_hl.copy()
+                        gh.set_alpha(halo_out_a)
+                        big.blit(gh, gh.get_rect(center=(int(round(px)) + ox, int(round(py)) + oy)))
+                r2 = max(1, r_halo // 2)
+                for ang_deg in range(0, 360, 60):
+                    rad = math.radians(ang_deg)
+                    ox = int(round(math.cos(rad) * r2))
+                    oy = int(round(math.sin(rad) * r2))
+                    for px, py, _, rg_hl in placed_glyphs:
+                        gh = rg_hl.copy()
+                        gh.set_alpha(halo_in_a)
+                        big.blit(gh, gh.get_rect(center=(int(round(px)) + ox, int(round(py)) + oy)))
+                for px, py, rg_fg, _ in placed_glyphs:
+                    if fg_a < 255:
+                        gf = rg_fg.copy()
+                        gf.set_alpha(fg_a)
+                        big.blit(gf, gf.get_rect(center=(int(round(px)), int(round(py)))))
+                    else:
+                        big.blit(rg_fg, rg_fg.get_rect(center=(int(round(px)), int(round(py)))))
+            else:
+                pad = r_halo + 4
+                big = pygame.Surface((tw + pad * 2, th + pad * 2), pygame.SRCALPHA)
+
+                def blit_row(glyphs, ox, oy, alpha_val=255):
+                    cx = pad + ox
+                    for g in glyphs:
+                        if alpha_val < 255:
+                            g2 = g.copy()
+                            g2.set_alpha(alpha_val)
+                            big.blit(g2, (cx, pad + oy))
+                        else:
+                            big.blit(g, (cx, pad + oy))
+                        cx += g.get_width() + tr_ss
+
+                for ang_deg in range(0, 360, 45):
+                    rad = math.radians(ang_deg)
+                    blit_row(glyphs_hl, int(round(math.cos(rad) * r_halo)), int(round(math.sin(rad) * r_halo)), halo_out_a)
+                r2 = max(1, r_halo // 2)
+                for ang_deg in range(0, 360, 60):
+                    rad = math.radians(ang_deg)
+                    blit_row(glyphs_hl, int(round(math.cos(rad) * r2)), int(round(math.sin(rad) * r2)), halo_in_a)
+                blit_row(glyphs_fg, 0, 0, fg_a)
+
+                if abs(angle_q) > 0.3:
+                    big = pygame.transform.rotozoom(big, -angle_q, 1.0)
+
+            tw1 = max(2, int(round(big.get_width() / ss)))
+            th1 = max(2, int(round(big.get_height() / ss)))
+            surf = pygame.transform.smoothscale(big, (tw1, th1))
 
         self._sprite_cache[key] = surf
-        self._last_label_sprite[(text, angle_q, curve_q, typ, map_style, on_dark)] = (size_px, surf)
+        self._last_label_sprite[(text, angle_q, typ, map_style, on_dark)] = (size_px, surf)
         while len(self._sprite_cache) > self.CACHE_MAX:
             self._sprite_cache.popitem(last=False)
         return surf
@@ -388,6 +431,8 @@ class MapLabels:
         )
         placed_rects = []
         detail_placed = []
+        zoom_builds = 0
+        max_zoom_builds = 4
 
         for lb in labels_iter:
             min_z = float(lb.get("min_zoom", 0.0))
@@ -413,7 +458,7 @@ class MapLabels:
             )
             scale_k = 1.05 if typ in ("fluss", "subregion", "tal", "notiz") else 1.12
             raw_sz = base_size * px_per_1x * scale_k
-            min_sz_floor = 7.2 if typ in ("subregion", "tal", "notiz", "fluss") else 8.5
+            min_sz_floor = 8.4 if typ == "notiz" else 8.8
             if is_world_zoom:
                 if is_macro:
                     if raw_sz < 4.0:
@@ -425,7 +470,8 @@ class MapLabels:
                 continue
             # Auf 2-px-Schritte quantisieren -> 100% Cache-Treffer beim Schieben!
             max_px = max_px_by_typ.get(typ, 44)
-            size_px = max(10, min(max_px, int(round(raw_sz / 2.0) * 2)))
+            min_px = 12 if typ in ("subregion", "fluss", "tal") else 11
+            size_px = max(min_px, min(max_px, int(round(raw_sz / 2.0) * 2)))
             tracking_px = max(0, int(round(float(lb.get("tracking", 0)) * px_per_1x * 0.90)))
             if is_world_zoom:
                 tracking_px = min(tracking_px, 4)
@@ -438,19 +484,29 @@ class MapLabels:
                 continue
             on_dark = (map_style == "farbe") and (lb.get("text", "") in dark_names or text in dark_names)
 
+            angle_q = round(angle, 1)
+            curve_eff = round(curve, 1) if size_px >= 16 else 0.0
             if fast_zoom:
-                # Während laufenden Zooms: nur bereits gecachte Sprites blitzschnell skalieren (kein 2x-Neuaufbau im Zoom-Frame)
-                prev = self._last_label_sprite.get((text, round(angle, 1), round(curve, 1), typ, map_style, on_dark))
-                if prev is None:
-                    continue
-                prev_sz, prev_sp = prev
-                if abs(prev_sz - size_px) <= 2:
-                    sp = prev_sp
+                exact_key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark)
+                sp = self._sprite_cache.get(exact_key)
+                if sp is not None:
+                    self._sprite_cache.move_to_end(exact_key)
                 else:
-                    sc = size_px / max(1.0, float(prev_sz))
-                    nw = max(2, int(round(prev_sp.get_width() * sc)))
-                    nh = max(2, int(round(prev_sp.get_height() * sc)))
-                    sp = pygame.transform.scale(prev_sp, (nw, nh))
+                    prev = self._last_label_sprite.get((text, angle_q, typ, map_style, on_dark))
+                    if (prev is None or abs(prev[0] - size_px) >= 4) and zoom_builds < max_zoom_builds:
+                        sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve)
+                        zoom_builds += 1
+                    elif prev is None:
+                        continue
+                    else:
+                        prev_sz, prev_sp = prev
+                        if abs(prev_sz - size_px) <= 1:
+                            sp = prev_sp
+                        else:
+                            sc = size_px / max(1.0, float(prev_sz))
+                            nw = max(2, int(round(prev_sp.get_width() * sc)))
+                            nh = max(2, int(round(prev_sp.get_height() * sc)))
+                            sp = pygame.transform.smoothscale(prev_sp, (nw, nh))
             else:
                 sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve)
 
