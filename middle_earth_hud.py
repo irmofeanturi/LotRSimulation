@@ -219,6 +219,24 @@ def screen_to_norm(sx, sy):
     return (bx / BASE_W, by / BASE_H)
 
 
+def _mouse_pos(raw_pos):
+    """Mappt rohe SDL2-Fensterkoordinaten bei abweichender Fenster-/Retina-Größe sauber auf (WIN_W, WIN_H)."""
+    try:
+        ww, wh = pygame.display.get_window_size()
+        if ww > 0 and wh > 0 and (ww != WIN_W or wh != WIN_H):
+            return (
+                int(round(raw_pos[0] * WIN_W / ww)),
+                int(round(raw_pos[1] * WIN_H / wh)),
+            )
+    except (pygame.error, AttributeError):
+        pass
+    return (int(raw_pos[0]), int(raw_pos[1]))
+
+
+def _current_mouse_pos():
+    return _mouse_pos(pygame.mouse.get_pos())
+
+
 def clamp_camera():
     """Keep the viewport inside the map; auto-centres when fully zoomed out."""
     global CAM_X, CAM_Y
@@ -2195,6 +2213,19 @@ CURSOR_RIM = (236, 226, 204)      # light parchment rim around the silhouette
 CURSOR_PX = 32
 _CURSORS = {}
 _CURSOR_STATE = None
+_BLANK_CURSOR = None
+_BLANK_CURSOR_READY = False
+
+
+def _get_blank_cursor():
+    global _BLANK_CURSOR, _BLANK_CURSOR_READY
+    if not _BLANK_CURSOR_READY:
+        _BLANK_CURSOR_READY = True
+        try:
+            _BLANK_CURSOR = pygame.cursors.Cursor((8, 8), (0, 0), (0,) * 8, (0,) * 8)
+        except (pygame.error, AttributeError, TypeError):
+            _BLANK_CURSOR = None
+    return _BLANK_CURSOR
 
 
 def _capsule(surf, color, a, b, r, k):
@@ -2309,53 +2340,68 @@ def _gauntlet(closed):
     return img, hot
 
 
-def set_cursor(state):
+def set_cursor(state, force=False):
     """state: 'arrow', 'point' (legend), 'open' (over the map) or 'grab' (dragging).
     The gauntlet is drawn by draw_cursor() into the frame instead of being a
     system cursor: macOS shows custom SDL cursors at half resolution on Retina
     screens (they look pixelated), the frame itself is scaled smoothly."""
     global _CURSOR_STATE
-    if state == _CURSOR_STATE:
+    if not force and state == _CURSOR_STATE:
         return
     _CURSOR_STATE = state
-    try:
-        if state in ("open", "grab"):
+    if state in ("open", "grab"):
+        try:
+            bc = _get_blank_cursor()
+            if bc is not None:
+                pygame.mouse.set_cursor(bc)
+        except (pygame.error, AttributeError, TypeError):
+            pass
+        try:
             pygame.mouse.set_visible(False)
-        else:
-            pygame.mouse.set_visible(True)
+        except (pygame.error, AttributeError, TypeError):
+            pass
+    else:
+        try:
             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND if state == "point"
                                     else pygame.SYSTEM_CURSOR_ARROW)
-    except (pygame.error, AttributeError, TypeError):
-        pass
+        except (pygame.error, AttributeError, TypeError):
+            pass
+        try:
+            pygame.mouse.set_visible(True)
+        except (pygame.error, AttributeError, TypeError):
+            pass
 
 
-def draw_cursor(surf):
+def draw_cursor(surf, mouse=None, dragging_pan=False):
     """Draw the gauntlet at the mouse position (call last, right before flip)."""
     if _CURSOR_STATE not in ("open", "grab") or not pygame.mouse.get_focused():
+        return
+    mx, my = mouse if mouse is not None else _current_mouse_pos()
+    if not dragging_pan and not (0 <= mx < MAP_W and 0 <= my < MAP_H):
         return
     if _CURSOR_STATE not in _CURSORS:
         _CURSORS[_CURSOR_STATE] = _gauntlet(_CURSOR_STATE == "grab")
     img, hot = _CURSORS[_CURSOR_STATE]
-    mx, my = pygame.mouse.get_pos()
     surf.blit(img, (mx - hot[0], my - hot[1]))
 
 
 def update_hover(mouse, drag=None):
     """Find the route/region under the mouse and pick the mouse cursor."""
     global HOVER_TRACK, HOVER_REGION, HOVER_OTHER_PATH
-    if is_zooming():
-        return
-    name = None
-    other_hov = None
     on_ui = False
-    on_map = mouse[0] < MAP_W and mouse[1] < MAP_H
-    if on_map and (sidebar_btn_rect().collidepoint(mouse)
-                   or fullscreen_btn_rect().collidepoint(mouse)
-                   or help_btn_rect().collidepoint(mouse)
-                   or lang_btn_rect().collidepoint(mouse)
-                   or (WAR_BORDERS is not None and borders_btn_rect().collidepoint(mouse))
-                   or (len(_TILE_MAPS) > 1 and style_btn_rect().collidepoint(mouse))
-                   or (_DETAIL_CARD_RECT is not None and _DETAIL_CARD_RECT.collidepoint(mouse))):
+    on_map = (0 <= mouse[0] < MAP_W and 0 <= mouse[1] < MAP_H)
+    if on_map and (
+        sidebar_btn_rect().collidepoint(mouse)
+        or fullscreen_btn_rect().collidepoint(mouse)
+        or help_btn_rect().collidepoint(mouse)
+        or lang_btn_rect().collidepoint(mouse)
+        or layers_btn_rect().collidepoint(mouse)
+        or (len(_TILE_MAPS) > 1 and style_btn_rect().collidepoint(mouse))
+        or (LAYERS_MENU_OPEN and any(r.collidepoint(mouse) for r, _ in _LAYER_ITEM_RECTS))
+        or (_DETAIL_CARD_RECT is not None and _DETAIL_CARD_RECT.collidepoint(mouse))
+        or (BATTLES is not None and SHOW_BATTLES and BATTLES._card_rect is not None and BATTLES._card_rect.collidepoint(mouse))
+        or SHOW_HELP
+    ):
         on_ui = True
         on_map = False
     elif mouse[1] >= MAP_H:
@@ -2365,35 +2411,38 @@ def update_hover(mouse, drag=None):
                 or timeline_hit_rect().collidepoint(mouse)
                 or slider_hit_rect().collidepoint(mouse)):
             on_ui = True
-    if drag is None:
-        if SIDEBAR_OPEN:
-            for rect, track_name in LEGEND_ROWS:
-                if rect.collidepoint(mouse):
-                    name, on_ui = track_name, True
-            if name is None:
-                for rect, pid in OTHER_PATH_ROWS:
+    if not is_zooming():
+        name = None
+        other_hov = None
+        if drag is None:
+            if SIDEBAR_OPEN:
+                for rect, track_name in LEGEND_ROWS:
                     if rect.collidepoint(mouse):
-                        other_hov, on_ui = pid, True
-                        break
-            if name is None and other_hov is None:
-                for row_f, _fname, _fnote, _clipped in FALLEN_ROWS:
-                    if row_f.collidepoint(mouse):
-                        on_ui = True
-                        break
-        if name is None and other_hov is None and on_map:
-            best = 9.0                                       # hit radius in px
-            for track in TRACKS:
-                pts = _screen_routes()[track["name"]]
-                for a, b in zip(pts, pts[1:]):
-                    d = _seg_dist(mouse, a, b)
-                    if d < best:
-                        best, name = d, track["name"]
-    HOVER_TRACK = name
-    HOVER_OTHER_PATH = other_hov
-    if drag is None and on_map and REGION_OV is not None:
-        HOVER_REGION = REGION_OV.hover_info(screen_to_norm(mouse[0], mouse[1]), ZOOM, LANG)
-    else:
-        HOVER_REGION = None
+                        name, on_ui = track_name, True
+                if name is None:
+                    for rect, pid in OTHER_PATH_ROWS:
+                        if rect.collidepoint(mouse):
+                            other_hov, on_ui = pid, True
+                            break
+                if name is None and other_hov is None:
+                    for row_f, _fname, _fnote, _clipped in FALLEN_ROWS:
+                        if row_f.collidepoint(mouse):
+                            on_ui = True
+                            break
+            if name is None and other_hov is None and on_map:
+                best = 9.0                                       # hit radius in px
+                for track in TRACKS:
+                    pts = _screen_routes()[track["name"]]
+                    for a, b in zip(pts, pts[1:]):
+                        d = _seg_dist(mouse, a, b)
+                        if d < best:
+                            best, name = d, track["name"]
+        HOVER_TRACK = name
+        HOVER_OTHER_PATH = other_hov
+        if drag is None and on_map and REGION_OV is not None:
+            HOVER_REGION = REGION_OV.hover_info(screen_to_norm(mouse[0], mouse[1]), ZOOM, LANG)
+        else:
+            HOVER_REGION = None
     if drag == "pan":
         set_cursor("grab")
     elif drag is None and on_map:
@@ -3084,7 +3133,7 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
         FALLEN_ROWS.clear()
         return
     if mouse is None:
-        mouse = pygame.mouse.get_pos()
+        mouse = _current_mouse_pos()
     px = MAP_W
     pygame.draw.rect(surf, (22, 20, 26), (px, 0, PANEL_W, MAP_H))
     # Edle Doppel-Goldleiste + vertikale Innenschattierung links
@@ -3719,16 +3768,17 @@ def run_calibration(screen, bg, fonts, tile_map=None, sharp=None):
                 elif event.key == pygame.K_0:
                     reset_view()
             elif event.type == pygame.MOUSEWHEEL:
-                mx, my = pygame.mouse.get_pos()
+                mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
                     # Sanfte, benutzerfreundliche Zoom-Kurve (verhindert Überschießen am macOS-Trackpad)
                     step_y = max(-3, min(3, event.y))
                     set_zoom(ZOOM * (1.09 ** step_y), focus=(mx, my))
             elif event.type == pygame.MOUSEBUTTONDOWN:
+                pos = _mouse_pos(event.pos)
                 if event.button == 3:
                     panning = True
-                elif event.button == 1 and idx < len(names) and event.pos[0] < MAP_W and event.pos[1] < MAP_H:
-                    coords[names[idx]] = screen_to_norm(event.pos[0], event.pos[1])
+                elif event.button == 1 and idx < len(names) and pos[0] < MAP_W and pos[1] < MAP_H:
+                    coords[names[idx]] = screen_to_norm(pos[0], pos[1])
                     idx += 1
             elif event.type == pygame.MOUSEBUTTONUP and event.button == 3:
                 panning = False
@@ -3777,18 +3827,31 @@ def save_calibration(coords):
 
 def _toggle_fullscreen(screen):
     """Schaltet ohne Neustart sauber zwischen Fenster- und Vollbildmodus um (macOS SDL2-sicher)."""
-    global FULLSCREEN, _WINDOWED_SIZE
+    global FULLSCREEN, _WINDOWED_SIZE, _CURSOR_STATE
     if not FULLSCREEN:
         _WINDOWED_SIZE = (WIN_W, WIN_H)
         FULLSCREEN = True
-        screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        fs_size = (0, 0)
+        if sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy":
+            try:
+                ds = pygame.display.get_desktop_sizes()
+                if ds and ds[0][0] > 0 and ds[0][1] > 0:
+                    fs_size = ds[0]
+            except (pygame.error, AttributeError, IndexError):
+                fs_size = (0, 0)
+        screen = pygame.display.set_mode(fs_size, pygame.FULLSCREEN)
     else:
         FULLSCREEN = False
         screen = pygame.display.set_mode(_WINDOWED_SIZE, pygame.RESIZABLE)
+    try:
+        pygame.event.pump()
+    except (pygame.error, AttributeError):
+        pass
     surf = pygame.display.get_surface()
     if surf is not None:
         screen = surf
     update_layout(*screen.get_size())
+    _CURSOR_STATE = None
     return screen
 
 
@@ -3819,7 +3882,7 @@ def _toggle_map_style():
 
 # --------------------------------------------------------------------------- Main loop
 def main():
-    global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE
+    global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE, _CURSOR_STATE
     global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
     global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
     global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
@@ -3933,6 +3996,7 @@ def main():
     playing = True
     drag = None                  # one of: "time", "speed", "zoom", "pan"
     pan_start = None
+    pan_last = None
     pan_moved = False
 
     resize_events = {pygame.VIDEORESIZE}
@@ -3940,6 +4004,17 @@ def main():
         ev_id = getattr(pygame, attr, None)
         if ev_id is not None:
             resize_events.add(ev_id)
+    focus_gain_events = set()
+    for attr in ("WINDOWENTER", "WINDOWFOCUSGAINED", "WINDOWRESTORED"):
+        ev_id = getattr(pygame, attr, None)
+        if ev_id is not None:
+            focus_gain_events.add(ev_id)
+    focus_loss_events = set()
+    for attr in ("WINDOWLEAVE", "WINDOWFOCUSLOST"):
+        ev_id = getattr(pygame, attr, None)
+        if ev_id is not None:
+            focus_loss_events.add(ev_id)
+    ev_focus_lost = getattr(pygame, "WINDOWFOCUSLOST", None)
 
     while True:
         dt = clock.tick(60) / 1000.0
@@ -3965,6 +4040,17 @@ def main():
                     update_layout(*screen.get_size())
                     if raw is not None:
                         bg = scale_background(raw)
+                _CURSOR_STATE = None
+            elif event.type in focus_gain_events:
+                _CURSOR_STATE = None
+            elif event.type in focus_loss_events:
+                set_cursor("arrow", force=True)
+                _CURSOR_STATE = None
+                if ev_focus_lost is not None and event.type == ev_focus_lost:
+                    drag = None
+                    pan_start = None
+                    pan_last = None
+                    pan_moved = False
             elif event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_ESCAPE, pygame.K_q):
                     if event.key == pygame.K_ESCAPE and SHOW_HELP:
@@ -4023,13 +4109,20 @@ def main():
                     minute = _step_event_minute(minute, 1)
                     timeline_jumped = True
             elif event.type == pygame.MOUSEWHEEL:
-                mx, my = pygame.mouse.get_pos()
+                mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
                     # Sanfte, benutzerfreundliche Zoom-Kurve (verhindert Überschießen am macOS-Trackpad)
                     step_y = max(-3, min(3, event.y))
                     set_zoom(ZOOM * (1.09 ** step_y), focus=(mx, my))
-            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                pos = event.pos
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 2, 3):
+                pos = _mouse_pos(event.pos)
+                if event.button in (2, 3):
+                    if pos[0] < MAP_W and pos[1] < MAP_H:
+                        drag = "pan"
+                        pan_start = pos
+                        pan_last = pos
+                        pan_moved = True
+                    continue
                 hit_layer_item = None
                 if LAYERS_MENU_OPEN:
                     for rr, lid in _LAYER_ITEM_RECTS:
@@ -4038,25 +4131,39 @@ def main():
                             break
                 if hit_layer_item is not None:
                     _toggle_layer(hit_layer_item)
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif layers_btn_rect().collidepoint(pos):
+                    SHOW_HELP = False
                     LAYERS_MENU_OPEN = not LAYERS_MENU_OPEN
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif len(_TILE_MAPS) > 1 and style_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
+                    SHOW_HELP = False
                     nxt = _toggle_map_style()
                     if nxt is not None:
                         tile_map = nxt
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif help_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
                     SHOW_HELP = not SHOW_HELP
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif lang_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
+                    SHOW_HELP = False
                     _toggle_language()
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif sidebar_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
+                    SHOW_HELP = False
                     _toggle_sidebar()
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
                 elif fullscreen_btn_rect().collidepoint(pos):
                     LAYERS_MENU_OPEN = False
+                    SHOW_HELP = False
                     screen = _toggle_fullscreen(screen)
+                    drag = None; pan_start = None; pan_last = None; pan_moved = False
+                elif SHOW_HELP:
+                    SHOW_HELP = False
                 elif LAYERS_MENU_OPEN:
                     LAYERS_MENU_OPEN = False
                 elif _DETAIL_CLOSE_RECT is not None and _DETAIL_CLOSE_RECT.collidepoint(pos):
@@ -4103,10 +4210,11 @@ def main():
                 elif pos[0] < MAP_W and pos[1] < MAP_H:
                     drag = "pan"
                     pan_start = pos
+                    pan_last = pos
                     pan_moved = False
-            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                if drag == "pan" and not pan_moved:
-                    pos = event.pos
+            elif event.type == pygame.MOUSEBUTTONUP and event.button in (1, 2, 3):
+                if event.button == 1 and drag == "pan" and not pan_moved:
+                    pos = _mouse_pos(event.pos)
                     if pos[0] < MAP_W and pos[1] < MAP_H:
                         if BATTLES is not None and SHOW_BATTLES and BATTLES.handle_click(pos):
                             pass
@@ -4120,27 +4228,45 @@ def main():
                                 SELECTED_REGION = None
                 drag = None
                 pan_start = None
+                pan_last = None
                 pan_moved = False
             elif event.type == pygame.MOUSEMOTION:
+                pos = _mouse_pos(event.pos)
+                btns_held = getattr(event, "buttons", None)
+                if drag is not None and btns_held is not None and not any(btns_held[:3]):
+                    drag = None
+                    pan_start = None
+                    pan_last = None
+                    pan_moved = False
                 if drag == "speed":
-                    speed = speed_from_x(event.pos[0])
+                    speed = speed_from_x(pos[0])
                 elif drag == "zoom":
-                    set_zoom(zoom_from_x(event.pos[0]))
+                    set_zoom(zoom_from_x(pos[0]))
                 elif drag == "time":
-                    minute = time_from_x(event.pos[0])
+                    minute = time_from_x(pos[0])
                     timeline_jumped = True
                 elif drag == "pan":
+                    dx, dy = 0, 0
                     if not pan_moved and pan_start is not None:
-                        if math.hypot(event.pos[0] - pan_start[0], event.pos[1] - pan_start[1]) >= 5.0:
+                        if math.hypot(pos[0] - pan_start[0], pos[1] - pan_start[1]) >= 3.5:
                             pan_moved = True
-                    if pan_moved:
+                            dx = pos[0] - pan_start[0]
+                            dy = pos[1] - pan_start[1]
+                    elif pan_moved:
+                        if pan_last is not None:
+                            dx = pos[0] - pan_last[0]
+                            dy = pos[1] - pan_last[1]
+                        if dx == 0 and dy == 0 and getattr(event, "rel", (0, 0)) != (0, 0):
+                            dx, dy = event.rel
+                    pan_last = pos
+                    if pan_moved and (dx != 0 or dy != 0):
                         sc = eff_scale()
-                        CAM_X -= event.rel[0] / sc
-                        CAM_Y -= event.rel[1] / sc
+                        CAM_X -= dx / sc
+                        CAM_Y -= dy / sc
                         clamp_camera()
 
         keys = pygame.key.get_pressed()
-        mouse = pygame.mouse.get_pos()
+        mouse = _current_mouse_pos()
         update_hover(mouse, drag if (drag != "pan" or pan_moved) else None)
         if keys[pygame.K_LEFT]:
             minute = max(0, minute - speed / 60 * dt * 3); playing = False; timeline_jumped = True
@@ -4246,7 +4372,7 @@ def main():
         screen.set_clip(None)
         draw_panel(screen, fonts, minute, day, playing, mouse=mouse)
         draw_bottom_bar(screen, fonts, minute, speed, ZOOM, playing, mouse=mouse)
-        draw_cursor(screen)
+        draw_cursor(screen, mouse=mouse, dragging_pan=(drag == "pan"))
         pygame.display.flip()
 
 
