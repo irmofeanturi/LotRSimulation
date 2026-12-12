@@ -1684,14 +1684,16 @@ def make_city_landmark(kind, size=(76, 60), mode="papier"):
         _banner(W * 0.50, H * 0.35, H * 0.15, W * 0.11, H * 0.07, rohan_g)
 
     elif kind == "minas_morgul":
-        # Minas Morgul: bleich-fahle Mondstein-/Knochengrau-Feste (kein pastelliges Mintgrün)
+        # Minas Morgul: bleich-fahle Mondstein-/Knochengrau-Feste mit zartem geistergrünem Schimmer
         # auf dunkler Ephel-Dúath-Talsohle mit nadelförmigem Hexenturm & kalten jadegrünen Schlitzen
-        d.ellipse([W * 0.10, H * 0.74, W * 0.90, H * 0.95], fill=(56, 62, 54, 165))
-        d.ellipse([W * 0.34, H * 0.14, W * 0.66, H * 0.48], fill=(152, 198, 154, 42))
-        morg_l = (184, 190, 176, 244)
-        morg_m = (124, 132, 120, 244)
-        morg_d = (72, 78, 72, 246)
-        jade_slit = (164, 224, 166, 225)
+        d.ellipse([W * 0.08, H * 0.72, W * 0.92, H * 0.96], fill=(50, 62, 52, 172))
+        d.ellipse([W * 0.14, H * 0.10, W * 0.86, H * 0.78], fill=(138, 206, 144, 24))
+        d.ellipse([W * 0.24, H * 0.14, W * 0.76, H * 0.64], fill=(154, 222, 160, 34))
+        d.ellipse([W * 0.34, H * 0.16, W * 0.66, H * 0.50], fill=(172, 236, 176, 46))
+        morg_l = (180, 198, 174, 246)
+        morg_m = (118, 136, 118, 246)
+        morg_d = (66, 80, 68, 248)
+        jade_slit = (168, 242, 172, 236)
         # Äußerer finsterer Vorwall mit spitzen Zinnen & Morgul-Tor
         _rect_facade(W * 0.18, H * 0.68, W * 0.82, by, morg_m, morg_d, 0.36)
         for sx_c in (0.20, 0.32, 0.42, 0.58, 0.68, 0.80):

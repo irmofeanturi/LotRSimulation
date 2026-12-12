@@ -58,7 +58,7 @@
     },
 
     {
-      "id": "amon_sul_ring", "region": "wetterspitze", "x": 3330.0, "y": 1038.0, "min_zoom": 2.65, "icon": "ruin",
+      "id": "amon_sul_ring", "region": "wetterspitze", "x": 3350.0, "y": 1054.0, "min_zoom": 2.65, "icon": "ruin",
       "name": {"de": "Ringmauer von Amon Sûl", "en": "Ring-wall of Amon Sûl"},
       "text": {"de": "Zerfallener Steinkranz auf dem Gipfel der Wetterspitze, einst Hauptwarte des Palantír von Arnor.", "en": "Shattered stone ring atop Weathertop, once the great watch-tower housing a seeing-stone of Arnor."}
     },
@@ -68,7 +68,7 @@
       "text": {"de": "Alte dreibögige Steinbrücke über den Weißquell, jenseits der die einsamen Trollhöhen bis Bruchtal ansteigen.", "en": "Ancient three-arched stone span over the Hoarwell marking the entry to the lonely Trollshaws."}
     },
     {
-      "id": "stone_trolls_clearing", "region": "wetterspitze", "x": 3542.0, "y": 1046.0, "min_zoom": 2.80, "icon": "statue",
+      "id": "stone_trolls_clearing", "region": "wetterspitze", "x": 3562.0, "y": 1046.0, "min_zoom": 2.80, "icon": "statue",
       "name": {"de": "Versteinerte Trolle", "en": "Stone Trolls' Clearing"},
       "text": {"de": "Abgelegene Waldlichtung in den Trollhöhen, auf der drei gewaltige Steingestalten vom Morgenlicht gebannt wurden.", "en": "Hidden glade in the Trollshaws where three hulking figures stand frozen into mossy stone."}
     },
@@ -99,17 +99,17 @@
       "text": {"de": "Steiler Gebirgspfad am Fuß des Caradhras, auf dem Stürme den Übergang über das Nebelgebirge erzwingen können.", "en": "Steep mountain trail beneath Caradhras where fierce winter storms often bar the high pass."}
     },
     {
-      "id": "goblin_town_caves", "region": "nebelgebirge", "x": 3804.0, "y": 1025.0, "min_zoom": 2.75, "icon": "cave",
+      "id": "goblin_town_caves", "region": "nebelgebirge", "x": 3824.0, "y": 1026.0, "min_zoom": 2.75, "icon": "cave",
       "name": {"de": "Höhlen des Goblinkönigs", "en": "Goblin-town Caves"},
       "text": {"de": "Finsteres Stollenwerk tief unter dem Hohen Pass im Nebelgebirge, in dem einst Thorins Gemeinschaft vor den Orks floh.", "en": "Dark labyrinth of caverns beneath the High Pass where Thorin's company escaped the Great Goblin."}
     },
     {
-      "id": "the_carrock", "region": "nebelgebirge", "x": 3970.4, "y": 1004.0, "min_zoom": 2.80, "icon": "stone",
+      "id": "the_carrock", "region": "nebelgebirge", "x": 3952.0, "y": 1004.0, "min_zoom": 2.80, "icon": "stone",
       "name": {"de": "Die Felsenklippe (Carrock)", "en": "The Carrock"},
       "text": {"de": "Steiler, mitten aus der Strömung des oberen Anduin aufragender Felszacken mit Stufen, auf den die Adler Bilbos Gruppe trugen.", "en": "Steep crag rising amid the upper Anduin with stone-cut steps where the Eagles set down Bilbo's company."}
     },
     {
-      "id": "beorns_house", "region": "nebelgebirge", "x": 3985.1, "y": 1027.0, "min_zoom": 2.75, "icon": "inn",
+      "id": "beorns_house", "region": "nebelgebirge", "x": 4004.0, "y": 1028.0, "min_zoom": 2.75, "icon": "inn",
       "name": {"de": "Beorns Haus", "en": "Beorn's Hall"},
       "text": {"de": "Großes Holz-Langhaus mit Eichenhecke und Bienenstöcken östlich des Anduin, Zuflucht bei Beorn dem Hautwechsler.", "en": "Great timber hall ringed by oak hedges and bee-pastures east of the Anduin, home of Beorn the skin-changer."}
     },
@@ -199,7 +199,7 @@
     },
 
     {
-      "id": "beacon_amon_din", "region": "gondor", "x": 4087.0, "y": 1859.0, "min_zoom": 2.70, "icon": "beacon",
+      "id": "beacon_amon_din", "region": "gondor", "x": 4070.0, "y": 1852.0, "min_zoom": 2.70, "icon": "beacon",
       "name": {"de": "Leuchtfeuer Amon Dîn", "en": "Beacon of Amon Dîn"},
       "text": {"de": "Erster Signalberg westlich von Minas Tirith auf einem steilen Ausläufer des Drúadan-Kamms entlang der Reichsstraße.", "en": "First warning peak northwest of Minas Tirith watching the old road out of Anórien."}
     },
@@ -251,12 +251,12 @@
       "text": {"de": "Dreigestufte Basaltwarte von Gondor erbaut, von zwei schweigenden Steinwächtern am steilen Westtor bewacht.", "en": "Three-tiered watch-tower overlooking the pass into Gorgoroth, guarded by twin silent stone watchers."}
     },
     {
-      "id": "sammath_naur", "region": "mordor", "x": 4309.0, "y": 1811.0, "min_zoom": 2.75, "icon": "beacon",
+      "id": "sammath_naur", "region": "mordor", "x": 4282.0, "y": 1824.0, "min_zoom": 2.75, "icon": "beacon",
       "name": {"de": "Schicksalsklüfte (Sammath Naur)", "en": "Cracks of Doom (Sammath Naur)"},
       "text": {"de": "In den Kegel des Orodruin gehauene Schmiedekammer hoch über der Aschebene, in der der Eine Ring geschmiedet wurde.", "en": "Deep rock chamber carved high into Mount Doom's flank above Gorgoroth where the One Ring was forged."}
     },
     {
-      "id": "towers_of_the_teeth", "region": "mordor", "x": 4215.6, "y": 1696.0, "min_zoom": 2.75, "icon": "gate",
+      "id": "towers_of_the_teeth", "region": "mordor", "x": 4236.0, "y": 1698.0, "min_zoom": 2.75, "icon": "gate",
       "name": {"de": "Türme der Zähne (Carchost & Narchost)", "en": "Towers of the Teeth"},
       "text": {"de": "Zwei zackige schwarze Bastionen links und rechts des Morannon, die das enge Tal von Udûn abriegeln.", "en": "Twin dark fortresses flanking the Iron Gate of Morannon across the narrow mouth of Udûn."}
     }

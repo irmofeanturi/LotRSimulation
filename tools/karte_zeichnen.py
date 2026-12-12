@@ -669,7 +669,7 @@ def generate_all_symbols(
         (3153.3, 923.3,  0.95, "landmark_fornost",       0, 16.0),
         (3470.1, 1328.3, 0.95, "landmark_ost_edhil",     0, 15.0),
         (3293.1, 1310.9, 1.00, "landmark_tharbad",       0, 14.0),
-        (3426.0, 654.0,  1.04, "landmark_carn_dum",      0, 10.5),
+        (3426.0, 654.0,  1.04, "landmark_carn_dum",      0, 24.0),
         (4098.5, 1877.5, 0.96, "landmark_minas_tirith",    0, 15.0),
         (3528.9, 1532.0, 1.00, "landmark_isengard",        0, 11.5),
         (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 15.0),
@@ -748,6 +748,16 @@ def generate_all_symbols(
         (4320.0, 910.0, 0.56, "hill",      5),
         (4378.0, 891.0, 0.56, "mtn_round", 4),
         (4392.0, 894.0, 0.64, "hill",      6),
+        # Ephel-Dúath-Gebirgsring um das Morgul-Tal (Minas Morgul bei 4205, 1846)
+        (4178.0, 1834.0, 0.64, "mtn_crag",   0),
+        (4182.0, 1822.0, 0.72, "mtn_mordor", 1),
+        (4196.0, 1814.0, 0.78, "mtn_crag",   3),
+        (4214.0, 1815.0, 0.74, "mtn_mordor", 2),
+        (4226.0, 1824.0, 0.68, "mtn_mordor", 5),
+        (4178.0, 1866.0, 0.70, "mtn_round",  0),
+        (4194.0, 1874.0, 0.76, "mtn_mordor", 4),
+        (4216.0, 1876.0, 0.74, "mtn_crag",   5),
+        (4233.0, 1870.0, 0.70, "mtn_mordor", 2),
     ):
         ix = min(w - 1, max(0, int(fx)))
         iy = min(h - 1, max(0, int(fy)))
@@ -769,7 +779,7 @@ def generate_all_symbols(
         (3153, 923,  19, 16),  # Fornost Erain
         (3470, 1328, 16, 14),  # Ost-in-Edhil
         (3293, 1311, 15, 13),  # Tharbad
-        (3426, 648,  15, 14),  # Carn Dûm (tief in den Nordbergen Angmars)
+        (3426, 650,  24, 22),  # Carn Dûm (tief in den Nordbergen Angmars, frei von überdeckendem Berg)
         (4099, 1870, 19, 19),  # Minas Tirith
         (3529, 1522, 16, 18),  # Isengart (eng an Methedras/Nan Curunír)
         (4205, 1838, 20, 20),  # Minas Morgul (inkl. Turmspitze frei von Felsbrocken)
