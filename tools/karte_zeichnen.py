@@ -44,6 +44,7 @@ STIL_JSON = os.path.join(STIL_DIR, "stil.json")
 ROADS_JSON = os.path.join(STIL_DIR, "roads.json")
 LABELS_JSON = os.path.join(STIL_DIR, "labels.json")
 BESIEDLUNG_JSON = os.path.join(REPO_DIR, "besiedlung.json")
+KULTURLAND_JSON = os.path.join(REPO_DIR, "kulturland.json")
 
 # Gemeinsamer schreibgeschützter Zustand für Worker-Prozesse (Copy-on-Write via fork)
 _G = {}
@@ -408,10 +409,28 @@ def build_biome_masks_half(import_dir, densities):
         tier_lut[pid] = int(stufen_meta.get(st_key, {}).get("rang", default_rang))
     settlement_tier = tier_lut[pids_half]
 
+    # Paket F.2: Kuratierte Kulturland-Zonen-Maske (ohne Gebirge/Wald) für dezente Grundlasur
+    kult_img = Image.new("L", (w2, h2), 0)
+    if os.path.isfile(KULTURLAND_JSON):
+        with open(KULTURLAND_JSON, encoding="utf-8") as f:
+            k_cfg = json.load(f)
+        kd = ImageDraw.Draw(kult_img)
+        for z in k_cfg.get("zones", []):
+            val = int(max(40, min(255, round(float(z.get("tint_strength", 0.12)) * 1600.0))))
+            for poly in z.get("polygons", []):
+                pts_h = [(float(px) * 0.5, float(py) * 0.5) for px, py in poly]
+                if len(pts_h) >= 3:
+                    kd.polygon(pts_h, fill=val)
+    kult_arr = np.array(kult_img.filter(ImageFilter.BoxBlur(4)), dtype=np.float32)
+    kult_arr[densities["gebirge"] > 95] = 0.0
+    kult_arr[forest_any] *= 0.25
+    kulturland_mask = np.clip(kult_arr, 0.0, 255.0).astype(np.uint8)
+
     return {
         "cat_half": cat,
         "settlement_tier": settlement_tier,
         "besiedlung_cfg": besiedlung_cfg,
+        "kulturland": kulturland_mask,
         "mordor_core": soft_mask(cat == 1, 7),
         "mordor_nurn": soft_mask(cat == 2, 6),
         "mirkwood": soft_mask(mirk_any, 5),
@@ -1157,41 +1176,10 @@ def generate_all_symbols(
                 sc_v = float(rng.uniform(0.70, 0.94))
                 villages_minor.append((bx, by, sc_v, vkind, int(rng.integers(0, 6))))
 
-    # Feldmuster: grobe Hauptfelder im echten Ackerland -> Tier 1 (Stufe 3), feine Zusatzfelder -> Tier 2 (Stufe 4)
-    farm_base = densities["ackerland"].astype(np.float32).copy()
-    if mordor_half is not None:
-        farm_base[mordor_half > 22] = 0.0
-    if dead_marsh_half is not None:
-        farm_base[dead_marsh_half > 128] = 0.0
-    fields_major = _place_poisson_from_mask(
-        farm_base,
-        min_dist_1x=58.0,
-        threshold=68.0,
-        rng=rng,
-        max_count=2200,
-        exclude_mask=no_tree,
-        scale_fn=lambda x, y, v, r: float(r.uniform(0.82, 1.12)),
-        kind_fn=lambda x, y, v, r: ("field_patch", int(r.integers(0, 6))),
-    )
-    farm_detail = farm_base.copy()
-    for vx_v, vy_v, _, _, _ in villages_major + villages_minor:
-        hx, hy = int(vx_v) // 2, int(vy_v) // 2
-        if 4 <= hx < mw - 4 and 4 <= hy < mh - 4:
-            if (raw_leaf[hy, hx] < 70 and raw_pine[hy, hx] < 70 and mtn_score[hy, hx] < 40
-                    and densities["wueste"][hy, hx] < 60):
-                farm_detail[hy - 2:hy + 3, hx - 2:hx + 3] = np.maximum(
-                    farm_detail[hy - 2:hy + 3, hx - 2:hx + 3], 72.0
-                )
-    fields_minor = _place_poisson_from_mask(
-        farm_detail,
-        min_dist_1x=32.0,
-        threshold=58.0,
-        rng=rng,
-        max_count=5500,
-        exclude_mask=no_tree,
-        scale_fn=lambda x, y, v, r: float(r.uniform(0.72, 1.06)),
-        kind_fn=lambda x, y, v, r: ("field_patch", int(r.integers(0, 6))),
-    )
+    # Paket F.2: Globale generische Feldmuster (`field_patch`) entfernt; nur kuratierte
+    # Kulturland-Polygone aus kulturland.json erhalten leichte flächige Terrain-Lasur + Vektor-Mikrodetails.
+    fields_major = []
+    fields_minor = []
 
     # Büsche an Waldrändern & Hügeln -> Tier 2 (nur Stufe 4), NICHT in Mordor!
     forest_any = np.maximum(raw_leaf, raw_pine)
@@ -1403,15 +1391,19 @@ def generate_all_symbols(
         )
         dorw_h = biome_masks.get("dorwinion")
         gond_h = biome_masks.get("gondor")
+        # Paket F.2: Weinberge & Obsthaine strikt auf kuratiertes Kulturland (Lossarnach/Lebennin + Dorwinion)
         vine_mask = np.zeros_like(land_half)
         if dorw_h is not None:
             vine_mask |= (dorw_h > 128)
         if gond_h is not None:
-            # Süd-Gondor (Lebennin/Belfalas) bekommt dezente Weinberge in offenen Tälern
-            vine_mask |= ((gond_h > 128) & (densities["ackerland"] > 35))
-        sc_v = np.where(vine_mask & land_half & (forest_any < 55.0), 155.0 * value_noise(gx, gy, 20.0, 9343), 0.0).astype(np.float32)
+            los_leb = (
+                ((x_h >= 4030.0) & (x_h <= 4108.0) & (y_h >= 1900.0) & (y_h <= 1966.0))
+                | ((x_h >= 3905.0) & (x_h <= 4036.0) & (y_h >= 1968.0) & (y_h <= 2040.0))
+            )
+            vine_mask |= ((gond_h > 128) & los_leb)
+        sc_v = np.where(vine_mask & land_half & (forest_any < 55.0), 165.0 * value_noise(gx, gy, 18.0, 9343), 0.0).astype(np.float32)
         vineyards = _place_poisson_from_mask(
-            sc_v, min_dist_1x=36.0, threshold=84.0, rng=rng, max_count=170, exclude_mask=no_tree,
+            sc_v, min_dist_1x=26.0, threshold=82.0, rng=rng, max_count=85, exclude_mask=no_tree,
             scale_fn=lambda x, y, v, r: float(r.uniform(0.85, 1.15)),
             kind_fn=lambda x, y, v, r: ("vineyard", int(r.integers(0, 6))),
         )
@@ -1643,6 +1635,7 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
                 ("mirkwood",    (22.0,  38.0,  30.0),  0.80),
                 ("mordor_nurn", (82.0,  76.0,  58.0),  0.62),
                 ("mordor_core", (48.0,  38.0,  38.0),  0.82),
+                ("kulturland",  (178.0, 192.0, 106.0), 0.20),
             ]
         elif mode_str == "nacht":
             region_washes = [
@@ -1654,12 +1647,14 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
                 ("mirkwood",    (18.0, 26.0, 24.0), 0.72),
                 ("mordor_nurn", (42.0, 36.0, 32.0), 0.56),
                 ("mordor_core", (30.0, 20.0, 22.0), 0.78),
+                ("kulturland",  (68.0, 74.0, 52.0), 0.14),
             ]
         else:
-            # Im Papier-Look: Mordor dezent asche-dunkler absetzen, damit es sich sofort abhebt
+            # Im Papier-Look: Mordor dezent asche-dunkler absetzen, Kulturland leicht warm-oliv getönt
             region_washes = [
                 ("mordor_nurn", (174.0, 158.0, 138.0), 0.24),
                 ("mordor_core", (134.0, 116.0, 102.0), 0.44),
+                ("kulturland",  (198.0, 188.0, 138.0), 0.16),
             ]
         for bname, bcol, bstr in region_washes:
             bm = biome_masks.get(bname)
@@ -2426,6 +2421,7 @@ def _tiles_signature(import_dir, mode, bake_labels=False):
         ("stil.json", STIL_JSON),
         ("roads.json", ROADS_JSON),
         ("besiedlung.json", BESIEDLUNG_JSON),
+        ("kulturland.json", KULTURLAND_JSON),
         ("kartenschmuck.json", os.path.join(REPO_DIR, "kartenschmuck.json")),
         ("karte_symbole.py", os.path.join(TOOLS_DIR, "karte_symbole.py")),
         ("meer_kunst.py", os.path.join(TOOLS_DIR, "meer_kunst.py")),

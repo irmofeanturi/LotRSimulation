@@ -17,9 +17,29 @@ import pygame
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_JSON = os.path.join(_BASE_DIR, "mikro_details.json")
+KULTURLAND_JSON = os.path.join(_BASE_DIR, "kulturland.json")
 
 _PAD_PX = 170
 _MIN_ACTIVE_ZOOM = 2.25
+
+
+def _h2(ix, iy, seed):
+    """Deterministischer Hash [0..1) ohne PIL/numpy für organische Parzellen-Variation."""
+    n = (int(ix) * 374761393 + int(iy) * 668265263 + int(seed) * 1442695041) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFFFF) / 16777216.0
+
+
+def _point_in_poly(px, py, poly):
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) + 1e-9) + xi):
+            inside = not inside
+        j = i
+    return inside
 
 
 def _palette(map_style):
@@ -29,6 +49,10 @@ def _palette(map_style):
             "ink_soft": (212, 204, 184, 128),
             "wall": (226, 218, 198, 195),
             "parcel": (205, 196, 174, 88),
+            "hedge": (132, 162, 120, 126),
+            "pasture": (182, 174, 148, 86),
+            "orchard": (166, 186, 128, 138),
+            "furrow": (196, 188, 162, 74),
             "bridge": (232, 224, 202, 200),
             "web": (220, 216, 206, 86),
         }
@@ -38,6 +62,10 @@ def _palette(map_style):
             "ink_soft": (62, 46, 32, 122),
             "wall": (46, 34, 24, 188),
             "parcel": (76, 62, 42, 82),
+            "hedge": (46, 82, 36, 138),
+            "pasture": (92, 84, 54, 92),
+            "orchard": (52, 92, 42, 148),
+            "furrow": (92, 74, 48, 76),
             "bridge": (44, 30, 20, 192),
             "web": (228, 224, 210, 112),
         }
@@ -46,6 +74,10 @@ def _palette(map_style):
         "ink_soft": (78, 58, 42, 114),
         "wall": (52, 38, 26, 182),
         "parcel": (92, 72, 50, 74),
+        "hedge": (68, 82, 46, 122),
+        "pasture": (106, 88, 60, 82),
+        "orchard": (70, 84, 48, 134),
+        "furrow": (104, 82, 56, 68),
         "bridge": (48, 34, 22, 188),
         "web": (74, 58, 42, 84),
     }
@@ -147,7 +179,7 @@ def _draw_dotted_polyline(surf, col, pts, step_px, r_px):
 class MikroDetails:
     """Renderer für zoomgestaffelte Mikro-Topografie, Parzellen, Mauern, Furten & Spinnennetze."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, kult_cfg=None):
         mw, mh = cfg.get("map_size", [8192, 5632])
         self.map_w = float(mw)
         self.map_h = float(mh)
@@ -157,6 +189,24 @@ class MikroDetails:
         self.parcels = []
         self.bridges = []
         self.spiderwebs = []
+        self.kultur_zones = []
+        if kult_cfg:
+            for idx, z in enumerate(kult_cfg.get("zones", [])):
+                polys = z.get("polygons", [])
+                all_pts = [p for poly in polys for p in poly]
+                if not all_pts:
+                    continue
+                self.kultur_zones.append({
+                    "id": z.get("id", f"kult_{idx}"),
+                    "seed": 710 + idx * 131,
+                    "pattern": z.get("pattern_type", "hedgerow_fields"),
+                    "min_zoom": float(z.get("min_zoom", 2.7)),
+                    "fine_zoom": float(z.get("fine_zoom", 3.6)),
+                    "cell": float(z.get("cell_1x", 12.0)),
+                    "angle": math.radians(float(z.get("orientation_deg", 0.0))),
+                    "polys": [[(float(x), float(y)) for x, y in poly] for poly in polys],
+                    "bbox": _poly_bbox_1x(all_pts),
+                })
 
         for item in cfg.get("dashed_lines", []):
             pts = [(float(x) / self.map_w, float(y) / self.map_h) for x, y in item["pts"]]
@@ -228,7 +278,11 @@ class MikroDetails:
         try:
             with open(path, encoding="utf-8") as f:
                 cfg = json.load(f)
-            return cls(cfg)
+            kult_cfg = None
+            if os.path.isfile(KULTURLAND_JSON):
+                with open(KULTURLAND_JSON, encoding="utf-8") as kf:
+                    kult_cfg = json.load(kf)
+            return cls(cfg, kult_cfg=kult_cfg)
         except (OSError, ValueError) as exc:
             print("[MikroDetails] Konnte JSON nicht laden:", exc)
             return None
@@ -241,6 +295,8 @@ class MikroDetails:
             zoom >= 2.65,
             zoom >= 2.75,
             zoom >= 2.95,
+            zoom >= 3.45,
+            zoom >= 3.65,
         )
 
     def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, map_style="papier", fast_zoom=False):
@@ -331,6 +387,123 @@ class MikroDetails:
                 for p2 in pts2:
                     _touch(p2)
                 pygame.draw.polygon(big, p_col, pts2, p_w)
+
+        # 1b. Kuratierte Kulturland-Zonen (Paket F.2): nicht-wiederholende Nahzoom-Muster je Region
+        for kz in self.kultur_zones:
+            if zoom < kz["min_zoom"] or not _bbox_vis(kz["bbox"]):
+                continue
+            cell = max(6.0, kz["cell"])
+            bb = kz["bbox"]
+            vx0_z = max(bb[0], bx0_1x)
+            vy0_z = max(bb[1], by0_1x)
+            vx1_z = min(bb[2], bx1_1x)
+            vy1_z = min(bb[3], by1_1x)
+            if vx1_z <= vx0_z or vy1_z <= vy0_z:
+                continue
+            gx0 = int(math.floor(vx0_z / cell))
+            gx1 = int(math.ceil(vx1_z / cell))
+            gy0 = int(math.floor(vy0_z / cell))
+            gy1 = int(math.ceil(vy1_z / cell))
+            pat = kz["pattern"]
+            seed_z = kz["seed"]
+            fine = zoom >= kz["fine_zoom"]
+            ang_base = kz["angle"]
+            ca, sa = math.cos(ang_base), math.sin(ang_base)
+            line_w = max(1, int(round(1.3 * min(1.6, max(0.8, px_per_1x * 0.75)))))
+            for gy in range(gy0, gy1 + 1):
+                for gx in range(gx0, gx1 + 1):
+                    h0 = _h2(gx, gy, seed_z)
+                    h1 = _h2(gx + 17, gy - 11, seed_z + 1)
+                    h2 = _h2(gx - 23, gy + 31, seed_z + 2)
+                    cx1 = (gx + 0.22 + 0.56 * h0) * cell
+                    cy1 = (gy + 0.22 + 0.56 * h1) * cell
+                    if not any(_point_in_poly(cx1, cy1, poly) for poly in kz["polys"]):
+                        continue
+                    # Lokale Drehung variiert organisch pro Parzelle, kein steifes Kachelraster
+                    ang_loc = ang_base + (h2 - 0.5) * (0.28 if pat == "walled_farmland" else 0.72)
+                    cl, sl = math.cos(ang_loc), math.sin(ang_loc)
+                    if pat == "hedgerow_fields":
+                        if h0 < 0.34:
+                            continue
+                        hw = cell * (0.34 + 0.20 * h1)
+                        hh = cell * (0.28 + 0.18 * h2)
+                        corners = [(-hw, -hh), (hw * 0.92, -hh * 1.06), (hw, hh * 0.88), (-hw * 0.94, hh)]
+                        pts2 = [
+                            _pt2x((cx1 + rx * cl - ry * sl) / self.map_w, (cy1 + rx * sl + ry * cl) / self.map_h)
+                            for rx, ry in corners
+                        ]
+                        for p2 in pts2:
+                            _touch(p2)
+                        pygame.draw.polygon(big, pal["hedge"], pts2, line_w)
+                        if fine:
+                            for t_f in (-0.45, 0.0, 0.45):
+                                ax, ay = cx1 - hw * 0.65 * cl - hh * t_f * sl, cy1 - hw * 0.65 * sl + hh * t_f * cl
+                                bx, by = cx1 + hw * 0.65 * cl - hh * t_f * sl, cy1 + hw * 0.65 * sl + hh * t_f * cl
+                                pygame.draw.line(big, pal["furrow"], _pt2x(ax / self.map_w, ay / self.map_h), _pt2x(bx / self.map_w, by / self.map_h), 1)
+                    elif pat == "village_plots":
+                        if h0 < 0.28:
+                            continue
+                        hw = cell * (0.36 + 0.16 * h1)
+                        hh = cell * (0.24 + 0.16 * h2)
+                        corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
+                        pts2 = [
+                            _pt2x((cx1 + rx * cl - ry * sl) / self.map_w, (cy1 + rx * sl + ry * cl) / self.map_h)
+                            for rx, ry in corners
+                        ]
+                        for p2 in pts2:
+                            _touch(p2)
+                        pygame.draw.polygon(big, p_col, pts2, line_w)
+                        if fine:
+                            p_mid0 = _pt2x((cx1 - hw * 0.7 * cl) / self.map_w, (cy1 - hw * 0.7 * sl) / self.map_h)
+                            p_mid1 = _pt2x((cx1 + hw * 0.7 * cl) / self.map_w, (cy1 + hw * 0.7 * sl) / self.map_h)
+                            pygame.draw.line(big, pal["furrow"], p_mid0, p_mid1, 1)
+                    elif pat == "open_pastures":
+                        # Rohan: sehr weite, luftige Weidezäune & Koppeln (klar offener als Auenland)
+                        if h0 < 0.56:
+                            continue
+                        span = cell * (0.42 + 0.24 * h1)
+                        bend = cell * (0.12 * (h2 - 0.5))
+                        p0 = _pt2x((cx1 - span * cl) / self.map_w, (cy1 - span * sl) / self.map_h)
+                        pm = _pt2x((cx1 - bend * sl) / self.map_w, (cy1 + bend * cl) / self.map_h)
+                        p1 = _pt2x((cx1 + span * cl) / self.map_w, (cy1 + span * sl) / self.map_h)
+                        _touch(p0)
+                        _touch(p1)
+                        pygame.draw.lines(big, pal["pasture"], False, (p0, pm, p1), line_w)
+                        if fine and h2 > 0.52:
+                            tk = max(2.2, cell * 0.08)
+                            ptk = _pt2x((cx1 + span * cl - tk * sl) / self.map_w, (cy1 + span * sl + tk * cl) / self.map_h)
+                            pygame.draw.line(big, pal["pasture"], p1, ptk, 1)
+                    elif pat == "walled_farmland":
+                        if h0 < 0.24:
+                            continue
+                        hw = cell * (0.42 + 0.14 * h1)
+                        hh = cell * (0.20 + 0.12 * h2)
+                        corners = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
+                        pts2 = [
+                            _pt2x((cx1 + rx * ca - ry * sa) / self.map_w, (cy1 + rx * sa + ry * ca) / self.map_h)
+                            for rx, ry in corners
+                        ]
+                        for p2 in pts2:
+                            _touch(p2)
+                        pygame.draw.polygon(big, p_col, pts2, line_w)
+                        if fine:
+                            for t_f in (-0.35, 0.35):
+                                ax, ay = cx1 - hw * 0.78 * ca - hh * t_f * sa, cy1 - hw * 0.78 * sa + hh * t_f * ca
+                                bx, by = cx1 + hw * 0.78 * ca - hh * t_f * sa, cy1 + hw * 0.78 * sa + hh * t_f * ca
+                                pygame.draw.line(big, pal["furrow"], _pt2x(ax / self.map_w, ay / self.map_h), _pt2x(bx / self.map_w, by / self.map_h), 1)
+                    elif pat == "orchards_vineyards":
+                        if h0 < 0.38:
+                            continue
+                        span = cell * 0.36
+                        r_dot = max(1, int(round(1.3 * min(1.5, max(0.8, px_per_1x * 0.7)))))
+                        steps = 4 if fine else 3
+                        for s_i in range(steps):
+                            tf = (s_i / float(steps - 1) - 0.5) * 2.0
+                            dx_1x = cx1 + tf * span * cl
+                            dy_1x = cy1 + tf * span * sl
+                            p_dot = _pt2x(dx_1x / self.map_w, dy_1x / self.map_h)
+                            _touch(p_dot)
+                            pygame.draw.circle(big, pal["orchard"], (int(round(p_dot[0])), int(round(p_dot[1]))), r_dot)
 
         # 2. Viertelgrenzen (gestrichelt)
         d_col = pal["ink_soft"]

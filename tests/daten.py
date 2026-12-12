@@ -388,6 +388,28 @@ def _check_besiedlung(errors):
             errors.append(f"besiedlung.named_ruin_sites[{site.get('id')!r}] außerhalb 8192x5632")
 
 
+def _check_kulturland(errors):
+    p = os.path.join(REPO_DIR, "kulturland.json")
+    if not os.path.isfile(p):
+        errors.append("kulturland.json fehlt")
+        return
+    with open(p, encoding="utf-8") as f:
+        cfg = json.load(f)
+    zones = {z.get("id"): z for z in cfg.get("zones", [])}
+    for req in ("auenland", "bree_land", "rohan_fold", "pelennor", "lossarnach_lebennin"):
+        if req not in zones:
+            errors.append(f"kulturland.json fehlt Pflichtzone {req!r}")
+    for zid, z in zones.items():
+        _check_bilingual_pair(z.get("name"), f"kulturland.zones[{zid!r}].name", errors)
+        _check_bilingual_pair(z.get("beschreibung"), f"kulturland.zones[{zid!r}].beschreibung", errors)
+        for poly in z.get("polygons", []):
+            if len(poly) < 3:
+                errors.append(f"kulturland.zones[{zid!r}] Polygon < 3 Punkte")
+            for pt in poly:
+                if not (isinstance(pt, (list, tuple)) and len(pt) == 2 and 0.0 <= float(pt[0]) <= 8192.0 and 0.0 <= float(pt[1]) <= 5632.0):
+                    errors.append(f"kulturland.zones[{zid!r}] Punkt außerhalb 8192x5632: {pt!r}")
+
+
 def main():
     t0 = time.perf_counter()
     errors = []
@@ -395,6 +417,7 @@ def main():
     _check_translations(errors)
     _check_dates_and_timelines(errors)
     _check_besiedlung(errors)
+    _check_kulturland(errors)
 
     if errors:
         print(f"[A.5 Datenprüfung FEHLER] {len(errors)} Problem(e) gefunden:")
