@@ -62,6 +62,40 @@ _HALO_DIRS = tuple((math.cos(i * math.pi / 4.0), math.sin(i * math.pi / 4.0)) fo
 
 RING_FALL_DAY = 185.85
 
+MAJOR_JOURNEY_CITIES = {
+    "Hobbingen", "Hobbiton", "Bree", "Bruchtal", "Rivendell",
+    "Moria-Westtor", "West Gate", "Moria-Osttor", "East Gate",
+    "Caras Galadhon", "Edoras", "Helms Klamm", "Helm's Deep",
+    "Isengart", "Isengard", "Minas Tirith", "Osgiliath",
+    "Minas Morgul", "Barad-dûr", "Schicksalsberg", "Mount Doom",
+}
+
+def _load_stil_city_cfg():
+    cfg = {
+        "major_cities": set(MAJOR_JOURNEY_CITIES),
+        "major_px": 13,
+        "minor_px": 12,
+        "village_px": 11,
+        "styles": {},
+    }
+    p = os.path.join(_BASE_DIR, "assets", "karte_stil", "stil.json")
+    if not os.path.isfile(p):
+        return cfg
+    try:
+        import json
+        with open(p, encoding="utf-8") as f:
+            st = json.load(f).get("schrift_stufen", {})
+        if st.get("major_journey_cities"):
+            cfg["major_cities"] = set(st["major_journey_cities"])
+        t3 = (st.get("tiers") or {}).get("stufe_3_stadt") or {}
+        cfg["major_px"] = int(t3.get("major_px", 13))
+        cfg["minor_px"] = int(t3.get("minor_px", 12))
+        cfg["village_px"] = int(t3.get("village_px", 11))
+        cfg["styles"] = st.get("styles", {})
+    except (OSError, ValueError):
+        pass
+    return cfg
+
 # Kuratierte Städte, Festungen & Wahrzeichen (x, y in 1x-Datenkoordinaten 8192 x 5632)
 # Hinweis: Erebor, Caradhras und Schicksalsberg sind direkt in die Kartenkacheln gezeichnet
 # (kein aufgeklebtes Berg-Overlay) und erhalten hier nur eine saubere DE/EN-Beschriftung ab 1,55x.
@@ -880,7 +914,9 @@ class CityIcons:
         self._lod_markers = {}
         self._barad_dur_base = {}
         self._barad_dur_scaled = {}
+        self._stil_cfg = _load_stil_city_cfg()
         self._font = None
+        self._font_minor = None
         self._font_small = None
         self._caption_cache = {}
         self._pending_labels = []
@@ -981,27 +1017,39 @@ class CityIcons:
             self._sprites[key] = sp
         return sp
 
-    def _get_caption(self, text, map_style="papier", small=False):
+    def _get_caption(self, text, map_style="papier", small=False, is_major=True):
         is_night = (map_style == "nacht")
-        key = (text, is_night, bool(small))
+        tier_mode = "village" if small else ("major" if is_major else "minor")
+        key = (text, map_style, tier_mode)
         sp = self._caption_cache.get(key)
         if sp is not None:
             return sp
-        # Native 1:1 FreeType-Rasterung mit feinem 1-px-8-Nachbarn-Halo (kein Weichzeichner!)
-        if small:
+        scfg = self._stil_cfg
+        st_pal = (scfg.get("styles") or {}).get(map_style, {})
+        # Native 1:1 FreeType-Rasterung mit feinem 1-px-8-Nachbarn-Halo:
+        # Nur die ~12-13 Hauptorte der Reise in Fett, Nebensiedlungen/Städte ruhig regulär
+        if tier_mode == "village":
             if self._font_small is None:
-                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", 11, bold=False, italic=False)
+                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", scfg["village_px"], bold=False, italic=False)
             font = self._font_small
-            fg_col = (218, 208, 186) if is_night else (46, 32, 20)
-            hl_col = (18, 16, 14) if is_night else (248, 240, 220)
+            fg_col = tuple(st_pal.get("stadt_fg", [218, 208, 186] if is_night else [46, 32, 20]))
+            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
             card_a = 200 if is_night else 185
             diag_a = 110 if is_night else 88
+        elif tier_mode == "minor":
+            if self._font_minor is None:
+                self._font_minor = pygame.font.SysFont("Palatino,Georgia,serif", scfg["minor_px"], bold=False, italic=False)
+            font = self._font_minor
+            fg_col = tuple(st_pal.get("stadt_fg", [228, 218, 194] if is_night else [42, 28, 18]))
+            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
+            card_a = 210 if is_night else 198
+            diag_a = 115 if is_night else 94
         else:
             if self._font is None:
-                self._font = pygame.font.SysFont("Palatino,Georgia,serif", 13, bold=True)
+                self._font = pygame.font.SysFont("Palatino,Georgia,serif", scfg["major_px"], bold=True)
             font = self._font
-            fg_col = (236, 226, 202) if is_night else (36, 24, 14)
-            hl_col = (18, 16, 14) if is_night else (248, 240, 220)
+            fg_col = tuple(st_pal.get("stadt_fg", [236, 226, 202] if is_night else [36, 24, 14]))
+            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
             card_a = 215 if is_night else 205
             diag_a = 120 if is_night else 100
 
@@ -1076,7 +1124,8 @@ class CityIcons:
                     name = city["en"] if lang == "en" else city["de"]
                     if not (skip_norm and _norm_label_key(name) in skip_norm):
                         lbl_fade = min(1.0, (zoom - 1.45) / 0.25)
-                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10, lpos))
+                        maj = (city.get("de") in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
+                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10, lpos, maj))
                 continue
 
             if tier == 0:
@@ -1119,7 +1168,8 @@ class CityIcons:
             name = city["en"] if lang == "en" else city["de"]
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos))
+            maj = (city.get("de") in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
+            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos, maj))
 
         self.last_icon_rects = list(self._icon_rects)
         if draw_labels:
@@ -1135,34 +1185,42 @@ class CityIcons:
         placed = list(avoid_rects) if avoid_rects else []
         placed.extend(self._icon_rects)
         city_placed = []
-        bounds = pygame.Rect(4, 4, max(0, map_w - 8), max(0, map_h - 8))
-        ordered = sorted(self._pending_labels, key=lambda item: item[0])
+        bounds = pygame.Rect(6, 6, max(0, map_w - 12), max(0, map_h - 12))
+        ordered = sorted(self._pending_labels, key=lambda item: (item[0], 0 if item[8] else 1))
         zoom_cap_builds = 0
         max_zoom_cap_builds = 4
 
-        def _valid_box(r):
-            return (
-                bounds.contains(r)
-                and not (r.left < 275 and r.top < 72)
-                and not (r.top < 56 and r.right > map_w - 390)
-            )
+        def _fit_city_box(r, max_shift=22):
+            dx = 0
+            dy = 0
+            if r.left < bounds.left:
+                dx = bounds.left - r.left
+            elif r.right > bounds.right:
+                dx = bounds.right - r.right
+            if r.top < bounds.top:
+                dy = bounds.top - r.top
+            elif r.bottom > bounds.bottom:
+                dy = bounds.bottom - r.bottom
+            if abs(dx) > max_shift or abs(dy) > max_shift:
+                return None
+            r2 = r.move(dx, dy)
+            if (
+                bounds.contains(r2)
+                and not (r2.left < 275 and r2.top < 72)
+                and not (r2.top < 56 and r2.right > map_w - 390)
+            ):
+                return r2
+            return None
 
-        def _overlap_area(r, rects):
-            tot = 0
-            for p in rects:
-                if r.colliderect(p):
-                    c = r.clip(p)
-                    tot += c.width * c.height
-            return tot
-
-        for tier, sx, sy, name, kind, fade, px, lpos in ordered:
+        for tier, sx, sy, name, kind, fade, px, lpos, is_major in ordered:
             is_small = (tier == 3)
-            was_cached = (name, map_style == "nacht", is_small) in self._caption_cache
+            tier_mode = "village" if is_small else ("major" if is_major else "minor")
+            was_cached = (name, map_style, tier_mode) in self._caption_cache
             if fast_zoom and not was_cached:
                 if zoom_cap_builds >= max_zoom_cap_builds:
                     continue
                 zoom_cap_builds += 1
-            cap = self._get_caption(name, map_style=map_style, small=is_small)
+            cap = self._get_caption(name, map_style=map_style, small=is_small, is_major=is_major)
             if kind == "label_only":
                 hw = max(8, px)
                 top_y = sy - int(hw * 1.45)
@@ -1212,18 +1270,24 @@ class CityIcons:
                 order_keys.remove(lpos)
                 order_keys.insert(0, lpos)
             candidates = [named_cands[k] for k in order_keys]
+            # Zweiter äußerer Ausweich-Ring rund um Siegel, Schlachtmarker & andere Städte
+            ring2_deltas = {
+                "bottom": (0, 14), "top": (0, -14), "right": (16, 0), "left": (-16, 0),
+                "bottom-right": (12, 12), "bottom-left": (-12, 12), "top-right": (12, -12), "top-left": (-12, -12),
+            }
+            for k in order_keys:
+                dx2, dy2 = ring2_deltas[k]
+                candidates.append(named_cands[k].move(dx2, dy2))
+            for k in ("bottom", "top", "right", "left"):
+                dx2, dy2 = ring2_deltas[k]
+                candidates.append(named_cands[k].move(dx2 * 2, dy2 * 2))
 
             chosen = None
             for crect in candidates:
-                if _valid_box(crect) and crect.collidelist(placed) < 0:
-                    chosen = crect
+                fit = _fit_city_box(crect)
+                if fit is not None and fit.collidelist(placed) < 0:
+                    chosen = fit
                     break
-            if chosen is None and tier < 3:
-                valid_cands = [r for r in candidates if _valid_box(r)]
-                no_city = [r for r in valid_cands if r.collidelist(city_placed) < 0]
-                pool = no_city if no_city else valid_cands
-                if pool:
-                    chosen = min(pool, key=lambda r: _overlap_area(r, placed))
             if chosen is None:
                 continue
 

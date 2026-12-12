@@ -32,7 +32,7 @@
     {"text": "GONDOR", "en": "GONDOR", "x": 3892, "y": 1928, "size": 34, "typ": "reich", "angle": 0, "tracking": 5, "max_zoom": 2.6},
     {"text": "Ithilien", "en": "Ithilien", "x": 4184, "y": 1962, "size": 15, "typ": "region", "angle": -74, "max_zoom": 3.8},
     {"text": "Totensümpfe", "en": "Dead Marshes", "x": 4182, "y": 1558, "size": 15, "typ": "region", "angle": 0, "max_zoom": 3.8},
-    {"text": "MORDOR", "en": "MORDOR", "x": 4555, "y": 1895, "size": 36, "typ": "reich", "angle": 0, "tracking": 6, "max_zoom": 2.7},
+    {"text": "MORDOR", "en": "MORDOR", "x": 4465, "y": 1895, "size": 34, "typ": "reich", "angle": 0, "tracking": 5, "max_zoom": 2.7},
     {"text": "Gorgoroth", "en": "Gorgoroth", "x": 4462, "y": 1852, "size": 15, "typ": "region", "angle": 0, "min_zoom": 1.4, "max_zoom": 3.8},
     {"text": "Núrn", "en": "Núrn", "x": 4575, "y": 2135, "size": 20, "typ": "region", "angle": 0, "max_zoom": 3.8},
 
@@ -51,13 +51,14 @@
     {"text": "Blaue Berge", "en": "Blue Mountains", "x": 2666, "y": 868, "size": 18, "typ": "gebirge", "angle": -68, "tracking": 2},
     {"text": "Graue Berge", "en": "Grey Mountains", "x": 4115, "y": 675, "size": 19, "typ": "gebirge", "angle": -5, "curve": 8, "tracking": 2},
     {"text": "Eisenhügel", "en": "Iron Hills", "x": 4655, "y": 910, "size": 18, "typ": "gebirge", "angle": 6, "tracking": 2},
-    {"text": "Schattengebirge", "en": "Ephel Dúath", "x": 4302, "y": 2078, "size": 16, "typ": "gebirge", "angle": -82},
-    {"text": "Aschengebirge", "en": "Ered Lithui", "x": 4545, "y": 1692, "size": 17, "typ": "gebirge", "angle": 5},
+    {"text": "Ephel Dúath (Schattengebirge)", "en": "Ephel Dúath (Mountains of Shadow)", "x": 4302, "y": 2078, "size": 14, "typ": "gebirge", "angle": -82},
+    {"text": "Ered Lithui (Aschengebirge)", "en": "Ered Lithui (Ash Mountains)", "x": 4545, "y": 1692, "size": 15, "typ": "gebirge", "angle": 5},
+    {"text": "Methedras (Letzter Berg)", "en": "Methedras (Last Peak)", "x": 3530, "y": 1478, "size": 11, "typ": "gebirge", "angle": 0, "min_zoom": 2.25},
     {"text": "Orocarni", "en": "Orocarni", "x": 6080, "y": 1460, "size": 30, "typ": "gebirge", "angle": -54, "tracking": 4},
 
     {"text": "Anduin", "en": "Anduin", "x": 3954, "y": 1446, "size": 14, "typ": "fluss", "angle": 6, "curve": -14, "min_zoom": 0.75},
     {"text": "Anduin", "en": "Anduin", "x": 4065, "y": 1965, "size": 13, "typ": "fluss", "angle": -78, "curve": 12, "min_zoom": 1.65},
-    {"text": "Baranduin", "en": "Brandywine", "x": 2925, "y": 1296, "size": 13, "typ": "fluss", "angle": -18, "curve": -12, "min_zoom": 1.0},
+    {"text": "Baranduin (Brandywein)", "en": "Baranduin (Brandywine)", "x": 2925, "y": 1296, "size": 12.5, "typ": "fluss", "angle": -18, "curve": -12, "min_zoom": 1.0},
     {"text": "Gwathló", "en": "Gwathló", "x": 3218, "y": 1388, "size": 13, "typ": "fluss", "angle": -46, "min_zoom": 1.0},
     {"text": "Isen", "en": "Isen", "x": 3225, "y": 1638, "size": 12, "typ": "fluss", "angle": 16, "min_zoom": 1.15},
     {"text": "Lhûn", "en": "Lune", "x": 2815, "y": 975, "size": 12, "typ": "fluss", "angle": -52, "min_zoom": 1.4},
@@ -65,7 +66,7 @@
     {"text": "Entwasser", "en": "Entwash", "x": 3832, "y": 1554, "size": 11, "typ": "fluss", "angle": 28, "min_zoom": 1.75},
     {"text": "Silberlauf", "en": "Silverlode", "x": 3768, "y": 1320, "size": 10, "typ": "fluss", "angle": 24, "min_zoom": 2.1},
     {"text": "Waldfluss", "en": "Forest River", "x": 4236, "y": 948, "size": 10, "typ": "fluss", "angle": 8, "min_zoom": 2.15},
-    {"text": "Bruinen", "en": "Bruinen (Loudwater)", "x": 3582, "y": 1096, "size": 10, "typ": "fluss", "angle": -42, "curve": -10, "min_zoom": 2.20},
+    {"text": "Bruinen (Lautwasser)", "en": "Bruinen (Loudwater)", "x": 3582, "y": 1096, "size": 10, "typ": "fluss", "angle": -42, "curve": -10, "min_zoom": 2.20},
     {"text": "Poros", "en": "Poros", "x": 4066, "y": 2152, "size": 11, "typ": "fluss", "angle": 16, "curve": 8, "min_zoom": 1.95},
     {"text": "Das Wasser", "en": "The Water", "x": 3012, "y": 1044, "size": 8.5, "typ": "fluss", "angle": -10, "min_zoom": 2.85},
 
@@ -128,9 +129,6 @@
 
     {"text": "„woher die Großen Würmer kamen“", "en": "\"whence came the Great Worms\"", "x": 4354, "y": 744, "size": 7.5, "typ": "notiz", "angle": 0, "min_zoom": 2.85},
     {"text": "„Hier hausen Spinnen“", "en": "\"Here dwell the Spiders\"", "x": 4164, "y": 1044, "size": 7.5, "typ": "notiz", "angle": 0, "min_zoom": 2.85},
-    {"text": "Zerstörte Brücke", "en": "Broken Bridge", "x": 4134, "y": 1868, "size": 7.5, "typ": "notiz", "angle": 0, "min_zoom": 2.85},
-    {"text": "Fenster nach Westen", "en": "Window of the Sunset", "x": 4150, "y": 1762, "size": 7.5, "typ": "notiz", "angle": 0, "min_zoom": 2.85},
-    {"text": "Rammas Echor", "en": "Rammas Echor", "x": 4121, "y": 1860, "size": 7.5, "typ": "notiz", "angle": 34, "min_zoom": 2.85},
-    {"text": "Dreiviertelstein", "en": "Three-Farthing Stone", "x": 3015, "y": 1056, "size": 7.5, "typ": "notiz", "angle": 0, "min_zoom": 2.85}
+    {"text": "Rammas Echor", "en": "Rammas Echor", "x": 4121, "y": 1860, "size": 7.5, "typ": "notiz", "angle": 34, "min_zoom": 2.85}
   ]
 }

@@ -345,9 +345,6 @@ def test_f0_label_collisions(pygame, hud, cfg, strict=False):
         tm.draw(scr, v)
         if wb is not None:
             wb.draw(scr, day, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H)
-        if ml is not None:
-            ml.draw(scr, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, "de",
-                    map_style="papier", layer="macro")
         other_seals = []
         if op is not None:
             other_seals = op.draw(scr, day, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM,
@@ -357,20 +354,28 @@ def test_f0_label_collisions(pygame, hud, cfg, strict=False):
             ci.draw(scr, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, "de",
                     day=day, draw_labels=False, map_style="papier")
         seal_rects = hud.draw_united_seals(scr, day, other_seals=other_seals, show_fellowship=True)
+        seal_avoid = [r.inflate(6, 6) for r in seal_rects]
         battle_rects = []
+        battle_avoid = []
         if bt is not None:
+            battle_avoid = bt.marker_rects(day, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, pad=4)
             bt.draw_markers(scr, day, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, suppress_hover=True)
             battle_rects = [
                 pygame.Rect(int(ix - rad), int(iy - rad), max(2, int(rad * 2)), max(2, int(rad * 2)))
                 for ix, iy, rad, _ in getattr(bt, "_screen_hits", [])
             ]
+        ci_icons = getattr(ci, "last_icon_rects", []) if ci is not None else []
+        if ml is not None:
+            ml.draw(scr, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, "de",
+                    map_style="papier", layer="macro", avoid_rects=seal_avoid + battle_avoid + ci_icons)
         if ci is not None:
             macro_avoid = ml.last_macro_rects if ml is not None else []
-            ci.draw_labels(scr, hud.MAP_W, hud.MAP_H, map_style="papier", avoid_rects=seal_rects + macro_avoid)
+            ci.draw_labels(scr, hud.MAP_W, hud.MAP_H, map_style="papier",
+                           avoid_rects=seal_avoid + battle_avoid + macro_avoid)
         if ml is not None:
             city_avoid = ci.last_placed_rects if ci is not None else []
             ml.draw(scr, v, hud.BASE_W, hud.BASE_H, hud.MAP_W, hud.MAP_H, hud.ZOOM, "de",
-                    map_style="papier", layer="detail", avoid_rects=seal_rects + city_avoid)
+                    map_style="papier", layer="detail", avoid_rects=seal_avoid + battle_avoid + city_avoid)
 
         labels = []
         if ml is not None:
@@ -559,8 +564,8 @@ def main():
     test_f3_overlay_caches(pygame, import_dir)
     test_f4_historical_borders(import_dir)
     test_f8_tile_seams(pygame, hud, tiles_dir)
-    coll = test_f0_label_collisions(pygame, hud, cfg, strict=False)
-    contr = test_f0_label_contrast(pygame, hud, cfg, strict=False)
+    coll = test_f0_label_collisions(pygame, hud, cfg, strict=True)
+    contr = test_f0_label_contrast(pygame, hud, cfg, strict=True)
     dens = test_f0_symbol_density(pygame, hud, tiles_dir)
 
     metrics_path = os.path.join(os.path.dirname(tiles_dir), "f0_metrics_latest.json")

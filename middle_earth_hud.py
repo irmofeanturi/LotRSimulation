@@ -4755,9 +4755,6 @@ def main():
         if MIKRO_DETAILS is not None and SHOW_MAP_ART:
             MIKRO_DETAILS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
                                map_style=MAP_STYLE, fast_zoom=zooming)
-        if MAP_LABELS is not None:
-            MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
-                            map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names, layer="macro")
         if SHOW_FELLOWSHIP:
             draw_waypoints(screen)
         other_seals = []
@@ -4785,25 +4782,35 @@ def main():
         seal_rects = draw_united_seals(screen, day, other_seals=other_seals, show_fellowship=SHOW_FELLOWSHIP)
         if SHOW_FELLOWSHIP:
             draw_fallen(screen, day)
+        seal_avoid = [r.inflate(6, 6) for r in seal_rects]
+        battle_avoid = (
+            BATTLES.marker_rects(day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, pad=4)
+            if (BATTLES is not None and SHOW_BATTLES)
+            else []
+        )
+        ci_icons = getattr(CITY_ICONS, "last_icon_rects", []) if CITY_ICONS is not None else []
         fund_avoid = []
         if FUNDSTUECKE is not None and SHOW_FUNDSTUECKE:
-            ci_icons = getattr(CITY_ICONS, "last_icon_rects", []) if CITY_ICONS is not None else []
             FUNDSTUECKE.draw(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                 mouse=mouse, map_style=MAP_STYLE,
                 suppress_hover=(HOVER_TRACK is not None or LAYERS_MENU_OPEN or SHOW_HELP),
-                avoid_rects=seal_rects + ci_icons, fast_zoom=zooming,
+                avoid_rects=seal_avoid + battle_avoid + ci_icons, fast_zoom=zooming,
             )
             fund_avoid = FUNDSTUECKE.last_icon_rects
+        if MAP_LABELS is not None:
+            MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
+                            map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names,
+                            layer="macro", avoid_rects=seal_avoid + battle_avoid + ci_icons + fund_avoid)
         if CITY_ICONS is not None:
             macro_avoid = MAP_LABELS.last_macro_rects if MAP_LABELS is not None else []
             CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE,
-                                   avoid_rects=seal_rects + macro_avoid + fund_avoid, fast_zoom=zooming)
+                                   avoid_rects=seal_avoid + battle_avoid + macro_avoid + fund_avoid, fast_zoom=zooming)
         if MAP_LABELS is not None:
             city_avoid = CITY_ICONS.last_placed_rects if CITY_ICONS is not None else []
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                             map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names,
-                            layer="detail", avoid_rects=seal_rects + city_avoid + fund_avoid)
+                            layer="detail", avoid_rects=seal_avoid + battle_avoid + city_avoid + fund_avoid)
         if BATTLES is not None and SHOW_BATTLES:
             BATTLES.draw_markers(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,

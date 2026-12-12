@@ -45,9 +45,10 @@ class MapLabels:
 
     CACHE_MAX = 480
 
-    def __init__(self, labels, farben, font_path):
+    def __init__(self, labels, farben, font_path, schrift_stufen=None):
         self.labels = labels
         self.farben = farben
+        self.schrift_stufen = schrift_stufen or {}
         self.font_path = font_path if os.path.isfile(font_path) else None
         self._fonts = {}
         self._regular_fonts = {}
@@ -74,10 +75,13 @@ class MapLabels:
                 "pergament_hell": [238, 229, 208],
                 "meer_tief": [140, 166, 174],
             }
+            schrift_stufen = {}
             if os.path.isfile(STIL_JSON):
                 with open(STIL_JSON, encoding="utf-8") as f:
-                    farben.update(json.load(f).get("farben", {}))
-            return cls(labels, farben, FONT_PATH)
+                    st_cfg = json.load(f)
+                    farben.update(st_cfg.get("farben", {}))
+                    schrift_stufen = st_cfg.get("schrift_stufen", {})
+            return cls(labels, farben, FONT_PATH, schrift_stufen=schrift_stufen)
         except (OSError, ValueError) as exc:
             print("[MapLabels] Konnte Beschriftungen nicht laden:", exc)
             return None
@@ -173,75 +177,81 @@ class MapLabels:
         fg_a_base = 228 if typ == "region" else (226 if typ in ("gebirge", "wald") else (220 if typ == "subregion" else 242))
         fg_a = int(round(fg_a_base * dim_k))
         r_frac = 0.085 if typ in ("gebirge", "wald") else 0.072
+        st_styles = (self.schrift_stufen or {}).get("styles", {})
+        st_pal = st_styles.get(map_style, {})
 
         if map_style == "nacht":
-            halo = (18, 16, 14)
+            halo = tuple(st_pal.get("halo", [18, 16, 14]))
             if typ == "meer":
-                fg = (176, 204, 222)
-                halo = (14, 20, 28)
+                fg = tuple(st_pal.get("meer_fg", [186, 212, 228]))
+                halo = tuple(st_pal.get("meer_halo", [14, 20, 28]))
             elif typ == "fluss":
-                fg = (186, 212, 226)
-                halo = (16, 22, 30)
+                fg = tuple(st_pal.get("fluss_fg", [194, 218, 232]))
+                halo = tuple(st_pal.get("meer_halo", [16, 22, 30]))
             elif typ == "subregion":
-                fg = (224, 214, 188)
+                fg = tuple(st_pal.get("sub_fg", [224, 214, 188]))
             elif typ == "tal":
-                fg = (212, 202, 178)
+                fg = tuple(st_pal.get("tal_fg", [212, 202, 178]))
             elif typ == "notiz":
-                fg = (196, 186, 164)
+                fg = tuple(st_pal.get("notiz_fg", [196, 186, 164]))
                 fg_a = 222
             else:
-                fg = (236, 226, 200)
+                fg = tuple(st_pal.get("fg", [236, 226, 200]))
         elif map_style == "farbe":
             if typ == "meer":
-                fg = (224, 238, 248)
-                halo = (30, 56, 76)
+                fg = tuple(st_pal.get("meer_fg", [246, 250, 255]))
+                halo = tuple(st_pal.get("meer_halo", [22, 46, 68]))
             elif typ == "fluss":
-                fg = (232, 246, 255)
-                halo = (24, 52, 74)
+                fg = tuple(st_pal.get("fluss_fg", [236, 248, 255]))
+                halo = tuple(st_pal.get("meer_halo", [24, 52, 74]))
             elif on_dark:
-                halo = (22, 16, 16)
+                halo = tuple(st_pal.get("on_dark_halo", [22, 16, 16]))
                 if typ == "subregion":
-                    fg = (234, 222, 194)
+                    fg = tuple(st_pal.get("sub_fg", [234, 222, 194]))
                 elif typ == "tal":
-                    fg = (226, 214, 188)
+                    fg = tuple(st_pal.get("tal_fg", [226, 214, 188]))
                 elif typ == "notiz":
-                    fg = (214, 202, 178)
+                    fg = tuple(st_pal.get("notiz_fg", [214, 202, 178]))
                     fg_a = 220
                 else:
-                    fg = (238, 224, 192)
+                    fg = tuple(st_pal.get("on_dark_fg", [244, 234, 206]))
             else:
-                halo = (236, 232, 206)
+                halo = tuple(st_pal.get("halo", [236, 232, 206]))
                 if typ == "subregion":
-                    fg = (44, 32, 22)
+                    fg = tuple(st_pal.get("sub_fg", [44, 32, 22]))
                 elif typ == "tal":
-                    fg = (46, 36, 28)
+                    fg = tuple(st_pal.get("tal_fg", [46, 36, 28]))
                 elif typ == "notiz":
-                    fg = (58, 46, 36)
+                    fg = tuple(st_pal.get("notiz_fg", [58, 46, 36]))
                     fg_a = 220
                 else:
-                    fg = (32, 22, 16)
+                    fg = tuple(st_pal.get("fg", [32, 22, 16]))
         else:
-            perg_halo = tuple(self.farben.get("pergament_hell", [238, 229, 208]))
+            perg_halo = tuple(st_pal.get("halo", self.farben.get("pergament_hell", [232, 222, 198])))
             if typ == "meer":
-                fg = tuple(self.farben.get("tinte_wasser", [42, 58, 70]))
-                halo = tuple(self.farben.get("meer_tief", [140, 166, 174]))
+                fg = tuple(st_pal.get("meer_fg", [24, 48, 58]))
+                halo = tuple(st_pal.get("meer_halo", [200, 216, 214]))
             elif typ == "fluss":
-                fg = (44, 68, 82)
+                fg = tuple(st_pal.get("fluss_fg", [34, 58, 70]))
                 halo = perg_halo
+            elif on_dark:
+                fg = tuple(st_pal.get("on_dark_fg", [246, 238, 214]))
+                halo = tuple(st_pal.get("on_dark_halo", [42, 34, 24]))
+                fg_a = 246
             elif typ == "subregion":
-                fg = (64, 46, 32)
+                fg = tuple(st_pal.get("sub_fg", [62, 44, 30]))
                 halo = perg_halo
                 fg_a = 242
             elif typ == "tal":
-                fg = (70, 54, 40)
+                fg = tuple(st_pal.get("tal_fg", [68, 52, 38]))
                 halo = perg_halo
                 fg_a = 238
             elif typ == "notiz":
-                fg = (82, 64, 48)
+                fg = tuple(st_pal.get("notiz_fg", [78, 60, 44]))
                 halo = perg_halo
                 fg_a = 222
             else:
-                fg = tuple(self.farben.get("tinte", [48, 34, 24]))
+                fg = tuple(st_pal.get("fg", self.farben.get("tinte", [46, 32, 22])))
                 halo = perg_halo
 
         straight_horizontal = (abs(angle_q) <= 0.3 and abs(curve_eff) <= 0.5)
@@ -421,23 +431,37 @@ class MapLabels:
         skip_norm = {_norm_label_key(n) for n in skip_names} if skip_names else None
         # Bildschirm-Pixel pro 1x-Datenpixel (8192 x 5632)
         px_per_1x = (map_w / vw) * (base_w / DATA_W)
-        dark_names = {
+        dark_names_farbe = {
             "MORDOR", "Gorgoroth", "Núrn", "Düsterwald", "Mirkwood",
             "Fangorn", "Schattengebirge", "Ephel Dúath", "Aschengebirge", "Ered Lithui",
+            "Ephel Dúath (Schattengebirge)", "Ephel Dúath (Mountains of Shadow)",
+            "Ered Lithui (Aschengebirge)", "Ered Lithui (Ash Mountains)",
             "Udûn", "Lithlad", "Verwüstung Smaugs", "Desolation of Smaug",
             "Hier hausen Spinnen", "Here dwell the Spiders", "„Hier hausen Spinnen“", "\"Here dwell the Spiders\"",
             "Nindalf", "Nindalf (Nasswang)", "Nindalf (Wetwang)",
             "Morgul-Tal", "Morgul Vale", "Taur-nu-Fuin",
             "Düsterwaldberge", "Mountains of Mirkwood", "Waldlandreich", "Woodland Realm",
         }
+        dark_names_papier = {
+            "Düsterwald", "Mirkwood", "Fangorn",
+            "Hier hausen Spinnen", "Here dwell the Spiders",
+            "„Hier hausen Spinnen“", "\"Here dwell the Spiders\"",
+            "Taur-nu-Fuin", "Düsterwaldberge", "Mountains of Mirkwood",
+            "Waldlandreich", "Woodland Realm",
+        }
         prio_order = {
             "reich": 0, "meer": 1, "region": 2, "gebirge": 3, "wald": 4,
             "subregion": 5, "fluss": 6, "tal": 7, "notiz": 8,
         }
+        # Paket F.4: 4 typografische Hierarchie-Stufen aus stil.json laden
+        tiers_cfg = (self.schrift_stufen or {}).get("tiers", {})
         max_px_by_typ = {
-            "reich": 40, "meer": 38, "region": 24, "gebirge": 22, "wald": 22,
-            "subregion": 17, "fluss": 16, "tal": 15, "notiz": 13,
+            "reich": 38, "meer": 36, "region": 20, "gebirge": 20, "wald": 20,
+            "subregion": 15, "fluss": 13, "tal": 12, "notiz": 11,
         }
+        for tinfo in tiers_cfg.values():
+            for tk, tv in (tinfo.get("max_px") or {}).items():
+                max_px_by_typ[tk] = int(tv)
         if self._sorted_labels is None:
             self._sorted_labels = sorted(
                 self.labels,
@@ -508,7 +532,10 @@ class MapLabels:
                 text = lb.get("text", "")
             if skip_norm and _norm_label_key(text) in skip_norm:
                 continue
-            on_dark = (map_style == "farbe") and (lb.get("text", "") in dark_names or text in dark_names)
+            on_dark = (
+                (map_style == "farbe" and (lb.get("text", "") in dark_names_farbe or text in dark_names_farbe))
+                or (map_style == "papier" and (lb.get("text", "") in dark_names_papier or text in dark_names_papier))
+            )
 
             # Sanftes Ein- und Ausblenden an min_zoom und max_zoom vor teurer Sprite-Erzeugung prüfen
             fade = 1.0
@@ -546,33 +573,55 @@ class MapLabels:
             else:
                 sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve, dimmed=dimmed)
 
+            bounds_vp = pygame.Rect(6, 6, max(0, map_w - 12), max(0, map_h - 12))
+
+            def _fit_candidate(cand, max_shift=44):
+                dx = 0
+                dy = 0
+                if cand.left < bounds_vp.left:
+                    dx = bounds_vp.left - cand.left
+                elif cand.right > bounds_vp.right:
+                    dx = bounds_vp.right - cand.right
+                if cand.top < bounds_vp.top:
+                    dy = bounds_vp.top - cand.top
+                elif cand.bottom > bounds_vp.bottom:
+                    dy = bounds_vp.bottom - cand.bottom
+                if abs(dx) > max_shift or abs(dy) > max_shift:
+                    return None
+                r = cand.move(dx, dy)
+                if not bounds_vp.contains(r):
+                    return None
+                if r.left < 275 and r.top < 72:
+                    return None
+                if r.top < 56 and r.right > map_w - 390:
+                    return None
+                return r
+
             dest_x = int(round(sx - sp.get_width() * 0.5))
             dest_y = int(round(sy - sp.get_height() * 0.5))
             rect = pygame.Rect(dest_x, dest_y, sp.get_width(), sp.get_height())
             if is_world_zoom:
-                if rect.top < 56 and (rect.left < 280 or rect.right > map_w - 390):
+                fitted = _fit_candidate(rect, max_shift=36)
+                if fitted is None:
                     continue
-                check_rect = rect.inflate(4, 4)
-                if check_rect.collidelist(placed_rects) >= 0:
+                check_rect = fitted.inflate(4, 4)
+                if check_rect.collidelist(placed_rects) >= 0 or check_rect.collidelist(blocked_ext) >= 0:
                     continue
+                dest_x, dest_y = fitted.x, fitted.y
                 if is_macro:
                     placed_rects.append(check_rect)
                 if typ in macro_types:
-                    self.last_macro_rects.append(rect.inflate(6, 4))
+                    self.last_macro_rects.append(fitted.inflate(6, 4))
             elif typ in detail_types:
                 offsets = (
-                    ((0, 0), (0, -12), (0, 12))
+                    ((0, 0), (0, -14), (0, 14), (-16, 0), (16, 0))
                     if (typ == "fluss" or abs(angle_q) > 0.3)
-                    else ((0, 0), (0, -14), (0, 14), (-24, 0), (24, 0))
+                    else ((0, 0), (0, -15), (0, 15), (-24, 0), (24, 0), (0, -28), (0, 28))
                 )
                 chosen_rect = None
                 for ox, oy in offsets:
-                    cand = pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height())
-                    if cand.left < 4 or cand.right > map_w - 4 or cand.top < 4 or cand.bottom > map_h - 4:
-                        continue
-                    if cand.left < 275 and cand.top < 72:
-                        continue
-                    if cand.top < 56 and cand.right > map_w - 390:
+                    cand = _fit_candidate(pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height()), max_shift=18)
+                    if cand is None:
                         continue
                     chk = cand.inflate(4, 2)
                     if chk.collidelist(detail_placed) >= 0 or chk.collidelist(placed_rects) >= 0 or chk.collidelist(blocked_ext) >= 0:
@@ -584,26 +633,35 @@ class MapLabels:
                 dest_x, dest_y = chosen_rect.x, chosen_rect.y
                 detail_placed.append(chosen_rect.inflate(4, 2))
             elif typ in ("reich", "meer"):
-                inf = rect.inflate(4, 2)
-                placed_rects.append(inf)
-                self.last_macro_rects.append(rect.inflate(6, 4))
+                r_offsets = ((0, 0), (0, -22), (0, 22), (-26, 0), (26, 0), (0, -38), (0, 38))
+                chosen_r = None
+                for ox, oy in r_offsets:
+                    cand = _fit_candidate(pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height()), max_shift=52)
+                    if cand is None:
+                        continue
+                    chk = cand.inflate(4, 2)
+                    if chk.collidelist(placed_rects) >= 0 or chk.collidelist(blocked_ext) >= 0:
+                        continue
+                    chosen_r = cand
+                    break
+                if chosen_r is None:
+                    continue
+                dest_x, dest_y = chosen_r.x, chosen_r.y
+                placed_rects.append(chosen_r.inflate(4, 2))
+                self.last_macro_rects.append(chosen_r.inflate(6, 4))
             elif typ in macro_types:
                 m_offsets = (
-                    ((0, 0), (0, -14), (0, 14))
+                    ((0, 0), (0, -16), (0, 16), (-20, 0), (20, 0))
                     if abs(angle_q) > 0.3
-                    else ((0, 0), (0, -14), (0, 14), (-26, 0), (26, 0))
+                    else ((0, 0), (0, -16), (0, 16), (-26, 0), (26, 0), (0, -30), (0, 30))
                 )
                 chosen_m = None
                 for ox, oy in m_offsets:
-                    cand = pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height())
-                    if cand.left < 4 or cand.right > map_w - 4 or cand.top < 4 or cand.bottom > map_h - 4:
-                        continue
-                    if cand.left < 275 and cand.top < 72:
-                        continue
-                    if cand.top < 56 and cand.right > map_w - 390:
+                    cand = _fit_candidate(pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height()), max_shift=28)
+                    if cand is None:
                         continue
                     chk = cand.inflate(6, 4)
-                    if chk.collidelist(placed_rects) >= 0:
+                    if chk.collidelist(placed_rects) >= 0 or chk.collidelist(blocked_ext) >= 0:
                         continue
                     chosen_m = cand
                     break

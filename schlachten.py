@@ -394,6 +394,34 @@ class BattlesLayer:
             if sb is None or day < sb["start_day"]:
                 self.selected_id = None
 
+    def marker_rects(self, day, view, base_w, base_h, map_w, map_h, zoom, pad=4):
+        """Berechnet Bildschirmsperrzonen aller sichtbaren Schlachtzeichen für Kollisionsvermeidung."""
+        vx, vy, vw, vh = view
+        if vw <= 0 or vh <= 0:
+            return []
+        sx_scale = map_w / vw
+        sy_scale = map_h / vh
+        scale_z = max(0.48, 0.30 + zoom * 0.65) if zoom < 0.85 else max(0.85, min(1.35, 0.80 + zoom * 0.16))
+        rects = []
+        for b in self.battles:
+            if day < b["start_day"]:
+                continue
+            sx = (b["nx"] * base_w - vx) * sx_scale
+            sy = (b["ny"] * base_h - vy) * sy_scale
+            if sx < -36 or sx > map_w + 36 or sy < -36 or sy > map_h + 36:
+                continue
+            is_active = b["start_day"] <= day <= b["end_day"] + 0.65
+            is_side = b["side_theater"]
+            if is_active:
+                base_sz = 20 if is_side else 26
+                sz = max(10 if zoom < 0.85 else 16, int(round(base_sz * scale_z * 1.10 / 2.0)) * 2)
+            else:
+                base_sz = 15 if is_side else 18
+                sz = max(10 if zoom < 0.85 else 14, int(round(base_sz * scale_z / 2.0)) * 2)
+            r = sz // 2 + pad
+            rects.append(pygame.Rect(int(round(sx)) - r, int(round(sy)) - r, r * 2, r * 2))
+        return rects
+
     def draw_card(self, surf, fonts, day, map_w, map_h, lang="de",
                   has_region_card=False, has_bottom_pill=False, map_style="papier"):
         """Zeichnet die Schlacht-Detailkarte im Pergament-/Atlas-/Kupferstich-Stil (Hover oder angeklickt)."""
