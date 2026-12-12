@@ -4140,32 +4140,86 @@ def save_calibration(coords):
         print("Saved:", CALIB_PATH)
 
 
+_SDL2_WIN = None
+
+
+def _get_sdl2_window():
+    """Hält die Referenz auf pygame._sdl2.video.Window dauerhaft, da dessen GC unter pygame 2.6.1 SDL2 korrumpiert."""
+    global _SDL2_WIN
+    if _SDL2_WIN is not None:
+        return _SDL2_WIN
+    from pygame._sdl2 import video as _sdl2_video
+    _SDL2_WIN = _sdl2_video.Window.from_display_module()
+    return _SDL2_WIN
+
+
+def _is_actually_fullscreen(screen=None):
+    """Prüft den tatsächlichen SDL2-/macOS-Vollbildstatus (auch bei grünem macOS-Fensterknopf)."""
+    surf = pygame.display.get_surface() or screen
+    if surf is not None:
+        try:
+            if surf.get_flags() & pygame.FULLSCREEN:
+                return True
+        except (pygame.error, AttributeError):
+            pass
+    if sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy":
+        try:
+            ww, wh = pygame.display.get_window_size()
+            ds = pygame.display.get_desktop_sizes()
+            if ds and ww >= ds[0][0] > 0 and wh >= ds[0][1] > 0:
+                return True
+        except (pygame.error, AttributeError, IndexError):
+            pass
+        return False
+    return bool(FULLSCREEN)
+
+
 def _toggle_fullscreen(screen):
     """Schaltet ohne Neustart sauber zwischen Fenster- und Vollbildmodus um (macOS SDL2-sicher)."""
     global FULLSCREEN, _WINDOWED_SIZE, _CURSOR_STATE
-    if not FULLSCREEN:
-        _WINDOWED_SIZE = (WIN_W, WIN_H)
-        FULLSCREEN = True
-        fs_size = (0, 0)
-        if sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy":
-            try:
-                ds = pygame.display.get_desktop_sizes()
-                if ds and ds[0][0] > 0 and ds[0][1] > 0:
-                    fs_size = ds[0]
-            except (pygame.error, AttributeError, IndexError):
-                fs_size = (0, 0)
-        screen = pygame.display.set_mode(fs_size, pygame.FULLSCREEN)
-    else:
-        FULLSCREEN = False
-        screen = pygame.display.set_mode(_WINDOWED_SIZE, pygame.RESIZABLE)
+    was_fs = _is_actually_fullscreen(screen)
+    is_mac_live = (sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy")
+    toggled_via_win = False
     try:
-        pygame.event.pump()
-    except (pygame.error, AttributeError):
-        pass
+        win = _get_sdl2_window()
+        if not was_fs:
+            _WINDOWED_SIZE = (WIN_W, WIN_H)
+            FULLSCREEN = True
+            win.set_fullscreen(True)
+        else:
+            FULLSCREEN = False
+            win.set_windowed()
+            if not is_mac_live:
+                try:
+                    win.size = _WINDOWED_SIZE
+                except (pygame.error, AttributeError, TypeError):
+                    pass
+        toggled_via_win = True
+    except (ImportError, AttributeError, pygame.error, ValueError):
+        toggled_via_win = False
+
+    if not toggled_via_win:
+        try:
+            if not was_fs:
+                _WINDOWED_SIZE = (WIN_W, WIN_H)
+                FULLSCREEN = True
+                screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN | pygame.RESIZABLE)
+            else:
+                FULLSCREEN = False
+                screen = pygame.display.set_mode(_WINDOWED_SIZE, pygame.RESIZABLE)
+        except pygame.error:
+            try:
+                FULLSCREEN = _is_actually_fullscreen(pygame.display.get_surface())
+            except pygame.error:
+                FULLSCREEN = False
+
     surf = pygame.display.get_surface()
     if surf is not None:
         screen = surf
-    update_layout(*screen.get_size())
+    if screen is not None:
+        sw, sh = screen.get_size()
+        if sw > 0 and sh > 0:
+            update_layout(sw, sh)
     _CURSOR_STATE = None
     return screen
 
@@ -4197,10 +4251,11 @@ def _toggle_map_style():
 
 # --------------------------------------------------------------------------- Main loop
 def main():
-    global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE, _CURSOR_STATE
+    global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE, _CURSOR_STATE, _SDL2_WIN
     global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
     global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
     global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
+    _SDL2_WIN = None
     for _c in (_SCREEN_CACHE, _FILIGREE_SEALS, _GROUP_ENCLOSURES, _FALLEN_SEALS,
                _WAYPOINT_DOTS, _WAR_PLAQUE_CACHE, _COMPACT_PILL_CACHE, _REGION_CARD_CACHE):
         _c.clear()
@@ -4334,6 +4389,7 @@ def main():
             focus_loss_events.add(ev_id)
     ev_focus_lost = getattr(pygame, "WINDOWFOCUSLOST", None)
 
+    is_mac_live = (sys.platform == "darwin" and os.environ.get("SDL_VIDEODRIVER") != "dummy")
     while True:
         dt = clock.tick(60) / 1000.0
         timeline_jumped = False
@@ -4343,6 +4399,8 @@ def main():
             screen = cur_surf
             sw, sh = screen.get_size()
             if sw != WIN_W or sh != WIN_H:
+                if is_mac_live:
+                    FULLSCREEN = _is_actually_fullscreen(screen)
                 update_layout(sw, sh)
                 if raw is not None:
                     bg = scale_background(raw)
@@ -4355,6 +4413,8 @@ def main():
                 surf_now = pygame.display.get_surface()
                 if surf_now is not None:
                     screen = surf_now
+                    if is_mac_live:
+                        FULLSCREEN = _is_actually_fullscreen(screen)
                     update_layout(*screen.get_size())
                     if raw is not None:
                         bg = scale_background(raw)
@@ -4379,8 +4439,9 @@ def main():
                         BATTLES.clear_selection()
                     elif event.key == pygame.K_ESCAPE and SELECTED_REGION is not None:
                         SELECTED_REGION = None
-                    elif event.key == pygame.K_ESCAPE and FULLSCREEN:
+                    elif event.key == pygame.K_ESCAPE and _is_actually_fullscreen(screen):
                         screen = _toggle_fullscreen(screen)
+                        break
                     else:
                         pygame.quit(); sys.exit()
                 elif event.key == pygame.K_SPACE:
@@ -4392,6 +4453,7 @@ def main():
                     reset_view()
                 elif event.key in (pygame.K_f, pygame.K_F11):
                     screen = _toggle_fullscreen(screen)
+                    break
                 elif event.key == pygame.K_TAB:
                     _toggle_sidebar()
                 elif event.key == pygame.K_l:
@@ -4484,6 +4546,7 @@ def main():
                     SHOW_HELP = False
                     screen = _toggle_fullscreen(screen)
                     drag = None; pan_start = None; pan_last = None; pan_moved = False
+                    break
                 elif SHOW_HELP:
                     SHOW_HELP = False
                 elif LAYERS_MENU_OPEN:
@@ -4603,6 +4666,17 @@ def main():
         day = minute_to_day(minute)
         if ATMOSPHERE is not None:
             ATMOSPHERE.update(minute, day, playing, jumped=timeline_jumped)
+        cur_surf = pygame.display.get_surface()
+        if cur_surf is None:
+            continue
+        if cur_surf is not screen:
+            screen = cur_surf
+            sw, sh = screen.get_size()
+            if sw > 0 and sh > 0 and (sw != WIN_W or sh != WIN_H):
+                update_layout(sw, sh)
+                if raw is not None:
+                    bg = scale_background(raw)
+
         global _FRAME_COUNTER
         _FRAME_COUNTER += 1
         zooming = is_zooming()
