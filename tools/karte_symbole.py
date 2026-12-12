@@ -1105,32 +1105,33 @@ def make_mount_doom(size=(164, 114), mode="papier", palette=None):
         d.line(pts_g, fill=gully_col, width=max(1, int(1.05 * ss)), joint="curve")
 
     # 4. Zerklüftete, abgesprengte Kaldera exakt zentriert bei (W * 0.50, H * 0.17)
+    # Hellerer, natürlich modellierter Basalt-Kraterrand ohne dunkle Kappe am Gipfel
     crater_box = [cx - cw, cy - cw * 0.25, cx + cw, cy + cw * 0.35]
-    crater_inner = [cx - cw * 0.66, cy - cw * 0.13, cx + cw * 0.66, cy + cw * 0.21]
+    crater_inner = [cx - cw * 0.64, cy - cw * 0.12, cx + cw * 0.64, cy + cw * 0.22]
     rim_col = (
-        max(12, int(shade_col[0] * 0.84)),
-        max(12, int(shade_col[1] * 0.82)),
-        max(12, int(shade_col[2] * 0.80)),
+        min(255, int(light_col[0])),
+        min(255, int(light_col[1])),
+        min(255, int(light_col[2])),
         252,
     )
     bowl_col = (
-        max(8, int(dark_col[0] * 0.62)),
-        max(8, int(dark_col[1] * 0.60)),
-        max(8, int(dark_col[2] * 0.60)),
-        254,
+        min(255, int(shade_col[0])),
+        min(255, int(shade_col[1])),
+        min(255, int(shade_col[2])),
+        248,
     )
-    d.ellipse(crater_box, fill=rim_col, outline=ink_col, width=max(2, int(1.25 * ss)))
+    d.ellipse(crater_box, fill=rim_col, outline=ink_soft, width=max(1, int(1.05 * ss)))
     d.ellipse(crater_inner, fill=bowl_col)
-    # Vordere gezackte Basalt-Kraterlippe für plastische Tiefe
+    # Zarte vordere Kraterlippe (Westseite heller, Ostschatten dezent)
     front_lip = [
-        (cx - cw * 0.94, cy + cw * 0.08),
-        (cx - cw * 0.52, cy + cw * 0.27),
+        (cx - cw * 0.92, cy + cw * 0.08),
+        (cx - cw * 0.52, cy + cw * 0.26),
         (cx - cw * 0.10, cy + cw * 0.22),
-        (cx + cw * 0.32, cy + cw * 0.31),
-        (cx + cw * 0.72, cy + cw * 0.23),
-        (cx + cw * 0.95, cy + cw * 0.08),
+        (cx + cw * 0.32, cy + cw * 0.30),
+        (cx + cw * 0.72, cy + cw * 0.22),
+        (cx + cw * 0.93, cy + cw * 0.08),
     ]
-    d.line(front_lip, fill=ink_col, width=max(1, int(1.15 * ss)), joint="curve")
+    d.line(front_lip, fill=ink_col, width=max(1, int(0.95 * ss)), joint="curve")
 
     # Feine Fuß-Konturstriche für weichen Übergang ins Gorgoroth-Aschefeld
     for bx0, by0, bx1, by1 in (

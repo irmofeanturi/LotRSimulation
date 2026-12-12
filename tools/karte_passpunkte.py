@@ -348,13 +348,13 @@ def main():
     # Straße durch Ithilien (Minas Tirith -> Osgiliath -> Kreuzweg -> Schwarzes Tor) exakt auf der Straße
     ithilien_road = roads_by_name["Straße durch Ithilien (Minas Tirith – Schwarzes Tor)"]
     road_mt_bg = _sample_polyline_by_step(ithilien_road, 14.0)
-    # Rückweg Schwarzes Tor -> Cormallen (entlang Ithilien-Straße bis Höhe Cormallen)
+    # Rückweg Schwarzes Tor -> Cormallen (entlang Ithilien-Straße außen vor den Bergen herum)
     bg_to_cormallen = _sample_polyline_by_step(
-        [(4215.6, 1710.1), (4200, 1726), (4182, 1762), (4158, 1772), (4130.6, 1780.4)], 14.0
+        [(4215.6, 1704.0), (4186, 1696), (4162, 1714), (4156, 1748), (4158, 1772), (4130.6, 1780.4)], 14.0
     )
-    # Frodo & Sam: Schwarzes Tor -> Ithilien-Straße nach Süden -> Henneth Annûn
+    # Frodo & Sam: Schwarzes Tor -> außen vor dem Gebirge nach Süden -> Henneth Annûn
     bg_to_ithilien = _sample_polyline_by_step(
-        [(4215.6, 1710.1), (4200, 1726), (4182, 1762), (4158.0, 1770.0)], 14.0
+        [(4215.6, 1704.0), (4186, 1696), (4162, 1714), (4156, 1748), (4158.0, 1770.0)], 14.0
     )
     # Frodo & Sam: Henneth Annûn -> Ithilien-Straße -> Wegkreuzung -> Morgul-Straße -> Minas Morgul
     ithilien_to_morgul = _sample_polyline_by_step(
@@ -382,9 +382,9 @@ def main():
         [(3664.3, 1794.1), (3728, 1858), (3798, 1938), (3878, 2012), (3955, 2046), (4027.0, 2057.0)], 16.0
     )
 
-    # Cirith Ungol -> Morgai -> nach Norden -> nach Osten -> Schicksalsberg
+    # Cirith Ungol -> Morgai -> Westfuß des Schicksalsbergs -> Schicksalsberg
     morgai_doom = _sample_polyline_by_step(
-        [(4234.0, 1849.0), (4242, 1824), (4250, 1792), (4264, 1770), (4286, 1778), (4309.0, 1822.0)], 14.0
+        [(4234.0, 1849.0), (4244, 1824), (4252, 1796), (4264, 1784), (4276, 1802), (4290, 1822), (4309.0, 1822.0)], 14.0
     )
 
     waypoints = {

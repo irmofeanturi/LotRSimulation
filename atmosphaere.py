@@ -16,7 +16,7 @@ import os
 import time
 import pygame
 
-from city_icons import dark_tower_crown_offset
+from city_icons import dark_tower_crown_world_1x
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_JSON = os.path.join(_BASE_DIR, "atmosphaere.json")
@@ -251,38 +251,22 @@ def _make_beacon_flame(w=28, h=36):
 
 
 def _make_crater_caldera(w=64, h=34):
-    """Backt einmalig eine organische Kaldera-Magmaglut mit weichem Rand und dunklen Basaltzacken
-    am vorderen Kraterrand, damit die Glut tief im Krater sitzt und nicht wie eine flache Pille wirkt.
-    """
+    """Backt einmalig eine weiche, warm glühende Kaldera-Magmaglut ohne harte dunkle Abdeckung."""
     ss = 4
     W, H = w * ss, h * ss
     big = pygame.Surface((W, H), pygame.SRCALPHA)
-    cx, cy = W * 0.50, H * 0.52
+    cx, cy = W * 0.50, H * 0.50
 
-    # Weiche konzentrische Glut-Ellipsen (tiefes Karmesin -> Glut-Orange -> heißer Kern)
     for rx_f, ry_f, col in (
-        (0.45, 0.38, (176, 36, 16, 130)),
-        (0.36, 0.30, (224, 62, 20, 195)),
-        (0.26, 0.21, (246, 126, 28, 228)),
-        (0.15, 0.12, (255, 204, 78, 242)),
+        (0.46, 0.39, (182, 42, 18, 95)),
+        (0.37, 0.31, (226, 68, 22, 165)),
+        (0.26, 0.22, (246, 132, 32, 215)),
+        (0.15, 0.13, (255, 206, 82, 238)),
     ):
         rw = int(W * rx_f * 2.0)
         rh = int(H * ry_f * 2.0)
         pygame.draw.ellipse(big, col, pygame.Rect(int(cx - rw * 0.5), int(cy - rh * 0.5), rw, rh))
 
-    # Dunkle zerklüftete Basalt-Kraterlippe am unteren/vorderen Rand überlagern
-    rock_rim = [
-        (cx - W * 0.44, cy + H * 0.04),
-        (cx - W * 0.26, cy + H * 0.14),
-        (cx - W * 0.12, cy + H * 0.06),
-        (cx + W * 0.02, cy + H * 0.16),
-        (cx + W * 0.18, cy + H * 0.05),
-        (cx + W * 0.34, cy + H * 0.15),
-        (cx + W * 0.45, cy + H * 0.02),
-        (cx + W * 0.46, H),
-        (cx - W * 0.46, H),
-    ]
-    pygame.draw.polygon(big, (28, 22, 24, 215), rock_rim)
     return pygame.transform.smoothscale(big, (w, h))
 
 
@@ -1162,11 +1146,9 @@ class AtmosphereLayer:
         c_ring = tuple(ecols.get("ring", (228, 46, 36)))
         c_ash = tuple(ecols.get("ash", (74, 62, 58)))
 
-        bd_x = (self._barad_nx * base_w - vx) * sx_scale
-        bd_y_base = (self._barad_ny * base_h - vy) * sy_scale
-        # Ab Tier1-Zoom sitzt das Auge exakt zwischen den Doppelhörnern Barad-dûrs
-        crown_off = dark_tower_crown_offset(zoom)
-        bd_y = bd_y_base - crown_off
+        cx1, cy1 = dark_tower_crown_world_1x()
+        bd_x = (cx1 / self.map_w * base_w - vx) * sx_scale
+        bd_y = (cy1 / self.map_h * base_h - vy) * sy_scale
         scale_z = max(0.75, min(1.65, 0.72 + zoom * 0.26))
 
         kind = st[0]

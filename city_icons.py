@@ -16,7 +16,14 @@ und gedämpften heraldischen Atlas-Farben gerendert (rein pygame, kein Pillow/nu
 """
 
 import math
+import os
 import pygame
+
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BARAD_DUR_POS_1X = (4342.2, 1801.4)
+BARAD_DUR_SIZE_1X = (54.0, 66.0)
+BARAD_DUR_ANCHOR_Y = 0.84
+BARAD_DUR_CROWN_Y_FRAC = 0.14
 
 DATA_W = 8192.0
 DATA_H = 5632.0
@@ -68,7 +75,7 @@ CITIES = [
 
     # --- Große Hauptstädte & Festungen (direkt in Kacheln eingezeichnet; Barad-dûr bleibt dynamisch wegen Tag 185) ---
     {"de": "Minas Tirith",   "en": "Minas Tirith",   "x": 4098.5, "y": 1882.5, "kind": "label_only",   "tier": 1, "size": 1.24, "label_pos": "left"},
-    {"de": "Barad-dûr",      "en": "Barad-dûr",      "x": 4342.2, "y": 1801.4, "kind": "dark_tower",   "tier": 1, "size": 1.65, "label_pos": "right", "vanish_after_fall": True},
+    {"de": "Barad-dûr",      "en": "Barad-dûr",      "x": 4342.2, "y": 1801.4, "kind": "label_only",   "tier": 1, "size": 1.24, "label_pos": "right", "vanish_after_fall": True},
     {"de": "Isengart",       "en": "Isengard",       "x": 3528.9, "y": 1534.3, "kind": "label_only",   "tier": 1, "size": 1.20},
     {"de": "Minas Morgul",   "en": "Minas Morgul",   "x": 4205.0, "y": 1854.0, "kind": "label_only",   "tier": 1, "size": 1.12, "label_pos": "top"},
     {"de": "Edoras",         "en": "Edoras",         "x": 3680.8, "y": 1703.2, "kind": "label_only",   "tier": 1, "size": 1.16, "label_pos": "top"},
@@ -101,9 +108,9 @@ CITIES = [
     {"de": "Annúminas",      "en": "Annúminas",      "x": 3009.2, "y": 930.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Fornost Erain",  "en": "Fornost Erain",  "x": 3153.3, "y": 933.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
     {"de": "Ost-in-Edhil",   "en": "Ost-in-Edhil",   "x": 3470.1, "y": 1338.0, "kind": "label_only",   "tier": 2, "size": 0.96},
-    {"de": "Carn Dûm",       "en": "Carn Dûm",       "x": 3413.6, "y": 678.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
-    {"de": "Moria-Westtor",  "en": "West Gate",      "x": 3626.0, "y": 1309.5, "kind": "label_only",   "tier": 2, "size": 0.96, "label_pos": "left"},
-    {"de": "Moria-Osttor",   "en": "East Gate",      "x": 3697.5, "y": 1301.5, "kind": "label_only",   "tier": 2, "size": 0.96, "label_pos": "right"},
+    {"de": "Carn Dûm",       "en": "Carn Dûm",       "x": 3426.0, "y": 664.0,  "kind": "label_only",   "tier": 2, "size": 0.96},
+    {"de": "Moria-Westtor",  "en": "West Gate",      "x": 3626.0, "y": 1309.5, "kind": "label_only",   "tier": 1, "size": 0.98, "label_pos": "left"},
+    {"de": "Moria-Osttor",   "en": "East Gate",      "x": 3697.5, "y": 1301.5, "kind": "label_only",   "tier": 1, "size": 0.98, "label_pos": "right"},
     {"de": "Aldburg",        "en": "Aldburg",        "x": 3735.0, "y": 1712.5, "kind": "label_only",   "tier": 2, "size": 0.88, "label_pos": "right"},
     {"de": "Calembel",       "en": "Calembel",       "x": 3757.9, "y": 1843.2, "kind": "label_only",   "tier": 2, "size": 0.86},
     {"de": "Linhir",         "en": "Linhir",         "x": 3850.0, "y": 2039.2, "kind": "label_only",   "tier": 2, "size": 0.86},
@@ -851,17 +858,12 @@ def _norm_label_key(s):
     return (s or "").strip().lower().replace("ó", "o").replace("û", "u").replace("ú", "u").replace("á", "a").replace("é", "e").replace("í", "i")
 
 
-def _dark_tower_px(zoom):
-    base_px = max(20.0, min(58.0, 22.0 + max(0.0, float(zoom) - 1.35) * 14.0))
-    return max(24, min(64, int(round(base_px * 1.38 / 2.0)) * 2))
-
-
-def dark_tower_crown_offset(zoom):
-    """Vertikaler Abstand (Screen-px nach oben ab sy) bis zwischen die Doppelhörner Barad-dûrs."""
-    if float(zoom) < CityIcons.TIER1_ZOOM:
-        return 0.0
-    px = _dark_tower_px(zoom)
-    return float(int(px * 0.80) - px * (0.85 - 22.0 / 28.0))
+def dark_tower_crown_world_1x():
+    """Weltkoordinaten (x_1x, y_1x) genau zwischen den Doppelhörnern Barad-dûrs."""
+    return (
+        BARAD_DUR_POS_1X[0],
+        BARAD_DUR_POS_1X[1] - BARAD_DUR_SIZE_1X[1] * (BARAD_DUR_ANCHOR_Y - BARAD_DUR_CROWN_Y_FRAC),
+    )
 
 
 class CityIcons:
@@ -876,6 +878,8 @@ class CityIcons:
     def __init__(self):
         self._sprites = {}
         self._lod_markers = {}
+        self._barad_dur_base = {}
+        self._barad_dur_scaled = {}
         self._font = None
         self._font_small = None
         self._caption_cache = {}
@@ -905,9 +909,57 @@ class CityIcons:
                         seen.add((kind, px))
                         self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
 
+    def _get_barad_dur_base(self, map_style="papier"):
+        st = map_style if map_style in ("papier", "farbe", "nacht") else "papier"
+        if st in self._barad_dur_base:
+            return self._barad_dur_base[st]
+        path = os.path.join(_BASE_DIR, "assets", "karte_stil", f"barad_dur_{st}.png")
+        if not os.path.isfile(path):
+            self._barad_dur_base[st] = None
+            return None
+        sp = pygame.image.load(path)
+        if pygame.display.get_surface() is not None:
+            sp = sp.convert_alpha()
+        self._barad_dur_base[st] = sp
+        return sp
+
+    def draw_barad_dur_world(self, surf, view, base_w, base_h, map_w, map_h, day, map_style="papier", fast_zoom=False):
+        """Zeichnet Barad-dûr weltkoordinatentreu direkt im Kartenstil (unter Routen & Siegeln;
+        verschwindet ab Tag 185,85 beim Fall Saurons vollständig)."""
+        if float(day) > RING_FALL_DAY:
+            return
+        vx, vy, vw, vh = view
+        if vw <= 0 or vh <= 0:
+            return
+        base = self._get_barad_dur_base(map_style)
+        if base is None:
+            return
+        sx = (BARAD_DUR_POS_1X[0] / DATA_W * base_w - vx) / vw * map_w
+        sy = (BARAD_DUR_POS_1X[1] / DATA_H * base_h - vy) / vh * map_h
+        tw_f = (BARAD_DUR_SIZE_1X[0] / DATA_W * base_w) / vw * map_w
+        th_f = (BARAD_DUR_SIZE_1X[1] / DATA_H * base_h) / vh * map_h
+        tw = max(4, int(round(tw_f / 2.0)) * 2)
+        th = max(4, int(round(th_f / 2.0)) * 2)
+        ix = int(round(sx - tw * 0.5))
+        iy = int(round(sy - th * BARAD_DUR_ANCHOR_Y))
+        if ix + tw < -8 or ix > map_w + 8 or iy + th < -8 or iy > map_h + 8:
+            return
+
+        ck = (map_style, tw, th)
+        sp = self._barad_dur_scaled.get(ck)
+        if sp is None:
+            if fast_zoom:
+                sp = pygame.transform.scale(base, (tw, th))
+            else:
+                if len(self._barad_dur_scaled) > 32:
+                    self._barad_dur_scaled.clear()
+                sp = pygame.transform.smoothscale(base, (tw, th))
+                if pygame.display.get_surface() is not None:
+                    sp = sp.convert_alpha()
+                self._barad_dur_scaled[ck] = sp
+        surf.blit(sp, (ix, iy))
+
     def _icon_px(self, zoom, city_size, tier=1, kind=None):
-        if kind == "dark_tower":
-            return _dark_tower_px(zoom)
         if tier == 3:
             base_px = max(10.0, min(14.0, 9.5 + max(0.0, float(zoom) - 2.65) * 2.5))
             return max(10, min(14, int(round(base_px * float(city_size) / 2.0)) * 2))

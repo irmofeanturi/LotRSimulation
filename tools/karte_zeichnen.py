@@ -388,7 +388,7 @@ def build_biome_masks_half(import_dir, densities):
         "fangorn": soft_mask(fangorn_only, 5),
         "old_forest": soft_mask(old_forest_only, 4),
         "fangorn_old": soft_mask(fangorn_old, 5),
-        "lothlorien": soft_mask((cat == 5) & forest_any, 5),
+        "lothlorien": soft_mask(cat == 5, 5),
         "shire": soft_mask(cat == 6, 6),
         "rohan": soft_mask(cat == 7, 6),
         "gondor": soft_mask(cat == 8, 6),
@@ -432,6 +432,7 @@ def generate_all_symbols(
     fangorn_half = biome_masks["fangorn"] if biome_masks else None
     old_forest_half = biome_masks["old_forest"] if biome_masks else None
     lorien_half = biome_masks["lothlorien"] if biome_masks else None
+    cat_half = biome_masks.get("cat_half") if biome_masks else None
     emyn_half = biome_masks.get("emyn_muil") if biome_masks else None
     dead_marsh_half = biome_masks.get("dead_marshes") if biome_masks else None
 
@@ -541,20 +542,22 @@ def generate_all_symbols(
         (3659.0, 1258.0, 1.08, "mtn_caradhras",          0, 15.0),
         (3722.0, 772.0,  1.18, "mtn_gundabad",           0, 15.5),
         (4309.0, 1822.0, 1.20 if mode in ("farbe", "nacht") else 1.15, "mtn_volcano", 0, 26.0),
-        (3329.5, 1050.2, 1.12, "landmark_weathertop",    0, 18.0),
+        (3329.5, 1050.2, 0.92, "landmark_weathertop",    0, 11.5),
         (2794.0, 1070.9, 0.95, "landmark_elostirion",    0, 15.0),
         (3009.2, 920.0,  0.94, "landmark_annuminas",     0, 16.0),
         (3153.3, 923.3,  0.95, "landmark_fornost",       0, 16.0),
         (3470.1, 1328.3, 0.95, "landmark_ost_edhil",     0, 15.0),
         (3293.1, 1310.9, 1.00, "landmark_tharbad",       0, 14.0),
-        (3413.6, 667.6,  1.06, "landmark_carn_dum",      0, 14.0),
+        (3426.0, 654.0,  1.04, "landmark_carn_dum",      0, 10.5),
         (4098.5, 1877.5, 0.96, "landmark_minas_tirith",    0, 15.0),
-        (3528.9, 1525.5, 1.04, "landmark_isengard",        0, 24.0),
+        (3528.9, 1532.0, 1.00, "landmark_isengard",        0, 11.5),
         (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 15.0),
         (3680.8, 1695.0, 1.02, "landmark_edoras",          0, 12.0),
         (3569.0, 1642.5, 1.04, "landmark_helms_deep",      0, 13.0),
         (3648.7, 1055.5, 1.00, "landmark_rivendell",       0, 12.0),
-        (3822.0, 1332.5, 0.98, "landmark_lothlorien",      0, 15.0),
+        (3822.0, 1332.5, 0.98, "landmark_lothlorien",      0, 11.0),
+        (3626.0, 1304.0, 0.98, "landmark_dwarven_gate",    0, 9.5),
+        (3697.5, 1296.0, 0.98, "landmark_dwarven_gate",    0, 9.5),
         (4249.0, 910.5,  1.00, "landmark_elvenking_halls", 0, 12.0),
         (2726.0, 1017.0, 1.06, "landmark_grey_havens",     0, 13.0),
         (3626.1, 2037.0, 1.00, "landmark_dol_amroth",      0, 12.0),
@@ -571,8 +574,6 @@ def generate_all_symbols(
         (3671.0, 1758.0, 0.96, "landmark_ghost_pass",   0),
         (4046.0, 1603.0, 0.94, "landmark_argonath",     0),
         (4234.0, 1843.0, 0.90, "landmark_cirith_ungol", 0),
-        (3626.0, 1304.0, 0.92, "landmark_dwarven_gate", 0),
-        (3697.5, 1296.0, 0.92, "landmark_dwarven_gate", 0),
         (4356.0, 910.0,  0.94, "landmark_dale",         0),
         (4348.8, 960.0,  0.94, "landmark_laketown",     0),
         (3677.0, 1729.0, 0.90, "landmark_atlas_ruin",   0),
@@ -592,7 +593,7 @@ def generate_all_symbols(
         (4236.8, 1745.5, 0.86, "landmark_atlas_fort",   0),
     ]
     clear_circles = [(hx, hy, hr) for hx, hy, _, _, _, hr in hero_mtns] + [
-        (3529.0, 1508.0, 26.0),  # Orthanc-Turmspitze über Isengart freihalten
+        (3528.9, 1517.0, 7.5),   # Schmaler Schutz nur für die Orthanc-Turmspitze in Nan Curunír
         (4205.0, 1833.0, 14.0),  # Minas-Morgul-Turmspitze freihalten
         (4215.6, 1694.0, 13.0),  # Türme der Zähne (Schwarzes Tor) freihalten
         (3671.0, 1758.0, 10.0),  # Pfade der Toten
@@ -635,20 +636,20 @@ def generate_all_symbols(
         (4460, 2760, 74, 48),  # Mûmakil Nah-Harad
         (5280, 4180, 76, 50),  # Mûmakil Mûmakan
         (5135, 1480, 64, 36),  # Ostling-Wagenlager Rhûn
-        (3330, 1050, 20, 16),  # Wetterspitze (Amon Sûl)
+        (3330, 1047, 14, 12),  # Wetterspitze (Amon Sûl)
         (2794, 1071, 16, 14),  # Elostirion (Weiße Türme)
         (3009, 920,  19, 16),  # Annúminas
         (3153, 923,  19, 16),  # Fornost Erain
         (3470, 1328, 16, 14),  # Ost-in-Edhil
         (3293, 1311, 15, 13),  # Tharbad
-        (3414, 668,  18, 15),  # Carn Dûm
+        (3426, 648,  15, 14),  # Carn Dûm (tief in den Nordbergen Angmars)
         (4099, 1870, 19, 19),  # Minas Tirith
-        (3529, 1514, 28, 26),  # Isengart (inkl. hohem Orthanc-Schaft frei von Bäumen/Büschen/Felsen)
+        (3529, 1522, 16, 18),  # Isengart (eng an Methedras/Nan Curunír)
         (4205, 1838, 20, 20),  # Minas Morgul (inkl. Turmspitze frei von Felsbrocken)
         (3681, 1695, 13, 11),  # Edoras
         (3569, 1642, 14, 12),  # Helms Klamm
         (3649, 1055, 13, 11),  # Bruchtal
-        (3822, 1332, 18, 15),  # Lothlórien (Caras Galadhon)
+        (3822, 1332, 13, 11),  # Lothlórien (Caras Galadhon)
         (4249, 910,  14, 12),  # Thranduils Hallen
         (2726, 1017, 14, 12),  # Graue Anfurten
         (3626, 2037, 13, 11),  # Dol Amroth
@@ -822,6 +823,32 @@ def generate_all_symbols(
             exclude_mask=no_tree,
             scale_fn=lambda x, y, v, r: float(r.uniform(0.95, 1.48)),
             kind_fn=lambda x, y, v, r: ("tree_ancient", int(r.integers(0, 12))),
+        )
+    # Dichter goldener Mallorn-Wald rund um Lothlórien / Caras Galadhon
+    lorien_mallorns = []
+    if cat_half is not None:
+        mh_c, mw_c = cat_half.shape
+        yy_l = (np.arange(mh_c, dtype=np.float32) * 2.0)[:, None]
+        xx_l = (np.arange(mw_c, dtype=np.float32) * 2.0)[None, :]
+        lor_core = (
+            (cat_half == 5)
+            & (mtn_score < 50.0)
+            & (water_mask[::2, ::2] == 0)
+            & (xx_l >= 3725.0) & (xx_l <= 3895.0)
+            & (yy_l >= 1295.0) & (yy_l <= 1425.0)
+        )
+        lor_score = np.where(lor_core, 220.0, 0.0).astype(np.float32)
+        lorien_mallorns = _place_poisson_from_mask(
+            lor_score,
+            min_dist_1x=8.5,
+            threshold=120.0,
+            rng=rng,
+            max_count=440,
+            exclude_mask=no_tree,
+            scale_fn=lambda x, y, v, r: float(
+                r.uniform(0.88, 1.28) if ((x - 3822.0) ** 2 + (y - 1338.0) ** 2 < 45.0 ** 2) else r.uniform(0.78, 1.16)
+            ),
+            kind_fn=lambda x, y, v, r: ("tree_mallorn", int(r.integers(0, 8))),
         )
     jungles = _place_poisson_from_mask(
         jung_score,
@@ -1313,7 +1340,7 @@ def generate_all_symbols(
         (eriador_barrows, 0), (elven_spires, 0),
         (mordor_cracks, 0), (mordor_pits, 0), (orc_camps, 0),
         (angmar_spires, 0), (oases, 0), (desert_mesas, 0), (ice_floes, 0),
-        (leaves, 0), (pines, 0), (jungles, 0), (fangorn_giants, 0),
+        (leaves, 0), (pines, 0), (jungles, 0), (fangorn_giants, 0), (lorien_mallorns, 0),
         (med_mtns, 0), (big_mtns, 0), (special_mtns, 0), (spiderwebs, 0),
         (tier1_landmarks, 1),
         (fields_major, 1), (villages_major, 1), (marsh_fallen_detail, 1), (dead_trees, 1),
@@ -2210,8 +2237,10 @@ def prepare_global_data(import_dir=IMPORT_DIR, bake_labels=False, mode="papier")
     sym_bank = build_symbol_bank(mode=mode)
     scale = stil["scale"]
     from meer_kunst import build_ocean_art_sprites
-    from region_kunst import build_regional_symbol_bank, build_regional_vignettes
+    from region_kunst import build_regional_symbol_bank, build_regional_vignettes, make_barad_dur_landmark
     sym_bank.update(build_regional_symbol_bank(mode=mode))
+    bd_img = make_barad_dur_landmark(size=(108, 132), mode=mode)
+    bd_img.save(os.path.join(STIL_DIR, f"barad_dur_{mode}.png"), format="PNG")
     ocean_art = build_ocean_art_sprites(mode=mode, scale=scale)
     land_vignettes = build_regional_vignettes(mode=mode, scale=scale)
     font_path = os.path.join(REPO_DIR, stil["font"])

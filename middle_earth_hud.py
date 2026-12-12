@@ -4711,6 +4711,11 @@ def main():
             if HOVER_REGION is not None and HOVER_TRACK is None:
                 if SELECTED_REGION is None or (HOVER_REGION[0], HOVER_REGION[1]) != SELECTED_REGION:
                     REGION_OV.draw_hover_highlight(screen, HOVER_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
+        if CITY_ICONS is not None:
+            CITY_ICONS.draw_barad_dur_world(
+                screen, view, BASE_W, BASE_H, MAP_W, MAP_H, day,
+                map_style=MAP_STYLE, fast_zoom=zooming,
+            )
         if ATMOSPHERE is not None and SHOW_ATMOSPHERE:
             ATMOSPHERE.draw_under_routes(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, day, minute,

@@ -615,9 +615,8 @@ class MapLabels:
                 surf.blit(sp, (dest_x, dest_y))
 
     def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de", map_style="papier"):
-        """Zeichnet die Namen der Innenberg-Hallen von Moria erst bei Auswahl oder tiefem Zoom (>= 3.85x),
-        als filigrane, überlagerungsfreie Pergament-Halo-Schrift statt klobiger gestapelter Textboxen."""
-        if (not moria_selected and zoom < 3.85) or (moria_selected and zoom < 2.2):
+        """Zeichnet die Namen der Innenberg-Hallen von Moria strikt erst ab Detail-Zoom (>= 3.15x)."""
+        if zoom < 3.15:
             return
         vx, vy, vw, vh = view
         if vw <= 0 or vh <= 0:
