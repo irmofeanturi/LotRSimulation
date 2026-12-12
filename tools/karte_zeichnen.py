@@ -540,7 +540,7 @@ def generate_all_symbols(
         (4334.9, 882.0,  1.22, "mtn_erebor",             0, 20.0),
         (3659.0, 1258.0, 1.08, "mtn_caradhras",          0, 15.0),
         (3722.0, 772.0,  1.18, "mtn_gundabad",           0, 15.5),
-        (4309.0, 1822.0, 1.32 if mode == "farbe" else 1.20, "mtn_volcano", 0, 24.0),
+        (4309.0, 1822.0, 1.20 if mode in ("farbe", "nacht") else 1.15, "mtn_volcano", 0, 26.0),
         (3329.5, 1050.2, 1.12, "landmark_weathertop",    0, 18.0),
         (2794.0, 1070.9, 0.95, "landmark_elostirion",    0, 15.0),
         (3009.2, 920.0,  0.94, "landmark_annuminas",     0, 16.0),
@@ -548,9 +548,9 @@ def generate_all_symbols(
         (3470.1, 1328.3, 0.95, "landmark_ost_edhil",     0, 15.0),
         (3293.1, 1310.9, 1.00, "landmark_tharbad",       0, 14.0),
         (3413.6, 667.6,  1.06, "landmark_carn_dum",      0, 14.0),
-        (4106.1, 1874.5, 1.08, "landmark_minas_tirith",    0, 14.0),
+        (4098.5, 1877.5, 0.96, "landmark_minas_tirith",    0, 15.0),
         (3528.9, 1525.5, 1.04, "landmark_isengard",        0, 24.0),
-        (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 12.0),
+        (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 15.0),
         (3680.8, 1695.0, 1.02, "landmark_edoras",          0, 12.0),
         (3569.0, 1642.5, 1.04, "landmark_helms_deep",      0, 13.0),
         (3648.7, 1055.5, 1.00, "landmark_rivendell",       0, 12.0),
@@ -559,9 +559,9 @@ def generate_all_symbols(
         (2726.0, 1017.0, 1.06, "landmark_grey_havens",     0, 13.0),
         (3626.1, 2037.0, 1.00, "landmark_dol_amroth",      0, 12.0),
         (4031.6, 1320.5, 1.00, "landmark_dol_guldur",      0, 12.0),
-        (4131.0, 1869.0, 0.98, "landmark_osgiliath",       0, 11.0),
+        (4134.5, 1872.0, 0.92, "landmark_osgiliath",       0, 12.0),
         (3792.6, 2647.5, 1.02, "landmark_umbar",           0, 12.0),
-        (4215.6, 1701.5, 1.02, "landmark_black_gate",      0, 13.0),
+        (4215.6, 1704.0, 1.04, "landmark_black_gate",      0, 14.0),
         (2986.1, 1023.5, 0.96, "landmark_hobbiton",        0, 10.0),
         (3205.2, 1045.5, 0.95, "landmark_bree",            0, 10.0),
         (4027.0, 2049.5, 0.96, "landmark_pelargir",        0, 10.0),
@@ -593,6 +593,8 @@ def generate_all_symbols(
     ]
     clear_circles = [(hx, hy, hr) for hx, hy, _, _, _, hr in hero_mtns] + [
         (3529.0, 1508.0, 26.0),  # Orthanc-Turmspitze über Isengart freihalten
+        (4205.0, 1833.0, 14.0),  # Minas-Morgul-Turmspitze freihalten
+        (4215.6, 1694.0, 13.0),  # Türme der Zähne (Schwarzes Tor) freihalten
         (3671.0, 1758.0, 10.0),  # Pfade der Toten
         (4234.0, 1843.0, 9.0),   # Cirith Ungol
         (3626.0, 1304.0, 9.0),   # Moria-Westtor
@@ -640,9 +642,9 @@ def generate_all_symbols(
         (3470, 1328, 16, 14),  # Ost-in-Edhil
         (3293, 1311, 15, 13),  # Tharbad
         (3414, 668,  18, 15),  # Carn Dûm
-        (4106, 1874, 15, 13),  # Minas Tirith
+        (4099, 1870, 19, 19),  # Minas Tirith
         (3529, 1514, 28, 26),  # Isengart (inkl. hohem Orthanc-Schaft frei von Bäumen/Büschen/Felsen)
-        (4205, 1846, 13, 11),  # Minas Morgul
+        (4205, 1838, 20, 20),  # Minas Morgul (inkl. Turmspitze frei von Felsbrocken)
         (3681, 1695, 13, 11),  # Edoras
         (3569, 1642, 14, 12),  # Helms Klamm
         (3649, 1055, 13, 11),  # Bruchtal
@@ -651,9 +653,11 @@ def generate_all_symbols(
         (2726, 1017, 14, 12),  # Graue Anfurten
         (3626, 2037, 13, 11),  # Dol Amroth
         (4032, 1320, 13, 11),  # Dol Guldur
-        (4131, 1869, 12, 10),  # Osgiliath
+        (4135, 1867, 16, 14),  # Osgiliath
         (3793, 2647, 13, 11),  # Umbar
-        (4216, 1701, 14, 12),  # Schwarzes Tor
+        (4216, 1696, 20, 17),  # Schwarzes Tor
+        (4342, 1794, 18, 22),  # Barad-dûr (Bereich für dynamischen Turm frei halten)
+        (4309, 1804, 34, 34),  # Schicksalsberg (Krater & Flanken frei von Streu-Felsen)
         (2986, 1023, 11, 10),  # Hobbingen
         (3205, 1045, 11, 10),  # Bree
         (4027, 2049, 11, 10),  # Pelargir
@@ -1045,7 +1049,7 @@ def generate_all_symbols(
         md_x = np.arange(mw, dtype=np.float32)[None, :] * 2.0
         clear_landmarks = (
             ((md_x - 4309.0) ** 2 + (md_y - 1822.0) ** 2 > 34.0 ** 2)
-            & ((md_x - 4342.2) ** 2 + (md_y - 1801.4) ** 2 > 22.0 ** 2)
+            & ((md_x - 4342.2) ** 2 + (md_y - 1801.4) ** 2 > 26.0 ** 2)
         )
         mordor_zone = mordor_flat & clear_landmarks
         pit_score = np.where(mordor_zone, 165.0 * (0.45 + 0.55 * value_noise(gx, gy, 18.0, 9211)), 0.0).astype(np.float32)
@@ -1559,9 +1563,9 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
             if x0_2x - 140 <= vx_2x <= x0_2x + w_2x + 140 and y0_2x - 140 <= vy_2x <= y0_2x + h_2x + 140:
                 yy = (y0_2x + np.arange(h_2x, dtype=np.float32))[:, None] - vy_2x
                 xx = (x0_2x + np.arange(w_2x, dtype=np.float32))[None, :] - vx_2x
-                glow_s = 0.42 if mode_str == "farbe" else 0.38
+                glow_s = 0.22 if mode_str == "farbe" else 0.20
                 glow_rgb = [218.0, 56.0, 26.0] if mode_str == "farbe" else [176.0, 56.0, 28.0]
-                glow = np.exp(-(xx * xx + yy * yy) / (2.0 * 64.0 * 64.0)) * glow_s
+                glow = np.exp(-(xx * xx + yy * yy) / (2.0 * 52.0 * 52.0)) * glow_s
                 ga = glow[:, :, None]
                 rgb = rgb * (1.0 - ga) + np.array(glow_rgb, dtype=np.float32) * ga
 

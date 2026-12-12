@@ -67,8 +67,8 @@ CITIES = [
     {"de": "Wetterspitze",   "en": "Weathertop",      "x": 3329.5, "y": 1061.0, "kind": "label_only", "tier": 1, "size": 1.0},
 
     # --- Große Hauptstädte & Festungen (direkt in Kacheln eingezeichnet; Barad-dûr bleibt dynamisch wegen Tag 185) ---
-    {"de": "Minas Tirith",   "en": "Minas Tirith",   "x": 4106.1, "y": 1882.9, "kind": "label_only",   "tier": 1, "size": 1.24, "label_pos": "left"},
-    {"de": "Barad-dûr",      "en": "Barad-dûr",      "x": 4342.2, "y": 1801.4, "kind": "dark_tower",   "tier": 1, "size": 1.24, "vanish_after_fall": True},
+    {"de": "Minas Tirith",   "en": "Minas Tirith",   "x": 4098.5, "y": 1882.5, "kind": "label_only",   "tier": 1, "size": 1.24, "label_pos": "left"},
+    {"de": "Barad-dûr",      "en": "Barad-dûr",      "x": 4342.2, "y": 1801.4, "kind": "dark_tower",   "tier": 1, "size": 1.65, "label_pos": "right", "vanish_after_fall": True},
     {"de": "Isengart",       "en": "Isengard",       "x": 3528.9, "y": 1534.3, "kind": "label_only",   "tier": 1, "size": 1.20},
     {"de": "Minas Morgul",   "en": "Minas Morgul",   "x": 4205.0, "y": 1854.0, "kind": "label_only",   "tier": 1, "size": 1.12, "label_pos": "top"},
     {"de": "Edoras",         "en": "Edoras",         "x": 3680.8, "y": 1703.2, "kind": "label_only",   "tier": 1, "size": 1.16, "label_pos": "top"},
@@ -79,7 +79,7 @@ CITIES = [
     {"de": "Graue Anfurten", "en": "Grey Havens",    "x": 2726.0, "y": 1025.0, "kind": "label_only",   "tier": 1, "size": 1.22},
     {"de": "Dol Amroth",     "en": "Dol Amroth",     "x": 3626.1, "y": 2045.3, "kind": "label_only",   "tier": 1, "size": 1.12},
     {"de": "Dol Guldur",     "en": "Dol Guldur",     "x": 4031.6, "y": 1328.7, "kind": "label_only",   "tier": 1, "size": 1.14},
-    {"de": "Osgiliath",      "en": "Osgiliath",      "x": 4131.0, "y": 1877.0, "kind": "label_only",   "tier": 1, "size": 1.06, "label_pos": "right"},
+    {"de": "Osgiliath",      "en": "Osgiliath",      "x": 4135.5, "y": 1877.0, "kind": "label_only",   "tier": 1, "size": 1.06, "label_pos": "right"},
     {"de": "Umbar",          "en": "Umbar",          "x": 3792.6, "y": 2655.7, "kind": "label_only",   "tier": 1, "size": 1.14},
     {"de": "Schwarzes Tor",  "en": "Black Gate",     "x": 4215.6, "y": 1710.1, "kind": "label_only",   "tier": 1, "size": 1.12, "label_pos": "top"},
     {"de": "Hobbingen",      "en": "Hobbiton",       "x": 2986.1, "y": 1030.8, "kind": "label_only",   "tier": 1, "size": 1.04},
@@ -254,7 +254,7 @@ def _render_icon_sprite(kind, target_px=34):
 
     if kind not in (
         "lonely_mountain", "caradhras_peak", "mount_doom_active", "mount_doom_dormant",
-        "ghost_pass", "village_dot", "ford_mark", "beacon_peak", "cave_arch",
+        "ghost_pass", "village_dot", "ford_mark", "beacon_peak", "cave_arch", "dark_tower",
     ):
         _draw_base_shadow(s, cx, by, u)
 
@@ -377,28 +377,76 @@ def _render_icon_sprite(kind, target_px=34):
         _draw_pointed_arch(s, cx, by, 2.6 * u, 3.2 * u, INK_DARK, INK, thin_lw)
 
     elif kind == "dark_tower":
-        # Barad-dûr: schlanke schwarze Eisenfestung mit West-/Ostfacetten, gotischen Strebepfeilern & Doppelhörnern
-        base = [(cx - 7.8 * u, by), (cx - 4.8 * u, by - 10.6 * u), (cx + 4.8 * u, by - 10.6 * u), (cx + 7.8 * u, by)]
+        # Barad-dûr: monumentale schwarze Eisen- und Obsidian-Zitadelle auf gezacktem Basaltfels,
+        # mit schrägen Strebepfeilern, Seitentürmchen, Eisenzinnen, geripptem Hauptturm & geschwungenen Hörnern
+        pygame.draw.ellipse(s, (22, 16, 18, 118), pygame.Rect(cx - 10.6 * u, by - 2.6 * u, 21.2 * u, 5.2 * u))
+        # Basalt-Felssockel links & rechts in Mordor-Palette
+        rock_base = [
+            (cx - 10.4 * u, by + 0.5 * u), (cx - 8.6 * u, by - 4.2 * u),
+            (cx - 5.2 * u, by - 6.0 * u), (cx + 5.2 * u, by - 6.0 * u),
+            (cx + 8.8 * u, by - 4.0 * u), (cx + 10.4 * u, by + 0.5 * u),
+        ]
+        pygame.draw.polygon(s, (72, 62, 62), rock_base)
+        pygame.draw.polygon(s, (36, 28, 30), [
+            (cx, by - 6.0 * u), (cx + 5.2 * u, by - 6.0 * u),
+            (cx + 8.8 * u, by - 4.0 * u), (cx + 10.4 * u, by + 0.5 * u), (cx, by + 0.5 * u),
+        ])
+        pygame.draw.polygon(s, INK_DARK, rock_base, thin_lw)
+
+        # Wuchtige mehrstufige Eisenfestung (Unterbau)
+        base = [(cx - 7.8 * u, by), (cx - 5.6 * u, by - 9.4 * u), (cx + 5.6 * u, by - 9.4 * u), (cx + 7.8 * u, by)]
         pygame.draw.polygon(s, DARK_IRON_LT, base)
-        pygame.draw.polygon(s, DARK_IRON_SH, [(cx, by - 10.6 * u), (cx + 4.8 * u, by - 10.6 * u), (cx + 7.8 * u, by), (cx, by)])
+        pygame.draw.polygon(s, DARK_IRON_SH, [(cx, by - 9.4 * u), (cx + 5.6 * u, by - 9.4 * u), (cx + 7.8 * u, by), (cx, by)])
         pygame.draw.polygon(s, INK_DARK, base, lw)
-        for sx in (-5.6, 5.6):
+        # Schräge gotische Strebepfeiler & spitze Eisentürmchen an den Flanken
+        for sx in (-6.0, 6.0):
+            s_dir = -1.0 if sx < 0 else 1.0
             pcol = DARK_IRON if sx < 0 else DARK_IRON_SH
-            pts = [(cx + sx * u, by), (cx + sx * 0.82 * u, by - 13.8 * u), (cx + sx * 0.42 * u, by - 8.8 * u)]
-            pygame.draw.polygon(s, pcol, pts)
-            pygame.draw.polygon(s, INK_DARK, pts, thin_lw)
-        _draw_crenellations(s, cx - 4.6 * u, by - 10.6 * u, 9.2 * u, 4, 1.5 * u, DARK_IRON_LT, DARK_IRON_SH, INK_DARK, lw)
-        shaft = [(cx - 2.9 * u, by - 10.2 * u), (cx - 1.9 * u, by - 19.2 * u),
-                 (cx + 1.9 * u, by - 19.2 * u), (cx + 2.9 * u, by - 10.2 * u)]
-        pygame.draw.polygon(s, DARK_IRON_LT, shaft)
-        pygame.draw.polygon(s, DARK_IRON_SH, [(cx, by - 19.2 * u), (cx + 1.9 * u, by - 19.2 * u), (cx + 2.9 * u, by - 10.2 * u), (cx, by - 10.2 * u)])
+            buttress = [(cx + sx * 1.15 * u, by), (cx + sx * 0.85 * u, by - 13.8 * u), (cx + sx * 0.45 * u, by - 9.2 * u)]
+            pygame.draw.polygon(s, pcol, buttress)
+            pygame.draw.polygon(s, INK_DARK, buttress, thin_lw)
+            tur = [
+                (cx + sx * 0.78 * u - 1.1 * u, by - 9.2 * u),
+                (cx + sx * 0.78 * u, by - 14.6 * u),
+                (cx + sx * 0.78 * u + 1.1 * u, by - 9.2 * u),
+            ]
+            pygame.draw.polygon(s, pcol, tur)
+            pygame.draw.polygon(s, INK_DARK, tur, thin_lw)
+            pygame.draw.rect(s, (196, 62, 24, 210), pygame.Rect(cx + (sx * 0.65 - 0.35) * u, by - 6.8 * u, 0.7 * u, 1.5 * u))
+
+        _draw_crenellations(s, cx - 4.4 * u, by - 9.4 * u, 8.8 * u, 4, 1.4 * u, DARK_IRON_LT, DARK_IRON_SH, INK_DARK, lw)
+
+        # Mittelbau-Terrasse & schlanker, hoch aufragender gerippter Hauptturm
+        mid_t = [(cx - 3.6 * u, by - 9.2 * u), (cx - 2.6 * u, by - 14.2 * u),
+                 (cx + 2.6 * u, by - 14.2 * u), (cx + 3.6 * u, by - 9.2 * u)]
+        pygame.draw.polygon(s, DARK_IRON_LT, mid_t)
+        pygame.draw.polygon(s, DARK_IRON_SH, [(cx, by - 14.2 * u), (cx + 2.6 * u, by - 14.2 * u), (cx + 3.6 * u, by - 9.2 * u), (cx, by - 9.2 * u)])
+        pygame.draw.polygon(s, INK_DARK, mid_t, lw)
+
+        shaft = [(cx - 2.4 * u, by - 13.8 * u), (cx - 1.55 * u, by - 20.4 * u),
+                 (cx + 1.55 * u, by - 20.4 * u), (cx + 2.4 * u, by - 13.8 * u)]
+        pygame.draw.polygon(s, (88, 78, 82), shaft)
+        pygame.draw.polygon(s, (28, 22, 26), [(cx, by - 20.4 * u), (cx + 1.55 * u, by - 20.4 * u), (cx + 2.4 * u, by - 13.8 * u), (cx, by - 13.8 * u)])
         pygame.draw.polygon(s, INK_DARK, shaft, lw)
-        _draw_pointed_arch(s, cx, by, 2.4 * u, 4.4 * u, INK_DARK, (96, 80, 82), thin_lw)
-        for sx, hcol in ((-1, DARK_IRON), (1, INK_DARK)):
-            horn = [(cx + sx * 2.0 * u, by - 18.6 * u), (cx + sx * 3.5 * u, by - 23.4 * u), (cx + sx * 0.9 * u, by - 19.6 * u)]
+        # Feine vertikale Eisenrippen & gedämpfte Glut-Fensterschlitze
+        pygame.draw.line(s, (108, 96, 100), (cx - 0.8 * u, by - 19.6 * u), (cx - 1.15 * u, by - 10.0 * u), thin_lw)
+        pygame.draw.rect(s, (214, 72, 26, 200), pygame.Rect(cx - 0.35 * u, by - 16.8 * u, 0.7 * u, 1.8 * u))
+        _draw_pointed_arch(s, cx, by, 2.6 * u, 4.4 * u, (16, 10, 12), (96, 72, 68), thin_lw)
+
+        # Markante, hoch geschwungene Doppelhörner an der Krone (Krone dazwischen exakt bei by - 22.0*u)
+        for sx, hcol in ((-1.0, DARK_IRON_LT), (1.0, DARK_IRON_SH)):
+            horn = [
+                (cx + sx * 1.45 * u, by - 19.6 * u),
+                (cx + sx * 3.15 * u, by - 21.8 * u),
+                (cx + sx * 2.55 * u, by - 24.6 * u),
+                (cx + sx * 1.95 * u, by - 22.0 * u),
+                (cx + sx * 0.65 * u, by - 20.4 * u),
+            ]
             pygame.draw.polygon(s, hcol, horn)
-            pygame.draw.polygon(s, INK_DARK, horn, thin_lw)
-        pygame.draw.circle(s, (186, 56, 22, 165), (int(cx), int(by - 21.2 * u)), max(1, int(0.85 * u)))
+            pygame.draw.polygon(s, INK_DARK, horn, lw)
+        # Dezenter Glutkern zwischen den Hörnern
+        pygame.draw.circle(s, (194, 54, 20, 95), (int(cx), int(by - 22.0 * u)), max(2, int(2.2 * u)))
+        pygame.draw.circle(s, (242, 124, 34, 155), (int(cx), int(by - 22.0 * u)), max(1, int(1.05 * u)))
 
     elif kind == "orthanc":
         # Isengart: schwarzer Ringwall mit Lichtrim + vierzackiger Obsidian-Turm Orthanc
@@ -803,6 +851,19 @@ def _norm_label_key(s):
     return (s or "").strip().lower().replace("ó", "o").replace("û", "u").replace("ú", "u").replace("á", "a").replace("é", "e").replace("í", "i")
 
 
+def _dark_tower_px(zoom):
+    base_px = max(20.0, min(58.0, 22.0 + max(0.0, float(zoom) - 1.35) * 14.0))
+    return max(24, min(64, int(round(base_px * 1.38 / 2.0)) * 2))
+
+
+def dark_tower_crown_offset(zoom):
+    """Vertikaler Abstand (Screen-px nach oben ab sy) bis zwischen die Doppelhörner Barad-dûrs."""
+    if float(zoom) < CityIcons.TIER1_ZOOM:
+        return 0.0
+    px = _dark_tower_px(zoom)
+    return float(int(px * 0.80) - px * (0.85 - 22.0 / 28.0))
+
+
 class CityIcons:
     """Zeichnet handgezeichnete Städte-, Festungs- & Berg-Wahrzeichen-Icons je nach Zoomstufe & Tag."""
 
@@ -837,14 +898,16 @@ class CityIcons:
                         seen.add((kind, px))
                         self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
             else:
-                min_px = self._icon_px(0.85, city["size"], tier=tier)
-                max_px = self._icon_px(5.0, city["size"], tier=tier)
+                min_px = self._icon_px(0.85, city["size"], tier=tier, kind=kind)
+                max_px = self._icon_px(5.0, city["size"], tier=tier, kind=kind)
                 for px in range(min_px, max_px + 1, 2):
                     if (kind, px) not in seen:
                         seen.add((kind, px))
                         self._sprites[(kind, px)] = _render_icon_sprite(kind, px)
 
-    def _icon_px(self, zoom, city_size, tier=1):
+    def _icon_px(self, zoom, city_size, tier=1, kind=None):
+        if kind == "dark_tower":
+            return _dark_tower_px(zoom)
         if tier == 3:
             base_px = max(10.0, min(14.0, 9.5 + max(0.0, float(zoom) - 2.65) * 2.5))
             return max(10, min(14, int(round(base_px * float(city_size) / 2.0)) * 2))
@@ -977,13 +1040,13 @@ class CityIcons:
             by = city["y"] / DATA_H * base_h
             sx = int(round((bx - vx) / vw * map_w))
             sy = int(round((by - vy) / vh * map_h))
-            if sx < -56 or sx > map_w + 56 or sy < -56 or sy > map_h + 56:
+            if sx < -76 or sx > map_w + 76 or sy < -76 or sy > map_h + 76:
                 continue
 
             fade = min(1.0, (zoom - t_min) / 0.30)
             px = 0
             if kind != "label_only":
-                px = self._icon_px(zoom, city["size"], tier=tier)
+                px = self._icon_px(zoom, city["size"], tier=tier, kind=kind)
                 sp = self._get_sprite(kind, px)
                 ix = sx - px // 2
                 iy = sy - int(px * 0.80)

@@ -1005,6 +1005,145 @@ def make_gundabad_mountain(size=(170, 116), mode="papier"):
     return _downscale(img, w, h)
 
 
+def make_mount_doom(size=(164, 114), mode="papier", palette=None):
+    """Schicksalsberg (Orodruin): organischer, zerklüfteter Schichtvulkan mit leicht konkaven,
+    steil zur abgesprengten Kaldera (Mitte bei 0.50*W, 0.17*H) aufsteigenden Flanken,
+    strahlenförmigen Basalt-Ausläufern (West-Grat, Südwest-Ausläufer, Ost-Schulter/Sammath Naur),
+    erkalteten Lavarinnen und kräftiger Feder-Schraffur (keine fest eingebrannte rote Lava).
+    """
+    rng = random.Random(3319)
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    pal = palette or {}
+    if mode == "nacht":
+        light_col = pal.get("light", (96, 82, 80, 255))
+        shade_col = pal.get("shade", (46, 38, 42, 252))
+        dark_col = pal.get("dark", (24, 18, 22, 255))
+        ink_col = pal.get("ink", (214, 206, 190, 245))
+        ink_soft = pal.get("ink_soft", (168, 160, 148, 205))
+        ink_faint = pal.get("ink_faint", (128, 122, 116, 150))
+    elif mode == "farbe":
+        light_col = pal.get("light", (92, 80, 78, 255))
+        shade_col = pal.get("shade", (50, 42, 44, 252))
+        dark_col = pal.get("dark", (28, 22, 24, 255))
+        ink_col = pal.get("ink", (20, 16, 18, 255))
+        ink_soft = pal.get("ink_soft", (36, 28, 30, 232))
+        ink_faint = pal.get("ink_faint", (62, 50, 50, 175))
+    else:
+        light_col = pal.get("light", (142, 128, 118, 255))
+        shade_col = pal.get("shade", (82, 68, 60, 250))
+        dark_col = pal.get("dark", (52, 42, 38, 255))
+        ink_col = pal.get("ink", (34, 26, 20, 255))
+        ink_soft = pal.get("ink_soft", (58, 46, 38, 220))
+        ink_faint = pal.get("ink_faint", (84, 68, 56, 165))
+
+    cols = (light_col, shade_col, dark_col, ink_col, ink_soft, ink_faint)
+    cx = W * 0.50
+    cy = H * 0.17
+    cw = W * 0.082
+
+    # 1. Weit auslaufende vorgelagerte Basalt-Schulter (West- & Ost-Grat am Fuß des Massivs)
+    arm_w_spine = [(W * 0.34, H * 0.52), (W * 0.25, H * 0.65), (W * 0.14, H * 0.78), (W * 0.04, H * 0.87)]
+    arm_w_n = [(W * 0.36, H * 0.48), (W * 0.24, H * 0.61), (W * 0.11, H * 0.75), (W * 0.04, H * 0.87)]
+    arm_w_s = [(W * 0.37, H * 0.59), (W * 0.27, H * 0.72), (W * 0.17, H * 0.84), (W * 0.04, H * 0.87)]
+    _draw_radial_arm(d, ss, rng, arm_w_spine, arm_w_n, arm_w_s, cols, lw_outer=1.22, lw_ridge=1.05, n_shade_hatch=4, n_lit_hatch=2)
+
+    arm_e_spine = [(W * 0.64, H * 0.49), (W * 0.76, H * 0.61), (W * 0.87, H * 0.74), (W * 0.96, H * 0.86)]
+    arm_e_n = [(W * 0.62, H * 0.45), (W * 0.77, H * 0.57), (W * 0.89, H * 0.70), (W * 0.96, H * 0.86)]
+    arm_e_s = [(W * 0.63, H * 0.58), (W * 0.74, H * 0.70), (W * 0.85, H * 0.82), (W * 0.96, H * 0.86)]
+    _draw_radial_arm(d, ss, rng, arm_e_spine, arm_e_n, arm_e_s, cols, lw_outer=1.22, lw_ridge=1.05, n_shade_hatch=5, n_lit_hatch=2)
+
+    # 2. Hauptkegel des Orodruin mit konkav geschwungenen, zerklüfteten Vulkanflanken bis zur Kaldera
+    rim_l = (cx - cw * 1.02, cy + H * 0.008)
+    rim_m = (cx - cw * 0.18, cy - H * 0.012)
+    rim_r = (cx + cw * 1.02, cy + H * 0.005)
+    rim_dip = (cx + cw * 0.40, cy + H * 0.014)
+
+    w_slope = _build_craggy_slope((W * 0.11, H * 0.885), rim_l, 8, rng, W * 0.009, H * 0.014, curve_pow=1.55, flip_curve=False)
+    e_slope = _build_craggy_slope(rim_r, (W * 0.89, H * 0.885), 8, rng, W * 0.009, H * 0.014, curve_pow=1.55, flip_curve=True)
+    main_ridge = [
+        rim_dip,
+        (cx + W * 0.018, H * 0.34),
+        (cx - W * 0.008, H * 0.54),
+        (cx + W * 0.012, H * 0.73),
+        (cx - W * 0.004, H * 0.905),
+    ]
+    crown = [rim_l, rim_m, rim_dip, rim_r]
+    _draw_hero_peak(
+        d, W, H, ss, rng,
+        w_slope, e_slope, main_ridge,
+        cols, lw_outer=1.55, lw_ridge=1.18, n_east_hatch=8, n_west_hatch=4,
+        crown_pts=crown,
+    )
+
+    # 3. Vorgewölbte Felsrippen & Sammath-Naur-Schulter am unteren Hang
+    sw_rib_sp = [(W * 0.41, H * 0.42), (W * 0.34, H * 0.62), (W * 0.25, H * 0.79), (W * 0.19, H * 0.90)]
+    sw_rib_l = [(W * 0.39, H * 0.43), (W * 0.30, H * 0.62), (W * 0.20, H * 0.79), (W * 0.19, H * 0.90)]
+    sw_rib_r = [(W * 0.44, H * 0.45), (W * 0.38, H * 0.66), (W * 0.31, H * 0.83), (W * 0.19, H * 0.90)]
+    _draw_radial_arm(d, ss, rng, sw_rib_sp, sw_rib_l, sw_rib_r, cols, lw_outer=1.08, lw_ridge=1.02, n_shade_hatch=4, n_lit_hatch=2, stroke_lit=False)
+
+    se_rib_sp = [(W * 0.59, H * 0.40), (W * 0.67, H * 0.59), (W * 0.75, H * 0.77), (W * 0.81, H * 0.89)]
+    se_rib_l = [(W * 0.56, H * 0.43), (W * 0.62, H * 0.63), (W * 0.69, H * 0.82), (W * 0.81, H * 0.89)]
+    se_rib_r = [(W * 0.62, H * 0.40), (W * 0.71, H * 0.59), (W * 0.79, H * 0.77), (W * 0.81, H * 0.89)]
+    _draw_radial_arm(d, ss, rng, se_rib_sp, se_rib_l, se_rib_r, cols, lw_outer=1.08, lw_ridge=1.02, n_shade_hatch=5, n_lit_hatch=1, stroke_shade=False)
+
+    # Erkaltete erstarrte Lavarinne / Basalt-Kluft entlang der Hänge
+    gully_col = (
+        max(8, dark_col[0] - 12),
+        max(8, dark_col[1] - 12),
+        max(8, dark_col[2] - 12),
+        215,
+    )
+    for pts_g in (
+        [(cx - cw * 0.35, cy + H * 0.04), (cx - W * 0.045, H * 0.35), (cx - W * 0.075, H * 0.57)],
+        [(cx + cw * 0.15, cy + H * 0.045), (cx + W * 0.032, H * 0.38), (cx + W * 0.068, H * 0.64)],
+    ):
+        d.line(pts_g, fill=gully_col, width=max(1, int(1.05 * ss)), joint="curve")
+
+    # 4. Zerklüftete, abgesprengte Kaldera exakt zentriert bei (W * 0.50, H * 0.17)
+    crater_box = [cx - cw, cy - cw * 0.25, cx + cw, cy + cw * 0.35]
+    crater_inner = [cx - cw * 0.66, cy - cw * 0.13, cx + cw * 0.66, cy + cw * 0.21]
+    rim_col = (
+        max(12, int(shade_col[0] * 0.84)),
+        max(12, int(shade_col[1] * 0.82)),
+        max(12, int(shade_col[2] * 0.80)),
+        252,
+    )
+    bowl_col = (
+        max(8, int(dark_col[0] * 0.62)),
+        max(8, int(dark_col[1] * 0.60)),
+        max(8, int(dark_col[2] * 0.60)),
+        254,
+    )
+    d.ellipse(crater_box, fill=rim_col, outline=ink_col, width=max(2, int(1.25 * ss)))
+    d.ellipse(crater_inner, fill=bowl_col)
+    # Vordere gezackte Basalt-Kraterlippe für plastische Tiefe
+    front_lip = [
+        (cx - cw * 0.94, cy + cw * 0.08),
+        (cx - cw * 0.52, cy + cw * 0.27),
+        (cx - cw * 0.10, cy + cw * 0.22),
+        (cx + cw * 0.32, cy + cw * 0.31),
+        (cx + cw * 0.72, cy + cw * 0.23),
+        (cx + cw * 0.95, cy + cw * 0.08),
+    ]
+    d.line(front_lip, fill=ink_col, width=max(1, int(1.15 * ss)), joint="curve")
+
+    # Feine Fuß-Konturstriche für weichen Übergang ins Gorgoroth-Aschefeld
+    for bx0, by0, bx1, by1 in (
+        (0.08, 0.885, 0.22, 0.902),
+        (0.32, 0.905, 0.48, 0.914),
+        (0.54, 0.914, 0.72, 0.902),
+        (0.79, 0.898, 0.92, 0.882),
+    ):
+        d.line([(W * bx0, H * by0), (W * bx1, H * by1)], fill=ink_faint, width=max(1, int(0.85 * ss)), joint="curve")
+
+    return _downscale(img, w, h)
+
+
 def make_hill(variant=0, size=(72, 28), mode="papier"):
     """Sehr dezente, flache Hügel-Bögen im Stil von flatmap.dds."""
     rng = random.Random(2100 + variant * 41)
@@ -1921,7 +2060,7 @@ def build_symbol_bank(mode="papier"):
             "mtn_crag":    [make_mountain(i, shape="crag",  size=(106, 68), palette=nacht_mtn) for i in range(8)],
             "mtn_snow":    [make_mountain(i, shape="sharp" if i % 3 != 2 else "crag", snow=True, size=(120, 78), palette=nacht_mtn) for i in range(8)],
             "mtn_mordor":    [make_mountain(i, shape="sharp" if i % 2 == 0 else "crag", size=(122, 78), palette=nacht_mordor) for i in range(8)],
-            "mtn_volcano":   [make_mountain(99, shape="sharp", volcano=True, size=(144, 96), palette=nacht_volcano)],
+            "mtn_volcano":   [make_mount_doom(size=(164, 114), mode="nacht", palette=nacht_volcano)],
             "mtn_erebor":    [make_erebor_mountain(size=(188, 126), palette=nacht_mtn)],
             "mtn_caradhras": [make_caradhras_mountain(size=(144, 98), palette=nacht_mtn)],
             "mtn_gundabad":  [make_gundabad_mountain(size=(170, 116), mode="nacht")],
@@ -1958,7 +2097,7 @@ def build_symbol_bank(mode="papier"):
             "mtn_crag":    [make_mountain(i, shape="crag",  size=(106, 68)) for i in range(8)],
             "mtn_snow":    [make_mountain(i, shape="sharp" if i % 3 != 2 else "crag", snow=True, size=(120, 78)) for i in range(8)],
             "mtn_mordor":    [make_mountain(i, shape="sharp" if i % 2 == 0 else "crag", size=(118, 76), palette=mordor_paper) for i in range(8)],
-            "mtn_volcano":   [make_mountain(99, shape="sharp", volcano=True, size=(136, 92), palette=mordor_paper)],
+            "mtn_volcano":   [make_mount_doom(size=(164, 114), mode="papier", palette=mordor_paper)],
             "mtn_erebor":    [make_erebor_mountain(size=(188, 126))],
             "mtn_caradhras": [make_caradhras_mountain(size=(144, 98))],
             "mtn_gundabad":  [make_gundabad_mountain(size=(170, 116), mode="papier")],
@@ -2012,7 +2151,7 @@ def build_symbol_bank(mode="papier"):
         "mtn_crag":    [make_mountain(i, shape="crag",  size=(106, 68), palette=grey_mtn) for i in range(8)],
         "mtn_snow":    [make_mountain(i, shape="sharp" if i % 3 != 2 else "crag", snow=True, size=(120, 78), palette=grey_mtn) for i in range(8)],
         "mtn_mordor":    [make_mountain(i, shape="sharp" if i % 2 == 0 else "crag", size=(122, 78), palette=mordor_mtn) for i in range(8)],
-        "mtn_volcano":   [make_mountain(99, shape="sharp", volcano=True, size=(146, 98), palette=mordor_mtn)],
+        "mtn_volcano":   [make_mount_doom(size=(164, 114), mode="farbe", palette=mordor_mtn)],
         "mtn_erebor":    [make_erebor_mountain(size=(188, 126), palette=grey_mtn)],
         "mtn_caradhras": [make_caradhras_mountain(size=(144, 98), palette=grey_mtn)],
         "mtn_gundabad":  [make_gundabad_mountain(size=(170, 116), mode="farbe")],

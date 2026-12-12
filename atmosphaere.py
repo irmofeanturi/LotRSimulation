@@ -16,6 +16,8 @@ import os
 import time
 import pygame
 
+from city_icons import dark_tower_crown_offset
+
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_JSON = os.path.join(_BASE_DIR, "atmosphaere.json")
 
@@ -248,6 +250,76 @@ def _make_beacon_flame(w=28, h=36):
     return pygame.transform.smoothscale(big, (w, h))
 
 
+def _make_crater_caldera(w=64, h=34):
+    """Backt einmalig eine organische Kaldera-Magmaglut mit weichem Rand und dunklen Basaltzacken
+    am vorderen Kraterrand, damit die Glut tief im Krater sitzt und nicht wie eine flache Pille wirkt.
+    """
+    ss = 4
+    W, H = w * ss, h * ss
+    big = pygame.Surface((W, H), pygame.SRCALPHA)
+    cx, cy = W * 0.50, H * 0.52
+
+    # Weiche konzentrische Glut-Ellipsen (tiefes Karmesin -> Glut-Orange -> heißer Kern)
+    for rx_f, ry_f, col in (
+        (0.45, 0.38, (176, 36, 16, 130)),
+        (0.36, 0.30, (224, 62, 20, 195)),
+        (0.26, 0.21, (246, 126, 28, 228)),
+        (0.15, 0.12, (255, 204, 78, 242)),
+    ):
+        rw = int(W * rx_f * 2.0)
+        rh = int(H * ry_f * 2.0)
+        pygame.draw.ellipse(big, col, pygame.Rect(int(cx - rw * 0.5), int(cy - rh * 0.5), rw, rh))
+
+    # Dunkle zerklüftete Basalt-Kraterlippe am unteren/vorderen Rand überlagern
+    rock_rim = [
+        (cx - W * 0.44, cy + H * 0.04),
+        (cx - W * 0.26, cy + H * 0.14),
+        (cx - W * 0.12, cy + H * 0.06),
+        (cx + W * 0.02, cy + H * 0.16),
+        (cx + W * 0.18, cy + H * 0.05),
+        (cx + W * 0.34, cy + H * 0.15),
+        (cx + W * 0.45, cy + H * 0.02),
+        (cx + W * 0.46, H),
+        (cx - W * 0.46, H),
+    ]
+    pygame.draw.polygon(big, (28, 22, 24, 215), rock_rim)
+    return pygame.transform.smoothscale(big, (w, h))
+
+
+def _make_smoke_wisp(size=48):
+    """Erzeugt einmalig eine weiche, asymmetrische Asche-Rauchschwade mit zartem Glut-Widerschein unten."""
+    raw = pygame.Surface((size, size), pygame.SRCALPHA)
+    px = pygame.PixelArray(raw)
+    half = size / 2.0
+    lobes = (
+        (-0.18, 0.16, 0.62, 0.85),
+        (0.14, 0.02, 0.68, 1.00),
+        (-0.04, -0.18, 0.58, 0.80),
+        (0.26, -0.26, 0.48, 0.62),
+    )
+    for y in range(size):
+        dy = (y + 0.5 - half) / half
+        for x in range(size):
+            dx = (x + 0.5 - half) / half
+            dens = 0.0
+            for lx, ly, lr, lw in lobes:
+                r = math.hypot(dx - lx, dy - ly) / lr
+                if r < 1.0:
+                    dens = max(dens, lw * (_smoothstep(1.0 - r) ** 1.25))
+            if dens <= 0.02:
+                continue
+            # Unten leicht warm rötlich vom Kraterlicht angestrahlt, oben kühles Aschgrau
+            warm = _smoothstep(max(0.0, (dy + 0.35) / 1.15)) * 0.65
+            r_c = int(round(58 + 56 * warm))
+            g_c = int(round(50 + 18 * warm))
+            b_c = int(round(50 - 6 * warm))
+            a = int(round(185.0 * dens))
+            if a > 0:
+                px[x, y] = raw.map_rgb((r_c, g_c, b_c, min(255, a)))
+    del px
+    return pygame.transform.smoothscale(raw, (size * 2, size * 2))
+
+
 def _make_snow_swirl(rgb, size=64):
     """Erzeugt einmalig eine weiche weiße Schneewirbel-Surface mit Spiral-Schleiern."""
     raw = pygame.Surface((size, size), pygame.SRCALPHA)
@@ -403,6 +475,15 @@ class AtmosphereLayer:
             self._erupt_glow_core = _make_radial_glow(40, ec.get("magma_core", (255, 204, 72)), power=1.5, peak_alpha=250)
             self._erupt_ash = _make_radial_glow(64, ec.get("ash_plume", (58, 46, 42)), power=1.4, peak_alpha=190)
             self._erupt_plume_base = _make_eruption_plume(64, 72)
+            self._crater_caldera = _make_crater_caldera(64, 34)
+            self._smoke_wisp = _make_smoke_wisp(44)
+            self._crater_sparks = [
+                (-0.25, 0.42, 0.05),
+                (0.10,  0.54, 0.27),
+                (-0.08, 0.48, 0.51),
+                (0.28,  0.39, 0.72),
+                (0.02,  0.60, 0.88),
+            ]
             # 22 organisch gestreute Glut-Funken für die Eruption
             self._erupt_sparks = [
                 (
@@ -415,9 +496,14 @@ class AtmosphereLayer:
         else:
             self._erupt_nx = 0.0
             self._erupt_ny = 0.0
+            self._erupt_nx_f = 0.0
+            self._erupt_ny_f = 0.0
             self._erupt_glow_outer = None
             self._erupt_glow_core = None
             self._erupt_ash = None
+            self._crater_caldera = None
+            self._smoke_wisp = None
+            self._crater_sparks = []
             self._erupt_sparks = []
         self._erupt_rt_start = None
         self._erupt_done = False
@@ -712,8 +798,8 @@ class AtmosphereLayer:
         vx, vy, vw, vh = view
         if vw <= 0 or vh <= 0:
             return
-        nx = self._erupt_nx_f if map_style == "farbe" else self._erupt_nx
-        ny = self._erupt_ny_f if map_style == "farbe" else self._erupt_ny
+        nx = self._erupt_nx_f if map_style in ("farbe", "nacht") else self._erupt_nx
+        ny = self._erupt_ny_f if map_style in ("farbe", "nacht") else self._erupt_ny
         sx = (nx * base_w - vx) / vw * map_w
         sy = (ny * base_h - vy) / vh * map_h
         if sx < -100 or sx > map_w + 100 or sy < -100 or sy > map_h + 100:
@@ -846,11 +932,11 @@ class AtmosphereLayer:
         scaled.set_alpha(max(0, min(255, alpha_i)))
         surf.blit(scaled, (dx0, dy0))
 
-    def _draw_mount_doom_crater_glow(self, surf, view, base_w, base_h, map_w, map_h, day, map_style, now):
-        """Malt die glühend-rote Kraterglut & feine Rauchfahne direkt auf den eingezeichneten Schicksalsberg
-        (nur bis zur Ringvernichtung Tag 185,85; danach bleibt der ruhige graue Berg in der Karte sichtbar!).
+    def _draw_mount_doom_crater_glow(self, surf, view, base_w, base_h, map_w, map_h, zoom, day, map_style, now, fast_zoom=False):
+        """Malt organisch atmende Kaldera-Glut, aufsteigende Rauchschwaden & Fünkchen exakt in den
+        Krater des eingezeichneten Schicksalsbergs (bis Tag 185,85; danach ruhiger erloschener Berg).
         """
-        if not self._erupt_cfg or self._erupt_glow_outer is None:
+        if not self._erupt_cfg or self._erupt_glow_outer is None or self._crater_caldera is None:
             return
         d_end = float(self._erupt_cfg.get("day", 185.0)) + float(self._erupt_cfg.get("window_end_offset", 0.85))
         if day > d_end:
@@ -858,40 +944,55 @@ class AtmosphereLayer:
         vx, vy, vw, vh = view
         if vw <= 0 or vh <= 0:
             return
-        nx = self._erupt_nx_f if map_style == "farbe" else self._erupt_nx
-        ny = self._erupt_ny_f if map_style == "farbe" else self._erupt_ny
+        nx = self._erupt_nx_f if map_style in ("farbe", "nacht") else self._erupt_nx
+        ny = self._erupt_ny_f if map_style in ("farbe", "nacht") else self._erupt_ny
         sx = (nx * base_w - vx) / vw * map_w
         sy = (ny * base_h - vy) / vh * map_h
         r_px = max(3.0, (self._crater_r_norm * base_w) / vw * map_w)
-        if sx < -r_px * 4 or sx > map_w + r_px * 4 or sy < -r_px * 4 or sy > map_h + r_px * 4:
+        if sx < -r_px * 6 or sx > map_w + r_px * 6 or sy < -r_px * 6 or sy > map_h + r_px * 6:
             return
 
         ix, iy = int(round(sx)), int(round(sy))
-        flick = 0.86 + 0.14 * math.sin(now * 3.1)
-        # 1. Weicher roter Vulkanschein direkt auf der Bergspitze (stärker in Farbe/Nacht)
-        glow_sz = max(12, int(round(r_px * (4.4 if map_style in ("farbe", "nacht") else 3.4))))
+        flick = 0.85 + 0.10 * math.sin(now * 2.1) + 0.05 * math.sin(now * 4.7)
+
+        # 1. Weich atmender äußerer Vulkanschein
+        glow_sz = max(12, int(round(r_px * (4.2 if map_style in ("farbe", "nacht") else 3.2))))
         spr_o = self._scaled_sprite("md_amb_out", self._erupt_glow_outer, glow_sz)
-        spr_o.set_alpha(min(255, int(round((225 if map_style in ("farbe", "nacht") else 185) * flick))))
+        spr_o.set_alpha(min(255, int(round((195 if map_style in ("farbe", "nacht") else 155) * flick))))
         surf.blit(spr_o, (ix - spr_o.get_width() // 2, iy - spr_o.get_height() // 2))
 
-        # 2. Heißer Magmakrater & zarte Lavarinne direkt im Gipfelkrater
-        core_sz = max(6, int(round(r_px * 1.9)))
-        spr_c = self._scaled_sprite("md_amb_core", self._erupt_glow_core, core_sz)
-        spr_c.set_alpha(min(255, int(round(235 * flick))))
+        # 2. Organische Kaldera-Glut mit zerklüfteter Unterlippe direkt im Kraterbecken (keine harte Ellipse)
+        cal_w = max(8, int(round(r_px * 2.35)))
+        cal_h = max(4, int(round(r_px * 1.25)))
+        spr_c = self._scaled_rect_sprite("md_caldera", self._crater_caldera, cal_w, cal_h)
+        spr_c.set_alpha(min(255, int(round((238 if map_style in ("farbe", "nacht") else 212) * flick))))
         surf.blit(spr_c, (ix - spr_c.get_width() // 2, iy - spr_c.get_height() // 2))
 
-        cr_w = max(4, int(round(r_px * 1.35)))
-        cr_h = max(2, int(round(r_px * 0.55)))
-        pygame.draw.ellipse(surf, (234, 66, 22), (ix - cr_w // 2, iy - cr_h // 2, cr_w, cr_h))
-        pygame.draw.ellipse(surf, (255, 198, 66), (ix - cr_w // 4, iy - max(1, cr_h // 3), max(2, cr_w // 2), max(1, cr_h // 2)))
+        # 3. Kontinuierlich aufsteigende & ostwärts verwehende Asche-Rauchschwaden
+        if self._smoke_wisp is not None:
+            n_wisps = 1 if fast_zoom else 4
+            base_a = 155 if map_style == "farbe" else (120 if map_style == "nacht" else 112)
+            for wi in range(n_wisps):
+                t = (now * 0.24 + wi / float(max(1, n_wisps))) % 1.0
+                env_a = math.sin(math.pi * t) ** 0.85
+                wx = sx + r_px * (0.25 + 2.65 * t) + math.sin(now * 1.1 + wi * 1.9) * r_px * 0.28 * t
+                wy = sy - r_px * (0.35 + 3.25 * (t ** 0.88))
+                w_sz = max(8, int(round(r_px * (1.45 + 2.35 * t))))
+                spr_w = self._scaled_sprite("md_wisp", self._smoke_wisp, w_sz)
+                spr_w.set_alpha(min(255, int(round(base_a * env_a))))
+                surf.blit(spr_w, (int(round(wx)) - spr_w.get_width() // 2, int(round(wy)) - spr_w.get_height() // 2))
 
-        # 3. Feine treibende Vulkan-Rauchfahne ostwärts
-        ash_sz = max(10, int(round(r_px * 2.8)))
-        spr_a = self._scaled_sprite("md_amb_ash", self._erupt_ash, ash_sz)
-        spr_a.set_alpha(120 if map_style in ("farbe", "nacht") else 95)
-        drift = math.sin(now * 0.9) * (r_px * 0.3)
-        surf.blit(spr_a, (int(round(ix + r_px * 0.8 + drift - spr_a.get_width() / 2)),
-                          int(round(iy - r_px * 1.05 - spr_a.get_height() / 2))))
+        # 4. Im Detail-Zoom: winzige träge Glut-Fünkchen in der Rauchfahne
+        if zoom >= 1.45 and not fast_zoom:
+            for ux_s, spd_s, ph_s in self._crater_sparks:
+                t_sp = (now * spd_s + ph_s) % 1.0
+                fade_s = math.sin(math.pi * t_sp)
+                if fade_s < 0.22:
+                    continue
+                fx = sx + r_px * (ux_s + 1.05 * t_sp) + math.sin(now * 2.4 + ph_s * 6.0) * r_px * 0.18
+                fy = sy - r_px * (0.25 + 2.15 * t_sp)
+                col_s = (255, 198, 72) if t_sp < 0.40 else (218, 86, 30)
+                pygame.draw.circle(surf, col_s, (int(round(fx)), int(round(fy))), 1 if zoom < 2.6 else 2)
 
     def draw_under_routes(
         self, surf, view, base_w, base_h, map_w, map_h, zoom, day, minute,
@@ -900,7 +1001,7 @@ class AtmosphereLayer:
         """Ebene über Karte/Grenzen, aber UNTER Routen, Siegeln und Namen (Kraterglut, Schatten, Aufklaren)."""
         now = time.perf_counter()
         # Aktive rote Kraterglut direkt auf dem in die Karte gezeichneten Schicksalsberg (bis Tag 185,85)
-        self._draw_mount_doom_crater_glow(surf, view, base_w, base_h, map_w, map_h, day, map_style, now)
+        self._draw_mount_doom_crater_glow(surf, view, base_w, base_h, map_w, map_h, zoom, day, map_style, now, fast_zoom=fast_zoom)
         # Nach dem Fall Saurons (Tag >= 185,85): Mordor klart sichtbar auf
         self._draw_mordor_clearing(surf, view, base_w, base_h, map_w, map_h, day, map_style, fast_zoom)
 
@@ -1063,14 +1164,8 @@ class AtmosphereLayer:
 
         bd_x = (self._barad_nx * base_w - vx) * sx_scale
         bd_y_base = (self._barad_ny * base_h - vy) * sy_scale
-        # Ab Zoom >= 1,45 wird das Barad-dûr-Turm-Icon gezeichnet -> das Auge sitzt exakt
-        # oben zwischen den beiden Turmhörnern (ca. 0,77 * Icon-Höhe über dem Turmfuß), nicht darunter!
-        if zoom >= 1.45:
-            base_px = 24 if zoom < 2.5 else 30
-            tower_px = max(18, min(42, int(round(base_px * 1.24 / 2.0) * 2)))
-            crown_off = tower_px * 0.78 * min(1.0, (zoom - 1.45) / 0.15 + 0.5)
-        else:
-            crown_off = 0.0
+        # Ab Tier1-Zoom sitzt das Auge exakt zwischen den Doppelhörnern Barad-dûrs
+        crown_off = dark_tower_crown_offset(zoom)
         bd_y = bd_y_base - crown_off
         scale_z = max(0.75, min(1.65, 0.72 + zoom * 0.26))
 
