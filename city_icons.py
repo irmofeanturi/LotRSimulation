@@ -118,7 +118,7 @@ CITIES = [
     {"de": "Caras Galadhon", "en": "Caras Galadhon", "x": 3822.0, "y": 1340.6, "kind": "label_only",   "tier": 1, "size": 1.16},
     {"de": "Thranduils Hallen", "en": "Elvenking's Halls", "x": 4249.0, "y": 918.5, "kind": "label_only", "tier": 1, "size": 1.14},
     {"de": "Graue Anfurten", "en": "Grey Havens",    "x": 2726.0, "y": 1025.0, "kind": "label_only",   "tier": 1, "size": 1.22},
-    {"de": "Dol Amroth",     "en": "Dol Amroth",     "x": 3626.1, "y": 2045.3, "kind": "label_only",   "tier": 1, "size": 1.12},
+    {"de": "Dol Amroth",     "en": "Dol Amroth",     "x": 3631.0, "y": 2058.0, "kind": "label_only",   "tier": 1, "size": 1.12},
     {"de": "Dol Guldur",     "en": "Dol Guldur",     "x": 4031.6, "y": 1328.7, "kind": "label_only",   "tier": 1, "size": 1.14},
     {"de": "Osgiliath",      "en": "Osgiliath",      "x": 4135.5, "y": 1877.0, "kind": "label_only",   "tier": 1, "size": 1.06, "label_pos": "right"},
     {"de": "Umbar",          "en": "Umbar",          "x": 3792.6, "y": 2655.7, "kind": "label_only",   "tier": 1, "size": 1.14},

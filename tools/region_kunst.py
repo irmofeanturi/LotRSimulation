@@ -1853,16 +1853,47 @@ def make_city_landmark(kind, size=(76, 60), mode="papier"):
         d.polygon([(W * 0.72, H * 0.50), (W * 0.86, H * 0.68), (W * 0.72, H * 0.76)], fill=parch_w, outline=ink, width=lw_t)
 
     elif kind == "dol_amroth":
-        # Dol Amroth: weiße Küsten-Zitadelle auf Klippe mit hohem See-Turm & Gondor-Banner
-        cliff = [(W * 0.14, by), (W * 0.20, H * 0.56), (W * 0.80, H * 0.58), (W * 0.86, by)]
-        d.polygon(cliff, fill=rock_l)
-        d.polygon([(W * 0.52, H * 0.57), (W * 0.80, H * 0.58), (W * 0.86, by), (W * 0.52, by)], fill=rock_d)
-        d.polygon(cliff, outline=ink, width=lw)
-        _rect_facade(W * 0.28, H * 0.42, W * 0.72, H * 0.62, parch_w, parch_s, 0.35)
-        _crenels(W * 0.28, W * 0.72, H * 0.42, 4, H * 0.04)
-        _rect_facade(W * 0.43, H * 0.20, W * 0.57, H * 0.44, parch_w, parch_s, 0.36)
-        _spire(W * 0.50, H * 0.20, W * 0.08, H * 0.11, gondor_b, (48, 72, 102, 244))
-        _banner(W * 0.50, H * 0.09, H * 0.07, W * 0.08, H * 0.05, gondor_b)
+        # Dol Amroth: weiße Schwanenburg auf begrünter Kalkstein-Landzunge mit Meer-Türmen,
+        # gestufter Zitadelle, schlankem Seeturm (Tirith Aear) & silber-blauem Schwanenbanner
+        lim_l = (238, 232, 214, 248)
+        lim_m = (212, 204, 184, 246)
+        lim_d = (162, 152, 136, 248)
+        blue_l = (88, 124, 166, 244) if is_color else (96, 126, 158, 242)
+        blue_d = (48, 74, 108, 248) if is_color else (56, 80, 110, 246)
+
+        # Weicher begrünter Küstenhügel + unregelmäßiger weißlich-grauer Kalkfels-Vorsprung
+        _soft_hill(0.87, 0.42, 0.13, hill_l, hill_d)
+        bluff = [
+            (W * 0.15, H * 0.84), (W * 0.19, H * 0.72), (W * 0.30, H * 0.67),
+            (W * 0.70, H * 0.68), (W * 0.81, H * 0.73), (W * 0.85, H * 0.84),
+        ]
+        d.polygon(bluff, fill=rock_l)
+        d.polygon([(W * 0.54, H * 0.68), (W * 0.70, H * 0.68), (W * 0.81, H * 0.73), (W * 0.85, H * 0.84), (W * 0.56, H * 0.84)], fill=rock_d)
+        d.line(bluff, fill=ink_s, width=lw, joint="curve")
+        for hx_f in (0.28, 0.40, 0.62, 0.73):
+            d.line([(W * hx_f, H * 0.71), (W * (hx_f + 0.03), H * 0.82)], fill=ink_s, width=lw_t)
+
+        # Erhöhte weiße Zitadellen-Halle dahinter
+        _rect_facade(W * 0.30, H * 0.45, W * 0.70, H * 0.63, lim_m, lim_d, 0.36)
+        _crenels(W * 0.31, W * 0.69, H * 0.45, 4, H * 0.028)
+        for wx in (0.37, 0.63):
+            _arch(W * wx, H * 0.57, W * 0.036, H * 0.075, fill=(64, 62, 66, 220))
+
+        # Äußere Seemauer mit Zinnen & rundbogigem Seetor
+        _rect_facade(W * 0.23, H * 0.58, W * 0.77, H * 0.73, lim_l, lim_d, 0.34)
+        _crenels(W * 0.27, W * 0.73, H * 0.58, 5, H * 0.030)
+        _arch(W * 0.50, H * 0.73, W * 0.070, H * 0.095, fill=dark_open)
+
+        # Zwei schlanke Flankentürme mit blauen Spitzdächern
+        for tx_f, ty0 in ((0.245, 0.43), (0.755, 0.45)):
+            _rect_facade(W * (tx_f - 0.048), H * ty0, W * (tx_f + 0.048), H * 0.73, lim_l, lim_d, 0.38)
+            _spire(W * tx_f, H * ty0, W * 0.060, H * 0.115, blue_l, blue_d)
+
+        # Hoher weißer Seeturm (Tirith Aear) mit Spitzdach & Schwanenbanner
+        _rect_facade(W * 0.438, H * 0.22, W * 0.562, H * 0.50, lim_l, lim_d, 0.36)
+        _arch(W * 0.488, H * 0.36, W * 0.034, H * 0.075, fill=(64, 62, 66, 225))
+        _spire(W * 0.50, H * 0.22, W * 0.076, H * 0.125, blue_l, blue_d)
+        _banner(W * 0.50, H * 0.095, H * 0.070, W * 0.095, H * 0.050, blue_l)
 
     elif kind == "dol_guldur":
         # Dol Guldur: dunkle Zauberer-Ruinenfeste auf bewachsenem Amon-Lanc-Hügel
@@ -2336,7 +2367,7 @@ def build_regional_symbol_bank(mode="papier"):
         "landmark_lothlorien":      [make_city_landmark("lothlorien", size=(74, 58), mode=src_mode)],
         "landmark_elvenking_halls": [make_city_landmark("elvenking_halls", size=(78, 58), mode=src_mode)],
         "landmark_grey_havens":     [make_city_landmark("grey_havens", size=(76, 58), mode=src_mode)],
-        "landmark_dol_amroth":      [make_city_landmark("dol_amroth", size=(72, 58), mode=src_mode)],
+        "landmark_dol_amroth":      [make_city_landmark("dol_amroth", size=(76, 62), mode=src_mode)],
         "landmark_dol_guldur":      [make_city_landmark("dol_guldur", size=(72, 56), mode=src_mode)],
         "landmark_osgiliath":       [make_city_landmark("osgiliath", size=(64, 48), mode=src_mode)],
         "landmark_black_gate":      [make_city_landmark("black_gate", size=(78, 56), mode=src_mode)],

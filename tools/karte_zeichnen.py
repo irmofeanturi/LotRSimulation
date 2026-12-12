@@ -681,7 +681,7 @@ def generate_all_symbols(
         (3697.5, 1296.0, 0.98, "landmark_dwarven_gate",    0, 9.5),
         (4249.0, 910.5,  1.00, "landmark_elvenking_halls", 0, 12.0),
         (2726.0, 1017.0, 1.06, "landmark_grey_havens",     0, 13.0),
-        (3626.1, 2037.0, 1.00, "landmark_dol_amroth",      0, 12.0),
+        (3631.0, 2050.0, 1.00, "landmark_dol_amroth",      0, 11.0),
         (4031.6, 1320.5, 1.00, "landmark_dol_guldur",      0, 12.0),
         (4134.5, 1872.0, 0.92, "landmark_osgiliath",       0, 12.0),
         (3792.6, 2647.5, 1.02, "landmark_umbar",           0, 12.0),
@@ -699,7 +699,7 @@ def generate_all_symbols(
         (4348.8, 960.0,  0.94, "landmark_laketown",     0),
         (3677.0, 1729.0, 0.90, "landmark_atlas_ruin",   0),
         (3664.3, 1789.0, 0.90, "landmark_atlas_ruin",   0),
-        (4018.0, 1644.0, 0.90, "landmark_atlas_ruin",   0),
+        (4012.0, 1644.0, 0.90, "landmark_atlas_ruin",   0),
         (4130.0, 1805.0, 0.90, "landmark_atlas_fort",   0),
         (3735.0, 1707.0, 0.88, "landmark_atlas_town",   0),
         (3757.9, 1838.0, 0.86, "landmark_atlas_town",   0),
@@ -779,7 +779,7 @@ def generate_all_symbols(
         (3822, 1332, 13, 11),  # Lothlórien (Caras Galadhon)
         (4249, 910,  14, 12),  # Thranduils Hallen
         (2726, 1017, 14, 12),  # Graue Anfurten
-        (3626, 2037, 13, 11),  # Dol Amroth
+        (3631, 2050, 16, 14),  # Dol Amroth (Belfalas-Halbinsel)
         (4032, 1320, 13, 11),  # Dol Guldur
         (4135, 1867, 16, 14),  # Osgiliath
         (3793, 2647, 13, 11),  # Umbar
