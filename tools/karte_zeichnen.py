@@ -763,7 +763,6 @@ def generate_all_symbols(
         (4815, 695, 62, 36),   # Nordwyrm nordöstlich Erebor/Eisenhügel
         (4460, 2760, 74, 48),  # Mûmakil Nah-Harad
         (5280, 4180, 76, 50),  # Mûmakil Mûmakan
-        (5135, 1480, 64, 36),  # Ostling-Wagenlager Rhûn
         (3330, 1047, 14, 12),  # Wetterspitze (Amon Sûl)
         (2794, 1071, 16, 14),  # Elostirion (Weiße Türme)
         (3009, 920,  19, 16),  # Annúminas

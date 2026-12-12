@@ -26,7 +26,6 @@ nach dem Vorbild der CK3-Mod 'Realms in Exile' (flatmap.dds) und klassischer Tol
    - rohan_horses:    Galoppierende Pferdeherde in der Ostmark Rohans
    - harad_caravan:   Wüsten-Kamelkarawane im Dünenmeer (Vorbild CK3 flatmap.dds!)
    - mumakil_train:   Schreitende Olifanten (Mûmakil) mit Kriegstürmen in Harad & Mûmakan
-   - rhun_nomads:     Ostling-Wagenlager & Jurten in den Steppen von Rhûn
 """
 
 import math
@@ -2377,8 +2376,6 @@ def build_regional_vignettes(mode="papier", scale=2):
         # 2 Mûmakil-Herden in offenen Ebenen von Nah-Harad & Mûmakan
         (4460.0 * scale, 2760.0 * scale, make_mumakil_train(134 * scale, mode=src_mode),                     "harad_mumakil"),
         (5280.0 * scale, 4180.0 * scale, make_mumakil_train(138 * scale, mode=src_mode),                     "mumakan_mumakil"),
-        # Ostling-Wagenlager in Rhûn
-        (5135.0 * scale, 1480.0 * scale, make_rhun_nomads(118 * scale, mode=src_mode),                       "rhun_nomads"),
     ]
     if mode == "nacht":
         return [(x, y, _recolor_for_nacht(im), nm) for x, y, im, nm in items]
