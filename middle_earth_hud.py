@@ -59,6 +59,7 @@ BATTLES = None                    # Schlachten & Heereszüge (Paket D.2 & D.3)
 SHOW_WAR_BORDERS = True           # Dynamische Ringkrieg-Grenzen standardmäßig aktiv (Taste B)
 SHOW_MAP_ART = True               # Kartenschmuck standardmäßig aktiv (Taste K)
 SHOW_ATMOSPHERE = True            # Atmosphäre (Taste A, Paket C)
+SHOW_FELLOWSHIP = True            # Gefährten-Wege & -Siegel (Taste G)
 SHOW_OTHER_PATHS = True           # Weitere Wege (Taste W, Paket D)
 SHOW_BATTLES = True               # Schlachten & Heereszüge (Taste S, Paket D)
 LAYERS_MENU_OPEN = False          # Aufgeklapptes Ebenen-Menü oben rechts (Regel 6)
@@ -1945,14 +1946,14 @@ def _track_tip_screen(track, day):
     return world(pts[-1])
 
 
-def draw_united_seals(surf, day, other_seals=None):
+def draw_united_seals(surf, day, other_seals=None, show_fellowship=True):
     """Zeichnet alle aktiven Siegel (Gefährten + Weitere Wege) filigran mit 4x-Supersampling.
     Vereinen sich 2+ aktive Gruppen/Heere am selben Punkt (z. B. Merry + Théoden & Éowyn,
     Gandalf + Pippin, Heer des Westens), werden ihre Siegel gemeinsam in einer edlen
     Pergament-und-Gold-Kapsel bzw. einem Gruppenring umschlossen.
     Gibt eine Liste aller gezeichneten Siegel-/Kapsel-/Ring-Rects (gepolstert) zurück.
     """
-    hovered = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None)
+    hovered = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None) if show_fellowship else None
     fade = hovered is not None
     ws = _world_scale()
     seal_rects = []
@@ -1961,30 +1962,31 @@ def draw_united_seals(surf, day, other_seals=None):
     ended_seals = []
 
     # 1. Aktive Gefährten-Siegel sammeln (nur 1 Punkt pro Route -> < 0,03 ms pro Frame!)
-    for track in TRACKS:
-        if day < track["keyframes"][0][0] or not track_active(track, day):
-            continue
-        px, py = _track_tip_screen(track, day)
-        if px < -32 or px > MAP_W + 32 or py < -32 or py > MAP_H + 32:
-            continue
-        is_hov = (track is hovered)
-        r = (8.6 if is_hov else 7.4) * ws
-        sp = _get_filigree_seal(
-            track["color"],
-            track.get("icon", "star"),
-            r_px=r,
-            fade=(fade and not is_hov),
-            highlight=is_hov,
-        )
-        active_seals.append({
-            "pos": (px, py),
-            "surf": sp,
-            "r": r,
-            "id": track["name"],
-            "ended": False,
-            "secondary": False,
-            "highlight": is_hov,
-        })
+    if show_fellowship:
+        for track in TRACKS:
+            if day < track["keyframes"][0][0] or not track_active(track, day):
+                continue
+            px, py = _track_tip_screen(track, day)
+            if px < -32 or px > MAP_W + 32 or py < -32 or py > MAP_H + 32:
+                continue
+            is_hov = (track is hovered)
+            r = (8.6 if is_hov else 7.4) * ws
+            sp = _get_filigree_seal(
+                track["color"],
+                track.get("icon", "star"),
+                r_px=r,
+                fade=(fade and not is_hov),
+                highlight=is_hov,
+            )
+            active_seals.append({
+                "pos": (px, py),
+                "surf": sp,
+                "r": r,
+                "id": track["name"],
+                "ended": False,
+                "secondary": False,
+                "highlight": is_hov,
+            })
 
     # 2. Sichtbare Weitere-Wege-Siegel trennen: aktive schließen sich Gruppen an, beendete bleiben solo
     for item in (other_seals or ()):
@@ -2555,9 +2557,10 @@ def update_hover(mouse, drag=None):
         other_hov = None
         if drag is None:
             if SIDEBAR_OPEN:
-                for rect, track_name in LEGEND_ROWS:
-                    if rect.collidepoint(mouse):
-                        name, on_ui = track_name, True
+                if SHOW_FELLOWSHIP:
+                    for rect, track_name in LEGEND_ROWS:
+                        if rect.collidepoint(mouse):
+                            name, on_ui = track_name, True
                 if name is None:
                     for rect, pid in OTHER_PATH_ROWS:
                         if rect.collidepoint(mouse):
@@ -2568,7 +2571,7 @@ def update_hover(mouse, drag=None):
                         if row_f.collidepoint(mouse):
                             on_ui = True
                             break
-            if name is None and other_hov is None and on_map:
+            if name is None and other_hov is None and on_map and SHOW_FELLOWSHIP:
                 best = 9.0                                       # hit radius in px
                 for track in TRACKS:
                     pts = _screen_routes()[track["name"]]
@@ -2576,7 +2579,7 @@ def update_hover(mouse, drag=None):
                         d = _seg_dist(mouse, a, b)
                         if d < best:
                             best, name = d, track["name"]
-        HOVER_TRACK = name
+        HOVER_TRACK = name if SHOW_FELLOWSHIP else None
         HOVER_OTHER_PATH = other_hov
         if drag is None and on_map and REGION_OV is not None:
             HOVER_REGION = REGION_OV.hover_info(screen_to_norm(mouse[0], mouse[1]), ZOOM, LANG)
@@ -2712,8 +2715,9 @@ def style_btn_rect():
 
 
 def _layer_entries():
-    """Alle 5 Ebenen für das Ebenen-Menü (Regel 6) mit aktuellem Status & Kurztaste."""
+    """Alle 6 Ebenen für das Ebenen-Menü (Regel 6) mit aktuellem Status & Kurztaste."""
     return [
+        ("fellowship",  tr(LANG, "layer_fellowship"),  "G", SHOW_FELLOWSHIP),
         ("borders",     tr(LANG, "layer_borders"),     "B", SHOW_WAR_BORDERS),
         ("map_art",     tr(LANG, "layer_map_art"),     "K", SHOW_MAP_ART),
         ("atmosphere",  tr(LANG, "layer_atmosphere"),  "A", SHOW_ATMOSPHERE),
@@ -2723,8 +2727,12 @@ def _layer_entries():
 
 
 def _toggle_layer(layer_id):
-    global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
-    if layer_id == "borders":
+    global SHOW_FELLOWSHIP, SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES, HOVER_TRACK
+    if layer_id == "fellowship":
+        SHOW_FELLOWSHIP = not SHOW_FELLOWSHIP
+        if not SHOW_FELLOWSHIP:
+            HOVER_TRACK = None
+    elif layer_id == "borders":
         SHOW_WAR_BORDERS = not SHOW_WAR_BORDERS
     elif layer_id == "map_art":
         SHOW_MAP_ART = not SHOW_MAP_ART
@@ -3565,23 +3573,25 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
     sub_dy = row_step - name_dy
     seal_r = 6 if (has_other and row_step < 27) else (7 if has_other else 9)
     _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, y); y += 7 if compact else 9
-    surf.blit(fonts["panel_lbl"].render(tr(LANG, "legend"), True, HUD_DIM), (px + pad, y)); y += 16 if compact else 18
+    leg_hdr_col = HUD_DIM if SHOW_FELLOWSHIP else (104, 98, 92)
+    surf.blit(fonts["panel_lbl"].render(tr(LANG, "legend"), True, leg_hdr_col), (px + pad, y)); y += 16 if compact else 18
     LEGEND_ROWS.clear()
     for track in TRACKS:
         active = track_active(track, day)
+        lit = active and SHOW_FELLOWSHIP
         row = pygame.Rect(px + 12, y - 2, PANEL_W - 24, row_step)
         LEGEND_ROWS.append((row, track["name"]))
-        is_hov_tr = (track["name"] == HOVER_TRACK)
+        is_hov_tr = (SHOW_FELLOWSHIP and track["name"] == HOVER_TRACK)
         if is_hov_tr:
             pygame.draw.rect(surf, (35, 31, 42), row)
             pygame.draw.line(surf, (108, 88, 56), (row.left, row.top), (row.right, row.top), 1)
             pygame.draw.line(surf, (108, 88, 56), (row.left, row.bottom - 1), (row.right, row.bottom - 1), 1)
-        col = track["color"] if active else (74, 70, 66)
+        col = track["color"] if lit else (74, 70, 66)
         seal_c = (px + pad + 7, y + 8)
         legend_seal(surf, seal_c, col, track.get("icon", "star"), r=seal_r)
         if is_hov_tr:
             pygame.draw.circle(surf, GOLD, seal_c, seal_r + 3, 1)
-        name_col = HUD_TEXT if active else (104, 98, 92)
+        name_col = HUD_TEXT if lit else (104, 98, 92)
         lbl_txt = tr_track_name(LANG, track_label(track, day))
         f_name = fonts["panel_sm"] if has_other else fonts["panel_med"]
         surf.blit(f_name.render(lbl_txt, True, name_col), (px + pad + 22, y)); y += name_dy
@@ -3606,16 +3616,18 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
     FALLEN_ROWS.clear()
     for f in FALLEN:
         fallen = day >= f["day"]
+        lit_f = fallen and SHOW_FELLOWSHIP
         row_f = pygame.Rect(px + 12, y - 2, PANEL_W - 24, row_step)
         cx, cy = px + pad + 7, y + 8
         fname, fnote, fwith = tr_fallen(LANG, f)
         if fallen:
             rr_f = 9 if has_other else 11
             pygame.draw.circle(surf, (40, 38, 46), (cx, cy), rr_f)
-            pygame.draw.circle(surf, (170, 175, 188), (cx, cy), rr_f, 1)
-            draw_symbol(surf, cx, cy, f["color"], f.get("symbol", "horn"), scale=0.80 if has_other else 0.95)
+            pygame.draw.circle(surf, (170, 175, 188) if lit_f else (96, 92, 88), (cx, cy), rr_f, 1)
+            if lit_f:
+                draw_symbol(surf, cx, cy, f["color"], f.get("symbol", "horn"), scale=0.80 if has_other else 0.95)
             note = fnote
-            name_col, note_col = HUD_TEXT, HUD_DIM
+            name_col, note_col = (HUD_TEXT, HUD_DIM) if lit_f else ((104, 98, 92), (90, 86, 82))
         else:
             pygame.draw.circle(surf, (74, 70, 66), (cx, cy), 4 if has_other else 5)
             note = fwith
@@ -4458,6 +4470,8 @@ def main():
                     _toggle_sidebar()
                 elif event.key == pygame.K_l:
                     _toggle_language()
+                elif event.key == pygame.K_g:
+                    _toggle_layer("fellowship")
                 elif event.key == pygame.K_b:
                     SHOW_WAR_BORDERS = not SHOW_WAR_BORDERS
                 elif event.key == pygame.K_k:
@@ -4689,7 +4703,8 @@ def main():
         if WAR_BORDERS is not None and SHOW_WAR_BORDERS:
             WAR_BORDERS.draw(screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
         if REGION_OV is not None:
-            REGION_OV.draw_subterranean_halls(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming, map_style=MAP_STYLE)
+            moria_sel = REGION_OV.is_moria_region(SELECTED_REGION)
+            REGION_OV.draw_subterranean_halls(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming, map_style=MAP_STYLE, force_show=moria_sel)
             REGION_OV.draw_medium_borders(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
             if SELECTED_REGION is not None:
                 REGION_OV.draw_region_highlight(screen, SELECTED_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, selected=True, fast_zoom=zooming)
@@ -4704,7 +4719,7 @@ def main():
         if BATTLES is not None and SHOW_BATTLES:
             BATTLES.draw_marches(screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, fast_zoom=zooming)
         hover_station_names = None
-        if HOVER_TRACK is not None:
+        if SHOW_FELLOWSHIP and HOVER_TRACK is not None:
             ht_obj = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None)
             if ht_obj is not None:
                 hover_station_names = {tr_location(LANG, loc) for _, loc in _stations(ht_obj)}
@@ -4714,23 +4729,26 @@ def main():
         if MAP_LABELS is not None:
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                             map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names, layer="macro")
-        draw_waypoints(screen)
+        if SHOW_FELLOWSHIP:
+            draw_waypoints(screen)
         other_seals = []
         if OTHER_PATHS is not None and SHOW_OTHER_PATHS:
             other_seals = OTHER_PATHS.draw(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
-                fade_all=(HOVER_TRACK is not None), fast_zoom=zooming, minute=minute,
+                fade_all=(SHOW_FELLOWSHIP and HOVER_TRACK is not None), fast_zoom=zooming, minute=minute,
                 draw_seals=False, hover_id=HOVER_OTHER_PATH, map_style=MAP_STYLE,
             )
-        draw_tracks(screen, day, fast_zoom=zooming)
+        if SHOW_FELLOWSHIP:
+            draw_tracks(screen, day, fast_zoom=zooming)
         if CITY_ICONS is not None:
             CITY_ICONS.draw(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                 skip_names=hover_station_names, day=day, draw_labels=False,
                 map_style=MAP_STYLE, fast_zoom=zooming,
             )
-        seal_rects = draw_united_seals(screen, day, other_seals=other_seals)
-        draw_fallen(screen, day)
+        seal_rects = draw_united_seals(screen, day, other_seals=other_seals, show_fellowship=SHOW_FELLOWSHIP)
+        if SHOW_FELLOWSHIP:
+            draw_fallen(screen, day)
         if CITY_ICONS is not None:
             macro_avoid = MAP_LABELS.last_macro_rects if MAP_LABELS is not None else []
             CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE,

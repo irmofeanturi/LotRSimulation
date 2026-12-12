@@ -742,14 +742,15 @@ class RegionOverlay:
             return
         self.draw_region_highlight(surf, info, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False)
 
-    def draw_subterranean_halls(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False, map_style="papier"):
-        """Blendet die unterirdischen Hallen von Moria / Khazad-dûm erst ab dem hohen
-        Detail-Zoom (>= 2.35x) dezent wie eine warme gravierte Bergschnitt-Lasur ein."""
-        if zoom < 2.35 or self._sub_lut is None:
+    def draw_subterranean_halls(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False, map_style="papier", force_show=False):
+        """Blendet die unterirdischen Hallen von Moria / Khazad-dûm erst ab tiefem Detail-Zoom (>= 3.45x)
+        oder gezielter Auswahl von Moria (>= 2.2x) dezent wie eine gravierte Bergschnitt-Lasur ein."""
+        min_z = 2.20 if force_show else 3.45
+        if zoom < min_z or self._sub_lut is None:
             return
         vx, vy, vw, vh = view
         dx, dy = map_w / vw, map_h / vh
-        fade = min(1.0, (zoom - 2.35) / 0.65)
+        fade = 1.0 if (force_show and zoom >= 2.20) else min(1.0, (zoom - 3.45) / 0.60)
         alpha_q = int(round(fade * 10))  # 10 Stufen fürs sanfte Einblenden
         zkey = (alpha_q, map_style, round(vw, 3), round(vh, 3), map_w, map_h)
 

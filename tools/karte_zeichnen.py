@@ -542,19 +542,19 @@ def generate_all_symbols(
         (3722.0, 772.0,  1.18, "mtn_gundabad",           0, 15.5),
         (4309.0, 1822.0, 1.32 if mode == "farbe" else 1.20, "mtn_volcano", 0, 24.0),
         (3329.5, 1050.2, 1.12, "landmark_weathertop",    0, 18.0),
-        (2794.0, 1070.9, 1.04, "landmark_elostirion",    0, 15.0),
-        (3009.2, 920.0,  1.04, "landmark_annuminas",     0, 15.0),
-        (3153.3, 923.3,  1.06, "landmark_fornost",       0, 15.0),
-        (3470.1, 1328.3, 1.06, "landmark_ost_edhil",     0, 15.0),
-        (3293.1, 1310.9, 1.04, "landmark_tharbad",       0, 14.0),
+        (2794.0, 1070.9, 0.95, "landmark_elostirion",    0, 15.0),
+        (3009.2, 920.0,  0.94, "landmark_annuminas",     0, 16.0),
+        (3153.3, 923.3,  0.95, "landmark_fornost",       0, 16.0),
+        (3470.1, 1328.3, 0.95, "landmark_ost_edhil",     0, 15.0),
+        (3293.1, 1310.9, 1.00, "landmark_tharbad",       0, 14.0),
         (3413.6, 667.6,  1.06, "landmark_carn_dum",      0, 14.0),
         (4106.1, 1874.5, 1.08, "landmark_minas_tirith",    0, 14.0),
-        (3528.9, 1525.5, 1.04, "landmark_isengard",        0, 13.0),
+        (3528.9, 1525.5, 1.04, "landmark_isengard",        0, 24.0),
         (4205.0, 1846.0, 1.00, "landmark_minas_morgul",    0, 12.0),
         (3680.8, 1695.0, 1.02, "landmark_edoras",          0, 12.0),
         (3569.0, 1642.5, 1.04, "landmark_helms_deep",      0, 13.0),
         (3648.7, 1055.5, 1.00, "landmark_rivendell",       0, 12.0),
-        (3822.0, 1332.5, 1.02, "landmark_lothlorien",      0, 12.0),
+        (3822.0, 1332.5, 0.98, "landmark_lothlorien",      0, 15.0),
         (4249.0, 910.5,  1.00, "landmark_elvenking_halls", 0, 12.0),
         (2726.0, 1017.0, 1.06, "landmark_grey_havens",     0, 13.0),
         (3626.1, 2037.0, 1.00, "landmark_dol_amroth",      0, 12.0),
@@ -592,6 +592,7 @@ def generate_all_symbols(
         (4236.8, 1745.5, 0.86, "landmark_atlas_fort",   0),
     ]
     clear_circles = [(hx, hy, hr) for hx, hy, _, _, _, hr in hero_mtns] + [
+        (3529.0, 1508.0, 26.0),  # Orthanc-Turmspitze über Isengart freihalten
         (3671.0, 1758.0, 10.0),  # Pfade der Toten
         (4234.0, 1843.0, 9.0),   # Cirith Ungol
         (3626.0, 1304.0, 9.0),   # Moria-Westtor
@@ -634,18 +635,18 @@ def generate_all_symbols(
         (5135, 1480, 64, 36),  # Ostling-Wagenlager Rhûn
         (3330, 1050, 20, 16),  # Wetterspitze (Amon Sûl)
         (2794, 1071, 16, 14),  # Elostirion (Weiße Türme)
-        (3009, 920,  16, 14),  # Annúminas
-        (3153, 923,  16, 14),  # Fornost Erain
+        (3009, 920,  19, 16),  # Annúminas
+        (3153, 923,  19, 16),  # Fornost Erain
         (3470, 1328, 16, 14),  # Ost-in-Edhil
         (3293, 1311, 15, 13),  # Tharbad
         (3414, 668,  18, 15),  # Carn Dûm
         (4106, 1874, 15, 13),  # Minas Tirith
-        (3529, 1525, 14, 12),  # Isengart
+        (3529, 1514, 28, 26),  # Isengart (inkl. hohem Orthanc-Schaft frei von Bäumen/Büschen/Felsen)
         (4205, 1846, 13, 11),  # Minas Morgul
         (3681, 1695, 13, 11),  # Edoras
         (3569, 1642, 14, 12),  # Helms Klamm
         (3649, 1055, 13, 11),  # Bruchtal
-        (3822, 1332, 14, 12),  # Lothlórien
+        (3822, 1332, 18, 15),  # Lothlórien (Caras Galadhon)
         (4249, 910,  14, 12),  # Thranduils Hallen
         (2726, 1017, 14, 12),  # Graue Anfurten
         (3626, 2037, 13, 11),  # Dol Amroth

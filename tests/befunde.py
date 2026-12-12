@@ -98,14 +98,14 @@ def test_f3_overlay_caches(pygame, import_dir):
     ro = RegionOverlay.load(import_dir)
     assert ro is not None
 
-    # 1. Moria-Hallen nach Blick aufs offene Meer (gleicher Zoom 3.0x)
+    # 1. Moria-Hallen nach Blick aufs offene Meer (gleicher Tiefenzoom 4.2x)
     s = pygame.Surface((mw, mh), pygame.SRCALPHA)
-    ro.draw_subterranean_halls(s, 3.0, view_at(*sea), bw, bh, mw, mh)
+    ro.draw_subterranean_halls(s, 4.2, view_at(*sea), bw, bh, mw, mh)
     px_sea = pygame.mask.from_surface(s).count()
     assert px_sea == 0 and ro._sub_cache.get("surf") is None
 
     s.fill((0, 0, 0, 0))
-    ro.draw_subterranean_halls(s, 3.0, view_at(*moria), bw, bh, mw, mh)
+    ro.draw_subterranean_halls(s, 4.2, view_at(*moria), bw, bh, mw, mh)
     px_moria = pygame.mask.from_surface(s).count()
     assert px_moria > 5000, f"F3 FEHLER: Moria-Hallen blieben nach Meer-Blick unsichtbar ({px_moria} px)"
 

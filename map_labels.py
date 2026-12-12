@@ -148,25 +148,28 @@ class MapLabels:
         self._chamber_sprite_cache[key] = sp
         return sp
 
-    def _render_sprite(self, text, size_px, tracking_px, angle, typ, map_style="papier", on_dark=False, curve=0.0):
+    def _render_sprite(self, text, size_px, tracking_px, angle, typ, map_style="papier", on_dark=False, curve=0.0, dimmed=False):
         curve_eff = round(float(curve), 1) if size_px >= 16 else 0.0
         angle_q = round(float(angle), 1)
-        key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark)
+        dim_flag = bool(dimmed)
+        key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark, dim_flag)
         hit = self._sprite_cache.get(key)
         if hit is not None:
             self._sprite_cache.move_to_end(key)
             return hit
 
         def _pick_font(px_sz):
-            if typ == "subregion":
-                return self._get_regular_font(px_sz, bold=True)
-            if typ in ("fluss", "tal", "notiz"):
+            if typ in ("region", "subregion"):
+                return self._get_regular_font(px_sz, bold=False)
+            if typ in ("gebirge", "wald", "fluss", "tal", "notiz"):
                 return self._get_italic_font(px_sz, bold=False)
             return self._get_font(px_sz)
 
-        halo_out_a = 115
-        halo_in_a = 185
-        fg_a = 244
+        dim_k = 0.72 if dim_flag else 1.0
+        halo_out_a = int(round(115 * dim_k))
+        halo_in_a = int(round(185 * dim_k))
+        fg_a_base = 228 if typ == "region" else (226 if typ in ("gebirge", "wald") else (220 if typ == "subregion" else 242))
+        fg_a = int(round(fg_a_base * dim_k))
         r_frac = 0.085 if typ in ("gebirge", "wald") else 0.072
 
         if map_style == "nacht":
@@ -269,16 +272,18 @@ class MapLabels:
                         surf.blit(g, (cx, pad + oy))
                     cx += g.get_width() + tracking_px
 
-            card_a = 165 if typ == "notiz" else (210 if map_style == "nacht" else 195)
-            diag_a = 85 if typ == "notiz" else (120 if map_style == "nacht" else 100)
+            card_a = int(round((165 if typ == "notiz" else (210 if map_style == "nacht" else 195)) * dim_k))
+            diag_a = int(round((85 if typ == "notiz" else (120 if map_style == "nacht" else 100)) * dim_k))
             if big_titles:
+                outer_a = int(round(68 * dim_k))
                 for ox, oy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
-                    blit_row_1x(glyphs_hl, ox, oy, 68)
+                    blit_row_1x(glyphs_hl, ox, oy, outer_a)
             for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
                 blit_row_1x(glyphs_hl, ox, oy, diag_a)
             for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 blit_row_1x(glyphs_hl, ox, oy, card_a)
-            fg_a_1x = 222 if typ == "notiz" else 245
+            fg_a_1x_base = 216 if typ == "notiz" else (222 if typ == "subregion" else (228 if typ == "region" else (226 if typ in ("gebirge", "wald") else 242)))
+            fg_a_1x = int(round(fg_a_1x_base * dim_k))
             blit_row_1x(glyphs_fg, 0, 0, fg_a_1x)
         else:
             # Fall B: Gedreht oder gebogen -> 2x-Übersampling mit maximal EINEM rotozoom
@@ -387,8 +392,10 @@ class MapLabels:
             th1 = max(2, int(round(big.get_height() / ss)))
             surf = pygame.transform.smoothscale(big, (tw1, th1))
 
+        if pygame.display.get_surface() is not None:
+            surf = surf.convert_alpha()
         self._sprite_cache[key] = surf
-        self._last_label_sprite[(text, angle_q, typ, map_style, on_dark)] = (size_px, surf)
+        self._last_label_sprite[(text, angle_q, typ, map_style, on_dark, dim_flag)] = (size_px, surf)
         while len(self._sprite_cache) > self.CACHE_MAX:
             self._sprite_cache.popitem(last=False)
         return surf
@@ -422,8 +429,8 @@ class MapLabels:
             "subregion": 5, "fluss": 6, "tal": 7, "notiz": 8,
         }
         max_px_by_typ = {
-            "reich": 54, "meer": 48, "region": 36, "gebirge": 30, "wald": 30,
-            "subregion": 22, "fluss": 18, "tal": 16, "notiz": 13,
+            "reich": 40, "meer": 38, "region": 24, "gebirge": 22, "wald": 22,
+            "subregion": 17, "fluss": 16, "tal": 15, "notiz": 13,
         }
         if self._sorted_labels is None:
             self._sorted_labels = sorted(
@@ -469,7 +476,7 @@ class MapLabels:
                 or (typ == "meer" and base_size >= 40.0)
                 or (typ == "gebirge" and base_size >= 28.0)
             )
-            scale_k = 1.05 if typ in detail_types else 1.12
+            scale_k = 1.00 if typ in detail_types else (0.94 if typ in ("reich", "meer") else 0.96)
             raw_sz = base_size * px_per_1x * scale_k
             min_sz_floor = 8.4 if typ == "notiz" else 8.8
             if is_world_zoom:
@@ -506,17 +513,18 @@ class MapLabels:
             if fade <= 0.02:
                 continue
 
+            dimmed = (typ in ("reich", "meer") and zoom > 1.35)
             angle_q = round(angle, 1)
             curve_eff = round(curve, 1) if size_px >= 16 else 0.0
             if fast_zoom:
-                exact_key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark)
+                exact_key = (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark, dimmed)
                 sp = self._sprite_cache.get(exact_key)
                 if sp is not None:
                     self._sprite_cache.move_to_end(exact_key)
                 else:
-                    prev = self._last_label_sprite.get((text, angle_q, typ, map_style, on_dark))
+                    prev = self._last_label_sprite.get((text, angle_q, typ, map_style, on_dark, dimmed))
                     if (prev is None or abs(prev[0] - size_px) >= 4) and zoom_builds < max_zoom_builds:
-                        sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve)
+                        sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve, dimmed=dimmed)
                         zoom_builds += 1
                     elif prev is None:
                         continue
@@ -530,7 +538,7 @@ class MapLabels:
                             nh = max(2, int(round(prev_sp.get_height() * sc)))
                             sp = pygame.transform.smoothscale(prev_sp, (nw, nh))
             else:
-                sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve)
+                sp = self._render_sprite(text, size_px, tracking_px, angle, typ, map_style=map_style, on_dark=on_dark, curve=curve, dimmed=dimmed)
 
             dest_x = int(round(sx - sp.get_width() * 0.5))
             dest_y = int(round(sy - sp.get_height() * 0.5))
@@ -569,10 +577,35 @@ class MapLabels:
                     continue
                 dest_x, dest_y = chosen_rect.x, chosen_rect.y
                 detail_placed.append(chosen_rect.inflate(4, 2))
-            elif typ in macro_types:
+            elif typ in ("reich", "meer"):
                 inf = rect.inflate(4, 2)
                 placed_rects.append(inf)
                 self.last_macro_rects.append(rect.inflate(6, 4))
+            elif typ in macro_types:
+                m_offsets = (
+                    ((0, 0), (0, -14), (0, 14))
+                    if abs(angle_q) > 0.3
+                    else ((0, 0), (0, -14), (0, 14), (-26, 0), (26, 0))
+                )
+                chosen_m = None
+                for ox, oy in m_offsets:
+                    cand = pygame.Rect(dest_x + ox, dest_y + oy, sp.get_width(), sp.get_height())
+                    if cand.left < 4 or cand.right > map_w - 4 or cand.top < 4 or cand.bottom > map_h - 4:
+                        continue
+                    if cand.left < 275 and cand.top < 72:
+                        continue
+                    if cand.top < 56 and cand.right > map_w - 390:
+                        continue
+                    chk = cand.inflate(6, 4)
+                    if chk.collidelist(placed_rects) >= 0:
+                        continue
+                    chosen_m = cand
+                    break
+                if chosen_m is None:
+                    continue
+                dest_x, dest_y = chosen_m.x, chosen_m.y
+                placed_rects.append(chosen_m.inflate(6, 4))
+                self.last_macro_rects.append(chosen_m.inflate(4, 2))
 
             if fade < 0.99:
                 sp2 = sp.copy()
@@ -582,9 +615,9 @@ class MapLabels:
                 surf.blit(sp, (dest_x, dest_y))
 
     def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de", map_style="papier"):
-        """Zeichnet die Namen der Innenberg-Hallen von Moria erst bei Auswahl oder sehr hohem Zoom (>= 3.2x),
+        """Zeichnet die Namen der Innenberg-Hallen von Moria erst bei Auswahl oder tiefem Zoom (>= 3.85x),
         als filigrane, überlagerungsfreie Pergament-Halo-Schrift statt klobiger gestapelter Textboxen."""
-        if not moria_selected and zoom < 3.2:
+        if (not moria_selected and zoom < 3.85) or (moria_selected and zoom < 2.2):
             return
         vx, vy, vw, vh = view
         if vw <= 0 or vh <= 0:
@@ -609,7 +642,7 @@ class MapLabels:
             sy_r = int(round((ry1 / DATA_H * base_h - vy) / vh * map_h))
             placed.append(pygame.Rect(sx_r - pw_r // 2, sy_r - ph_r // 2, pw_r, ph_r))
 
-        show_prio2 = zoom >= 4.0 or (moria_selected and zoom >= 3.2)
+        show_prio2 = zoom >= 4.25 or (moria_selected and zoom >= 3.4)
 
         for ch in MORIA_CHAMBER_LABELS:
             if ch["prio"] > 1 and not show_prio2:
