@@ -1159,11 +1159,11 @@ class AtmosphereLayer:
                 # Zusammenfallendes rotes Glühen + sich auflösender dunkler Aschering
                 collapse = max(0.0, 1.0 - u)
                 if collapse > 0.05:
-                    sz = max(8, int(round(48.0 * scale_z * (0.25 + 0.85 * collapse))))
+                    sz = max(6, int(round(34.0 * scale_z * (0.25 + 0.85 * collapse))))
                     spr = self._scaled_sprite("eye_out", self._eye_glow_outer, sz)
                     spr.set_alpha(int(round(220 * (collapse ** 1.3))))
                     surf.blit(spr, (ix - spr.get_width() // 2, iy - spr.get_height() // 2))
-                ash_r = max(4, int(round((10.0 + 36.0 * u) * scale_z)))
+                ash_r = max(4, int(round((7.0 + 26.0 * u) * scale_z)))
                 ash_alpha = int(round(170 * (1.0 - u)))
                 if ash_alpha > 8:
                     ring_surf = pygame.Surface((ash_r * 2 + 8, ash_r * 2 + 8), pygame.SRCALPHA)
@@ -1180,12 +1180,12 @@ class AtmosphereLayer:
         # 1. Pulsierender roter Schein + filigranes 4x-übersampeltes Flammenauge über Barad-dûr
         if -120 <= bd_x <= map_w + 120 and -120 <= bd_y <= map_h + 120:
             ix, iy = int(round(bd_x)), int(round(bd_y))
-            outer_sz = int(round((56.0 + 10.0 * math.sin(now * 5.6)) * scale_z))
+            outer_sz = int(round((38.0 + 7.0 * math.sin(now * 5.6)) * scale_z))
             spr_o = self._scaled_sprite("eye_out", self._eye_glow_outer, outer_sz)
             spr_o.set_alpha(min(255, int(round(230 * strength))))
             surf.blit(spr_o, (ix - spr_o.get_width() // 2, iy - spr_o.get_height() // 2))
 
-            eye_w = int(round((22.0 + 2.5 * math.sin(now * 5.6)) * scale_z))
+            eye_w = int(round((15.5 + 1.8 * math.sin(now * 5.6)) * scale_z))
             eye_h = int(round(eye_w * (42.0 / 64.0)))
             spr_e = self._scaled_rect_sprite("eye_filigree", self._eye_sprite_base, eye_w, eye_h)
             spr_e.set_alpha(min(255, int(round(250 * min(1.0, env * 1.1)))))

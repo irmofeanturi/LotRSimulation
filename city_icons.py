@@ -21,7 +21,7 @@ import pygame
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BARAD_DUR_POS_1X = (4342.2, 1801.4)
-BARAD_DUR_SIZE_1X = (54.0, 66.0)
+BARAD_DUR_SIZE_1X = (36.0, 44.0)
 BARAD_DUR_ANCHOR_Y = 0.84
 BARAD_DUR_CROWN_Y_FRAC = 0.14
 

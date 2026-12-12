@@ -467,19 +467,43 @@ def generate_all_symbols(
             pool = (0, 1, 2, 3, 4, 5, 6, 7)
         return int(pool[int(r.integers(0, len(pool)))])
 
+    def _snow_cutoff_hm(y_1x, big=True):
+        """Breitenabhängige Schneegrenze in Nord-Süd-Richtung (y in 1x-Koordinaten):
+        Forodwaith & Nord-Angmar/Ered Mithrin erhalten deutlich mehr Schneegipfel."""
+        base_hi = 40000.0 if big else 43000.0
+        if y_1x < 715.0:
+            return 18500.0 if big else 22500.0
+        if y_1x < 900.0:
+            t = (y_1x - 715.0) / 185.0
+            lo = 26500.0 if big else 30500.0
+            hi = 31000.0 if big else 35000.0
+            return lo + (hi - lo) * t
+        if y_1x < 1180.0:
+            t = (y_1x - 900.0) / 280.0
+            lo = 31000.0 if big else 35000.0
+            return lo + (base_hi - lo) * t
+        return base_hi
+
     def _mtn_big_kind(x, y, v, r):
         hx, hy = int(x) // 2, int(y) // 2
         var = _pick_ridge_var(hx, hy, r)
         if mordor_half is not None and mordor_half[hy, hx] > 90:
             return ("mtn_mordor", var)
-        if snow_dens[hy, hx] > 0.30 or hm_half[hy, hx] > 41500:
+        hm_val = float(hm_half[hy, hx])
+        sd_val = float(snow_dens[hy, hx])
+        cut = _snow_cutoff_hm(float(y), big=True)
+        if y < 715.0 and (hm_val > cut or sd_val > 0.14 or r.random() < 0.86):
+            return ("mtn_snow", var)
+        if y < 900.0 and (hm_val > cut or sd_val > 0.18 or (hm_val > cut - 4200.0 and r.random() < 0.50)):
+            return ("mtn_snow", var)
+        if sd_val > 0.28 or hm_val > cut:
             return ("mtn_snow", var)
         # Steile Felskanten / hohe Steigung -> Fels-/Tafelberg; scharfe Grate -> spitz; breitere Kämme -> rund
         pr = float(prominence[hy, hx])
         sl = float(slope_mag[hy, hx])
         if sl > 1350.0 and r.random() < 0.58:
             return ("mtn_crag", var)
-        if pr < 0.28 and hm_half[hy, hx] < 32000 and r.random() < 0.60:
+        if pr < 0.28 and hm_val < 32000 and r.random() < 0.60:
             return ("mtn_round", var)
         return ("mtn_sharp" if r.random() < 0.72 else "mtn_crag", var)
 
@@ -488,11 +512,18 @@ def generate_all_symbols(
         var = _pick_ridge_var(hx, hy, r)
         if mordor_half is not None and mordor_half[hy, hx] > 90:
             return ("mtn_mordor", var)
-        if snow_dens[hy, hx] > 0.42 or hm_half[hy, hx] > 44000:
+        hm_val = float(hm_half[hy, hx])
+        sd_val = float(snow_dens[hy, hx])
+        cut = _snow_cutoff_hm(float(y), big=False)
+        if y < 715.0 and (hm_val > cut or sd_val > 0.20 or r.random() < 0.70):
+            return ("mtn_snow", var)
+        if y < 900.0 and (hm_val > cut or sd_val > 0.26 or (hm_val > cut - 3500.0 and r.random() < 0.38)):
+            return ("mtn_snow", var)
+        if sd_val > 0.40 or hm_val > cut:
             return ("mtn_snow", var)
         pr = float(prominence[hy, hx])
         sl = float(slope_mag[hy, hx])
-        if hm_half[hy, hx] < 29000 or pr < 0.22:
+        if hm_val < 29000 or pr < 0.22:
             # Vorgebirge & alte Ketten (z. B. Ered Luin): verwittert-rund + eingestreute Felsen
             return ("mtn_round" if r.random() < 0.68 else "mtn_crag", var)
         if sl > 1250.0 and r.random() < 0.48:
@@ -571,7 +602,7 @@ def generate_all_symbols(
     ]
     # Tier-2-Wahrzeichen (ab Kachelstufe 3 / Regionen-Zoom direkt in der Karte)
     tier1_landmarks = [
-        (3671.0, 1758.0, 0.96, "landmark_ghost_pass",   0),
+        (3671.0, 1758.0, 0.88, "landmark_ghost_pass",   0),
         (4046.0, 1603.0, 0.94, "landmark_argonath",     0),
         (4234.0, 1843.0, 0.90, "landmark_cirith_ungol", 0),
         (4356.0, 910.0,  0.94, "landmark_dale",         0),
@@ -596,7 +627,7 @@ def generate_all_symbols(
         (3528.9, 1517.0, 7.5),   # Schmaler Schutz nur für die Orthanc-Turmspitze in Nan Curunír
         (4205.0, 1833.0, 14.0),  # Minas-Morgul-Turmspitze freihalten
         (4215.6, 1694.0, 13.0),  # Türme der Zähne (Schwarzes Tor) freihalten
-        (3671.0, 1758.0, 10.0),  # Pfade der Toten
+        (3671.0, 1758.0, 7.5),   # Pfade der Toten (Dwimorberg)
         (4234.0, 1843.0, 9.0),   # Cirith Ungol
         (3626.0, 1304.0, 9.0),   # Moria-Westtor
         (3697.5, 1296.0, 9.0),   # Moria-Osttor
@@ -662,7 +693,7 @@ def generate_all_symbols(
         (2986, 1023, 11, 10),  # Hobbingen
         (3205, 1045, 11, 10),  # Bree
         (4027, 2049, 11, 10),  # Pelargir
-        (3671, 1758, 10, 9),   # Pfade der Toten
+        (3671, 1758, 7,  6),   # Pfade der Toten
         (4046, 1603, 10, 9),   # Argonath
         (4234, 1843, 9,  8),   # Cirith Ungol
         (3626, 1304, 9,  8),   # Moria-Westtor
@@ -1551,20 +1582,29 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
             ba = np.clip(b_up * bstr, 0.0, 0.88)[:, :, None]
             rgb = rgb * (1.0 - ba) + np.array(bcol, dtype=np.float32) * ba
 
-        # Arktische Frost-/Schnee-Lasur im hohen Norden (Forodwaith, Forochel, Nordöde y < 740)
+        # Durchgehende Schneedecke in ganz Forodwaith & Nord-Forochel (West & Ost, y < ~740)
         y1_col = (y0_2x + np.arange(h_2x, dtype=np.float32)) * (1.0 / scale)
-        if y1_col.min() < 760.0:
-            arctic_f = np.clip((740.0 - y1_col) / 360.0, 0.0, 1.0) ** 1.35
+        if y1_col.min() < 785.0:
+            x1_row = (x0_2x + np.arange(w_2x, dtype=np.float32)) * (1.0 / scale)
+            snow_edge_y = (
+                726.0
+                + 18.0 * np.sin(x1_row * 0.0041)
+                + 11.0 * np.cos(x1_row * 0.0113 + 0.7)
+                + 6.0 * np.sin(x1_row * 0.0265 - 0.4)
+            )
+            arctic_f = np.clip((snow_edge_y[None, :] - y1_col[:, None]) / 145.0, 0.0, 1.0) ** 0.85
+            drift = 0.92 + 0.08 * np.sin(x1_row[None, :] * 0.019 + y1_col[:, None] * 0.031)
+            arctic_f = np.clip(arctic_f * drift, 0.0, 1.0)
             if mode_str == "farbe":
-                frost_col = np.array([234.0, 240.0, 244.0], dtype=np.float32)
-                frost_str = 0.46
+                frost_col = np.array([238.0, 243.0, 247.0], dtype=np.float32)
+                frost_str = 0.82
             elif mode_str == "nacht":
-                frost_col = np.array([66.0, 78.0, 92.0], dtype=np.float32)
-                frost_str = 0.44
+                frost_col = np.array([76.0, 90.0, 108.0], dtype=np.float32)
+                frost_str = 0.68
             else:
-                frost_col = np.array([236.0, 234.0, 224.0], dtype=np.float32)
-                frost_str = 0.28
-            fa = (arctic_f * frost_str)[:, None, None]
+                frost_col = np.array([246.0, 245.0, 240.0], dtype=np.float32)
+                frost_str = 0.68
+            fa = (arctic_f * frost_str)[:, :, None]
             rgb = rgb * (1.0 - fa) + frost_col * fa
 
         # Angmar düsterer absetzen (nach der Nord-Frost-Lasur, damit das Hexenreich kalt-dunkel bleibt!)

@@ -4704,13 +4704,13 @@ def main():
             WAR_BORDERS.draw(screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
         if REGION_OV is not None:
             moria_sel = REGION_OV.is_moria_region(SELECTED_REGION)
-            REGION_OV.draw_subterranean_halls(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming, map_style=MAP_STYLE, force_show=moria_sel)
+            REGION_OV.draw_subterranean_halls(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming, map_style=MAP_STYLE, force_show=(moria_sel and ZOOM >= 3.0))
             REGION_OV.draw_medium_borders(screen, ZOOM, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
             if SELECTED_REGION is not None:
-                REGION_OV.draw_region_highlight(screen, SELECTED_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, selected=True, fast_zoom=zooming)
+                REGION_OV.draw_region_highlight(screen, SELECTED_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, selected=True, fast_zoom=zooming, zoom=ZOOM)
             if HOVER_REGION is not None and HOVER_TRACK is None:
                 if SELECTED_REGION is None or (HOVER_REGION[0], HOVER_REGION[1]) != SELECTED_REGION:
-                    REGION_OV.draw_hover_highlight(screen, HOVER_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming)
+                    REGION_OV.draw_hover_highlight(screen, HOVER_REGION, view, BASE_W, BASE_H, MAP_W, MAP_H, fast_zoom=zooming, zoom=ZOOM)
         if CITY_ICONS is not None:
             CITY_ICONS.draw_barad_dur_world(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, day,

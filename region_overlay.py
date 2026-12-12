@@ -16,6 +16,7 @@ import pygame
 REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 REGION_NAMES_PATH = os.path.join(REPO_DIR, "region_names.json")
 REGION_INFOS_PATH = os.path.join(REPO_DIR, "region_infos.json")
+MORIA_MIN_ZOOM = 3.0
 
 _EMPIRE_AS_REALM = {
     "e_gondor", "e_mordor", "e_arnor", "e_lindon",
@@ -203,12 +204,18 @@ class RegionOverlay:
                 moria_lut[pid] = True
         self._moria_lut = moria_lut
         self._sub_lut = moria_lut.copy()
+        self._moria_hide_lut = moria_lut.copy()
+        if 4940 < max_pid:
+            self._moria_hide_lut[4940] = True
 
     def is_moria_region(self, region_tuple):
         """Prüft, ob die gewählte Region zu Moria / Khazad-dûm (Innenberg-Ansicht) gehört."""
         if region_tuple is None or region_tuple[1] == 0:
             return False
         tier, idx = region_tuple[0], region_tuple[1]
+        keys = self.tier_id_to_key.get(tier)
+        if keys and idx < len(keys) and keys[idx] == "prov:4940":
+            return True
         mems = self.tier_members.get(tier, {}).get(idx, ())
         if not mems:
             return False
@@ -300,6 +307,8 @@ class RegionOverlay:
         """Gibt (tier, idx, display_name, parent_name) für eine Position zurück oder None."""
         pid = self.province_at_norm(norm_xy[0], norm_xy[1])
         if pid == 0:
+            return None
+        if zoom < MORIA_MIN_ZOOM and self._moria_hide_lut is not None and pid < len(self._moria_hide_lut) and self._moria_hide_lut[pid]:
             return None
         tier = self.tier_for_zoom(zoom)
         lut = self.tier_luts[tier]
@@ -582,11 +591,13 @@ class RegionOverlay:
         pids = self.prov_full[ys_c, x_lo:x_hi][:, xs_c - x_lo]
         return pids, valid_x, valid_y, pad, pw, ph_px, vx0, vy0, vw_cov, vh_cov, dx, dy
 
-    def draw_region_highlight(self, surf, region_tuple, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False):
+    def draw_region_highlight(self, surf, region_tuple, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False, zoom=None):
         """Zeichnet Hover- oder ausgewählte Region in exakter 1:1-Bildschirmauflösung (100% scharf!)."""
         if region_tuple is None or region_tuple[1] == 0:
             return
         tier, idx = region_tuple[0], region_tuple[1]
+        if zoom is not None and zoom < MORIA_MIN_ZOOM and self.is_moria_region((tier, idx)):
+            return
         vx, vy, vw, vh = view
         dx, dy = map_w / vw, map_h / vh
         mode = "sel" if selected else "hov"
@@ -737,19 +748,19 @@ class RegionOverlay:
         }
         surf.blit(layer, (bx0 - pad, by0 - pad))
 
-    def draw_hover_highlight(self, surf, info, view, base_w, base_h, map_w, map_h, fast_zoom=False):
+    def draw_hover_highlight(self, surf, info, view, base_w, base_h, map_w, map_h, fast_zoom=False, zoom=None):
         if fast_zoom:
             return
-        self.draw_region_highlight(surf, info, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False)
+        self.draw_region_highlight(surf, info, view, base_w, base_h, map_w, map_h, selected=False, fast_zoom=False, zoom=zoom)
 
     def draw_subterranean_halls(self, surf, zoom, view, base_w, base_h, map_w, map_h, fast_zoom=False, map_style="papier", force_show=False):
         """Blendet die unterirdischen Hallen von Moria / Khazad-dûm strikt erst ab 3,0x-Zoom ein;
         darunter sieht man ausschließlich das Nebelgebirge mit West- und Osttor."""
-        if zoom < 3.0 or self._sub_lut is None:
+        if zoom < MORIA_MIN_ZOOM or self._sub_lut is None:
             return
         vx, vy, vw, vh = view
         dx, dy = map_w / vw, map_h / vh
-        fade = min(1.0, (zoom - 3.0) / 0.45)
+        fade = min(1.0, (zoom - MORIA_MIN_ZOOM) / 0.45)
         alpha_q = int(round(fade * 10))  # 10 Stufen fürs sanfte Einblenden
         zkey = (alpha_q, map_style, round(vw, 3), round(vh, 3), map_w, map_h)
 
@@ -867,9 +878,10 @@ class RegionOverlay:
         if zoom < 1.50:
             return
         tier = "county" if zoom >= 2.35 else "duchy"
+        show_moria = (zoom >= MORIA_MIN_ZOOM)
         vx, vy, vw, vh = view
         dx, dy = map_w / vw, map_h / vh
-        zkey = (tier, round(vw, 3), round(vh, 3), map_w, map_h)
+        zkey = (tier, show_moria, round(vw, 3), round(vh, 3), map_w, map_h)
 
         c = self._border_cache
         if c.get("zkey") == zkey and c.get("surf") is not None:
@@ -892,6 +904,8 @@ class RegionOverlay:
         if pids.max() >= len(lut):
             pids[pids >= len(lut)] = 0
         sub = lut[pids]
+        if not show_moria and self._moria_hide_lut is not None:
+            sub = np.where(self._moria_hide_lut[pids], 0, sub)
         if not np.all(valid_x):
             sub[:, ~valid_x] = 0
         if not np.all(valid_y):

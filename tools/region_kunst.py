@@ -1987,14 +1987,56 @@ def make_city_landmark(kind, size=(76, 60), mode="papier"):
         _arch(W * 0.38, by, W * 0.07, H * 0.11)
 
     elif kind == "ghost_pass":
-        # Pfade der Toten (Dwimorberg-Geisterpass): graue Felskluft mit spitzem Schattenportal
-        rock = [(W * 0.14, by), (W * 0.22, H * 0.38), (W * 0.42, H * 0.18), (W * 0.60, H * 0.16), (W * 0.78, H * 0.42), (W * 0.86, by)]
-        d.polygon(rock, fill=rock_l)
-        d.polygon([(W * 0.50, H * 0.17), (W * 0.60, H * 0.16), (W * 0.78, H * 0.42), (W * 0.86, by), (W * 0.50, by)], fill=rock_d)
-        d.polygon(rock, outline=ink, width=lw)
-        _arch(W * 0.50, by, W * 0.24, H * 0.40, fill=dark_open)
-        d.line([(W * 0.44, H * 0.74), (W * 0.38, H * 0.60), (W * 0.45, H * 0.48)], fill=(154, 194, 174, 200), width=lw_t)
-        d.line([(W * 0.56, H * 0.76), (W * 0.62, H * 0.62), (W * 0.55, H * 0.50)], fill=(176, 212, 194, 190), width=lw_t)
+        # Pfade der Toten (Dwimorberg / Dimholt): nativ in die Weißen Berge eingebetteter
+        # Felshang mit kompakter dunkler Tür im Tal, zwei Monolithen & zartem Nebelschleier
+        mtn_lit = (182, 176, 162, 255) if is_color else (214, 200, 173, 255)
+        mtn_shd = (114, 112, 108, 248) if is_color else (108, 86, 64, 240)
+        mtn_drk = (72, 70, 72, 250) if is_color else (76, 58, 42, 246)
+        mtn_ink = (42, 38, 36, 252) if is_color else (50, 36, 25, 252)
+        mtn_inks = (58, 54, 50, 210) if is_color else (72, 54, 38, 205)
+        pine_l = (74, 114, 72, 244) if is_color else (126, 116, 88, 242)
+        pine_d = (36, 66, 42, 248) if is_color else (70, 58, 42, 246)
+
+        # Hauptgipfel des Dwimorbergs (Dwimorberg-Spitze + Grat im Stil von mtn_sharp/crag)
+        ridge = [(W * 0.52, H * 0.14), (W * 0.49, H * 0.34), (W * 0.46, H * 0.56), (W * 0.44, by)]
+        west_slope = [(W * 0.08, H * 0.84), (W * 0.22, H * 0.58), (W * 0.37, H * 0.36), ridge[0]]
+        east_slope = [ridge[0], (W * 0.65, H * 0.34), (W * 0.79, H * 0.56), (W * 0.92, H * 0.84)]
+        d.polygon(west_slope + ridge[1:] + [(W * 0.24, H * 0.86)], fill=mtn_lit)
+        d.polygon(east_slope + [(W * 0.74, H * 0.86), ridge[3], ridge[2], ridge[1]], fill=mtn_shd)
+        # Sekundärer östlicher Felsabsatz über dem Hohlweg (Dimholt-Schlucht)
+        d.polygon([(W * 0.56, H * 0.45), (W * 0.70, H * 0.40), (W * 0.88, H * 0.84), (W * 0.58, H * 0.86)], fill=mtn_drk)
+        # Feine Feder-Schraffur auf der Schattenseite (ohne harte Bodenlinie)
+        for k in range(5):
+            fy = H * (0.28 + k * 0.10)
+            d.line([(W * 0.51, fy), (W * (0.60 + k * 0.03), fy + H * 0.07)], fill=mtn_inks, width=lw_t)
+        d.line(west_slope, fill=mtn_ink, width=lw, joint="curve")
+        d.line(east_slope, fill=mtn_ink, width=lw, joint="curve")
+        d.line(ridge[:3], fill=mtn_inks, width=lw_t, joint="curve")
+
+        # Winzige Dimholt-Bergtannen links und rechts der Schlucht
+        for tx, ty, ts in ((0.27, 0.83, 0.95), (0.35, 0.85, 0.85), (0.71, 0.84, 0.90)):
+            tw, th = W * 0.042 * ts, H * 0.13 * ts
+            d.polygon([(W * tx, H * ty - th), (W * tx - tw, H * ty), (W * tx + tw * 0.2, H * ty)], fill=pine_l)
+            d.polygon([(W * tx, H * ty - th), (W * tx + tw * 0.2, H * ty), (W * tx + tw, H * ty)], fill=pine_d, outline=mtn_ink, width=max(1, lw_t // 2))
+
+        # Kompakte, tief in die Felswand eingelassene Dunkle Tür + Steinportal
+        _arch(W * 0.52, H * 0.85, W * 0.115, H * 0.185, fill=dark_open, outline=mtn_ink)
+        d.arc([W * 0.455, H * 0.65, W * 0.585, H * 0.84], 185, 355, fill=mtn_shd, width=lw_t)
+
+        # Zwei kleine verwitterte Monolithen am Ausgang des Dimholt
+        for mx, mw_f, mh_f, lean_f in ((0.41, 0.022, 0.095, -0.012), (0.63, 0.022, 0.088, 0.014)):
+            stone_p = [
+                (W * (mx - mw_f * 0.5), H * 0.86),
+                (W * (mx + lean_f - mw_f * 0.35), H * (0.86 - mh_f)),
+                (W * (mx + lean_f + mw_f * 0.35), H * (0.86 - mh_f * 0.92)),
+                (W * (mx + mw_f * 0.5), H * 0.86),
+            ]
+            d.polygon(stone_p, fill=mtn_lit if lean_f < 0 else mtn_shd, outline=mtn_ink, width=max(1, lw_t // 2))
+
+        # Hauchzarter kühler Nebelschleier (gedämpft, kein grelles Mintgrün)
+        mist_col = (196, 208, 210, 68)
+        d.ellipse([W * 0.43, H * 0.77, W * 0.61, H * 0.89], fill=mist_col)
+        d.line([(W * 0.49, H * 0.82), (W * 0.45, H * 0.75)], fill=(212, 222, 222, 74), width=lw_t, joint="curve")
 
     elif kind == "argonath":
         # Die Säulen der Könige: zwei hoch aufragende Königsstatuen beiderseits des Anduin
@@ -2303,7 +2345,7 @@ def build_regional_symbol_bank(mode="papier"):
         "landmark_hobbiton":        [make_city_landmark("hobbiton", size=(68, 54), mode=src_mode)],
         "landmark_bree":            [make_city_landmark("bree", size=(68, 54), mode=src_mode)],
         "landmark_pelargir":        [make_city_landmark("pelargir", size=(68, 54), mode=src_mode)],
-        "landmark_ghost_pass":      [make_city_landmark("ghost_pass", size=(62, 50), mode=src_mode)],
+        "landmark_ghost_pass":      [make_city_landmark("ghost_pass", size=(54, 44), mode=src_mode)],
         "landmark_argonath":        [make_city_landmark("argonath", size=(62, 52), mode=src_mode)],
         "landmark_cirith_ungol":    [make_city_landmark("cirith_ungol", size=(60, 50), mode=src_mode)],
         "landmark_dwarven_gate":    [make_city_landmark("dwarven_gate", size=(64, 50), mode=src_mode)],

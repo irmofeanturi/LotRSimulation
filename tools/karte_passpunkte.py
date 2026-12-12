@@ -201,9 +201,36 @@ def _trace_river_centerline(water_mask, start_xy, end_xy, bbox, step_px=13.0):
 
 
 def _sample_polyline_by_step(pts, step_px=15.0):
-    """Entnimmt gleichmäßig verteilte Innenpunkte (ca. alle step_px) entlang einer Polylinie."""
+    """Interpoliert weiche Catmull-Rom-Kurven durch `pts` und entnimmt Punkte alle ~step_px."""
     if len(pts) < 2:
         return []
+    if len(pts) >= 3:
+        smooth = [pts[0]]
+        n = len(pts)
+        sub = 6
+        for i in range(n - 1):
+            p0 = pts[max(0, i - 1)]
+            p1 = pts[i]
+            p2 = pts[i + 1]
+            p3 = pts[min(n - 1, i + 2)]
+            for s in range(1, sub + 1):
+                t = s / float(sub)
+                t2 = t * t
+                t3 = t2 * t
+                x = 0.5 * (
+                    (2.0 * p1[0])
+                    + (-p0[0] + p2[0]) * t
+                    + (2.0 * p0[0] - 5.0 * p1[0] + 4.0 * p2[0] - p3[0]) * t2
+                    + (-p0[0] + 3.0 * p1[0] - 3.0 * p2[0] + p3[0]) * t3
+                )
+                y = 0.5 * (
+                    (2.0 * p1[1])
+                    + (-p0[1] + p2[1]) * t
+                    + (2.0 * p0[1] - 5.0 * p1[1] + 4.0 * p2[1] - p3[1]) * t2
+                    + (-p0[1] + 3.0 * p1[1] - 3.0 * p2[1] + p3[1]) * t3
+                )
+                smooth.append((x, y))
+        pts = smooth
     total = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
     n_inner = max(1, int(round(total / step_px)) - 1)
     return _sample_polyline(pts, n_inner)
@@ -291,10 +318,14 @@ def main():
     with open(ROADS_JSON, encoding="utf-8") as f:
         roads_by_name = {r["name"]: r["punkte"] for r in json.load(f)["strassen"]}
 
-    # Große Oststraße (Hobbiton -> Bree -> Weathertop -> Rivendell) exakt Punkt-für-Punkt
-    road_shire_bree = _sample_polyline_by_step([(2986, 1031), (3052, 1038), (3128, 1046), (3205, 1053)], 16.0)
-    road_bree_wt = _sample_polyline_by_step([(3205, 1053), (3268, 1054), (3330, 1050)], 16.0)
-    road_wt_ford = _sample_polyline_by_step([(3330, 1050), (3405, 1044), (3482, 1046), (3560, 1054), (3622, 1062), (3649, 1064)], 16.0)
+    # Große Oststraße (Hobbiton -> Bree -> Weathertop -> Rivendell) mit sanften Geländeschwüngen
+    road_shire_bree = _sample_polyline_by_step(
+        [(2986, 1031), (3030, 1044), (3069, 1039), (3118, 1036), (3164, 1054), (3205, 1053)], 16.0
+    )
+    road_bree_wt = _sample_polyline_by_step([(3205, 1053), (3246, 1046), (3288, 1059), (3330, 1050)], 15.0)
+    road_wt_ford = _sample_polyline_by_step(
+        [(3330, 1050), (3382, 1040), (3436, 1054), (3494, 1060), (3554, 1052), (3602, 1071), (3649, 1064)], 16.0
+    )
 
     # Bruchtal -> Hulsten (Westfuß des Nebelgebirges) -> Caradhras-Pass
     riv_hollin = _sample_polyline_by_step(
@@ -361,30 +392,66 @@ def main():
         [(4158.0, 1770.0), (4178, 1812), (4182, 1858), (4194, 1856), (4205.0, 1854.0)], 13.0
     )
 
-    # Edoras <-> Helms Klamm exakt auf der gezeichneten Straße „Pforte von Rohan – Edoras“
-    road_ed_hd = _sample_polyline_by_step([(3680.8, 1703.2), (3618, 1678), (3569.0, 1650.7)], 14.0)
+    # Edoras <-> Helms Klamm entlang der Straße & Ausläufer der Weißen Berge
+    road_ed_hd = _sample_polyline_by_step([(3680.8, 1703.2), (3644, 1692), (3608, 1668), (3569.0, 1650.7)], 14.0)
 
-    # Helms Klamm <-> Isengart exakt auf der gezeichneten Straße am Isen
-    hd_isengard = _sample_polyline_by_step([(3569.0, 1650.7), (3550, 1624), (3534, 1582), (3528.9, 1534.3)], 14.0)
+    # Helms Klamm <-> Isengart am Isen-Tal entlang
+    hd_isengard = _sample_polyline_by_step([(3569.0, 1650.7), (3554, 1622), (3538, 1586), (3542, 1558), (3528.9, 1534.3)], 14.0)
 
-    # Isengart -> Edoras exakt entlang der Pforte-Straße (Isengart -> Furten des Isen -> Westfold -> Edoras)
+    # Isengart -> Edoras (Isen -> Furten -> Westfold-Schlängel -> Edoras)
     isengard_ed = _sample_polyline_by_step(
-        [(3528.9, 1534.3), (3534, 1582), (3550, 1624), (3575, 1654), (3618, 1678), (3680.8, 1703.2)], 16.0
+        [(3528.9, 1534.3), (3540, 1564), (3538, 1596), (3566, 1644), (3606, 1666), (3646, 1692), (3680.8, 1703.2)], 16.0
     )
 
-    # Amon Hen -> quer über die Ost-Emnet -> Fangorn
+    # Amon Hen -> über West-Emyn-Muil, Ostwall von Rohan & die hügelige Ost-Emnet -> Fangorn
     emnet_fangorn = _sample_polyline_by_step(
-        [(4018.0, 1649.0), (3942, 1618), (3840, 1584), (3735, 1554), (3628.0, 1528.0)], 22.0
+        [(4018.0, 1649.0), (3984, 1633), (3942, 1604), (3886, 1598), (3824, 1574),
+         (3768, 1570), (3714, 1546), (3666, 1542), (3628.0, 1528.0)], 16.0
     )
 
-    # Erech -> Lamedon -> Lebennin -> Pelargir exakt auf der gezeichneten Küstenstraße Gondor
+    # Fangorn -> über die Entwasser-Ebenen -> Edoras (Aragorn, Legolas, Gimli & Gandalf)
+    fangorn_edoras = _sample_polyline_by_step(
+        [(3628.0, 1528.0), (3648, 1564), (3655, 1604), (3674, 1642), (3670, 1674), (3680.8, 1703.2)], 15.0
+    )
+
+    # Fangorn -> Entthing -> südlich um den Methedras-Bergfuß -> Nan Curunír / Isengart
+    fangorn_isengard = _sample_polyline_by_step(
+        [(3628.0, 1528.0), (3612, 1546), (3594, 1564), (3568, 1570), (3540, 1558), (3528.9, 1534.3)], 14.0
+    )
+
+    # Frodo & Sam: Amon Hen -> Nen Hithoel -> zerrissene Schluchten der Emyn Muil
+    amon_emyn = _sample_polyline_by_step(
+        [(4018.0, 1649.0), (4040, 1639), (4056, 1627), (4067, 1611), (4080.2, 1598.7)], 12.0
+    )
+
+    # Emyn Muil -> Ostklippe -> Gollums gewundener Sumpfpaddurch die Totensümpfe
+    emyn_dead_marshes = _sample_polyline_by_step(
+        [(4080.2, 1598.7), (4100, 1590), (4122, 1605), (4146, 1593), (4168, 1607), (4187.0, 1600.0)], 13.0
+    )
+
+    # Totensümpfe -> geschwungener Bogen über Ödnis von Dagorlad vor die Tore Mordors -> Schwarzes Tor
+    dead_marshes_bg = _sample_polyline_by_step(
+        [(4187.0, 1600.0), (4197, 1626), (4211, 1650), (4205, 1678), (4215.6, 1710.1)], 13.0
+    )
+
+    # Dunharg -> Dwimorberg / Pfade der Toten -> Morthond-Tal -> Erech
+    dunharrow_erech = _sample_polyline_by_step(
+        [(3677.0, 1734.0), (3674, 1746), (3671.0, 1758.0), (3665, 1775), (3664.3, 1794.1)], 10.0
+    )
+
+    # Erech -> Lamedon -> Lebennin -> Pelargir entlang der Küstentäler Gondors
     road_erech_pel = _sample_polyline_by_step(
-        [(3664.3, 1794.1), (3728, 1858), (3798, 1938), (3878, 2012), (3955, 2046), (4027.0, 2057.0)], 16.0
+        [(3664.3, 1794.1), (3702, 1828), (3748, 1882), (3798, 1938), (3848, 1994), (3905, 2028), (3964, 2042), (4027.0, 2057.0)], 16.0
     )
 
     # Cirith Ungol -> Morgai -> Westfuß des Schicksalsbergs -> Schicksalsberg
     morgai_doom = _sample_polyline_by_step(
         [(4234.0, 1849.0), (4244, 1824), (4252, 1796), (4264, 1784), (4276, 1802), (4290, 1822), (4309.0, 1822.0)], 14.0
+    )
+
+    # Adler-Rettungsflug: Schicksalsberg -> sanfter Bogen über Udûn/Anduin -> Feld von Cormallen
+    doom_cormallen = _sample_polyline_by_step(
+        [(4309.0, 1822.0), (4260, 1795), (4198, 1782), (4130.6, 1780.4)], 15.0
     )
 
     waypoints = {
@@ -418,7 +485,14 @@ def main():
         "Khazad-dum->Lothlorien": moria_lorien,
         "Lothlorien->Argonath": anduin_up,
         "Argonath->Amon Hen": argonath_amon_hen,
+        "Amon Hen->Emyn Muil": amon_emyn,
+        "Emyn Muil->Dead Marshes": emyn_dead_marshes,
+        "Dead Marshes->Black Gate": dead_marshes_bg,
         "Amon Hen->Fangorn": emnet_fangorn,
+        "Fangorn->Edoras": fangorn_edoras,
+        "Fangorn->Isengard": fangorn_isengard,
+        "Dunharrow->Erech": dunharrow_erech,
+        "Mount Doom->Cormallen": doom_cormallen,
         "Edoras->Helm's Deep": road_ed_hd,
         "Helm's Deep->Edoras": list(reversed(road_ed_hd)),
         "Helm's Deep->Isengard": hd_isengard,
