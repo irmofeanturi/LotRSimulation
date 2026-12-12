@@ -1439,6 +1439,59 @@ def make_tree_pine(variant=0, size=(24, 38), light_col=TREE_PINE_LIGHT, dark_col
     return _downscale(img, w, h)
 
 
+def make_tree_pine_snow(
+    variant=0,
+    size=(24, 38),
+    light_col=(118, 128, 108, 245),
+    dark_col=(62, 68, 56, 250),
+    snow_col=(240, 243, 245, 250),
+    ink_col=INK,
+):
+    """Schneebedeckte Nord-Tanne für Forodwaith und Nordwest-Angmar (10 Varianten)."""
+    rng = random.Random(4600 + variant * 89)
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    lc = _jitter_col(light_col, rng, 8)
+    dc = _jitter_col(dark_col, rng, 7)
+    sc = _jitter_col(snow_col, rng, 4)
+
+    if variant % 3 == 1:
+        stems = [
+            (W * 0.34, H * 0.22, H * 0.84, 0.72),
+            (W * 0.64, H * 0.08, H * 0.82, 0.88),
+        ]
+    else:
+        stems = [(W * (0.50 + rng.uniform(-0.06, 0.06)), H * (0.08 + rng.uniform(0.0, 0.10)), H * 0.81, 1.0)]
+
+    for cx, top_y, bot_y, wf in stems:
+        trunk_y = min(H * 0.94, bot_y + H * 0.13)
+        d.line([(cx, bot_y - ss * 2), (cx, trunk_y)], fill=ink_col, width=max(2, int(1.4 * ss)))
+        tiers = 3 + ((variant + int(cx)) % 3)
+        for t in range(tiers):
+            f0 = t / tiers
+            f1 = (t + 1.18) / tiers
+            y0 = top_y + (bot_y - top_y) * f0 * 0.82
+            y1 = top_y + (bot_y - top_y) * min(1.0, f1)
+            hw_l = W * wf * (0.13 + 0.23 * (t + 1) / tiers) * rng.uniform(0.88, 1.12)
+            hw_r = W * wf * (0.13 + 0.23 * (t + 1) / tiers) * rng.uniform(0.88, 1.12)
+            d.polygon([(cx, y0), (cx - hw_l, y1), (cx, y1 + ss * 1.2)], fill=lc)
+            d.polygon([(cx, y0), (cx + hw_r, y1), (cx, y1 + ss * 1.2)], fill=dc)
+            # Weiche Schneehaube auf den oberen Ästen jeder Nadelbaum-Stufe
+            snow_f = 0.48 if t == 0 else (0.38 if t % 2 == 1 else 0.34)
+            sy_l = y0 + (y1 - y0) * snow_f * rng.uniform(0.85, 1.15)
+            sy_r = y0 + (y1 - y0) * snow_f * 0.78 * rng.uniform(0.85, 1.15)
+            sx_l = cx - hw_l * snow_f * rng.uniform(0.92, 1.04)
+            sx_r = cx + hw_r * snow_f * 0.86 * rng.uniform(0.90, 1.04)
+            d.polygon([(cx, y0), (sx_l, sy_l), (cx, y0 + (y1 - y0) * 0.36), (sx_r, sy_r)], fill=sc)
+            d.line([(cx - hw_l, y1), (cx, y0), (cx + hw_r, y1)], fill=ink_col, width=max(2, int(1.15 * ss)))
+
+    return _downscale(img, w, h)
+
+
 def make_tree_jungle(variant=0, size=(32, 32), light_col=TREE_JUNGLE_LIGHT, dark_col=TREE_JUNGLE_DARK, ink_col=INK):
     """Breitkroniger Dschungelbaum für den tiefen Süden (8 Varianten)."""
     rng = random.Random(5100 + variant * 61)
@@ -2068,6 +2121,7 @@ def build_symbol_bank(mode="papier"):
             "hill":          [make_hill(i, size=(68, 26), mode="nacht") for i in range(8)],
             "tree_leaf":     [make_tree_leaf(i, size=(28, 32), light_col=(74, 96, 68, 238), dark_col=(36, 52, 38, 246), ink_col=(204, 198, 174, 232)) for i in range(10)],
             "tree_pine":     [make_tree_pine(i, size=(24, 36), light_col=(54, 78, 64, 240), dark_col=(26, 40, 34, 248), ink_col=(196, 194, 172, 228)) for i in range(10)],
+            "tree_pine_snow": [make_tree_pine_snow(i, size=(24, 36), light_col=(56, 74, 68, 242), dark_col=(28, 38, 36, 250), snow_col=(214, 222, 228, 248), ink_col=(198, 198, 180, 230)) for i in range(10)],
             "tree_ancient":  [make_tree_ancient(i, size=(48, 56), light_col=(58, 86, 60, 244), dark_col=(24, 42, 30, 250), ink_col=(208, 200, 176, 235)) for i in range(12)],
             "tree_mallorn":  [make_tree_leaf(i, size=(30, 34), light_col=(188, 156, 76, 246), dark_col=(114, 88, 38, 248), ink_col=(236, 214, 148, 240)) for i in range(8)],
             "tree_mirkwood": [make_tree_pine(i, size=(25, 40), light_col=(42, 54, 48, 246), dark_col=(18, 24, 22, 252), ink_col=(172, 174, 162, 218)) for i in range(8)],
@@ -2106,6 +2160,7 @@ def build_symbol_bank(mode="papier"):
             # Abwechslungsreiche Wälder (8–10 Varianten)
             "tree_leaf":     [make_tree_leaf(i, size=(28, 32)) for i in range(10)],
             "tree_pine":     [make_tree_pine(i, size=(24, 36)) for i in range(10)],
+            "tree_pine_snow": [make_tree_pine_snow(i, size=(24, 36), light_col=(118, 118, 98, 245), dark_col=(66, 60, 48, 250), snow_col=(240, 238, 230, 250), ink_col=INK) for i in range(10)],
             "tree_ancient":  [make_tree_ancient(i, size=(48, 56)) for i in range(12)],
             "tree_mallorn":  [make_tree_leaf(i, size=(28, 34)) for i in range(8)],
             "tree_mirkwood": [make_tree_pine(i, size=(25, 38)) for i in range(8)],
@@ -2159,6 +2214,7 @@ def build_symbol_bank(mode="papier"):
         "hill":          [make_hill(i, size=(68, 26)) for i in range(8)],
         "tree_leaf":     [make_tree_leaf(i, size=(28, 32), light_col=(118, 158, 86, 248), dark_col=(56, 94, 48, 248), ink_col=(28, 44, 24, 255)) for i in range(10)],
         "tree_pine":     [make_tree_pine(i, size=(24, 36), light_col=(74, 114, 72, 248), dark_col=(36, 66, 42, 252), ink_col=(20, 36, 24, 255)) for i in range(10)],
+        "tree_pine_snow": [make_tree_pine_snow(i, size=(24, 36), light_col=(72, 108, 76, 248), dark_col=(34, 62, 46, 252), snow_col=(244, 248, 252, 252), ink_col=(24, 38, 32, 255)) for i in range(10)],
         "tree_ancient":  [make_tree_ancient(i, size=(48, 56), light_col=(74, 126, 64, 252), dark_col=(28, 66, 36, 255), ink_col=(18, 34, 20, 255)) for i in range(12)],
         "tree_mallorn":  [make_tree_leaf(i, size=(30, 34), light_col=(226, 186, 72, 252), dark_col=(168, 122, 38, 252), ink_col=(76, 54, 22, 255)) for i in range(8)],
         "tree_mirkwood": [make_tree_pine(i, size=(25, 40), light_col=(44, 62, 48, 252), dark_col=(18, 28, 24, 255), ink_col=(10, 14, 14, 255)) for i in range(8)],

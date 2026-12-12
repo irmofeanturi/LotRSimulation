@@ -349,12 +349,52 @@ def _walk_dates_json(node, path, max_day, total_runtime, errors):
             _walk_dates_json(item, f"{path}[{i}]", max_day, total_runtime, errors)
 
 
+def _check_besiedlung(errors):
+    p = os.path.join(REPO_DIR, "besiedlung.json")
+    if not os.path.isfile(p):
+        errors.append("besiedlung.json fehlt")
+        return
+    with open(p, encoding="utf-8") as f:
+        cfg = json.load(f)
+    stufen = cfg.get("stufen", {})
+    for req in ("dicht", "duenn", "fast_leer", "verlassen"):
+        if req not in stufen:
+            errors.append(f"besiedlung.json fehlt Stufe {req!r}")
+        else:
+            _check_bilingual_pair(stufen[req].get("name"), f"besiedlung.stufen.{req}.name", errors)
+            _check_bilingual_pair(stufen[req].get("beschreibung"), f"besiedlung.stufen.{req}.beschreibung", errors)
+
+    rt_path = os.path.join(REPO_DIR, ".mapcache", "import", "region_tree.json")
+    if os.path.isfile(rt_path):
+        with open(rt_path, encoding="utf-8") as f:
+            provs = json.load(f).get("provinces", {})
+        all_keys = (
+            {pv.get("c", "") for pv in provs.values()}
+            | {pv.get("d", "") for pv in provs.values()}
+            | {pv.get("k", "") for pv in provs.values()}
+            | {pv.get("e", "") for pv in provs.values()}
+        )
+        for bucket in ("counties", "duchies", "kingdoms", "empires"):
+            for k, st in cfg.get("zuordnung", {}).get(bucket, {}).items():
+                if k not in all_keys:
+                    errors.append(f"besiedlung.zuordnung.{bucket}: unbekannter CK3-Key {k!r}")
+                if st not in stufen:
+                    errors.append(f"besiedlung.zuordnung.{bucket}[{k!r}]: unbekannte Stufe {st!r}")
+
+    for site in cfg.get("named_ruin_sites", []):
+        _check_bilingual_pair(site.get("name"), f"besiedlung.named_ruin_sites[{site.get('id')!r}].name", errors)
+        x, y = float(site.get("x", -1)), float(site.get("y", -1))
+        if not (0.0 <= x <= 8192.0 and 0.0 <= y <= 5632.0):
+            errors.append(f"besiedlung.named_ruin_sites[{site.get('id')!r}] außerhalb 8192x5632")
+
+
 def main():
     t0 = time.perf_counter()
     errors = []
     _check_locations_and_waypoints(errors)
     _check_translations(errors)
     _check_dates_and_timelines(errors)
+    _check_besiedlung(errors)
 
     if errors:
         print(f"[A.5 Datenprüfung FEHLER] {len(errors)} Problem(e) gefunden:")

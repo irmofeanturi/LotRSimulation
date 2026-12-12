@@ -43,6 +43,7 @@ STIL_DIR = os.path.join(REPO_DIR, "assets", "karte_stil")
 STIL_JSON = os.path.join(STIL_DIR, "stil.json")
 ROADS_JSON = os.path.join(STIL_DIR, "roads.json")
 LABELS_JSON = os.path.join(STIL_DIR, "labels.json")
+BESIEDLUNG_JSON = os.path.join(REPO_DIR, "besiedlung.json")
 
 # Gemeinsamer schreibgeschützter Zustand für Worker-Prozesse (Copy-on-Write via fork)
 _G = {}
@@ -51,7 +52,7 @@ _SYMBOL_LAYER_RANK = {
     "field_patch": 0, "vineyard": 0, "dune": 0, "marsh": 0, "marsh_fallen": 0, "grass": 0,
     "mordor_crack": 0, "mordor_pit": 0, "ice_floe": 0,
     "hill": 1, "barrow_rohan": 1, "barrow_eriador": 1, "desert_mesa": 1, "rock": 1, "bush": 1,
-    "dead_tree": 2, "tree_leaf": 2, "tree_pine": 2, "tree_ancient": 2, "tree_mallorn": 2, "tree_mirkwood": 2, "tree_jungle": 2,
+    "dead_tree": 2, "tree_leaf": 2, "tree_pine": 2, "tree_pine_snow": 2, "tree_ancient": 2, "tree_mallorn": 2, "tree_mirkwood": 2, "tree_jungle": 2,
     "mtn_sharp": 2, "mtn_round": 2, "mtn_crag": 2, "mtn_snow": 2, "mtn_mordor": 2,
     "mtn_volcano": 2, "mtn_erebor": 2, "mtn_caradhras": 2, "mtn_gundabad": 2,
     "ruin_arnor": 3, "ruin_elven": 3, "relic_ancient": 3, "elven_spire": 3, "angmar_spire": 3, "oasis": 3,
@@ -379,8 +380,38 @@ def build_biome_masks_half(import_dir, densities):
     mirk_any = ((cat == 3) | (cat == 4)) & forest_any
     mirk_spider = (cat == 4) & forest_any
 
+    # Paket F.1: Kuratierte Besiedlungsstufen-Maske (0=verlassen, 1=fast_leer, 2=duenn, 3=dicht)
+    besiedlung_cfg = {}
+    if os.path.isfile(BESIEDLUNG_JSON):
+        with open(BESIEDLUNG_JSON, encoding="utf-8") as f:
+            besiedlung_cfg = json.load(f)
+    stufen_meta = besiedlung_cfg.get("stufen", {})
+    default_stufe = besiedlung_cfg.get("default_stufe", "duenn")
+    default_rang = int(stufen_meta.get(default_stufe, {}).get("rang", 2))
+    zuordnung = besiedlung_cfg.get("zuordnung", {})
+    z_c = zuordnung.get("counties", {})
+    z_d = zuordnung.get("duchies", {})
+    z_k = zuordnung.get("kingdoms", {})
+    z_e = zuordnung.get("empires", {})
+    tier_lut = np.full(max_p, default_rang, dtype=np.uint8)
+    for pid_str, p in provs.items():
+        pid = int(pid_str)
+        if pid <= 0 or pid >= max_p:
+            continue
+        st_key = (
+            z_c.get(p.get("c", ""))
+            or z_d.get(p.get("d", ""))
+            or z_k.get(p.get("k", ""))
+            or z_e.get(p.get("e", ""))
+            or default_stufe
+        )
+        tier_lut[pid] = int(stufen_meta.get(st_key, {}).get("rang", default_rang))
+    settlement_tier = tier_lut[pids_half]
+
     return {
         "cat_half": cat,
+        "settlement_tier": settlement_tier,
+        "besiedlung_cfg": besiedlung_cfg,
         "mordor_core": soft_mask(cat == 1, 7),
         "mordor_nurn": soft_mask(cat == 2, 6),
         "mirkwood": soft_mask(mirk_any, 5),
@@ -790,12 +821,25 @@ def generate_all_symbols(
     mh, mw = densities["wald_laub"].shape
     gx = np.arange(mw, dtype=np.float32)[None, :]
     gy = np.arange(mh, dtype=np.float32)[:, None]
+    y_1x_w = gy * 2.0
+    x_1x_w = gx * 2.0
     clump = 0.56 + 0.64 * value_noise(gx, gy, 16.0, 8801)
     edge_noise = value_noise(gx, gy, 9.0, 8837)
 
     raw_pine = densities["wald_nadel"].astype(np.float32)
     raw_leaf = densities["wald_laub"].astype(np.float32)
     raw_jung = densities["wald_dschungel"].astype(np.float32)
+
+    # Paket F.1: Organische arktische Baumgrenze (y < ~555 baumfrei) & Schneebaum-Zone
+    # (Forodwaith-Gürtel + Nadelwälder nordwestlich von Angmar)
+    treeline_y = 555.0 + 28.0 * np.sin(x_1x_w * 0.0048) + 18.0 * np.cos(x_1x_w * 0.0105)
+    above_treeline = y_1x_w < treeline_y
+    forod_snow_y = 742.0 + 22.0 * np.sin(x_1x_w * 0.0055) + 12.0 * np.cos(x_1x_w * 0.013)
+    nw_angmar_band = (
+        (x_1x_w >= 2450.0) & (x_1x_w <= 3550.0)
+        & (y_1x_w < (810.0 + 20.0 * np.cos(x_1x_w * 0.007)))
+    )
+    snow_pine_zone = (~above_treeline) & ((y_1x_w < forod_snow_y) | nw_angmar_band)
 
     # Waldränder organischer auflockern: bei mittlerer Dichte (< 140) leicht zufällig ausdünnen
     pine_edge = np.where(raw_pine < 140.0, 0.65 + 0.55 * edge_noise, 1.0)
@@ -804,6 +848,42 @@ def generate_all_symbols(
     leaf_score = raw_leaf * clump * leaf_edge
     jung_score = raw_jung * clump
     leaf_score = np.where(pine_score > leaf_score, leaf_score * 0.30, leaf_score)
+
+    # In der Schneebaum-Zone Laubwald als Nadelwald ausprägen und NW-Angmar-Nadelhaine betonen
+    pine_score = np.where(snow_pine_zone, np.maximum(pine_score, raw_leaf * clump * pine_edge), pine_score)
+    pine_score = np.where(
+        nw_angmar_band & (~above_treeline) & (np.maximum(raw_pine, raw_leaf) > 42.0),
+        np.maximum(pine_score, 108.0 * clump),
+        pine_score,
+    )
+    leaf_score[snow_pine_zone] = 0.0
+    pine_score[above_treeline] = 0.0
+    leaf_score[above_treeline] = 0.0
+    jung_score[above_treeline] = 0.0
+
+    # Paket F.1: Streubäume in fast leeren / verlassenen Regionen außerhalb echter Wälder unterdrücken
+    tier_half = biome_masks.get("settlement_tier") if biome_masks else None
+    if tier_half is not None:
+        forest_contig = np.array(
+            Image.fromarray(np.maximum(densities["wald_laub"], densities["wald_nadel"]).astype(np.uint8))
+            .filter(ImageFilter.BoxBlur(9)),
+            dtype=np.float32,
+        )
+        named_forest_core = (
+            ((fangorn_half > 60) if fangorn_half is not None else False)
+            | ((old_forest_half > 60) if old_forest_half is not None else False)
+            | ((lorien_half > 60) if lorien_half is not None else False)
+            | ((mirk_half > 60) if mirk_half is not None else False)
+            | ((x_1x_w >= 3495.0) & (x_1x_w <= 3625.0) & (y_1x_w >= 990.0) & (y_1x_w <= 1085.0))   # Trollhöhen
+            | ((x_1x_w >= 4135.0) & (x_1x_w <= 4215.0) & (y_1x_w >= 1840.0) & (y_1x_w <= 2030.0))  # Ithilien
+            | ((x_1x_w >= 3210.0) & (x_1x_w <= 3285.0) & (y_1x_w >= 995.0) & (y_1x_w <= 1065.0))   # Chetwald
+            | ((x_1x_w >= 2800.0) & (x_1x_w <= 2940.0) & (y_1x_w >= 1410.0) & (y_1x_w <= 1535.0))  # Eryn Vorn
+        )
+        stray_suppress = (tier_half <= 1) & (~snow_pine_zone) & (~named_forest_core)
+        weak_stray = (forest_contig < 54.0) | (np.maximum(raw_pine, raw_leaf) < 95.0)
+        pine_score[stray_suppress & weak_stray] = 0.0
+        leaf_score[stray_suppress & weak_stray] = 0.0
+
     # In Mordor (Gorgoroth, Udûn, Lithlad) und den Totensümpfen wachsen KEINE grünen Wälder!
     if mordor_half is not None:
         mordor_barren = mordor_half > 22
@@ -822,6 +902,8 @@ def generate_all_symbols(
 
     def _pine_kind(x, y, v, r):
         hx, hy = int(x) // 2, int(y) // 2
+        if snow_pine_zone[hy, hx]:
+            return ("tree_pine_snow", int(r.integers(0, 10)))
         if fangorn_half is not None and fangorn_half[hy, hx] > 80:
             return ("tree_ancient", int(r.integers(0, 12)))
         if old_forest_half is not None and old_forest_half[hy, hx] > 80:
@@ -974,6 +1056,29 @@ def generate_all_symbols(
     #    Unbewohnte Slots (`none`, `wastelands_holding`) werden NICHT mehr als Dörfer eingezeichnet.
     villages_major = []
     villages_minor = []
+    besiedlung_cfg = biome_masks.get("besiedlung_cfg", {}) if biome_masks else {}
+    hobbit_keys = set(besiedlung_cfg.get("hobbit_keys", ["d_shire", "c_buckland", "d_nan_turath"]))
+    stufen_meta = besiedlung_cfg.get("stufen", {})
+    default_stufe = besiedlung_cfg.get("default_stufe", "duenn")
+    default_rang = int(stufen_meta.get(default_stufe, {}).get("rang", 2))
+    zuordnung = besiedlung_cfg.get("zuordnung", {})
+    z_c = zuordnung.get("counties", {})
+    z_d = zuordnung.get("duchies", {})
+    z_k = zuordnung.get("kingdoms", {})
+    z_e = zuordnung.get("empires", {})
+
+    def _prov_rang(pinfo):
+        if not isinstance(pinfo, dict):
+            return default_rang
+        st_key = (
+            z_c.get(pinfo.get("c", ""))
+            or z_d.get(pinfo.get("d", ""))
+            or z_k.get(pinfo.get("k", ""))
+            or z_e.get(pinfo.get("e", ""))
+            or default_stufe
+        )
+        return int(stufen_meta.get(st_key, {}).get("rang", default_rang))
+
     if buildings:
         try:
             from city_icons import CITIES as _CURATED_CITIES
@@ -981,8 +1086,8 @@ def generate_all_symbols(
         except Exception:
             major_xy = []
         provs = provinces or {}
+        # Paket F.1: Kirchen (`church_holding`) und Stammes-Rauschen (`tribal_holding`) entfallen komplett!
         major_holdings = {"city_holding", "castle_holding", "elven_holding", "dwarven_holding"}
-        minor_holdings = major_holdings | {"church_holding", "tribal_holding"}
 
         def _too_close(grid, bx, by, cell):
             gx_v, gy_v = int(bx // cell), int(by // cell)
@@ -994,12 +1099,14 @@ def generate_all_symbols(
                             return True
             return False
 
-        # Zuerst nach Priorität sortieren (Städte/Burgen vor Kirchen/Stämmen), unbewohnte Provinzen filtern
         candidates = []
         for bid in sorted(buildings.keys(), key=lambda s: int(s) if str(s).isdigit() else 0):
             pinfo = provs.get(str(bid))
             holding = pinfo.get("holding") if isinstance(pinfo, dict) else None
-            if provs and holding not in minor_holdings:
+            if provs and holding not in major_holdings:
+                continue
+            ptier = _prov_rang(pinfo)
+            if ptier <= 1:
                 continue
             bx, by = buildings[bid]
             ix, iy = int(round(bx)), int(round(by))
@@ -1014,13 +1121,12 @@ def generate_all_symbols(
                 continue
             if any((bx - mx) ** 2 + (by - my) ** 2 < 24.0 ** 2 for mx, my in major_xy):
                 continue
-            is_major = (holding in major_holdings) if provs else True
-            prio = 0 if holding == "city_holding" else (1 if is_major else 2)
-            # Kulturspezifischer Dorf-Stil nach CK3-Region (Auenland, Rohan, Gondor, Harad, Rhûn)
+            prio = (0 if ptier == 3 else 10) + (0 if holding == "city_holding" else 1)
+            # Kulturspezifischer Dorf-Stil nach CK3-Region; `village_shire` strikt auf Hobbit-Lande begrenzt
             vkind = "village"
             if isinstance(pinfo, dict):
-                pe, pk, pd = pinfo.get("e", ""), pinfo.get("k", ""), pinfo.get("d", "")
-                if pd == "d_shire":
+                pe, pk, pd, pc = pinfo.get("e", ""), pinfo.get("k", ""), pinfo.get("d", ""), pinfo.get("c", "")
+                if pd in hobbit_keys or pc in hobbit_keys:
                     vkind = "village_shire"
                 elif pe in ("e_calenardhon", "e_rhovanion", "e_anduin_vale") or pk in ("k_rohan", "k_dale"):
                     vkind = "village_rohan"
@@ -1032,17 +1138,16 @@ def generate_all_symbols(
                             "e_bozisha_miraz", "e_harshandatt", "e_mumakan", "e_khy", "e_sirayn",
                             "e_shayn", "e_usakan"):
                     vkind = "village_harad"
-            candidates.append((prio, float(bx), float(by), is_major, vkind))
+            candidates.append((prio, float(bx), float(by), ptier, vkind))
         candidates.sort(key=lambda t: t[0])
 
-        # Schritt 2 (Stufe 3): weit entzerrte größere Dörfer (Mindestabstand 78 px)
+        # Paket F.1: Dicht besiedelte Kernlande (ptier == 3) enger, dünn besiedelte Reiche (ptier == 2) lockerer
         grid_major = {}
-        cell_major = 78.0
-        # Schritt 3 (Stufe 4): kleinere Orte & Weiler dazwischen (Mindestabstand 34 px zu allen Dörfern)
         grid_all = {}
-        cell_minor = 34.0
-        for _, bx, by, is_major, vkind in candidates:
-            if is_major and not _too_close(grid_major, bx, by, cell_major):
+        for _, bx, by, ptier, vkind in candidates:
+            cell_major = 46.0 if ptier == 3 else 104.0
+            cell_minor = 24.0 if ptier == 3 else 58.0
+            if not _too_close(grid_major, bx, by, cell_major) and not _too_close(grid_all, bx, by, cell_minor):
                 grid_major.setdefault((int(bx // cell_major), int(by // cell_major)), []).append((bx, by))
                 grid_all.setdefault((int(bx // cell_minor), int(by // cell_minor)), []).append((bx, by))
                 sc_v = float(rng.uniform(0.86, 1.12))
@@ -1248,16 +1353,12 @@ def generate_all_symbols(
         kind_fn=lambda x, y, v, r: ("rock", int(r.integers(0, 6))),
     )
 
-    # 8. Regionale Charakter-Symbole gegen Eintönigkeit (Arnor-Ruinen, Hügelgräberhöhen, Graue Anfurten
-    #    Elbentürme, Elben-Säulen, Angmar-Spitzen, Rohan-Grabhügel, Dorwinion-Weinberge, Harad-Oasen &
-    #    Sandstein-Tafelberge, Forochel-/Forodwaith-Packeis)
-    ruins_arnor = []
-    ruins_elven = []
-    ancient_relics = []
+    # 8. Paket F.1: Ruinen, Hügelgräber & Angmar-Spitzen NUR an benannten Stätten aus besiedlung.json
+    #    (kein Streuteppich mehr über Minhiriath/Eriador/Eregion); Elben-Türme an den Anfurten,
+    #    Weinberge, Harad-Oasen/Mesas und Packeis bleiben gezielt erhalten.
+    named_ruin_syms_t0 = []
+    named_ruin_syms_t1 = []
     elven_spires = []
-    eriador_barrows = []
-    angmar_spires = []
-    rohan_barrows = []
     vineyards = []
     oases = []
     desert_mesas = []
@@ -1267,64 +1368,27 @@ def generate_all_symbols(
         land_half = (water_mask[::2, ::2] == 0) & (mtn_score < 58.0)
         y_h = (np.arange(mh, dtype=np.float32) * 2.0)[:, None]
         x_h = (np.arange(mw, dtype=np.float32) * 2.0)[None, :]
-        arnor_h = biome_masks.get("arnor")
-        if arnor_h is not None:
-            # Gezielte Verdichtung rund um Fornost Erain, Annúminas, Wetterspitze & Tharbad
-            arnor_hubs = (
-                (((x_h - 3157.0) ** 2 + (y_h - 945.0) ** 2) < 42.0 ** 2)
-                | (((x_h - 3024.0) ** 2 + (y_h - 915.0) ** 2) < 38.0 ** 2)
-                | (((x_h - 3319.0) ** 2 + (y_h - 1034.0) ** 2) < 36.0 ** 2)
-                | (((x_h - 3278.0) ** 2 + (y_h - 1315.0) ** 2) < 34.0 ** 2)
+        for site in besiedlung_cfg.get("named_ruin_sites", []):
+            sx_s = float(site["x"])
+            sy_s = float(site["y"])
+            rad_s = float(site["radius"])
+            skind = str(site["kind"])
+            smax = int(site.get("max_count", 6))
+            sdist = float(site.get("min_dist", 16.0))
+            stier = int(site.get("tier", 1))
+            site_mask = (((x_h - sx_s) ** 2 + (y_h - sy_s) ** 2) < rad_s * rad_s) & land_half
+            sc_site = np.where(site_mask, 215.0 * (0.55 + 0.45 * value_noise(gx, gy, 18.0, 9301 + int(sx_s))), 0.0).astype(np.float32)
+            placed_site = _place_poisson_from_mask(
+                sc_site, min_dist_1x=sdist, threshold=100.0, rng=rng, max_count=smax,
+                exclude_mask=water_pad | vig_clear_1x,
+                scale_fn=lambda x, y, v, r: float(r.uniform(0.92, 1.24)),
+                kind_fn=lambda x, y, v, r, k=skind: (k, int(r.integers(0, 6))),
             )
-            sc_a = np.where(
-                arnor_hubs & land_half,
-                215.0,
-                np.where((arnor_h > 128) & land_half & (forest_any < 75.0), 158.0 * value_noise(gx, gy, 22.0, 9301), 0.0),
-            ).astype(np.float32)
-            ruins_arnor = _place_poisson_from_mask(
-                sc_a, min_dist_1x=36.0, threshold=82.0, rng=rng, max_count=230, exclude_mask=no_tree,
-                scale_fn=lambda x, y, v, r: float(r.uniform(0.84, 1.22)),
-                kind_fn=lambda x, y, v, r: ("ruin_arnor", int(r.integers(0, 6))),
-            )
-        barrow_h = biome_masks.get("barrow_downs")
-        if barrow_h is not None:
-            # Hügelgräberhöhen (Tyrn Gorthad): gezielt 6–7 markante, gut erkennbare Grabhügel statt Teppich!
-            barrow_core = ((x_h - 3150.0) ** 2 + (y_h - 1072.0) ** 2) < 42.0 ** 2
-            sc_bd = np.where(
-                barrow_core & land_half & (forest_any < 95.0),
-                215.0 * (0.55 + 0.45 * value_noise(gx, gy, 18.0, 9307)),
-                0.0,
-            ).astype(np.float32)
-            eriador_barrows = _place_poisson_from_mask(
-                sc_bd, min_dist_1x=28.0, threshold=105.0, rng=rng, max_count=7, exclude_mask=water_pad | vig_clear_1x,
-                scale_fn=lambda x, y, v, r: float(r.uniform(1.06, 1.32)),
-                kind_fn=lambda x, y, v, r: ("barrow_eriador", int(r.integers(0, 6))),
-            )
-        # Alte Überbleibsel aus Vorzeiten (Steinkreise, zerbrochene Viadukte, Dúnedain-Obelisken) in Eriador & Eregion
-        if arnor_h is not None:
-            relic_zone = (arnor_h > 128) & land_half & (forest_any < 65.0)
-            ereg_tmp = biome_masks.get("eregion")
-            if ereg_tmp is not None:
-                relic_zone |= ((ereg_tmp > 128) & land_half & (forest_any < 65.0))
-            sc_rel = np.where(relic_zone, 165.0 * value_noise(gx, gy, 26.0, 9317), 0.0).astype(np.float32)
-            ancient_relics = _place_poisson_from_mask(
-                sc_rel, min_dist_1x=84.0, threshold=98.0, rng=rng, max_count=44, exclude_mask=no_tree,
-                scale_fn=lambda x, y, v, r: float(r.uniform(0.88, 1.18)),
-                kind_fn=lambda x, y, v, r: ("relic_ancient", int(r.integers(0, 6))),
-            )
-        ereg_h = biome_masks.get("eregion")
-        if ereg_h is not None:
-            ost_edhil = ((x_h - 3462.0) ** 2 + (y_h - 1311.0) ** 2) < 44.0 ** 2
-            sc_e = np.where(
-                (ost_edhil | (ereg_h > 128)) & land_half,
-                np.where(ost_edhil, 210.0, 160.0 * value_noise(gx, gy, 20.0, 9311)),
-                0.0,
-            ).astype(np.float32)
-            ruins_elven = _place_poisson_from_mask(
-                sc_e, min_dist_1x=34.0, threshold=82.0, rng=rng, max_count=115, exclude_mask=no_tree,
-                scale_fn=lambda x, y, v, r: float(r.uniform(0.84, 1.20)),
-                kind_fn=lambda x, y, v, r: ("ruin_elven", int(r.integers(0, 6))),
-            )
+            if stier == 0:
+                named_ruin_syms_t0.extend(placed_site)
+            else:
+                named_ruin_syms_t1.extend(placed_site)
+
         # Graue Anfurten (Mithlond) & Golf von Lhûn (Forlond / Harlond): weiße Elbenstadt-Türme entlang der Küste
         havens_zone = (
             (((x_h - 2726.0) ** 2 + (y_h - 1025.0) ** 2) < 42.0 ** 2)
@@ -1337,22 +1401,6 @@ def generate_all_symbols(
             scale_fn=lambda x, y, v, r: float(r.uniform(0.82, 1.18)),
             kind_fn=lambda x, y, v, r: ("elven_spire", int(r.integers(0, 6))),
         )
-        ang_h = biome_masks.get("angmar")
-        if ang_h is not None:
-            sc_an = np.where((ang_h > 128) & land_half, 165.0 * value_noise(gx, gy, 18.0, 9323), 0.0).astype(np.float32)
-            angmar_spires = _place_poisson_from_mask(
-                sc_an, min_dist_1x=34.0, threshold=84.0, rng=rng, max_count=95, exclude_mask=no_tree,
-                scale_fn=lambda x, y, v, r: float(r.uniform(0.84, 1.24)),
-                kind_fn=lambda x, y, v, r: ("angmar_spire", int(r.integers(0, 6))),
-            )
-        rohan_h = biome_masks.get("rohan")
-        if rohan_h is not None:
-            sc_r = np.where((rohan_h > 128) & land_half & (forest_any < 50.0), 145.0 * value_noise(gx, gy, 24.0, 9337), 0.0).astype(np.float32)
-            rohan_barrows = _place_poisson_from_mask(
-                sc_r, min_dist_1x=50.0, threshold=86.0, rng=rng, max_count=90, exclude_mask=no_tree,
-                scale_fn=lambda x, y, v, r: float(r.uniform(0.82, 1.15)),
-                kind_fn=lambda x, y, v, r: ("barrow_rohan", int(r.integers(0, 6))),
-            )
         dorw_h = biome_masks.get("dorwinion")
         gond_h = biome_masks.get("gondor")
         vine_mask = np.zeros_like(land_half)
@@ -1407,14 +1455,14 @@ def generate_all_symbols(
     all_syms = []
     for lst, tier in (
         (dunes, 0), (marshes, 0), (marsh_fallen_major, 0), (hills, 0), (emyn_hills, 0), (emyn_crags, 0),
-        (eriador_barrows, 0), (elven_spires, 0),
+        (named_ruin_syms_t0, 0), (elven_spires, 0),
         (mordor_cracks, 0), (mordor_pits, 0), (orc_camps, 0),
-        (angmar_spires, 0), (oases, 0), (desert_mesas, 0), (ice_floes, 0),
+        (oases, 0), (desert_mesas, 0), (ice_floes, 0),
         (leaves, 0), (pines, 0), (jungles, 0), (fangorn_giants, 0), (lorien_mallorns, 0),
         (med_mtns, 0), (big_mtns, 0), (special_mtns, 0), (spiderwebs, 0),
         (tier1_landmarks, 1),
         (fields_major, 1), (villages_major, 1), (marsh_fallen_detail, 1), (dead_trees, 1),
-        (ruins_arnor, 1), (ruins_elven, 1), (ancient_relics, 1), (rohan_barrows, 1), (vineyards, 1),
+        (named_ruin_syms_t1, 1), (vineyards, 1),
         (fields_minor, 2), (villages_minor, 2),
         (grasses, 2), (bushes, 2), (rocks, 2),
     ):
@@ -2377,6 +2425,7 @@ def _tiles_signature(import_dir, mode, bake_labels=False):
     watched = [
         ("stil.json", STIL_JSON),
         ("roads.json", ROADS_JSON),
+        ("besiedlung.json", BESIEDLUNG_JSON),
         ("kartenschmuck.json", os.path.join(REPO_DIR, "kartenschmuck.json")),
         ("karte_symbole.py", os.path.join(TOOLS_DIR, "karte_symbole.py")),
         ("meer_kunst.py", os.path.join(TOOLS_DIR, "meer_kunst.py")),
