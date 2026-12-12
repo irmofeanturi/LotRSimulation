@@ -270,7 +270,13 @@ class Fundstuecke:
         line_h = f_body.get_linesize()
         box_h = 14 + f_tag.get_linesize() + f_title.get_linesize() + 8 + len(lines) * line_h + 12
 
-        tx = min(max(12, sx + 14), max(12, map_w - max_w - 12))
+        side = it.get("tooltip_side", "right")
+        if side == "left":
+            tx = sx - max_w - 14
+            if tx < 12:
+                tx = min(max(12, sx + 14), max(12, map_w - max_w - 12))
+        else:
+            tx = min(max(12, sx + 14), max(12, map_w - max_w - 12))
         ty = sy - box_h - 12
         if ty < 60:
             ty = min(map_h - box_h - 12, sy + 16)

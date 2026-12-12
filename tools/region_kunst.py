@@ -2050,7 +2050,8 @@ def make_city_landmark(kind, size=(76, 60), mode="papier"):
             d.polygon([(W * tx, H * ty - th), (W * tx + tw * 0.2, H * ty), (W * tx + tw, H * ty)], fill=pine_d, outline=mtn_ink, width=max(1, lw_t // 2))
 
         # Kompakte, tief in die Felswand eingelassene Dunkle Tür + Steinportal
-        _arch(W * 0.52, H * 0.85, W * 0.115, H * 0.185, fill=dark_open, outline=mtn_ink)
+        ghost_open = (56, 54, 58, 240) if is_color else (74, 66, 58, 238)
+        _arch(W * 0.52, H * 0.85, W * 0.115, H * 0.185, fill=ghost_open, outline=mtn_ink)
         d.arc([W * 0.455, H * 0.65, W * 0.585, H * 0.84], 185, 355, fill=mtn_shd, width=lw_t)
 
         # Zwei kleine verwitterte Monolithen am Ausgang des Dimholt
@@ -2085,11 +2086,65 @@ def make_city_landmark(kind, size=(76, 60), mode="papier"):
         _arch(W * 0.50, H * 0.66, W * 0.08, H * 0.11)
 
     elif kind == "dwarven_gate":
-        # Moria-Westtor / -Osttor: steinerner Bogen in der Felswand
-        d.polygon([(W * 0.14, by), (W * 0.26, H * 0.34), (W * 0.52, H * 0.22), (W * 0.76, H * 0.36), (W * 0.86, by)], fill=rock_l, outline=ink, width=lw)
-        d.polygon([(W * 0.52, H * 0.22), (W * 0.76, H * 0.36), (W * 0.86, by), (W * 0.52, by)], fill=rock_d)
-        _arch(W * 0.50, by, W * 0.24, H * 0.34, fill=dark_open)
-        d.arc([W * 0.36, H * 0.50, W * 0.64, H * 0.82], 180, 360, fill=parch_w, width=lw_t)
+        # Moria-Westtor / -Osttor: natürlich geschichteter Felsrücken mit tief-dunkelgrauem
+        # Torbogen (kein grelles Pechschwarz), abgesetzt mit feiner Zwergen-Steinrahmung
+        if mode == "nacht":
+            g_lit = (164, 156, 138, 246)
+            g_shd = (58, 54, 52, 250)
+            g_drk = (34, 32, 34, 252)
+            g_ink = (214, 204, 182, 238)
+            g_inks = (168, 158, 140, 205)
+            cave_c = (38, 38, 42, 246)
+            cave_in = (30, 30, 34, 248)
+            trim_c = (154, 146, 128, 230)
+        elif is_color:
+            g_lit = (160, 154, 144, 248)
+            g_shd = (104, 100, 98, 248)
+            g_drk = (74, 72, 74, 250)
+            g_ink = (42, 38, 36, 244)
+            g_inks = (64, 60, 58, 205)
+            cave_c = (58, 56, 60, 242)
+            cave_in = (48, 46, 50, 244)
+            trim_c = (138, 134, 128, 235)
+        else:
+            g_lit = (186, 172, 150, 248)
+            g_shd = (122, 108, 92, 248)
+            g_drk = (86, 74, 62, 250)
+            g_ink = (50, 38, 28, 242)
+            g_inks = (76, 60, 46, 200)
+            cave_c = (76, 68, 60, 240)
+            cave_in = (64, 56, 48, 244)
+            trim_c = (160, 148, 130, 235)
+
+        outer_cliff = [
+            (W * 0.12, by),
+            (W * 0.22, H * 0.48),
+            (W * 0.35, H * 0.31),
+            (W * 0.51, H * 0.19),
+            (W * 0.67, H * 0.33),
+            (W * 0.80, H * 0.50),
+            (W * 0.88, by),
+        ]
+        d.polygon(outer_cliff, fill=g_lit)
+        d.polygon(
+            [(W * 0.51, H * 0.19), (W * 0.67, H * 0.33), (W * 0.80, H * 0.50), (W * 0.88, by), (W * 0.51, by)],
+            fill=g_shd,
+        )
+        d.polygon(
+            [(W * 0.58, H * 0.42), (W * 0.80, H * 0.50), (W * 0.88, by), (W * 0.61, by)],
+            fill=g_drk,
+        )
+        # Stepped ridge + Flanken-Schraffur für Fels-Textur
+        d.line([(W * 0.51, H * 0.19), (W * 0.49, H * 0.36), (W * 0.52, H * 0.52)], fill=g_inks, width=lw_t, joint="curve")
+        for k in range(3):
+            fy = H * (0.36 + k * 0.12)
+            d.line([(W * 0.56, fy), (W * (0.68 + k * 0.04), fy + H * 0.06)], fill=g_inks, width=lw_t)
+        d.line(outer_cliff, fill=g_ink, width=lw, joint="curve")
+
+        # Schlankerer Torbogen in tiefem Dunkelgrau mit dezenter Steinrahmung
+        _arch(W * 0.50, by, W * 0.20, H * 0.30, fill=cave_c, outline=g_ink)
+        _arch(W * 0.50, by, W * 0.125, H * 0.21, fill=cave_in, outline=cave_c)
+        d.arc([W * 0.38, H * 0.54, W * 0.62, H * 0.84], 185, 355, fill=trim_c, width=lw_t)
 
     elif kind == "dale":
         # Thal: nördliche Menschenstadt am Erebor-Fuß mit Giebeldächern & Glockenturm
@@ -2378,7 +2433,7 @@ def build_regional_symbol_bank(mode="papier"):
         "landmark_ghost_pass":      [make_city_landmark("ghost_pass", size=(54, 44), mode=src_mode)],
         "landmark_argonath":        [make_city_landmark("argonath", size=(62, 52), mode=src_mode)],
         "landmark_cirith_ungol":    [make_city_landmark("cirith_ungol", size=(60, 50), mode=src_mode)],
-        "landmark_dwarven_gate":    [make_city_landmark("dwarven_gate", size=(64, 50), mode=src_mode)],
+        "landmark_dwarven_gate":    [make_city_landmark("dwarven_gate", size=(64, 50), mode=mode)],
         "landmark_dale":            [make_city_landmark("dale", size=(60, 48), mode=src_mode)],
         "landmark_laketown":        [make_city_landmark("laketown", size=(60, 48), mode=src_mode)],
         "landmark_atlas_town":      [make_city_landmark("atlas_town", size=(52, 42), mode=src_mode)],
@@ -2388,7 +2443,7 @@ def build_regional_symbol_bank(mode="papier"):
     }
     if mode == "nacht":
         for k, lst in bank.items():
-            if k == "landmark_weathertop":
+            if k in ("landmark_weathertop", "landmark_dwarven_gate"):
                 continue
             bank[k] = [_recolor_for_nacht(im) for im in lst]
     return bank

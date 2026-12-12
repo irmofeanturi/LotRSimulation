@@ -207,11 +207,11 @@ class MapLabels:
             elif on_dark:
                 halo = tuple(st_pal.get("on_dark_halo", [22, 16, 16]))
                 if typ == "subregion":
-                    fg = tuple(st_pal.get("sub_fg", [234, 222, 194]))
+                    fg = tuple(st_pal.get("on_dark_sub_fg", [238, 228, 200]))
                 elif typ == "tal":
-                    fg = tuple(st_pal.get("tal_fg", [226, 214, 188]))
+                    fg = tuple(st_pal.get("on_dark_tal_fg", [230, 220, 194]))
                 elif typ == "notiz":
-                    fg = tuple(st_pal.get("notiz_fg", [214, 202, 178]))
+                    fg = tuple(st_pal.get("on_dark_notiz_fg", [220, 210, 184]))
                     fg_a = 220
                 else:
                     fg = tuple(st_pal.get("on_dark_fg", [244, 234, 206]))
@@ -235,8 +235,15 @@ class MapLabels:
                 fg = tuple(st_pal.get("fluss_fg", [34, 58, 70]))
                 halo = perg_halo
             elif on_dark:
-                fg = tuple(st_pal.get("on_dark_fg", [246, 238, 214]))
                 halo = tuple(st_pal.get("on_dark_halo", [42, 34, 24]))
+                if typ == "subregion":
+                    fg = tuple(st_pal.get("on_dark_sub_fg", [242, 234, 210]))
+                elif typ == "tal":
+                    fg = tuple(st_pal.get("on_dark_tal_fg", [234, 226, 202]))
+                elif typ == "notiz":
+                    fg = tuple(st_pal.get("on_dark_notiz_fg", [224, 216, 194]))
+                else:
+                    fg = tuple(st_pal.get("on_dark_fg", [246, 238, 214]))
                 fg_a = 246
             elif typ == "subregion":
                 fg = tuple(st_pal.get("sub_fg", [62, 44, 30]))
@@ -436,18 +443,18 @@ class MapLabels:
             "Fangorn", "Schattengebirge", "Ephel Dúath", "Aschengebirge", "Ered Lithui",
             "Ephel Dúath (Schattengebirge)", "Ephel Dúath (Mountains of Shadow)",
             "Ered Lithui (Aschengebirge)", "Ered Lithui (Ash Mountains)",
-            "Udûn", "Lithlad", "Verwüstung Smaugs", "Desolation of Smaug",
+            "Udûn", "Lithlad",
             "Hier hausen Spinnen", "Here dwell the Spiders", "„Hier hausen Spinnen“", "\"Here dwell the Spiders\"",
-            "Nindalf", "Nindalf (Nasswang)", "Nindalf (Wetwang)",
-            "Morgul-Tal", "Morgul Vale", "Taur-nu-Fuin",
+            "Taur-nu-Fuin",
             "Düsterwaldberge", "Mountains of Mirkwood", "Waldlandreich", "Woodland Realm",
+            "Alter Waldweg", "Old Forest Road", "Alter Wald", "Old Forest", "Eryn Vorn",
         }
         dark_names_papier = {
             "Düsterwald", "Mirkwood", "Fangorn",
             "Hier hausen Spinnen", "Here dwell the Spiders",
             "„Hier hausen Spinnen“", "\"Here dwell the Spiders\"",
             "Taur-nu-Fuin", "Düsterwaldberge", "Mountains of Mirkwood",
-            "Waldlandreich", "Woodland Realm",
+            "Waldlandreich", "Woodland Realm", "Alter Waldweg", "Old Forest Road",
         }
         prio_order = {
             "reich": 0, "meer": 1, "region": 2, "gebirge": 3, "wald": 4,

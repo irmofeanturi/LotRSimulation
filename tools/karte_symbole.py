@@ -2164,36 +2164,48 @@ def make_landmark_stone_trolls(size=(56, 44), mode="papier"):
 
 def make_landmark_goblin_town(size=(62, 50), mode="papier"):
     """Höhlen des Goblinkönigs (Orkstadt unter dem Hohen Pass im Nebelgebirge):
-    düsterer, gezackter Felsenschlund im Gebirgsmassiv mit grobem Holzsteg und Fackelglut."""
+    zerklüfteter Felsenschlund in tiefem Dunkelgrau (kein Pechschwarz) mit Holzsteg & Fackelglut."""
     ss = 4
     w, h = size
     W, H = w * ss, h * ss
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    if mode == "farbe":
-        ink = (26, 22, 22, 250)
-        ink_soft = (50, 44, 42, 220)
-        rock_lt = (138, 134, 130, 252)
-        rock_sh = (82, 80, 82, 252)
-        rock_dk = (48, 46, 50, 255)
-        cave = (18, 14, 16, 255)
-        wood = (112, 82, 54, 240)
-        ember = (232, 118, 42, 230)
+    if mode == "nacht":
+        ink = (214, 204, 182, 238)
+        ink_soft = (168, 158, 140, 205)
+        rock_lt = (162, 154, 136, 248)
+        rock_sh = (58, 54, 52, 250)
+        rock_dk = (34, 32, 34, 252)
+        cave = (38, 38, 42, 246)
+        cave_deep = (30, 30, 34, 248)
+        wood = (138, 108, 76, 230)
+        ember = (232, 136, 54, 225)
+    elif mode == "farbe":
+        ink = (42, 38, 36, 248)
+        ink_soft = (64, 60, 58, 210)
+        rock_lt = (164, 158, 148, 252)
+        rock_sh = (108, 104, 102, 250)
+        rock_dk = (74, 72, 74, 252)
+        cave = (56, 54, 58, 244)
+        cave_deep = (46, 44, 48, 246)
+        wood = (118, 88, 58, 235)
+        ember = (224, 126, 48, 218)
     else:
-        ink = (36, 26, 20, 248)
-        ink_soft = (66, 52, 42, 215)
-        rock_lt = (170, 156, 138, 250)
-        rock_sh = (108, 94, 80, 250)
-        rock_dk = (66, 54, 46, 252)
-        cave = (26, 20, 16, 252)
-        wood = (128, 96, 66, 238)
-        ember = (224, 128, 56, 220)
+        ink = (50, 38, 28, 246)
+        ink_soft = (76, 60, 46, 205)
+        rock_lt = (186, 172, 150, 250)
+        rock_sh = (122, 108, 92, 250)
+        rock_dk = (86, 74, 62, 252)
+        cave = (74, 66, 58, 242)
+        cave_deep = (62, 54, 48, 244)
+        wood = (128, 96, 66, 235)
+        ember = (218, 128, 56, 210)
 
-    lw = max(2, int(1.25 * ss))
+    lw = max(2, int(1.15 * ss))
     lw_f = max(1, int(0.85 * ss))
 
-    # Zerklüfteter dunkler Nebelgebirgs-Fels um den Höhleneingang
+    # Zerklüfteter Nebelgebirgs-Fels um den Höhleneingang
     outer = [
         (W * 0.08, H * 0.84), (W * 0.18, H * 0.44), (W * 0.34, H * 0.24),
         (W * 0.50, H * 0.12), (W * 0.68, H * 0.26), (W * 0.84, H * 0.48),
@@ -2207,20 +2219,25 @@ def make_landmark_goblin_town(size=(62, 50), mode="papier"):
     d.polygon(east_sh, fill=rock_sh)
     d.polygon([(W * 0.54, H * 0.42), (W * 0.84, H * 0.48), (W * 0.92, H * 0.84), (W * 0.62, H * 0.84)], fill=rock_dk)
     d.line(outer, fill=ink, width=lw, joint="curve")
-    d.line([(W * 0.50, H * 0.12), (W * 0.54, H * 0.36)], fill=ink, width=lw)
+    d.line([(W * 0.50, H * 0.12), (W * 0.54, H * 0.38)], fill=ink, width=lw)
 
-    # Gezackter schwarzer Höhlenschlund (Goblin-Gate) + Stalaktiten-Zähne
+    # Gezackter dunkelgrauer Höhlenschlund (Goblin-Gate) + innere Tiefe
     mouth = [
-        (W * 0.30, H * 0.84), (W * 0.33, H * 0.54), (W * 0.44, H * 0.41),
-        (W * 0.52, H * 0.46), (W * 0.62, H * 0.39), (W * 0.68, H * 0.56),
-        (W * 0.70, H * 0.84),
+        (W * 0.34, H * 0.84), (W * 0.36, H * 0.58), (W * 0.45, H * 0.49),
+        (W * 0.51, H * 0.53), (W * 0.59, H * 0.48), (W * 0.64, H * 0.60),
+        (W * 0.66, H * 0.84),
     ]
     d.polygon(mouth, fill=cave, outline=ink, width=lw)
-    # Grobes Ork-Holzgerüst & kleiner glimmender Fackelschein
-    d.line([(W * 0.26, H * 0.82), (W * 0.42, H * 0.68), (W * 0.68, H * 0.72), (W * 0.78, H * 0.84)], fill=wood, width=max(2, int(1.3 * ss)))
-    d.line([(W * 0.42, H * 0.68), (W * 0.40, H * 0.84)], fill=ink, width=lw_f)
-    d.line([(W * 0.65, H * 0.71), (W * 0.67, H * 0.84)], fill=ink, width=lw_f)
-    d.ellipse([W * 0.47, H * 0.60, W * 0.54, H * 0.67], fill=ember)
+    inner_mouth = [
+        (W * 0.40, H * 0.84), (W * 0.42, H * 0.63), (W * 0.50, H * 0.56),
+        (W * 0.58, H * 0.62), (W * 0.60, H * 0.84),
+    ]
+    d.polygon(inner_mouth, fill=cave_deep)
+    # Grobes Ork-Holzgerüst & dezenter glimmender Fackelschein
+    d.line([(W * 0.28, H * 0.82), (W * 0.43, H * 0.70), (W * 0.65, H * 0.73), (W * 0.76, H * 0.84)], fill=wood, width=max(2, int(1.2 * ss)))
+    d.line([(W * 0.43, H * 0.70), (W * 0.41, H * 0.84)], fill=ink_soft, width=lw_f)
+    d.line([(W * 0.62, H * 0.72), (W * 0.64, H * 0.84)], fill=ink_soft, width=lw_f)
+    d.ellipse([W * 0.475, H * 0.64, W * 0.535, H * 0.70], fill=ember)
     return _downscale(img, w, h)
 
 
@@ -2396,7 +2413,7 @@ def build_symbol_bank(mode="papier"):
             "rock":        [_to_nacht_engraving(make_rock(i, mode="papier")) for i in range(6)],
             "landmark_beorns_house": [_to_nacht_engraving(make_landmark_beorns_house(mode="papier"))],
             "landmark_stone_trolls": [_to_nacht_engraving(make_landmark_stone_trolls(mode="papier"))],
-            "landmark_goblin_town":  [_to_nacht_engraving(make_landmark_goblin_town(mode="papier"))],
+            "landmark_goblin_town":  [make_landmark_goblin_town(mode="nacht")],
             "landmark_carrock":      [_to_nacht_engraving(make_landmark_carrock(mode="papier"))],
         }
 
