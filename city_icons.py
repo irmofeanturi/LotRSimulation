@@ -1121,6 +1121,7 @@ class CityIcons:
                 continue
             self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos))
 
+        self.last_icon_rects = list(self._icon_rects)
         if draw_labels:
             self.draw_labels(surf, map_w, map_h, map_style=map_style, fast_zoom=fast_zoom)
 

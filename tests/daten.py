@@ -410,6 +410,55 @@ def _check_kulturland(errors):
                     errors.append(f"kulturland.zones[{zid!r}] Punkt außerhalb 8192x5632: {pt!r}")
 
 
+def _check_fundstuecke(errors):
+    p = os.path.join(REPO_DIR, "fundstuecke.json")
+    if not os.path.isfile(p):
+        errors.append("fundstuecke.json fehlt")
+        return
+    with open(p, encoding="utf-8") as f:
+        cfg = json.load(f)
+    regions = cfg.get("regions", {})
+    req_regions = (
+        "auenland", "bree", "wetterspitze", "bruchtal", "moria",
+        "lorien", "anduin", "rohan", "gondor", "ithilien", "mordor",
+    )
+    for rk in req_regions:
+        if rk not in regions:
+            errors.append(f"fundstuecke.json fehlt Region {rk!r}")
+        else:
+            _check_bilingual_pair(regions[rk], f"fundstuecke.regions[{rk!r}]", errors)
+
+    items = cfg.get("items", [])
+    if len(items) < 40:
+        errors.append(f"fundstuecke.json hat nur {len(items)} Einträge (< 40)")
+    seen_ids = set()
+    counts = {rk: 0 for rk in req_regions}
+    for it in items:
+        iid = it.get("id", "")
+        if not iid or iid in seen_ids:
+            errors.append(f"fundstuecke.json doppelte/leere id: {iid!r}")
+        seen_ids.add(iid)
+        rk = it.get("region", "")
+        if rk in counts:
+            counts[rk] += 1
+        elif rk not in regions:
+            errors.append(f"fundstuecke.json[{iid!r}] unbekannte region {rk!r}")
+        _check_bilingual_pair(it.get("name"), f"fundstuecke.items[{iid!r}].name", errors)
+        _check_bilingual_pair(it.get("text"), f"fundstuecke.items[{iid!r}].text", errors)
+        for lang_k in ("de", "en"):
+            txt = (it.get("text") or {}).get(lang_k, "")
+            if any(q in txt for q in ("„", "“", "»", "«")):
+                errors.append(f"fundstuecke.items[{iid!r}].text.{lang_k} enthält Anführungszeichen/Zitatzeichen")
+        x, y = float(it.get("x", -1)), float(it.get("y", -1))
+        if not (0.0 <= x <= 8192.0 and 0.0 <= y <= 5632.0):
+            errors.append(f"fundstuecke.items[{iid!r}] außerhalb 8192x5632")
+        if float(it.get("min_zoom", 0.0)) < 2.2:
+            errors.append(f"fundstuecke.items[{iid!r}] min_zoom < 2.2")
+    for rk, c in counts.items():
+        if c < 3:
+            errors.append(f"fundstuecke.json Region {rk!r} hat nur {c} Einträge (< 3)")
+
+
 def main():
     t0 = time.perf_counter()
     errors = []
@@ -418,6 +467,7 @@ def main():
     _check_dates_and_timelines(errors)
     _check_besiedlung(errors)
     _check_kulturland(errors)
+    _check_fundstuecke(errors)
 
     if errors:
         print(f"[A.5 Datenprüfung FEHLER] {len(errors)} Problem(e) gefunden:")

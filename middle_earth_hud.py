@@ -48,6 +48,7 @@ WAR_BORDERS = None                # WarBorders-Instanz (Schritt 6b / E2)
 MAP_LABELS = None                 # Dynamische zweisprachige Kartenbeschriftungen (DE/EN)
 CITY_ICONS = None                 # Handgezeichnete Städte- & Festungs-Icons ab Regionen-Zoom
 MIKRO_DETAILS = None              # Tiefenzoom-Details (Viertelgrenzen, Parzellen, Rammas Echor, Furten)
+FUNDSTUECKE = None                # Kuratierte Fundstücke mit Hover-Karte (ab ~2.65x, Paket F.3)
 MAP_ART = None                    # Kartenschmuck (Kompassrose, Maßstab, Rahmen, Kartusche, Schiffe, B.2)
 MOON_RUNES = None                 # Versteckte Mondschrift (Moria-Westtor & Lórien-Spiegel, B.3)
 ATMOSPHERE = None                 # Atmosphäre auf der Zeitleiste (Leuchtfeuer, Schatten, Sturm, Auge, Paket C)
@@ -62,6 +63,7 @@ SHOW_ATMOSPHERE = True            # Atmosphäre (Taste A, Paket C)
 SHOW_FELLOWSHIP = True            # Gefährten-Wege & -Siegel (Taste G)
 SHOW_OTHER_PATHS = True           # Weitere Wege (Taste W, Paket D)
 SHOW_BATTLES = True               # Schlachten & Heereszüge (Taste S, Paket D)
+SHOW_FUNDSTUECKE = True           # Kuratierte Fundstücke ab Detail-Zoom (Taste D, Paket F.3)
 LAYERS_MENU_OPEN = False          # Aufgeklapptes Ebenen-Menü oben rechts (Regel 6)
 SHOW_HELP = False                 # Tasten-Hilfe-Einblendung (Taste H, Regel 6)
 _LAYER_ITEM_RECTS = []            # [(rect, layer_id)] für Klicks im Ebenen-Menü
@@ -2597,12 +2599,14 @@ def update_hover(mouse, drag=None):
             HOVER_REGION = REGION_OV.hover_info(screen_to_norm(mouse[0], mouse[1]), ZOOM, LANG)
         else:
             HOVER_REGION = None
+    if FUNDSTUECKE is not None and SHOW_FUNDSTUECKE and FUNDSTUECKE.hovered_item is not None and on_map:
+        on_ui = True
     if drag == "pan":
         set_cursor("grab")
-    elif drag is None and on_map:
-        set_cursor("open")
     elif on_ui:
         set_cursor("point")
+    elif drag is None and on_map:
+        set_cursor("open")
     else:
         set_cursor("arrow")
 
@@ -2735,11 +2739,12 @@ def _layer_entries():
         ("atmosphere",  tr(LANG, "layer_atmosphere"),  "A", SHOW_ATMOSPHERE),
         ("other_paths", tr(LANG, "layer_other_paths"), "W", SHOW_OTHER_PATHS),
         ("battles",     tr(LANG, "layer_battles"),     "S", SHOW_BATTLES),
+        ("fundstuecke", tr(LANG, "layer_fundstuecke"), "D", SHOW_FUNDSTUECKE),
     ]
 
 
 def _toggle_layer(layer_id):
-    global SHOW_FELLOWSHIP, SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES, HOVER_TRACK
+    global SHOW_FELLOWSHIP, SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES, SHOW_FUNDSTUECKE, HOVER_TRACK
     if layer_id == "fellowship":
         SHOW_FELLOWSHIP = not SHOW_FELLOWSHIP
         if not SHOW_FELLOWSHIP:
@@ -2754,6 +2759,8 @@ def _toggle_layer(layer_id):
         SHOW_OTHER_PATHS = not SHOW_OTHER_PATHS
     elif layer_id == "battles":
         SHOW_BATTLES = not SHOW_BATTLES
+    elif layer_id == "fundstuecke":
+        SHOW_FUNDSTUECKE = not SHOW_FUNDSTUECKE
 
 
 _WAR_PLAQUE_CACHE = {}
@@ -3036,7 +3043,7 @@ def draw_help_overlay(surf, fonts):
     if not SHOW_HELP or MAP_W < 280 or MAP_H < 200:
         return
     w = min(530, MAP_W - 36)
-    h = min(310, MAP_H - 36)
+    h = min(334, MAP_H - 36)
     box = pygame.Rect((MAP_W - w) // 2, (MAP_H - h) // 2, w, h)
     panel = pygame.Surface((w, h), pygame.SRCALPHA)
     pygame.draw.rect(panel, (24, 21, 28, 240), panel.get_rect(), border_radius=10)
@@ -4276,8 +4283,8 @@ def _toggle_map_style():
 # --------------------------------------------------------------------------- Main loop
 def main():
     global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE, _CURSOR_STATE, _SDL2_WIN
-    global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
-    global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
+    global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, FUNDSTUECKE, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
+    global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES, SHOW_FUNDSTUECKE
     global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
     _SDL2_WIN = None
     for _c in (_SCREEN_CACHE, _FILIGREE_SEALS, _GROUP_ENCLOSURES, _FALLEN_SEALS,
@@ -4347,6 +4354,7 @@ def main():
         from map_labels import MapLabels
         from city_icons import CityIcons
         from mikro_details import MikroDetails
+        from fundstuecke import Fundstuecke
         from kartenschmuck import MapArt
         from mondschrift import MoonRunes
         from atmosphaere import AtmosphereLayer
@@ -4357,6 +4365,7 @@ def main():
         MAP_LABELS = MapLabels.load()
         CITY_ICONS = CityIcons.load()
         MIKRO_DETAILS = MikroDetails.load()
+        FUNDSTUECKE = Fundstuecke.load()
         MAP_ART = MapArt.load()
         MOON_RUNES = MoonRunes.load()
         ATMOSPHERE = AtmosphereLayer.load()
@@ -4368,6 +4377,7 @@ def main():
         MAP_LABELS = None
         CITY_ICONS = None
         MIKRO_DETAILS = None
+        FUNDSTUECKE = None
         MAP_ART = None
         MOON_RUNES = None
         ATMOSPHERE = None
@@ -4496,6 +4506,8 @@ def main():
                     SHOW_BATTLES = not SHOW_BATTLES
                     if not SHOW_BATTLES and BATTLES is not None:
                         BATTLES.clear_selection()
+                elif event.key == pygame.K_d:
+                    SHOW_FUNDSTUECKE = not SHOW_FUNDSTUECKE
                 elif event.key == pygame.K_h:
                     SHOW_HELP = not SHOW_HELP
                 elif event.key == pygame.K_c:
@@ -4773,15 +4785,25 @@ def main():
         seal_rects = draw_united_seals(screen, day, other_seals=other_seals, show_fellowship=SHOW_FELLOWSHIP)
         if SHOW_FELLOWSHIP:
             draw_fallen(screen, day)
+        fund_avoid = []
+        if FUNDSTUECKE is not None and SHOW_FUNDSTUECKE:
+            ci_icons = getattr(CITY_ICONS, "last_icon_rects", []) if CITY_ICONS is not None else []
+            FUNDSTUECKE.draw(
+                screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
+                mouse=mouse, map_style=MAP_STYLE,
+                suppress_hover=(HOVER_TRACK is not None or LAYERS_MENU_OPEN or SHOW_HELP),
+                avoid_rects=seal_rects + ci_icons, fast_zoom=zooming,
+            )
+            fund_avoid = FUNDSTUECKE.last_icon_rects
         if CITY_ICONS is not None:
             macro_avoid = MAP_LABELS.last_macro_rects if MAP_LABELS is not None else []
             CITY_ICONS.draw_labels(screen, MAP_W, MAP_H, map_style=MAP_STYLE,
-                                   avoid_rects=seal_rects + macro_avoid, fast_zoom=zooming)
+                                   avoid_rects=seal_rects + macro_avoid + fund_avoid, fast_zoom=zooming)
         if MAP_LABELS is not None:
             city_avoid = CITY_ICONS.last_placed_rects if CITY_ICONS is not None else []
             MAP_LABELS.draw(screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
                             map_style=MAP_STYLE, fast_zoom=zooming, skip_names=hover_station_names,
-                            layer="detail", avoid_rects=seal_rects + city_avoid)
+                            layer="detail", avoid_rects=seal_rects + city_avoid + fund_avoid)
         if BATTLES is not None and SHOW_BATTLES:
             BATTLES.draw_markers(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
@@ -4813,6 +4835,8 @@ def main():
                 screen, fonts, day, ZOOM, mouse, MAP_W, MAP_H, LANG,
                 has_war_pill=(WAR_BORDERS is not None and SHOW_WAR_BORDERS),
             )
+        if FUNDSTUECKE is not None and SHOW_FUNDSTUECKE and not LAYERS_MENU_OPEN and not SHOW_HELP:
+            FUNDSTUECKE.draw_tooltip(screen, fonts, MAP_W, MAP_H, lang=LANG, map_style=MAP_STYLE)
         draw_help_overlay(screen, fonts)
         screen.set_clip(None)
         draw_panel(screen, fonts, minute, day, playing, mouse=mouse)
