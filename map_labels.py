@@ -58,6 +58,8 @@ class MapLabels:
         self._last_label_sprite = {}   # (text, angle, curve, typ, map_style, on_dark) -> (size_px, surf)
         self._sorted_labels = None
         self.last_macro_rects = []
+        self.last_drawn_labels = []
+        self._sprite_fg = {}
 
     @classmethod
     def load(cls):
@@ -395,9 +397,11 @@ class MapLabels:
         if pygame.display.get_surface() is not None:
             surf = surf.convert_alpha()
         self._sprite_cache[key] = surf
+        self._sprite_fg[key] = fg[:3]
         self._last_label_sprite[(text, angle_q, typ, map_style, on_dark, dim_flag)] = (size_px, surf)
         while len(self._sprite_cache) > self.CACHE_MAX:
-            self._sprite_cache.popitem(last=False)
+            old_k, _ = self._sprite_cache.popitem(last=False)
+            self._sprite_fg.pop(old_k, None)
         return surf
 
     def draw(self, surf, view, base_w, base_h, map_w, map_h, zoom, lang="de", map_style="papier", fast_zoom=False, skip_names=None, layer="all", avoid_rects=None):
@@ -409,8 +413,10 @@ class MapLabels:
         detail_types = {"subregion", "fluss", "tal", "notiz"}
         if layer == "macro":
             self.last_macro_rects = []
+            self.last_drawn_labels = []
         elif layer == "all":
             self.last_macro_rects = []
+            self.last_drawn_labels = []
 
         skip_norm = {_norm_label_key(n) for n in skip_names} if skip_names else None
         # Bildschirm-Pixel pro 1x-Datenpixel (8192 x 5632)
@@ -613,6 +619,17 @@ class MapLabels:
                 surf.blit(sp2, (dest_x, dest_y))
             else:
                 surf.blit(sp, (dest_x, dest_y))
+            fg_col = self._sprite_fg.get(
+                (text, size_px, tracking_px, angle_q, curve_eff, typ, map_style, on_dark, dimmed),
+                (236, 226, 200) if map_style == "nacht" else tuple(self.farben.get("tinte", [48, 34, 24])),
+            )
+            self.last_drawn_labels.append({
+                "text": text,
+                "rect": pygame.Rect(dest_x, dest_y, sp.get_width(), sp.get_height()),
+                "typ": typ,
+                "color": fg_col,
+                "fade": fade,
+            })
 
     def draw_moria_chambers(self, surf, view, base_w, base_h, map_w, map_h, zoom, moria_selected, lang="de", map_style="papier"):
         """Zeichnet die Namen der Innenberg-Hallen von Moria strikt erst ab Detail-Zoom (>= 3.15x)."""

@@ -404,6 +404,45 @@ def build_biome_masks_half(import_dir, densities):
     }
 
 
+def _symbol_cat_id(kind):
+    if kind.startswith("landmark_"):
+        return 6
+    if kind.startswith("mtn_") or kind in (
+        "hill", "emyn_hill", "emyn_crag", "marsh", "dune", "marsh_fallen",
+        "mordor_pit", "mordor_crack", "desert_mesa", "ice_floe",
+    ):
+        return 1
+    if kind.startswith("tree_") or kind == "dead_tree":
+        return 0
+    if kind.startswith("village") or kind in ("orc_camp", "elven_spire"):
+        return 2
+    if kind.startswith("ruin_") or kind.startswith("relic_") or kind.startswith("barrow_") or kind == "angmar_spire":
+        return 3
+    if kind in ("field_patch", "vineyard"):
+        return 4
+    return 5
+
+
+def export_symbol_stats(all_syms, out_path=None):
+    """Speichert kompakte Symbolkoordinaten, Tier und Kategorie für Paket F.0-Dichtemessungen."""
+    if out_path is None:
+        out_path = os.path.join(os.path.dirname(TILES_DIR), "symbol_points.npz")
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    n = len(all_syms)
+    xy = np.empty((n, 2), dtype=np.float32)
+    tier = np.empty(n, dtype=np.uint8)
+    cat = np.empty(n, dtype=np.uint8)
+    for i, s in enumerate(all_syms):
+        xy[i, 0] = float(s[0])
+        xy[i, 1] = float(s[1])
+        tier[i] = int(s[5])
+        cat[i] = _symbol_cat_id(s[3])
+    tmp_path = f"{out_path}.tmp.{os.getpid()}.npz"
+    np.savez_compressed(tmp_path, xy=xy, tier=tier, cat=cat)
+    os.replace(tmp_path, out_path)
+    return out_path
+
+
 def generate_all_symbols(
     water_mask, heightmap, densities, stil, biome_masks=None, mode="papier", buildings=None, provinces=None,
 ):
@@ -1396,6 +1435,8 @@ def generate_all_symbols(
     for s in all_syms:
         counts[s[3]] += 1
     print("  [Symbole]", dict(counts), f"-> gesamt {len(all_syms):,}", flush=True)
+    if mode == "papier":
+        export_symbol_stats(all_syms)
     return dict(buckets), bsize
 
 
@@ -2382,6 +2423,8 @@ def main():
     parser.add_argument("--tiles-dir", default=None, help="Zielordner für Kachelpyramide.")
     parser.add_argument("--import-dir", default=IMPORT_DIR, help="Import-Ordner (Standard: .mapcache/import).")
     parser.add_argument("--force", action="store_true", help="Kacheln neu zeichnen, auch wenn Signatur aktuell ist.")
+    parser.add_argument("--export-stats-only", action="store_true",
+                        help="Nur Symbol-Statistik (.mapcache/symbol_points.npz) ohne Kachel-Rendern erzeugen.")
     args = parser.parse_args()
 
     import_dir = args.import_dir
@@ -2395,6 +2438,35 @@ def main():
         print(f"[Zeichner] Fehler: Import-Daten fehlen in {import_dir}. Bitte zuerst tools/karte_import.py ausführen.",
               file=sys.stderr)
         sys.exit(1)
+
+    if args.export_stats_only:
+        with open(STIL_JSON, encoding="utf-8") as f:
+            stil = json.load(f)
+        if args.stil == "farbe":
+            _apply_farbe_palette(stil)
+        elif args.stil == "nacht":
+            _apply_nacht_palette(stil)
+        water_mask = np.load(os.path.join(import_dir, "water_mask.npy"))
+        heightmap = np.load(os.path.join(import_dir, "heightmap.npy"))
+        dens_npz = np.load(os.path.join(import_dir, "terrain_density.npz"))
+        densities = {k: dens_npz[k] for k in dens_npz.files}
+        buildings = {}
+        obj_path = os.path.join(import_dir, "objects.json")
+        if os.path.isfile(obj_path):
+            with open(obj_path, encoding="utf-8") as f:
+                buildings = json.load(f).get("buildings", {})
+        provinces = {}
+        rt_path = os.path.join(import_dir, "region_tree.json")
+        if os.path.isfile(rt_path):
+            with open(rt_path, encoding="utf-8") as f:
+                provinces = json.load(f).get("provinces", {})
+        biome_masks = build_biome_masks_half(import_dir, densities)
+        generate_all_symbols(
+            water_mask, heightmap, densities, stil, biome_masks=biome_masks, mode=args.stil,
+            buildings=buildings, provinces=provinces,
+        )
+        print("[Zeichner] Symbol-Statistik exportiert.")
+        return
 
     tiles_dir = os.path.abspath(args.tiles_dir)
     expected_sig = _tiles_signature(import_dir, args.stil, bake_labels=False)

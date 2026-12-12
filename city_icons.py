@@ -885,7 +885,9 @@ class CityIcons:
         self._caption_cache = {}
         self._pending_labels = []
         self._icon_rects = []
+        self.last_icon_rects = []
         self.last_placed_rects = []
+        self.last_drawn_labels = []
         self.last_zoom = 1.0
         # Alle Stadt-/Festungs-Sprites einmalig vorwärmen -> kein Einzelbild-Spike beim Zoomen
         seen = set()
@@ -1124,7 +1126,9 @@ class CityIcons:
 
     def draw_labels(self, surf, map_w, map_h, map_style="papier", avoid_rects=None, fast_zoom=False):
         """Zeichnet die zuvor in draw() gesammelten Ortsnamen mit 8-fach-Kollisionsvermeidung über Routen."""
+        self.last_icon_rects = list(self._icon_rects)
         self.last_placed_rects = list(self._icon_rects)
+        self.last_drawn_labels = []
         if not self._pending_labels:
             return
         placed = list(avoid_rects) if avoid_rects else []
@@ -1225,6 +1229,19 @@ class CityIcons:
             placed.append(chosen)
             city_placed.append(chosen)
             self.last_placed_rects.append(chosen.inflate(4, 2))
+            is_night = (map_style == "nacht")
+            if is_small:
+                fg_col = (218, 208, 186) if is_night else (46, 32, 20)
+            else:
+                fg_col = (236, 226, 202) if is_night else (36, 24, 14)
+            self.last_drawn_labels.append({
+                "text": name,
+                "rect": pygame.Rect(chosen),
+                "typ": "city",
+                "tier": tier,
+                "color": fg_col,
+                "fade": fade,
+            })
             alpha_max = 224 if tier == 3 else 235
             if fade < 0.99 or tier == 3:
                 cap2 = cap.copy()
