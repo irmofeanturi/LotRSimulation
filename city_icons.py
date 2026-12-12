@@ -18,6 +18,7 @@ und gedämpften heraldischen Atlas-Farben gerendert (rein pygame, kein Pillow/nu
 import math
 import os
 import pygame
+from label_render import render_label
 
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BARAD_DUR_POS_1X = (4342.2, 1801.4)
@@ -1019,55 +1020,51 @@ class CityIcons:
             self._sprites[key] = sp
         return sp
 
-    def _get_caption(self, text, map_style="papier", small=False, is_major=True):
+    def _get_caption(self, text, map_style="papier", small=False, is_major=True, on_dark=False):
         is_night = (map_style == "nacht")
         tier_mode = "village" if small else ("major" if is_major else "minor")
-        key = (text, map_style, tier_mode)
+        on_dark_eff = bool(on_dark and map_style == "farbe")
+        key = (text, map_style, tier_mode, on_dark_eff)
         sp = self._caption_cache.get(key)
         if sp is not None:
             return sp
         scfg = self._stil_cfg
         st_pal = (scfg.get("styles") or {}).get(map_style, {})
-        # Native 1:1 FreeType-Rasterung mit feinem 1-px-8-Nachbarn-Halo:
-        # Nur die ~12-13 Hauptorte der Reise in Fett, Nebensiedlungen/Städte ruhig regulär
         if tier_mode == "village":
-            if self._font_small is None:
-                self._font_small = pygame.font.SysFont("Palatino,Georgia,serif", scfg["village_px"], bold=False, italic=False)
-            font = self._font_small
-            fg_col = tuple(st_pal.get("stadt_fg", [218, 208, 186] if is_night else [46, 32, 20]))
-            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
-            card_a = 200 if is_night else 185
-            diag_a = 110 if is_night else 88
+            size_px = scfg["village_px"]
+            face = "regular"
+            fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([218, 208, 186] if is_night else [46, 32, 20])))
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 175 if (is_night or on_dark_eff) else 145
         elif tier_mode == "minor":
-            if self._font_minor is None:
-                self._font_minor = pygame.font.SysFont("Palatino,Georgia,serif", scfg["minor_px"], bold=False, italic=False)
-            font = self._font_minor
-            fg_col = tuple(st_pal.get("stadt_fg", [228, 218, 194] if is_night else [42, 28, 18]))
-            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
-            card_a = 210 if is_night else 198
-            diag_a = 115 if is_night else 94
+            size_px = scfg["minor_px"]
+            face = "regular"
+            fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([228, 218, 194] if is_night else [42, 28, 18])))
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 180 if (is_night or on_dark_eff) else 155
         else:
+            size_px = scfg["major_px"]
+            face = "bold"
+            fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([236, 226, 202] if is_night else [36, 24, 14])))
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 190 if (is_night or on_dark_eff) else 165
+
+        surf = render_label(
+            text,
+            size_px,
+            face=face,
+            fg=fg_col[:3],
+            halo=hl_col[:3],
+            halo_r=2,
+            halo_a=halo_a,
+            fg_a=252,
+        )
+        if surf is None:
             if self._font is None:
                 self._font = pygame.font.SysFont("Palatino,Georgia,serif", scfg["major_px"], bold=True)
-            font = self._font
-            fg_col = tuple(st_pal.get("stadt_fg", [236, 226, 202] if is_night else [36, 24, 14]))
-            hl_col = tuple(st_pal.get("stadt_halo", [18, 16, 14] if is_night else [248, 240, 220]))
-            card_a = 215 if is_night else 205
-            diag_a = 120 if is_night else 100
-
-        fg = font.render(text, True, fg_col)
-        hl_card = font.render(text, True, hl_col)
-        hl_card.set_alpha(card_a)
-        hl_diag = font.render(text, True, hl_col)
-        hl_diag.set_alpha(diag_a)
-
-        pad_x, pad_y = 2, 2
-        surf = pygame.Surface((fg.get_width() + pad_x * 2, fg.get_height() + pad_y * 2), pygame.SRCALPHA)
-        for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-            surf.blit(hl_diag, (pad_x + ox, pad_y + oy))
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            surf.blit(hl_card, (pad_x + ox, pad_y + oy))
-        surf.blit(fg, (pad_x, pad_y))
+            surf = self._font.render(text, True, fg_col)
+        if pygame.display.get_surface() is not None:
+            surf = surf.convert_alpha()
         self._caption_cache[key] = surf
         return surf
 
@@ -1171,7 +1168,8 @@ class CityIcons:
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
             maj = (city.get("de") in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
-            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos, maj))
+            on_dark = city.get("de") in ("Barad-dûr", "Schicksalsberg", "Minas Morgul", "Cirith Ungol", "Durthang", "Dol Guldur")
+            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos, maj, on_dark))
 
         self.last_icon_rects = list(self._icon_rects)
         if draw_labels:
@@ -1214,15 +1212,16 @@ class CityIcons:
                 return r2
             return None
 
-        for tier, sx, sy, name, kind, fade, px, lpos, is_major in ordered:
+        for tier, sx, sy, name, kind, fade, px, lpos, is_major, on_dark in ordered:
             is_small = (tier == 3)
             tier_mode = "village" if is_small else ("major" if is_major else "minor")
-            was_cached = (name, map_style, tier_mode) in self._caption_cache
+            on_dark_eff = bool(on_dark and map_style == "farbe")
+            was_cached = (name, map_style, tier_mode, on_dark_eff) in self._caption_cache
             if fast_zoom and not was_cached:
                 if zoom_cap_builds >= max_zoom_cap_builds:
                     continue
                 zoom_cap_builds += 1
-            cap = self._get_caption(name, map_style=map_style, small=is_small, is_major=is_major)
+            cap = self._get_caption(name, map_style=map_style, small=is_small, is_major=is_major, on_dark=on_dark)
             if kind == "label_only":
                 hw = max(8, px)
                 top_y = sy - int(hw * 1.45)
