@@ -153,7 +153,7 @@ CITIES = [
     {"de": "Forlond",        "en": "Forlond",        "x": 2455.4, "y": 1025.4, "kind": "label_only",   "tier": 2, "size": 0.90},
     {"de": "Harlond (Lindon)", "en": "Harlond (Lindon)", "x": 2588.2, "y": 1162.1, "kind": "label_only", "tier": 2, "size": 0.88},
     {"de": "Framsburg",      "en": "Framsburg",      "x": 3916.3, "y": 837.8,  "kind": "label_only",   "tier": 2, "size": 0.86},
-    {"de": "Carrock",        "en": "The Carrock",    "x": 3970.4, "y": 997.8,  "kind": "label_only",   "tier": 2, "size": 0.86},
+    {"de": "Carrock",        "en": "The Carrock",    "x": 3970.4, "y": 997.8,  "kind": "label_only",   "tier": 3, "size": 0.92, "label_pos": "left"},
     {"de": "Durthang",       "en": "Durthang",       "x": 4194.3, "y": 1752.2, "kind": "label_only",   "tier": 2, "size": 0.86, "label_pos": "left"},
     {"de": "Carach Angren",  "en": "Carach Angren",  "x": 4236.8, "y": 1750.7, "kind": "label_only",   "tier": 2, "size": 0.86, "label_pos": "right"},
 
@@ -192,7 +192,9 @@ CITIES = [
     {"de": "Calenhad",       "en": "Calenhad",       "x": 3873.0, "y": 1794.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
     {"de": "Halifirien",     "en": "Halifirien",     "x": 3823.0, "y": 1797.0, "kind": "beacon_peak",  "tier": 3, "size": 1.0},
     {"de": "Alte Furt",      "en": "Old Ford",       "x": 3964.5, "y": 1106.6, "kind": "ford_mark",    "tier": 3, "size": 1.0},
-    {"de": "Beorns Haus",    "en": "Beorn's Hall",   "x": 3985.1, "y": 1022.0, "kind": "village_dot",  "tier": 3, "size": 1.0},
+    {"de": "Beorns Haus",    "en": "Beorn's Hall",   "x": 3985.1, "y": 1024.0, "kind": "label_only",   "tier": 3, "size": 1.0, "label_pos": "right"},
+    {"de": "Die drei Steintrolle", "en": "Three Stone Trolls", "x": 3542.0, "y": 1036.0, "kind": "label_only", "tier": 3, "size": 1.0, "label_pos": "top"},
+    {"de": "Höhlen des Goblinkönigs", "en": "Goblin-town", "x": 3804.0, "y": 1016.0, "kind": "label_only", "tier": 3, "size": 1.0, "label_pos": "right"},
     {"de": "Rabenberg",      "en": "Ravenhill",      "x": 4326.2, "y": 886.1,  "kind": "beacon_peak",  "tier": 3, "size": 1.0},
     {"de": "Sarn Gebir",     "en": "Sarn Gebir",     "x": 4056.9, "y": 1559.5, "kind": "label_only",   "tier": 3, "size": 1.0},
 ]

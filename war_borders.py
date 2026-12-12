@@ -50,6 +50,15 @@ def _match_mod_rule(rule, ev):
     return True
 
 
+_SUBTERRANEAN_DUCHIES = {
+    "d_zirakzigil", "d_barazinbar", "d_bundushathur",
+    "d_fuhmdusha", "d_barazmekhem",
+    "d_erebor", "d_gundabad", "d_goblin_town",
+    "d_belegost", "d_nogrod", "d_thakalgund",
+    "d_gabilgir", "d_zandith_dum",
+}
+
+
 class WarBorders:
     """Zeitabhängige politische Grenzen & Gebietskontrollen (Ringkrieg T.A. 3018–3019)."""
 
@@ -128,6 +137,8 @@ class WarBorders:
         for pid_str, p in self.provs.items():
             pid = int(pid_str)
             if pid >= max_pid or p.get("kind") in ("sea", "lake", "river"):
+                continue
+            if p.get("k") == "k_khazad_dum" or p.get("d") in _SUBTERRANEAN_DUCHIES:
                 continue
             # Innere unpassierbare Steilhänge/Ödland-Inseln (Mordor, Rohan-Wold, Belfalas) ihrem Reich
             # zuordnen, damit keine störenden „Amöben-Löcher“ mitten in den Reichen ausgespart werden

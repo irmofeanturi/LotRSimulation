@@ -66,6 +66,7 @@ _SYMBOL_LAYER_RANK = {
     "landmark_umbar": 3, "landmark_hobbiton": 3, "landmark_bree": 3, "landmark_pelargir": 3,
     "landmark_ghost_pass": 3, "landmark_argonath": 3, "landmark_cirith_ungol": 3,
     "landmark_dwarven_gate": 3, "landmark_dale": 3, "landmark_laketown": 3,
+    "landmark_beorns_house": 3, "landmark_stone_trolls": 3, "landmark_goblin_town": 3, "landmark_carrock": 3,
     "landmark_atlas_town": 3, "landmark_atlas_fort": 3, "landmark_atlas_ruin": 3, "landmark_atlas_harbor": 3,
     "village": 3, "village_shire": 3, "village_rohan": 3, "village_gondor": 3, "village_harad": 3, "village_rhun": 3,
     "orc_camp": 3, "spiderweb": 3,
@@ -708,9 +709,15 @@ def generate_all_symbols(
         (2455.4, 1020.0, 0.90, "landmark_atlas_harbor", 0),
         (2588.2, 1157.0, 0.88, "landmark_atlas_harbor", 0),
         (3916.3, 832.5,  0.86, "landmark_atlas_ruin",   0),
-        (3970.4, 992.5,  0.86, "landmark_atlas_ruin",   0),
         (4194.3, 1747.0, 0.86, "landmark_atlas_fort",   0),
         (4236.8, 1745.5, 0.86, "landmark_atlas_fort",   0),
+    ]
+    # Tier-3-Wahrzeichen ("Der Hobbit"): ausschließlich auf Detail-Stufe 4 sichtbar
+    tier2_landmarks = [
+        (3985.1, 1018.0, 0.96, "landmark_beorns_house", 0),
+        (3542.0, 1036.0, 0.94, "landmark_stone_trolls", 0),
+        (3804.0, 1016.0, 0.98, "landmark_goblin_town",  0),
+        (3970.4, 994.0,  0.92, "landmark_carrock",      0),
     ]
     clear_circles = [(hx, hy, hr) for hx, hy, _, _, _, hr in hero_mtns] + [
         (3528.9, 1517.0, 7.5),   # Schmaler Schutz nur für die Orthanc-Turmspitze in Nan Curunír
@@ -720,6 +727,7 @@ def generate_all_symbols(
         (4234.0, 1843.0, 9.0),   # Cirith Ungol
         (3626.0, 1304.0, 9.0),   # Moria-Westtor
         (3697.5, 1296.0, 9.0),   # Moria-Osttor
+        (3804.0, 1016.0, 8.5),   # Höhlen des Goblinkönigs im Hohen Pass freihalten
     ]
     def _clear_around_hero(lst):
         out = []
@@ -788,6 +796,9 @@ def generate_all_symbols(
         (3626, 1304, 9,  8),   # Moria-Westtor
         (3698, 1296, 9,  8),   # Moria-Osttor
         (4356, 910,  10, 9),   # Thal
+        (3985, 1018, 10, 9),   # Beorns Haus
+        (3542, 1036, 9,  8),   # Die drei Steintrolle
+        (3804, 1016, 8,  7),   # Höhlen des Goblinkönigs
     ):
         y0_v, y1_v = max(0, vy - ry_v), min(h, vy + ry_v + 1)
         x0_v, x1_v = max(0, vx - rx_v), min(w, vx + rx_v + 1)
@@ -1181,10 +1192,20 @@ def generate_all_symbols(
     fields_major = []
     fields_minor = []
 
-    # Büsche an Waldrändern & Hügeln -> Tier 2 (nur Stufe 4), NICHT in Mordor!
+    # Büsche an Waldrändern & Hügeln -> Tier 2 (nur Stufe 4), NICHT in Mordor, Schneezonen oder Wüsten!
+    snow_no_veg = (
+        above_treeline
+        | snow_pine_zone
+        | (y_1x_w < forod_snow_y)
+        | (densities["schnee"] > 28)
+    )
+    desert_no_bush = densities["wueste"] > 45
+
     forest_any = np.maximum(raw_leaf, raw_pine)
     bush_score = np.where((forest_any > 22.0) & (forest_any < 135.0), 110.0, 0.0).astype(np.float32)
     bush_score = np.maximum(bush_score, np.where(densities["huegel"] > 70, 80.0, 0.0).astype(np.float32))
+    bush_score[snow_no_veg] = 0.0
+    bush_score[desert_no_bush] = 0.0
     if mordor_half is not None:
         bush_score[mordor_half > 22] = 0.0
     if mordor_nurn_half is not None:
@@ -1202,13 +1223,13 @@ def generate_all_symbols(
         kind_fn=lambda x, y, v, r: ("bush", int(r.integers(0, 6))),
     )
 
-    # Grasbüschel auf offenen Ebenen & Steppen -> Tier 2 (nur Stufe 4), NICHT in Mordor!
+    # Grasbüschel auf offenen Ebenen & Steppen -> Tier 2 (nur Stufe 4), NICHT in Mordor oder Schnee!
     open_plains = (
         (water_mask[::2, ::2] == 0)
         & (forest_any < 40.0)
         & (mtn_score < 40.0)
         & (densities["wueste"] < 70)
-        & (densities["schnee"] < 70)
+        & (~snow_no_veg)
     )
     grass_score = np.where(open_plains, 90.0 * value_noise(gx, gy, 20.0, 9103), 0.0).astype(np.float32)
     if mordor_half is not None:
@@ -1455,6 +1476,7 @@ def generate_all_symbols(
         (tier1_landmarks, 1),
         (fields_major, 1), (villages_major, 1), (marsh_fallen_detail, 1), (dead_trees, 1),
         (named_ruin_syms_t1, 1), (vineyards, 1),
+        (tier2_landmarks, 2),
         (fields_minor, 2), (villages_minor, 2),
         (grasses, 2), (bushes, 2), (rocks, 2),
     ):

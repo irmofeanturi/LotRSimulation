@@ -2024,6 +2024,261 @@ def make_grass(variant=0, size=(18, 12), mode="papier"):
     return _downscale(img, w, h)
 
 
+def make_landmark_beorns_house(size=(60, 48), mode="papier"):
+    """Beorns Haus (Halle des Hautwechslers östlich der Felsenklippe):
+    langgestrecktes nordisches Holz-Langhaus mit steilem Giebeldach, Veranda,
+    niedriger Eichenhecke und angedeutetem Bienen-/Blumengarten am Rand."""
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    if mode == "farbe":
+        ink = (38, 26, 18, 248)
+        ink_soft = (64, 46, 30, 210)
+        wall = (196, 168, 128, 250)
+        wall_sh = (154, 124, 88, 250)
+        roof = (118, 82, 48, 252)
+        roof_sh = (82, 56, 34, 252)
+        hedge = (72, 114, 58, 232)
+        hedge_sh = (46, 82, 38, 238)
+        glow = (232, 186, 98, 215)
+        meadow = (152, 174, 116, 130)
+    else:
+        ink = (46, 32, 22, 245)
+        ink_soft = (76, 56, 40, 205)
+        wall = (224, 208, 178, 248)
+        wall_sh = (176, 154, 122, 248)
+        roof = (138, 106, 72, 250)
+        roof_sh = (98, 72, 48, 250)
+        hedge = (116, 122, 84, 225)
+        hedge_sh = (84, 88, 58, 232)
+        glow = (212, 176, 108, 205)
+        meadow = (182, 174, 138, 120)
+
+    lw = max(2, int(1.15 * ss))
+    lw_f = max(1, int(0.85 * ss))
+
+    # Zarter Wiesenfleck und niedrige Eichenhecke im Hintergrund
+    d.ellipse([W * 0.08, H * 0.44, W * 0.92, H * 0.88], fill=meadow)
+    for hx, hy, rx, ry in (
+        (0.16, 0.56, 0.09, 0.08), (0.26, 0.48, 0.08, 0.07),
+        (0.76, 0.48, 0.08, 0.07), (0.84, 0.58, 0.09, 0.08),
+    ):
+        d.ellipse([(hx - rx) * W, (hy - ry) * H, (hx + rx) * W, (hy + ry) * H], fill=hedge, outline=ink_soft, width=lw_f)
+        d.pieslice([(hx - rx) * W, (hy - ry) * H, (hx + rx) * W, (hy + ry) * H], -15, 135, fill=hedge_sh)
+
+    # Holzwände des Langhauses (Hauptschiff + östliche Giebelfront)
+    d.polygon([(W * 0.20, H * 0.48), (W * 0.58, H * 0.48), (W * 0.58, H * 0.74), (W * 0.20, H * 0.74)],
+              fill=wall, outline=ink, width=lw)
+    d.polygon([(W * 0.58, H * 0.48), (W * 0.80, H * 0.52), (W * 0.80, H * 0.74), (W * 0.58, H * 0.74)],
+              fill=wall_sh, outline=ink, width=lw)
+    # Eingangsveranda & Balken
+    d.rectangle([W * 0.25, H * 0.54, W * 0.38, H * 0.74], fill=wall_sh, outline=ink, width=lw_f)
+    d.rectangle([W * 0.64, H * 0.58, W * 0.73, H * 0.74], fill=ink_soft)
+    d.ellipse([W * 0.29, H * 0.60, W * 0.34, H * 0.66], fill=glow)
+
+    # Steiles Giebeldach mit First und Rauchabzug
+    d.polygon([(W * 0.16, H * 0.50), (W * 0.32, H * 0.24), (W * 0.66, H * 0.24), (W * 0.58, H * 0.50)],
+              fill=roof, outline=ink, width=lw)
+    d.polygon([(W * 0.66, H * 0.24), (W * 0.84, H * 0.54), (W * 0.58, H * 0.50)],
+              fill=roof_sh, outline=ink, width=lw)
+    # Gekreuzte Pferde-/Balkenköpfe am Giebel
+    d.line([(W * 0.64, H * 0.26), (W * 0.69, H * 0.17)], fill=ink, width=lw)
+    d.line([(W * 0.68, H * 0.26), (W * 0.63, H * 0.17)], fill=ink, width=lw)
+    # Kleine Bienenkörbe / Garten-Akzente vorne rechts
+    for bx, by in ((0.83, 0.72), (0.88, 0.75)):
+        d.ellipse([bx * W - 2.2 * ss, by * H - 2.6 * ss, bx * W + 2.2 * ss, by * H + 2.2 * ss],
+                  fill=glow, outline=ink, width=lw_f)
+    d.line([(W * 0.15, H * 0.76), (W * 0.88, H * 0.76)], fill=ink_soft, width=lw_f)
+    return _downscale(img, w, h)
+
+
+def make_landmark_stone_trolls(size=(56, 44), mode="papier"):
+    """Die drei zu Stein gewordenen Trolle (Bert, Tom & Bill) auf einer Lichtung
+    in den Trollhöhen: drei geduckte Felssilhouetten um eine alte Feuerstelle."""
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    if mode == "farbe":
+        ink = (34, 30, 26, 248)
+        ink_soft = (58, 52, 46, 210)
+        stone_lt = (164, 162, 152, 250)
+        stone_sh = (106, 108, 102, 252)
+        moss = (82, 118, 66, 220)
+        ash = (78, 68, 62, 225)
+    else:
+        ink = (42, 34, 26, 245)
+        ink_soft = (74, 62, 48, 205)
+        stone_lt = (196, 188, 170, 248)
+        stone_sh = (132, 122, 106, 248)
+        moss = (108, 114, 78, 215)
+        ash = (96, 82, 68, 220)
+
+    lw = max(2, int(1.10 * ss))
+    lw_f = max(1, int(0.82 * ss))
+
+    # Kleine Feuerstelle / Aschekreis in der Mitte
+    d.ellipse([W * 0.37, H * 0.68, W * 0.61, H * 0.82], fill=ash, outline=ink_soft, width=lw_f)
+    d.line([(W * 0.43, H * 0.75), (W * 0.55, H * 0.72)], fill=ink, width=lw_f)
+    d.line([(W * 0.44, H * 0.71), (W * 0.54, H * 0.77)], fill=ink, width=lw_f)
+
+    # Drei verschieden große, geduckte Steintroll-Figuren
+    trolls = [
+        # (cx_frac, base_y_frac, w_frac, h_frac, lean)
+        (0.24, 0.74, 0.16, 0.40,  0.04),
+        (0.50, 0.64, 0.18, 0.46, -0.02),
+        (0.76, 0.75, 0.17, 0.38, -0.05),
+    ]
+    for cx_f, by_f, wf, hf, lean in trolls:
+        cx, by = W * cx_f, H * by_f
+        tw, th = W * wf, H * hf
+        hx, hy = cx + W * lean, by - th * 0.88
+        body = [
+            (cx - tw * 0.52, by),
+            (cx - tw * 0.58, by - th * 0.48),
+            (cx - tw * 0.36, by - th * 0.76),
+            (hx - tw * 0.22, hy),
+            (hx + tw * 0.22, hy + th * 0.04),
+            (cx + tw * 0.44, by - th * 0.66),
+            (cx + tw * 0.56, by - th * 0.34),
+            (cx + tw * 0.48, by),
+        ]
+        shade = [
+            (hx, hy), (hx + tw * 0.22, hy + th * 0.04),
+            (cx + tw * 0.44, by - th * 0.66), (cx + tw * 0.56, by - th * 0.34),
+            (cx + tw * 0.48, by), (cx + tw * 0.02, by),
+        ]
+        d.polygon(body, fill=stone_lt)
+        d.polygon(shade, fill=stone_sh)
+        d.ellipse([hx - tw * 0.16, hy + th * 0.12, hx + tw * 0.24, hy + th * 0.30], fill=moss)
+        d.polygon(body, outline=ink, width=lw)
+        d.line([(cx + tw * 0.04, hy + th * 0.10), (cx - tw * 0.04, by - th * 0.12)], fill=ink_soft, width=lw_f)
+
+    return _downscale(img, w, h)
+
+
+def make_landmark_goblin_town(size=(62, 50), mode="papier"):
+    """Höhlen des Goblinkönigs (Orkstadt unter dem Hohen Pass im Nebelgebirge):
+    düsterer, gezackter Felsenschlund im Gebirgsmassiv mit grobem Holzsteg und Fackelglut."""
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    if mode == "farbe":
+        ink = (26, 22, 22, 250)
+        ink_soft = (50, 44, 42, 220)
+        rock_lt = (138, 134, 130, 252)
+        rock_sh = (82, 80, 82, 252)
+        rock_dk = (48, 46, 50, 255)
+        cave = (18, 14, 16, 255)
+        wood = (112, 82, 54, 240)
+        ember = (232, 118, 42, 230)
+    else:
+        ink = (36, 26, 20, 248)
+        ink_soft = (66, 52, 42, 215)
+        rock_lt = (170, 156, 138, 250)
+        rock_sh = (108, 94, 80, 250)
+        rock_dk = (66, 54, 46, 252)
+        cave = (26, 20, 16, 252)
+        wood = (128, 96, 66, 238)
+        ember = (224, 128, 56, 220)
+
+    lw = max(2, int(1.25 * ss))
+    lw_f = max(1, int(0.85 * ss))
+
+    # Zerklüfteter dunkler Nebelgebirgs-Fels um den Höhleneingang
+    outer = [
+        (W * 0.08, H * 0.84), (W * 0.18, H * 0.44), (W * 0.34, H * 0.24),
+        (W * 0.50, H * 0.12), (W * 0.68, H * 0.26), (W * 0.84, H * 0.48),
+        (W * 0.92, H * 0.84),
+    ]
+    east_sh = [
+        (W * 0.50, H * 0.12), (W * 0.68, H * 0.26), (W * 0.84, H * 0.48),
+        (W * 0.92, H * 0.84), (W * 0.52, H * 0.84), (W * 0.54, H * 0.42),
+    ]
+    d.polygon(outer, fill=rock_lt)
+    d.polygon(east_sh, fill=rock_sh)
+    d.polygon([(W * 0.54, H * 0.42), (W * 0.84, H * 0.48), (W * 0.92, H * 0.84), (W * 0.62, H * 0.84)], fill=rock_dk)
+    d.line(outer, fill=ink, width=lw, joint="curve")
+    d.line([(W * 0.50, H * 0.12), (W * 0.54, H * 0.36)], fill=ink, width=lw)
+
+    # Gezackter schwarzer Höhlenschlund (Goblin-Gate) + Stalaktiten-Zähne
+    mouth = [
+        (W * 0.30, H * 0.84), (W * 0.33, H * 0.54), (W * 0.44, H * 0.41),
+        (W * 0.52, H * 0.46), (W * 0.62, H * 0.39), (W * 0.68, H * 0.56),
+        (W * 0.70, H * 0.84),
+    ]
+    d.polygon(mouth, fill=cave, outline=ink, width=lw)
+    # Grobes Ork-Holzgerüst & kleiner glimmender Fackelschein
+    d.line([(W * 0.26, H * 0.82), (W * 0.42, H * 0.68), (W * 0.68, H * 0.72), (W * 0.78, H * 0.84)], fill=wood, width=max(2, int(1.3 * ss)))
+    d.line([(W * 0.42, H * 0.68), (W * 0.40, H * 0.84)], fill=ink, width=lw_f)
+    d.line([(W * 0.65, H * 0.71), (W * 0.67, H * 0.84)], fill=ink, width=lw_f)
+    d.ellipse([W * 0.47, H * 0.60, W * 0.54, H * 0.67], fill=ember)
+    return _downscale(img, w, h)
+
+
+def make_landmark_carrock(size=(54, 48), mode="papier"):
+    """Die Felsenklippe (The Carrock): steiler einsamer Felszacken mitten im Anduin
+    mit gehauenen Steinstufen und zarten Wasserwellen am Fuß."""
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    if mode == "farbe":
+        ink = (36, 30, 26, 248)
+        ink_soft = (64, 56, 48, 210)
+        rock_lt = (182, 174, 158, 252)
+        rock_sh = (114, 108, 100, 252)
+        rock_dk = (74, 70, 68, 255)
+        wave = (96, 146, 174, 195)
+    else:
+        ink = (46, 34, 24, 245)
+        ink_soft = (78, 60, 44, 205)
+        rock_lt = (210, 196, 170, 250)
+        rock_sh = (138, 120, 96, 250)
+        rock_dk = (92, 76, 58, 252)
+        wave = (116, 148, 156, 185)
+
+    lw = max(2, int(1.18 * ss))
+    lw_f = max(1, int(0.82 * ss))
+
+    # Zarte Wasserwellen um den Fuß der Flussinsel
+    for y_w, x0_w, x1_w in ((0.81, 0.14, 0.86), (0.87, 0.24, 0.76)):
+        d.line([(W * x0_w, H * y_w), (W * 0.50, H * (y_w + 0.025)), (W * x1_w, H * y_w)], fill=wave, width=lw_f, joint="curve")
+
+    # Steiler, schroffer Felsklotz mit flachem Gipfelplateau
+    rock = [
+        (W * 0.22, H * 0.80), (W * 0.30, H * 0.44), (W * 0.41, H * 0.18),
+        (W * 0.57, H * 0.16), (W * 0.69, H * 0.42), (W * 0.78, H * 0.80),
+    ]
+    sh_poly = [
+        (W * 0.52, H * 0.165), (W * 0.57, H * 0.16), (W * 0.69, H * 0.42),
+        (W * 0.78, H * 0.80), (W * 0.50, H * 0.80), (W * 0.53, H * 0.45),
+    ]
+    dk_poly = [
+        (W * 0.57, H * 0.16), (W * 0.69, H * 0.42), (W * 0.78, H * 0.80), (W * 0.64, H * 0.80),
+    ]
+    d.polygon(rock, fill=rock_lt)
+    d.polygon(sh_poly, fill=rock_sh)
+    d.polygon(dk_poly, fill=rock_dk)
+    d.polygon(rock, outline=ink, width=lw)
+    d.line([(W * 0.52, H * 0.165), (W * 0.53, H * 0.45), (W * 0.50, H * 0.80)], fill=ink, width=lw_f)
+    # Eingehauene Stufen & Felsrisse an der Westflanke
+    for sy in (0.34, 0.44, 0.54, 0.64):
+        sx = W * (0.40 - (sy - 0.34) * 0.14)
+        d.line([(sx, H * sy), (sx + W * 0.07, H * (sy + 0.025))], fill=ink_soft, width=lw_f)
+    return _downscale(img, w, h)
+
+
 def make_rock(variant=0, size=(22, 14), mode="papier"):
     """Kleine Felsbrocken & Geröllgruppe für Gebirgsränder (nur Stufe 4)."""
     rng = random.Random(8900 + variant * 53)
@@ -2139,6 +2394,10 @@ def build_symbol_bank(mode="papier"):
             "bush":        [_to_nacht_engraving(make_bush(i, mode="papier")) for i in range(6)],
             "grass":       [_to_nacht_engraving(make_grass(i, mode="papier")) for i in range(6)],
             "rock":        [_to_nacht_engraving(make_rock(i, mode="papier")) for i in range(6)],
+            "landmark_beorns_house": [_to_nacht_engraving(make_landmark_beorns_house(mode="papier"))],
+            "landmark_stone_trolls": [_to_nacht_engraving(make_landmark_stone_trolls(mode="papier"))],
+            "landmark_goblin_town":  [_to_nacht_engraving(make_landmark_goblin_town(mode="papier"))],
+            "landmark_carrock":      [_to_nacht_engraving(make_landmark_carrock(mode="papier"))],
         }
 
     if mode != "farbe":
@@ -2179,6 +2438,10 @@ def build_symbol_bank(mode="papier"):
             "bush":        [make_bush(i, mode="papier") for i in range(6)],
             "grass":       [make_grass(i, mode="papier") for i in range(6)],
             "rock":        [make_rock(i, mode="papier") for i in range(6)],
+            "landmark_beorns_house": [make_landmark_beorns_house(mode="papier")],
+            "landmark_stone_trolls": [make_landmark_stone_trolls(mode="papier")],
+            "landmark_goblin_town":  [make_landmark_goblin_town(mode="papier")],
+            "landmark_carrock":      [make_landmark_carrock(mode="papier")],
         }
 
     # --- Tolkien-Farb-Atlas-Stil ---
@@ -2232,4 +2495,8 @@ def build_symbol_bank(mode="papier"):
         "bush":          [make_bush(i, mode="farbe") for i in range(6)],
         "grass":         [make_grass(i, mode="farbe") for i in range(6)],
         "rock":          [make_rock(i, mode="farbe") for i in range(6)],
+        "landmark_beorns_house": [make_landmark_beorns_house(mode="farbe")],
+        "landmark_stone_trolls": [make_landmark_stone_trolls(mode="farbe")],
+        "landmark_goblin_town":  [make_landmark_goblin_town(mode="farbe")],
+        "landmark_carrock":      [make_landmark_carrock(mode="farbe")],
     }

@@ -403,10 +403,11 @@ def main():
         [(3528.9, 1534.3), (3540, 1564), (3538, 1596), (3566, 1644), (3606, 1666), (3646, 1692), (3680.8, 1703.2)], 16.0
     )
 
-    # Amon Hen -> über West-Emyn-Muil, Ostwall von Rohan & die hügelige Ost-Emnet -> Fangorn
+    # Amon Hen -> über West-Emyn-Muil, Ostwall von Rohan & die hügelige Ost-Emnet (Treffen mit Éomer) ->
+    # Uruk-hai-Überfallplatz am Ostrand Fangorns -> erst danach westwärts in den Fangorn-Wald
     emnet_fangorn = _sample_polyline_by_step(
         [(4018.0, 1649.0), (3984, 1633), (3942, 1604), (3886, 1598), (3824, 1574),
-         (3768, 1570), (3714, 1546), (3666, 1542), (3628.0, 1528.0)], 16.0
+         (3804, 1572), (3776, 1550), (3722, 1546), (3666, 1542), (3628.0, 1528.0)], 16.0
     )
 
     # Fangorn -> über die Entwasser-Ebenen -> Edoras (Aragorn, Legolas, Gimli & Gandalf)
@@ -522,20 +523,20 @@ def main():
         "0.452,0.556": (3534.0, 1582.0),   # Dol Baran (Palantír)
         "0.470,0.522": (3584.0, 1528.0),   # Entthing -> Marsch auf Isengart
         "0.466,0.585": (3585.0, 1630.0),   # Gandalf reitet zu Erkenbrand (Westfold)
-        "0.502,0.590": (3702.0, 1612.0),   # Gandalf reitet ab Edoras am Schneeborn/Entwasser nach Norden
-        "0.496,0.555": (3698.0, 1574.0),   # 3. März: Treffen mit Éomer in der Entwasser-Ebene
-        "0.474,0.576": (3632.0, 1610.0),   # gemeinsamer Ritt entlang der Entwasser nach Helms Klamm
+        "0.502,0.590": (3778.0, 1608.0),   # Gandalf reitet ab Edoras über die Ost-Emnet nach Norden
+        "0.496,0.555": (3798.0, 1546.0),   # 3. März: Treffen mit Éomer in der offenen Ost-Emnet (östlich Fangorns)
+        "0.474,0.576": (3684.0, 1656.0),   # gemeinsamer Eilritt weit südlich von Fangorn nach Helms Klamm
     }
     inline_norm = {k: _px_to_norm(v) for k, v in inline_px.items()}
 
     # Zeitgebundene Spezialetappen (Tag + normierte Koordinaten, z. B. Gandalfs Suche nach Éomer)
     gandalf_eomer_pts = [
-        (162.33, (3690.0, 1658.0)),
-        (162.67, (3702.0, 1612.0)),
-        (163.00, (3698.0, 1574.0)),
-        (163.35, (3654.0, 1598.0)),
-        (163.65, (3612.0, 1618.0)),
-        (163.85, (3584.0, 1636.0)),
+        (162.33, (3730.0, 1664.0)),
+        (162.67, (3778.0, 1608.0)),
+        (163.00, (3798.0, 1546.0)),
+        (163.35, (3756.0, 1638.0)),
+        (163.65, (3684.0, 1656.0)),
+        (163.85, (3618.0, 1646.0)),
     ]
     timed_legs = {
         "Gandalf:Edoras->Helm's Deep": [[d, *_px_to_norm(pt)] for d, pt in gandalf_eomer_pts],

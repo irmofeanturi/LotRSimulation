@@ -5,6 +5,7 @@
     "bree":         {"de": "Breeland",     "en": "Bree-land"},
     "wetterspitze": {"de": "Wetterspitze", "en": "Weathertop"},
     "bruchtal":     {"de": "Bruchtal",     "en": "Rivendell"},
+    "nebelgebirge": {"de": "Nebelgebirge & Anduin", "en": "Misty Mountains & Anduin"},
     "moria":        {"de": "Moria",        "en": "Moria"},
     "lorien":       {"de": "Lothlórien",   "en": "Lothlórien"},
     "anduin":       {"de": "Anduin",       "en": "Anduin"},
@@ -67,7 +68,7 @@
       "text": {"de": "Alte dreibögige Steinbrücke über den Weißquell, jenseits der die einsamen Trollhöhen bis Bruchtal ansteigen.", "en": "Ancient three-arched stone span over the Hoarwell marking the entry to the lonely Trollshaws."}
     },
     {
-      "id": "stone_trolls_clearing", "region": "wetterspitze", "x": 3542.0, "y": 1036.0, "min_zoom": 2.80, "icon": "statue",
+      "id": "stone_trolls_clearing", "region": "wetterspitze", "x": 3542.0, "y": 1046.0, "min_zoom": 2.80, "icon": "statue",
       "name": {"de": "Versteinerte Trolle", "en": "Stone Trolls' Clearing"},
       "text": {"de": "Abgelegene Waldlichtung in den Trollhöhen, auf der drei gewaltige Steingestalten vom Morgenlicht gebannt wurden.", "en": "Hidden glade in the Trollshaws where three hulking figures stand frozen into mossy stone."}
     },
@@ -96,6 +97,21 @@
       "id": "redhorn_approach", "region": "bruchtal", "x": 3648.0, "y": 1244.0, "min_zoom": 2.75, "icon": "pass",
       "name": {"de": "Anstieg zum Rothornpass", "en": "Redhorn Gate Approach"},
       "text": {"de": "Steiler Gebirgspfad am Fuß des Caradhras, auf dem Stürme den Übergang über das Nebelgebirge erzwingen können.", "en": "Steep mountain trail beneath Caradhras where fierce winter storms often bar the high pass."}
+    },
+    {
+      "id": "goblin_town_caves", "region": "nebelgebirge", "x": 3804.0, "y": 1025.0, "min_zoom": 2.75, "icon": "cave",
+      "name": {"de": "Höhlen des Goblinkönigs", "en": "Goblin-town Caves"},
+      "text": {"de": "Finsteres Stollenwerk tief unter dem Hohen Pass im Nebelgebirge, in dem einst Thorins Gemeinschaft vor den Orks floh.", "en": "Dark labyrinth of caverns beneath the High Pass where Thorin's company escaped the Great Goblin."}
+    },
+    {
+      "id": "the_carrock", "region": "nebelgebirge", "x": 3970.4, "y": 1004.0, "min_zoom": 2.80, "icon": "stone",
+      "name": {"de": "Die Felsenklippe (Carrock)", "en": "The Carrock"},
+      "text": {"de": "Steiler, mitten aus der Strömung des oberen Anduin aufragender Felszacken mit Stufen, auf den die Adler Bilbos Gruppe trugen.", "en": "Steep crag rising amid the upper Anduin with stone-cut steps where the Eagles set down Bilbo's company."}
+    },
+    {
+      "id": "beorns_house", "region": "nebelgebirge", "x": 3985.1, "y": 1027.0, "min_zoom": 2.75, "icon": "inn",
+      "name": {"de": "Beorns Haus", "en": "Beorn's Hall"},
+      "text": {"de": "Großes Holz-Langhaus mit Eichenhecke und Bienenstöcken östlich des Anduin, Zuflucht bei Beorn dem Hautwechsler.", "en": "Great timber hall ringed by oak hedges and bee-pastures east of the Anduin, home of Beorn the skin-changer."}
     },
 
     {
