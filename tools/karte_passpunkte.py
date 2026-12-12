@@ -522,8 +522,24 @@ def main():
         "0.452,0.556": (3534.0, 1582.0),   # Dol Baran (Palantír)
         "0.470,0.522": (3584.0, 1528.0),   # Entthing -> Marsch auf Isengart
         "0.466,0.585": (3585.0, 1630.0),   # Gandalf reitet zu Erkenbrand (Westfold)
+        "0.502,0.590": (3702.0, 1612.0),   # Gandalf reitet ab Edoras am Schneeborn/Entwasser nach Norden
+        "0.496,0.555": (3698.0, 1574.0),   # 3. März: Treffen mit Éomer in der Entwasser-Ebene
+        "0.474,0.576": (3632.0, 1610.0),   # gemeinsamer Ritt entlang der Entwasser nach Helms Klamm
     }
     inline_norm = {k: _px_to_norm(v) for k, v in inline_px.items()}
+
+    # Zeitgebundene Spezialetappen (Tag + normierte Koordinaten, z. B. Gandalfs Suche nach Éomer)
+    gandalf_eomer_pts = [
+        (162.33, (3690.0, 1658.0)),
+        (162.67, (3702.0, 1612.0)),
+        (163.00, (3698.0, 1574.0)),
+        (163.35, (3654.0, 1598.0)),
+        (163.65, (3612.0, 1618.0)),
+        (163.85, (3584.0, 1636.0)),
+    ]
+    timed_legs = {
+        "Gandalf:Edoras->Helm's Deep": [[d, *_px_to_norm(pt)] for d, pt in gandalf_eomer_pts],
+    }
 
     payload = {
         "meta": {
@@ -541,6 +557,7 @@ def main():
         "locations": locs_norm,
         "waypoints": waypoints,
         "legs": legs_norm,
+        "timed_legs": timed_legs,
         "inline_waypoints": inline_norm,
     }
     with open(OUT_JSON, "w", encoding="utf-8") as f:

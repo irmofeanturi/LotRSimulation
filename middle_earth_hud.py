@@ -556,8 +556,9 @@ def load_eigene_coordinates():
         if len(parts) == 2:
             wp_map[(round(float(parts[0]), 4), round(float(parts[1]), 4))] = (float(xy[0]), float(xy[1]))
 
-    # 4. Hochauflösende Etappen (legs) + Fallback auf wp_map in TRACKS einsetzen
+    # 4. Hochauflösende Etappen (legs) + zeitgebundene Etappen + Fallback auf wp_map in TRACKS einsetzen
     legs = payload.get("legs", {})
+    timed_legs = payload.get("timed_legs", {})
     for track in TRACKS:
         kfs = track["keyframes"]
         new_kfs = []
@@ -574,8 +575,16 @@ def load_eigene_coordinates():
                 if j < n_kf:
                     day_j, loc_j = kfs[j]
                     leg_key = f"{loc_i}->{loc_j}"
-                    # Gandalf reitet ab Edoras nach Norden zu Éomer (eigene Inline-Wegpunkte statt direkter Straße)
-                    use_leg = not (track["name"] == "Gandalf the White" and leg_key == "Edoras->Helm's Deep")
+                    # Gandalf reitet ab Edoras nach Norden zu Éomer (eigene synchronisierte Etappe)
+                    is_gandalf_eomer = (track["name"] == "Gandalf the White" and leg_key == "Edoras->Helm's Deep")
+                    tleg = timed_legs.get("Gandalf:Edoras->Helm's Deep") if is_gandalf_eomer else None
+                    if tleg and loc_i != loc_j and day_j > day_i:
+                        for d_pt, nx, ny in tleg:
+                            if day_i < float(d_pt) < day_j:
+                                new_kfs.append((float(d_pt), (float(nx), float(ny))))
+                        i = j
+                        continue
+                    use_leg = not is_gandalf_eomer
                     leg_pts = legs.get(leg_key) if use_leg else None
                     if leg_pts and loc_i != loc_j and day_j > day_i:
                         # Zeitpunkte nach Bogenlänge längs der präzisen Straßen-/Flussetappe verteilen
@@ -1591,7 +1600,9 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
     und skaliert während laufenden Zooms den vorhandenen Cache (< 0,5 ms)."""
     global _PAD_REBUILT_FRAME
     hname = hovered["name"] if hovered else None
-    zkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, MAP_STYLE)
+    fade_other = (HOVER_OTHER_PATH is not None and hovered is None)
+    fade_tracks = (hovered is not None) or fade_other
+    zkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, fade_other, MAP_STYLE)
     cached = _SCREEN_CACHE.get("ahead_pad")
     sc = eff_scale()
     if cached is not None and cached["zkey"] == zkey:
@@ -1604,7 +1615,7 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
             surf.blit(cached["surf"], (dx - _AHEAD_PAD, dy - _AHEAD_PAD))
             return
 
-    if fast_zoom and cached is not None and cached.get("hname") == hname:
+    if fast_zoom and cached is not None and cached.get("hname") == hname and cached.get("fade_other") == fade_other:
         if _blit_scaled_pad(surf, cached, current_view()):
             return
 
@@ -1626,7 +1637,7 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
     if dirty.w > 0 and dirty.h > 0:
         for track in TRACKS:
             if track is not hovered:
-                _draw_ahead(big, track, False, fade=hovered is not None, offset=off, bounds=bounds)
+                _draw_ahead(big, track, False, fade=fade_tracks, offset=off, bounds=bounds)
         if hovered is not None:
             _draw_ahead(big, hovered, True, offset=off, bounds=bounds)
     layer = _reuse_pad_layer("ahead_layer", pw, ph, dirty)
@@ -1637,7 +1648,7 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
     vx0 = vx - _AHEAD_PAD / sc
     vy0 = vy - _AHEAD_PAD / sc
     _SCREEN_CACHE["ahead_pad"] = {
-        "zkey": zkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
+        "zkey": zkey, "hname": hname, "fade_other": fade_other, "cam_x": CAM_X, "cam_y": CAM_Y,
         "vx0": vx0, "vy0": vy0, "vw_cov": pw / sc, "vh_cov": ph / sc,
         "surf": layer, "dirty": dirty,
     }
@@ -2085,12 +2096,13 @@ def draw_tracks(surf, day, fast_zoom=False):
     tight 2x scratch buffer (< 0.8 ms per live playback frame)."""
     global _PAD_REBUILT_FRAME
     hovered = next((t for t in TRACKS if t["name"] == HOVER_TRACK), None)
-    fade = hovered is not None
+    fade_other = (HOVER_OTHER_PATH is not None and hovered is None)
+    fade = (hovered is not None) or fade_other
     _blit_ahead_layer(surf, hovered, fast_zoom=fast_zoom)
 
     hname = hovered["name"] if hovered else None
     leg_idxs = tuple(_track_leg_idx(t, day) for t in TRACKS)
-    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, leg_idxs, MAP_STYLE)
+    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, fade_other, leg_idxs, MAP_STYLE)
     cached = _SCREEN_CACHE.get("travel_pad")
     sc = eff_scale()
     pad_blitted = False
@@ -2103,7 +2115,7 @@ def draw_tracks(surf, day, fast_zoom=False):
             surf.blit(cached["surf"], (dx - _TRAVEL_PAD, dy - _TRAVEL_PAD))
             pad_blitted = True
 
-    if not pad_blitted and fast_zoom and cached is not None and cached.get("hname") == hname:
+    if not pad_blitted and fast_zoom and cached is not None and cached.get("hname") == hname and cached.get("fade_other") == fade_other:
         if _blit_scaled_pad(surf, cached, current_view()):
             pad_blitted = True
 
@@ -2188,7 +2200,7 @@ def draw_tracks(surf, day, fast_zoom=False):
             layer.blit(pygame.transform.smoothscale(big.subsurface(src), dirty.size), dirty.topleft)
         vx, vy, vw, vh = current_view()
         cached = _SCREEN_CACHE["travel_pad"] = {
-            "tkey": tkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
+            "tkey": tkey, "hname": hname, "fade_other": fade_other, "cam_x": CAM_X, "cam_y": CAM_Y,
             "vx0": vx - ox / sc, "vy0": vy - oy / sc, "vw_cov": pw / sc, "vh_cov": ph / sc,
             "surf": layer, "dirty": dirty, "first": list(first.keys()), "first_d": first,
             "latest": latest, "chev_rem": chev_rem,
@@ -2196,7 +2208,7 @@ def draw_tracks(surf, day, fast_zoom=False):
         surf.blit(layer, (-ox, -oy))
 
     # Aktive wachsende Endstücke (nur laufende Etappe i von kfs[i][0] bis day) in engem 2x-Scratch-Buffer + Pan-Cache
-    tip_key = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, round(day, 3), MAP_STYLE)
+    tip_key = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, fade_other, round(day, 3), MAP_STYLE)
     tip_cache = _SCREEN_CACHE.get("travel_tips")
     tip_blitted = False
     if tip_cache is not None and tip_cache["key"] == tip_key:
@@ -4737,7 +4749,8 @@ def main():
         if SHOW_FELLOWSHIP:
             draw_waypoints(screen)
         other_seals = []
-        if OTHER_PATHS is not None and SHOW_OTHER_PATHS:
+        other_on_top = (HOVER_OTHER_PATH is not None and OTHER_PATHS is not None and SHOW_OTHER_PATHS)
+        if OTHER_PATHS is not None and SHOW_OTHER_PATHS and not other_on_top:
             other_seals = OTHER_PATHS.draw(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
                 fade_all=(SHOW_FELLOWSHIP and HOVER_TRACK is not None), fast_zoom=zooming, minute=minute,
@@ -4745,6 +4758,12 @@ def main():
             )
         if SHOW_FELLOWSHIP:
             draw_tracks(screen, day, fast_zoom=zooming)
+        if other_on_top:
+            other_seals = OTHER_PATHS.draw(
+                screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
+                fade_all=False, fast_zoom=zooming, minute=minute,
+                draw_seals=False, hover_id=HOVER_OTHER_PATH, map_style=MAP_STYLE,
+            )
         if CITY_ICONS is not None:
             CITY_ICONS.draw(
                 screen, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM, LANG,
