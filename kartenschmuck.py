@@ -192,6 +192,7 @@ class MapArt:
         self._cache = OrderedDict()
         self._vignette_cache = {}
         self._stain_cache = {}
+        self._scale_bar_cache = {}
         self._scale_font = None
         self._scale_font_sm = None
 
@@ -400,34 +401,66 @@ class MapArt:
         bx = map_w - box_w - 14
         by = map_h - box_h - 12
 
-        # Pergament-Plakette für 100% Lesbarkeit in Papier- und Farbstil
-        plate = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
-        pygame.draw.rect(plate, (244, 236, 214, 222), plate.get_rect(), border_radius=5)
-        pygame.draw.rect(plate, (92, 70, 48, 210), plate.get_rect(), 1, border_radius=5)
+        sb_key = (bar_px, leagues, miles, lang, map_style)
+        plate = self._scale_bar_cache.get(sb_key)
+        if plate is None:
+            if map_style == "nacht":
+                bg_c = (24, 23, 30, 232)
+                bd_c = (168, 142, 86, 215)
+                in_c = (96, 80, 52, 145)
+                seg_dark = (42, 40, 50)
+                seg_light = (196, 170, 112)
+                tick_c = (176, 152, 98)
+                top_txt_c = (230, 222, 202)
+                bot_txt_c = (166, 156, 136)
+            elif map_style == "farbe":
+                bg_c = (230, 221, 196, 226)
+                bd_c = (72, 58, 40, 215)
+                in_c = (146, 118, 66, 135)
+                seg_dark = (38, 28, 20)
+                seg_light = (240, 232, 210)
+                tick_c = (38, 28, 20)
+                top_txt_c = (36, 28, 20)
+                bot_txt_c = (78, 62, 44)
+            else:
+                bg_c = (244, 236, 214, 224)
+                bd_c = (92, 70, 48, 215)
+                in_c = (176, 134, 62, 130)
+                seg_dark = (44, 30, 20)
+                seg_light = (248, 242, 224)
+                tick_c = (44, 30, 20)
+                top_txt_c = (44, 30, 20)
+                bot_txt_c = (92, 68, 46)
+
+            plate = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
+            pr = plate.get_rect()
+            pygame.draw.rect(plate, bg_c, pr, border_radius=5)
+            pygame.draw.rect(plate, bd_c, pr, 1, border_radius=5)
+            pygame.draw.rect(plate, in_c, pr.inflate(-4, -4), 1, border_radius=3)
+
+            x0 = (box_w - bar_px) // 2
+            y_bar = 20
+            h_bar = 6
+            n_seg = 4
+            for i in range(n_seg):
+                sx0 = x0 + int(round(bar_px * i / n_seg))
+                sx1 = x0 + int(round(bar_px * (i + 1) / n_seg))
+                col = seg_dark if i % 2 == 0 else seg_light
+                pygame.draw.rect(plate, col, pygame.Rect(sx0, y_bar, max(1, sx1 - sx0), h_bar))
+            pygame.draw.rect(plate, tick_c, pygame.Rect(x0, y_bar, bar_px, h_bar), 1)
+            for sx in (x0, x0 + bar_px // 2, x0 + bar_px):
+                pygame.draw.line(plate, tick_c, (sx, y_bar - 3), (sx, y_bar + h_bar + 2), 1)
+
+            lbl_top = self._scale_font.render(f"0          {leagues} {u_lg}", True, top_txt_c)
+            if lbl_top.get_width() > box_w - 10:
+                lbl_top = self._scale_font.render(f"{leagues} {u_lg}", True, top_txt_c)
+            plate.blit(lbl_top, lbl_top.get_rect(midbottom=(box_w // 2, y_bar - 3)))
+
+            lbl_bot = self._scale_font_sm.render(f"{miles} {u_mi}", True, bot_txt_c)
+            plate.blit(lbl_bot, lbl_bot.get_rect(midtop=(box_w // 2, y_bar + h_bar + 2)))
+            if pygame.display.get_surface() is not None:
+                plate = plate.convert_alpha()
+            if len(self._scale_bar_cache) >= 24:
+                self._scale_bar_cache.clear()
+            self._scale_bar_cache[sb_key] = plate
         surf.blit(plate, (bx, by))
-
-        x0 = bx + (box_w - bar_px) // 2
-        y_bar = by + 20
-        h_bar = 6
-        ink = (44, 30, 20)
-        cream = (248, 242, 224)
-
-        # 4 abwechselnde Maßstabs-Segmente
-        n_seg = 4
-        for i in range(n_seg):
-            sx0 = x0 + int(round(bar_px * i / n_seg))
-            sx1 = x0 + int(round(bar_px * (i + 1) / n_seg))
-            col = ink if i % 2 == 0 else cream
-            pygame.draw.rect(surf, col, pygame.Rect(sx0, y_bar, max(1, sx1 - sx0), h_bar))
-        pygame.draw.rect(surf, ink, pygame.Rect(x0, y_bar, bar_px, h_bar), 1)
-        for sx in (x0, x0 + bar_px // 2, x0 + bar_px):
-            pygame.draw.line(surf, ink, (sx, y_bar - 3), (sx, y_bar + h_bar + 2), 1)
-
-        # Beschriftung: oben Wegstunden / leagues, unten Meilen / miles
-        lbl_top = self._scale_font.render(f"0          {leagues} {u_lg}", True, ink)
-        if lbl_top.get_width() > box_w - 10:
-            lbl_top = self._scale_font.render(f"{leagues} {u_lg}", True, ink)
-        surf.blit(lbl_top, lbl_top.get_rect(midbottom=(bx + box_w // 2, y_bar - 3)))
-
-        lbl_bot = self._scale_font_sm.render(f"{miles} {u_mi}", True, (92, 68, 46))
-        surf.blit(lbl_bot, lbl_bot.get_rect(midtop=(bx + box_w // 2, y_bar + h_bar + 2)))

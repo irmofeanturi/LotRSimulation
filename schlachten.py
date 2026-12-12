@@ -394,8 +394,9 @@ class BattlesLayer:
             if sb is None or day < sb["start_day"]:
                 self.selected_id = None
 
-    def draw_card(self, surf, fonts, day, map_w, map_h, lang="de", has_region_card=False, has_bottom_pill=False):
-        """Zeichnet die Schlacht-Detailkarte im Pergament-Folio-Stil (Hover oder angeklickt)."""
+    def draw_card(self, surf, fonts, day, map_w, map_h, lang="de",
+                  has_region_card=False, has_bottom_pill=False, map_style="papier"):
+        """Zeichnet die Schlacht-Detailkarte im Pergament-/Atlas-/Kupferstich-Stil (Hover oder angeklickt)."""
         self._card_rect = None
         self._close_rect = None
         bid = self.selected_id or self.hover_id
@@ -406,15 +407,64 @@ class BattlesLayer:
             return
 
         st = self.outcome_styles.get(b["outcome_side"], {})
-        accent = tuple(st.get("color", (146, 84, 52)))
+        accent_raw = tuple(st.get("color", (146, 84, 52)))
         is_pinned = (self.selected_id == bid)
+
+        if map_style == "nacht":
+            bg_c = (24, 23, 30, 242)
+            bd_c = (168, 142, 86, 224)
+            in_c = (96, 80, 52, 165)
+            div_c = (74, 66, 56)
+            div2_c = (66, 58, 50)
+            title_c = (232, 224, 204)
+            lbl_c = (168, 158, 138)
+            body_c = (212, 202, 182)
+            sum_c = (196, 188, 168)
+            grp_hdr_c = (154, 186, 128)
+            grp_c = (206, 198, 178)
+            cls_bg = (42, 39, 50)
+            cls_bd = (128, 108, 72)
+            cls_fg = (224, 214, 194)
+            accent = tuple(min(255, int(c * 0.65 + 235 * 0.35)) for c in accent_raw)
+        elif map_style == "farbe":
+            bg_c = (232, 223, 198, 244)
+            bd_c = (64, 52, 36, 235)
+            in_c = (146, 118, 66, 175)
+            div_c = (156, 142, 112)
+            div2_c = (164, 148, 118)
+            title_c = (36, 28, 20)
+            lbl_c = (84, 68, 48)
+            body_c = (48, 38, 26)
+            sum_c = (54, 42, 30)
+            grp_hdr_c = (68, 88, 48)
+            grp_c = (46, 38, 28)
+            cls_bg = (210, 198, 170)
+            cls_bd = (108, 88, 62)
+            cls_fg = (56, 40, 26)
+            accent = accent_raw
+        else:
+            bg_c = (245, 237, 216, 246)
+            bd_c = (62, 42, 24, 238)
+            in_c = (176, 134, 62, 185)
+            div_c = (194, 174, 138)
+            div2_c = (204, 186, 150)
+            title_c = (42, 28, 18)
+            lbl_c = (112, 92, 66)
+            body_c = (56, 42, 30)
+            sum_c = (62, 48, 36)
+            grp_hdr_c = (84, 102, 60)
+            grp_c = (54, 44, 34)
+            cls_bg = (226, 214, 188)
+            cls_bd = (124, 102, 74)
+            cls_fg = (76, 54, 38)
+            accent = accent_raw
 
         f_hdr = fonts.get("panel_lbl") or fonts["small"]
         f_title = fonts.get("panel_med") or fonts["med"]
         f_body = fonts.get("panel_sm") or fonts["small"]
 
         card_w = min(355, max(280, map_w - 40))
-        pad = 13
+        pad = 14
         inner_w = card_w - 2 * pad
 
         title_lines = _wrap_lines(b["name"].get(lang) or b["name"].get("de", ""), f_title, inner_w - 22)
@@ -441,46 +491,50 @@ class BattlesLayer:
         bottom_margin = 56 if has_bottom_pill else 16
         by = map_h - h - bottom_margin
         if has_region_card:
-            bx = min(map_w - card_w - 16, 372)
+            bx = min(map_w - card_w - 16, 466)
         by = max(56, by)
         card_rect = pygame.Rect(bx, by, card_w, h)
         self._card_rect = card_rect
 
         card = pygame.Surface((card_w, h), pygame.SRCALPHA)
-        pygame.draw.rect(card, (245, 237, 216, 246), (0, 0, card_w, h), border_radius=7)
-        pygame.draw.rect(card, accent, (0, 0, card_w, 5), border_top_left_radius=7, border_top_right_radius=7)
-        pygame.draw.rect(card, (104, 82, 56, 235), (0, 0, card_w, h), 1, border_radius=7)
+        cr_full = card.get_rect()
+        pygame.draw.rect(card, bg_c, cr_full, border_radius=8)
+        pygame.draw.rect(card, bd_c, cr_full, 2, border_radius=8)
+        pygame.draw.rect(card, in_c, cr_full.inflate(-6, -6), 1, border_radius=6)
 
         y = pad
+        # Kleine Siege-Raute + Datum als edler historischer Kartenkopf (keine breite Akzentleiste)
+        dx, dy_d = pad + 4, y + 6
+        pygame.draw.polygon(card, accent, [(dx, dy_d - 4), (dx + 4, dy_d), (dx, dy_d + 4), (dx - 4, dy_d)])
         hdr_txt = date_txt.upper()
         if b["side_theater"]:
             hdr_txt += "  ·  " + tr(lang, "battle_side_theater")
-        card.blit(f_hdr.render(hdr_txt, True, accent), (pad, y))
+        card.blit(f_hdr.render(hdr_txt, True, accent), (pad + 13, y))
 
         if is_pinned:
-            cr = pygame.Rect(card_w - 26, 9, 18, 18)
-            pygame.draw.rect(card, (226, 214, 188), cr, border_radius=4)
-            pygame.draw.rect(card, (124, 102, 74), cr, 1, border_radius=4)
-            pygame.draw.line(card, (76, 54, 38), (cr.left + 5, cr.top + 5), (cr.right - 5, cr.bottom - 5), 2)
-            pygame.draw.line(card, (76, 54, 38), (cr.right - 5, cr.top + 5), (cr.left + 5, cr.bottom - 5), 2)
+            cr = pygame.Rect(card_w - 28, 10, 18, 18)
+            pygame.draw.rect(card, cls_bg, cr, border_radius=4)
+            pygame.draw.rect(card, cls_bd, cr, 1, border_radius=4)
+            pygame.draw.line(card, cls_fg, (cr.left + 5, cr.top + 5), (cr.right - 5, cr.bottom - 5), 2)
+            pygame.draw.line(card, cls_fg, (cr.right - 5, cr.top + 5), (cr.left + 5, cr.bottom - 5), 2)
             self._close_rect = cr.move(card_rect.x, card_rect.y)
 
         y += 18
         for ln in title_lines:
-            card.blit(f_title.render(ln, True, (42, 28, 18)), (pad, y))
+            card.blit(f_title.render(ln, True, title_c), (pad, y))
             y += 22
         y += 3
-        pygame.draw.line(card, (194, 174, 138), (pad, y), (card_w - pad, y), 1)
+        pygame.draw.line(card, div_c, (pad, y), (card_w - pad, y), 1)
         y += 6
 
-        card.blit(f_hdr.render(tr(lang, "battle_opponents"), True, (112, 92, 66)), (pad, y))
+        card.blit(f_hdr.render(tr(lang, "battle_opponents"), True, lbl_c), (pad, y))
         y += 15
         for ln in opp_lines:
-            card.blit(f_body.render(ln, True, (56, 42, 30)), (pad, y))
+            card.blit(f_body.render(ln, True, body_c), (pad, y))
             y += 18
         y += 6
 
-        card.blit(f_hdr.render(tr(lang, "battle_outcome"), True, (112, 92, 66)), (pad, y))
+        card.blit(f_hdr.render(tr(lang, "battle_outcome"), True, lbl_c), (pad, y))
         y += 15
         for ln in out_lines:
             card.blit(f_body.render(ln, True, accent), (pad, y))
@@ -488,16 +542,16 @@ class BattlesLayer:
         y += 8
 
         for ln in sum_lines:
-            card.blit(f_body.render(ln, True, (62, 48, 36)), (pad, y))
+            card.blit(f_body.render(ln, True, sum_c), (pad, y))
             y += 18
         y += 6
-        pygame.draw.line(card, (204, 186, 150), (pad, y), (card_w - pad, y), 1)
+        pygame.draw.line(card, div2_c, (pad, y), (card_w - pad, y), 1)
         y += 5
 
-        card.blit(f_hdr.render(tr(lang, "battle_groups"), True, (84, 102, 60)), (pad, y))
+        card.blit(f_hdr.render(tr(lang, "battle_groups"), True, grp_hdr_c), (pad, y))
         y += 15
         for ln in grp_lines:
-            card.blit(f_body.render(ln, True, (54, 44, 34)), (pad, y))
+            card.blit(f_body.render(ln, True, grp_c), (pad, y))
             y += 17
 
         surf.blit(card, card_rect.topleft)

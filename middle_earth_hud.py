@@ -932,7 +932,6 @@ class TileMap:
     def draw(self, surf, view, fast_scale=False):
         """Zeichnet den sichtbaren Ausschnitt `view = (vx, vy, vw, vh)` in Base-Koordinaten."""
         self._integrate_loaded()
-        surf.fill(self.BG_COLOR, rect=pygame.Rect(0, 0, MAP_W, MAP_H))
 
         vx, vy, vw, vh = view
         level = self._choose_level(vw)
@@ -946,6 +945,10 @@ class TileMap:
         ky = lh / BASE_H
         px0, py0 = vx * kx, vy * ky
         px1, py1 = (vx + vw) * kx, (vy + vh) * ky
+
+        # Hintergrund nur füllen, wenn Rand außerhalb der Kachelabdeckung liegt oder keine Übersicht existiert
+        if self.overview is None or px0 < 0.0 or py0 < 0.0 or px1 > lw or py1 > lh:
+            surf.fill(self.BG_COLOR, rect=pygame.Rect(0, 0, MAP_W, MAP_H))
 
         tx0 = max(0, int(math.floor(px0 / ts)))
         ty0 = max(0, int(math.floor(py0 / ts)))
@@ -1142,15 +1145,29 @@ def _world_scale(z=None):
 
 
 def _route_widths(highlight=False):
-    """Zoom-angepasste filigrane Linienbreiten: im hohen Zoom feiner, damit Straßen/Flüsse sichtbar bleiben."""
+    """Zoom-angepasste Linienbreiten: im Weitwinkel klare Mindestbreite, im Nahzoom feiner."""
     ws = _world_scale()
     z_fac = 0.84 if ZOOM >= 3.2 else (0.92 if ZOOM >= 2.0 else 1.0)
-    core = (ROUTE_W + (1.2 if highlight else 0.0)) * z_fac * ws
-    case = CASING * (0.9 if ZOOM >= 3.0 else 1.0) * max(0.68, ws)
+    min_core = 3.2 if highlight else 2.35
+    core = max(min_core, (ROUTE_W + (1.2 if highlight else 0.0)) * z_fac * ws)
+    case = max(1.05, CASING * (0.9 if ZOOM >= 3.0 else 1.0) * max(0.75, ws))
     return core, case
 
 
-def _filter_pts(pts, min_dist=0.75):
+def _route_style_colors(color, fade):
+    """Liefert (core_col, ink_col, halo_col) passend zum aktiven Kartenstil."""
+    if MAP_STYLE == "nacht":
+        col = _mix(color[:3], (244, 236, 212), 0.16)
+        ink_c = (14, 13, 18)
+        halo_rgb = (212, 188, 128)
+    else:
+        col = color[:3]
+        ink_c = INK
+        halo_rgb = INK
+    return _fade(col, fade), _fade(ink_c, fade), halo_rgb
+
+
+def _filter_pts(pts, min_dist=1.2):
     """Drop points closer than `min_dist` px to the previous one (preserves fine bends at high zoom)."""
     if len(pts) < 2:
         return pts
@@ -1164,7 +1181,33 @@ def _filter_pts(pts, min_dist=0.75):
     return kept
 
 
-def _prepare_thick_segs(pts, surf_size, max_width, min_dist=0.75):
+def _clip_polyline_runs(pts, lo_x, lo_y, hi_x, hi_y):
+    """Spaltet eine Polylinie in zusammenhängende Teilketten innerhalb von [lo..hi] (spart Off-Screen-Work)."""
+    if len(pts) < 2:
+        return []
+    runs = []
+    cur = None
+    ax, ay = pts[0]
+    for bx, by in pts[1:]:
+        vis = not (
+            (ax < lo_x and bx < lo_x) or (ax > hi_x and bx > hi_x) or
+            (ay < lo_y and by < lo_y) or (ay > hi_y and by > hi_y)
+        )
+        if vis:
+            if cur is None:
+                cur = [(ax, ay), (bx, by)]
+            else:
+                cur.append((bx, by))
+        elif cur is not None:
+            runs.append(cur)
+            cur = None
+        ax, ay = bx, by
+    if cur is not None:
+        runs.append(cur)
+    return runs
+
+
+def _prepare_thick_segs(pts, surf_size, max_width, min_dist=1.35):
     """Precompute SS-scaled segments, unit normals, and join/cap points once for multi-layer polylines."""
     if len(pts) < 2:
         return None
@@ -1193,7 +1236,7 @@ def _prepare_thick_segs(pts, surf_size, max_width, min_dist=0.75):
         segs.append((ax, ay, bx, by, ux, uy))
         if prev_u is None:
             caps.append((ax, ay))
-        elif prev_u[0] * ux + prev_u[1] * uy < 0.99:
+        elif prev_u[0] * ux + prev_u[1] * uy < 0.965:
             caps.append((ax, ay))
         prev_u = (ux, uy)
         prev_b = (bx, by)
@@ -1271,16 +1314,19 @@ def _chevrons(surf, pts, color, every=56, dist_to_next=None):
         dist_to_next = every * 0.6
     s = (2.3 if ZOOM >= 2.6 else 2.6) * ws
     lw = max(1, int(round(1.35 * SS)))
+    max_x = surf.get_width() / SS + 12.0
+    max_y = surf.get_height() / SS + 12.0
     for a, b in zip(pts, pts[1:]):
         seg = math.dist(a, b)
         while seg > 0 and dist_to_next <= seg:
             t = dist_to_next / seg
             cx, cy = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            dx, dy = (b[0] - a[0]) / seg, (b[1] - a[1]) / seg
-            tip = (cx + dx * s, cy + dy * s)
-            l = (cx - dx * s - dy * s, cy - dy * s + dx * s)
-            r = (cx - dx * s + dy * s, cy - dy * s - dx * s)
-            pygame.draw.lines(surf, color, False, _ss([l, tip, r]), lw)
+            if -12.0 <= cx <= max_x and -12.0 <= cy <= max_y:
+                dx, dy = (b[0] - a[0]) / seg, (b[1] - a[1]) / seg
+                tip = (cx + dx * s, cy + dy * s)
+                l = (cx - dx * s - dy * s, cy - dy * s + dx * s)
+                r = (cx - dx * s + dy * s, cy - dy * s - dx * s)
+                pygame.draw.lines(surf, color, False, _ss([l, tip, r]), lw)
             dist_to_next += every
         dist_to_next -= seg
     return dist_to_next
@@ -1290,10 +1336,11 @@ FADE = 0.68                        # how far non-hovered routes fade into the pa
 
 
 def _fade(color, fade):
-    """Colour washed towards the parchment (used for routes that step back)."""
+    """Colour washed towards map base (used for routes that step back)."""
     if not fade:
         return color
-    rgb = _mix(color[:3], PARCHMENT, FADE)
+    base_bg = (34, 32, 42) if MAP_STYLE == "nacht" else PARCHMENT
+    rgb = _mix(color[:3], base_bg, FADE)
     return (*rgb, color[3]) if len(color) == 4 else rgb
 
 
@@ -1342,47 +1389,58 @@ def _blit_down(surf, layer, rect, alpha=None):
 
 def _draw_ahead(layer, track, highlight, fade=False, offset=(0, 0), bounds=None):
     """The whole route as a dashed quill line (the road still ahead shows through)."""
-    col = track["color"]
-    ahead_col = _fade(col if highlight else _mix(col, INK, 0.35), fade)
-    casing = _fade(INK if highlight else INK_SOFT, fade)
+    col, ink_c, halo_rgb = _route_style_colors(track["color"], fade)
+    ahead_col = col if highlight else _fade(_mix(col, ink_c, 0.28 if MAP_STYLE == "nacht" else 0.35), fade)
+    casing = ink_c
     ox, oy = offset
     pts = _screen_routes()[track["name"]]
     if ox or oy:
         pts = [(x + ox, y + oy) for x, y in pts]
-    pts = _filter_pts(pts, 0.75)
     lo_x, lo_y, hi_x, hi_y = bounds if bounds is not None else (-24, -24, MAP_W + 24, MAP_H + 24)
-    # Vorab grob auf sichtbare Segmente begrenzen, um off-screen Striche zu sparen
+    # Erst auf sichtbare Teilketten clippen, bevor in 7-px-Striche zerlegt wird (spart 70-85% beim Reinzoomen)
+    runs = _clip_polyline_runs(pts, lo_x - 16, lo_y - 16, hi_x + 16, hi_y + 16)
+    if not runs:
+        return
+    min_d = 1.45 if ZOOM >= 1.8 else 1.15
     ws = _world_scale()
-    dw_case = (4.0 if highlight else 2.8) * max(0.68, ws)
-    dw_core = (2.1 if highlight else 1.4) * ws
-    dw_halo = dw_case + 1.5 * max(0.68, ws)
-    feather_rim = (*casing[:3], 54 if not fade else 32)
-    soft_case = (*casing[:3], 195 if not fade else 138)
+    dw_case = max(2.4, (4.0 if highlight else 2.9) * max(0.75, ws))
+    dw_core = max(1.35 if not highlight else 2.0, (2.2 if highlight else 1.55) * ws)
+    halo_extra = 0.75 if ZOOM <= 1.2 else 1.15
+    dw_halo = dw_case + halo_extra * max(0.75, ws)
+    halo_alpha = (38 if not fade else 18) if MAP_STYLE == "nacht" else (34 if ZOOM <= 1.2 else 48)
+    if fade and MAP_STYLE != "nacht":
+        halo_alpha = 24
+    feather_rim = (*halo_rgb[:3], halo_alpha)
+    soft_case = (*casing[:3], 228 if not fade else 148)
 
     all_segs = []
     all_caps = []
     hypot = math.hypot
-    for piece in _dashes(pts, 7, 6):
-        visible = False
-        for px, py in piece:
-            if lo_x <= px <= hi_x and lo_y <= py <= hi_y:
-                visible = True
-                break
-        if not visible:
+    for run in runs:
+        r_filt = _filter_pts(run, min_d)
+        if len(r_filt) < 2:
             continue
-        p_filt = _filter_pts(piece, 0.75) if len(piece) > 2 else piece
-        s_pts = _ss(p_filt)
-        added = False
-        for (ax, ay), (bx, by) in zip(s_pts, s_pts[1:]):
-            dx, dy = bx - ax, by - ay
-            ln = hypot(dx, dy)
-            if ln < 1e-6:
+        for piece in _dashes(r_filt, 7, 6):
+            visible = False
+            for px, py in piece:
+                if lo_x <= px <= hi_x and lo_y <= py <= hi_y:
+                    visible = True
+                    break
+            if not visible:
                 continue
-            all_segs.append((ax, ay, bx, by, -dy / ln, dx / ln))
-            all_caps.append((bx, by))
-            added = True
-        if added:
-            all_caps.append(s_pts[0])
+            p_filt = _filter_pts(piece, 1.35) if len(piece) > 2 else piece
+            s_pts = _ss(p_filt)
+            added = False
+            for (ax, ay), (bx, by) in zip(s_pts, s_pts[1:]):
+                dx, dy = bx - ax, by - ay
+                ln = hypot(dx, dy)
+                if ln < 1e-6:
+                    continue
+                all_segs.append((ax, ay, bx, by, -dy / ln, dx / ln))
+                all_caps.append((bx, by))
+                added = True
+            if added:
+                all_caps.append(s_pts[0])
 
     if not all_segs:
         return
@@ -1420,28 +1478,59 @@ def _reuse_pad_layer(slot, pw, ph, dirty):
 
 
 def _routes_pad_bbox(pw, ph, ox, oy, pad=28):
-    """Begrenzt SS-Clearing & smoothscale auf die echte Bounding-Box der Routen (spart ~60% Pixel)."""
+    """Begrenzt SS-Clearing & smoothscale auf tatsächlich im Puffer sichtbare Routen (< 2 ms)."""
+    key = (_view_key(), pw, ph, ox, oy, pad)
+    bbox_cache = _SCREEN_CACHE.get("pad_bbox")
+    if bbox_cache is not None and bbox_cache[0] == key:
+        return bbox_cache[1]
     min_x, min_y = 1e9, 1e9
     max_x, max_y = -1e9, -1e9
+    lo_x = -pad - 24.0
+    lo_y = -pad - 24.0
+    hi_x = pw + pad + 24.0
+    hi_y = ph + pad + 24.0
     for pts in _screen_routes().values():
-        for x, y in pts:
-            if x < min_x: min_x = x
-            if x > max_x: max_x = x
-            if y < min_y: min_y = y
-            if y > max_y: max_y = y
+        if not pts:
+            continue
+        ax = pts[0][0] + ox
+        ay = pts[0][1] + oy
+        if len(pts) == 1:
+            if lo_x <= ax <= hi_x and lo_y <= ay <= hi_y:
+                if ax < min_x: min_x = ax
+                if ax > max_x: max_x = ax
+                if ay < min_y: min_y = ay
+                if ay > max_y: max_y = ay
+            continue
+        for p in pts[1:]:
+            bx = p[0] + ox
+            by = p[1] + oy
+            if not ((ax < lo_x and bx < lo_x) or (ax > hi_x and bx > hi_x) or
+                    (ay < lo_y and by < lo_y) or (ay > hi_y and by > hi_y)):
+                s0 = ax if ax < bx else bx
+                s1 = bx if ax < bx else ax
+                t0 = ay if ay < by else by
+                t1 = by if ay < by else ay
+                if s0 < min_x: min_x = s0
+                if s1 > max_x: max_x = s1
+                if t0 < min_y: min_y = t0
+                if t1 > max_y: max_y = t1
+            ax, ay = bx, by
     if max_x < min_x:
-        return pygame.Rect(0, 0, 0, 0)
-    r = pygame.Rect(
-        int(math.floor(min_x + ox - pad)),
-        int(math.floor(min_y + oy - pad)),
-        int(math.ceil(max_x - min_x + 2 * pad)),
-        int(math.ceil(max_y - min_y + 2 * pad)),
-    )
-    return r.clip(pygame.Rect(0, 0, pw, ph))
+        res = pygame.Rect(0, 0, 0, 0)
+    else:
+        r = pygame.Rect(
+            int(math.floor(min_x - pad)),
+            int(math.floor(min_y - pad)),
+            int(math.ceil(max_x - min_x + 2 * pad)),
+            int(math.ceil(max_y - min_y + 2 * pad)),
+        )
+        res = r.clip(pygame.Rect(0, 0, pw, ph))
+    _SCREEN_CACHE["pad_bbox"] = (key, res)
+    return res
 
 
 def _blit_scaled_pad(surf, cached, view):
-    """Skaliert eine gepufferte Routen-Fläche während aktivem Zoom (< 0,5 ms, Review F2)."""
+    """Skaliert eine gepufferte Routen-Fläche während aktivem Zoom glatt (< 1 ms)."""
     c_surf = cached.get("surf")
     if c_surf is None:
         return False
@@ -1467,6 +1556,27 @@ def _blit_scaled_pad(surf, cached, view):
     dw, dh = dx1 - dx0, dy1 - dy0
     if sw <= 0 or sh <= 0 or dw <= 0 or dh <= 0:
         return False
+    dirty = cached.get("dirty")
+    if dirty is not None:
+        if dirty.w <= 0 or dirty.h <= 0:
+            return True
+        csx0 = sx0 if sx0 > dirty.left else dirty.left
+        csy0 = sy0 if sy0 > dirty.top else dirty.top
+        csx1 = sx1 if sx1 < dirty.right else dirty.right
+        csy1 = sy1 if sy1 < dirty.bottom else dirty.bottom
+        if csx1 <= csx0 or csy1 <= csy0:
+            return True
+        if csx0 != sx0 or csy0 != sy0 or csx1 != sx1 or csy1 != sy1:
+            scx = dw / sw
+            scy = dh / sh
+            cdx0 = dx0 + int(math.floor((csx0 - sx0) * scx))
+            cdy0 = dy0 + int(math.floor((csy0 - sy0) * scy))
+            cdx1 = dx0 + int(math.ceil((csx1 - sx0) * scx))
+            cdy1 = dy0 + int(math.ceil((csy1 - sy0) * scy))
+            sx0, sy0, sx1, sy1 = csx0, csy0, csx1, csy1
+            sw, sh = sx1 - sx0, sy1 - sy0
+            dx0, dy0 = cdx0, cdy0
+            dw, dh = max(1, cdx1 - cdx0), max(1, cdy1 - cdy0)
     sub = c_surf.subsurface(pygame.Rect(sx0, sy0, sw, sh))
     if sw == dw and sh == dh:
         surf.blit(sub, (dx0, dy0))
@@ -1480,7 +1590,7 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
     und skaliert während laufenden Zooms den vorhandenen Cache (< 0,5 ms)."""
     global _PAD_REBUILT_FRAME
     hname = hovered["name"] if hovered else None
-    zkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname)
+    zkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, MAP_STYLE)
     cached = _SCREEN_CACHE.get("ahead_pad")
     sc = eff_scale()
     if cached is not None and cached["zkey"] == zkey:
@@ -1527,7 +1637,8 @@ def _blit_ahead_layer(surf, hovered, fast_zoom=False):
     vy0 = vy - _AHEAD_PAD / sc
     _SCREEN_CACHE["ahead_pad"] = {
         "zkey": zkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
-        "vx0": vx0, "vy0": vy0, "vw_cov": pw / sc, "vh_cov": ph / sc, "surf": layer,
+        "vx0": vx0, "vy0": vy0, "vw_cov": pw / sc, "vh_cov": ph / sc,
+        "surf": layer, "dirty": dirty,
     }
     surf.blit(layer, (-_AHEAD_PAD, -_AHEAD_PAD))
 
@@ -1662,11 +1773,11 @@ def _get_filigree_seal(color, icon, r_px=7.4, fade=False, highlight=False):
     return sp
 
 
-def _get_group_enclosure(kind, w_px, h_px, hostile=False):
+def _get_group_enclosure(kind, w_px, h_px, hostile=False, map_style="papier"):
     """Cached 4x-supersampelte filigrane Umschließung (Kapsel oder Kreis) für vereinte Gruppen/Heere."""
     wq = int(round(w_px))
     hq = int(round(h_px))
-    key = (kind, wq, hq, bool(hostile))
+    key = (kind, wq, hq, bool(hostile), map_style)
     sp = _GROUP_ENCLOSURES.get(key)
     if sp is not None:
         return sp
@@ -1680,14 +1791,22 @@ def _get_group_enclosure(kind, w_px, h_px, hostile=False):
 
     # Sanfter Schatten darunter
     sh_rect = pygame.Rect(rx, ry + int(1.0 * ss), rw, rh)
-    pygame.draw.rect(big, (32, 22, 18, 62 if hostile else 52), sh_rect, border_radius=rad)
+    pygame.draw.rect(big, (16, 14, 18, 86) if map_style == "nacht" else (32, 22, 18, 62 if hostile else 52), sh_rect, border_radius=rad)
     main_rect = pygame.Rect(rx, ry, rw, rh)
     if hostile:
         # Dunkle, rauchig-karmesinrote Umfassung für vereinte Schattenheere (z. B. Hexenkönig + Morgul-Heer)
-        pygame.draw.rect(big, (44, 30, 32, 158), main_rect, border_radius=rad)
-        pygame.draw.rect(big, (166, 68, 58, 205), main_rect.inflate(-int(2.2 * ss), -int(2.2 * ss)),
+        pygame.draw.rect(big, (44, 30, 32, 178 if map_style == "nacht" else 158), main_rect, border_radius=rad)
+        pygame.draw.rect(big, (186, 82, 70, 215) if map_style == "nacht" else (166, 68, 58, 205),
+                         main_rect.inflate(-int(2.2 * ss), -int(2.2 * ss)),
                          max(1, int(round(0.85 * ss))), border_radius=max(2, rad - int(1.1 * ss)))
-        pygame.draw.rect(big, (28, 18, 20, 224), main_rect,
+        pygame.draw.rect(big, (18, 14, 18, 232), main_rect,
+                         max(1, int(round(0.95 * ss))), border_radius=rad)
+    elif map_style == "nacht":
+        # Dunkles Obsidian- und Goldfiligran im Nachtmodus
+        pygame.draw.rect(big, (28, 26, 36, 196), main_rect, border_radius=rad)
+        pygame.draw.rect(big, (196, 162, 86, 205), main_rect.inflate(-int(2.2 * ss), -int(2.2 * ss)),
+                         max(1, int(round(0.85 * ss))), border_radius=max(2, rad - int(1.1 * ss)))
+        pygame.draw.rect(big, (16, 15, 20, 228), main_rect,
                          max(1, int(round(0.95 * ss))), border_radius=rad)
     else:
         # Warme Pergament-und-Gold-Umfassung für Gefährten & gemeinsam ziehende Gruppen
@@ -1715,13 +1834,14 @@ def legend_seal(surf, center, color, icon, r=8):
 
 
 def _draw_label(surf, p, text, placed):
-    """Small parchment tag with the station name (shown for the hovered route).
+    """Small style-matched tag with the station name (shown for the hovered route).
     Tries above / below / right / left of the station and skips the label if all
     spots overlap tags in `placed` or leave the map."""
     global _LABEL_FONT
     if _LABEL_FONT is None:
         _LABEL_FONT = pygame.font.SysFont("Palatino,Georgia,serif", 14, bold=True)
-    img = _LABEL_FONT.render(text, True, INK)
+    th = _plaque_theme(MAP_STYLE)
+    img = _LABEL_FONT.render(text, True, th["tag_txt"])
     box = img.get_rect()
     box.inflate_ip(10, 4)
     x, y = int(p[0]), int(p[1])
@@ -1734,15 +1854,19 @@ def _draw_label(surf, p, text, placed):
     else:
         return
     placed.append(box.copy())
-    pygame.draw.rect(surf, (250, 244, 228), box, border_radius=4)
-    pygame.draw.rect(surf, INK, box, 1, border_radius=4)
+    pygame.draw.rect(surf, th["tag_bg"], box, border_radius=4)
+    pygame.draw.rect(surf, th["tag_border"], box, 1, border_radius=4)
     surf.blit(img, img.get_rect(center=box.center))
 
 
-def _get_waypoint_dot(ws=1.0):
-    """Cached 4x-supersampeltes kleines Sepia-Siegelpünktchen mit leichtem Pergament-Halo."""
+_ON_ROUTE_LOCS = None
+
+
+def _get_waypoint_dot(ws=1.0, map_style="papier"):
+    """Cached 4x-supersampeltes kleines Siegelpünktchen mit stilgerechtem Halo."""
     ws_q = round(float(ws), 2)
-    sp = _WAYPOINT_DOTS.get(ws_q)
+    key = (ws_q, map_style)
+    sp = _WAYPOINT_DOTS.get(key)
     if sp is not None:
         return sp
     ss = 4
@@ -1750,24 +1874,29 @@ def _get_waypoint_dot(ws=1.0):
     size = int(math.ceil((r + 2.4) * 2))
     big = pygame.Surface((size * ss, size * ss), pygame.SRCALPHA)
     c = (size * ss * 0.5, size * ss * 0.5)
-    # Leichter Pergament-Halo, damit das Pünktchen ruhig auf jeder Karte steht
-    pygame.draw.circle(big, (248, 242, 224, 98), c, (r + 1.35) * ss)
-    # Feiner Sepia-Tintenkörper
-    pygame.draw.circle(big, (*INK[:3], 226), c, r * ss)
-    # Zarter warmer Siegelpunkt in der Mitte
-    pygame.draw.circle(big, (246, 238, 218, 165), c, max(0.75, r * 0.35) * ss)
-    sp = _WAYPOINT_DOTS[ws_q] = pygame.transform.smoothscale(big, (size, size))
+    if map_style == "nacht":
+        pygame.draw.circle(big, (16, 15, 22, 130), c, (r + 1.35) * ss)
+        pygame.draw.circle(big, (196, 170, 110, 226), c, r * ss)
+        pygame.draw.circle(big, (28, 26, 36, 195), c, max(0.75, r * 0.35) * ss)
+    else:
+        pygame.draw.circle(big, (248, 242, 224, 98), c, (r + 1.35) * ss)
+        pygame.draw.circle(big, (*INK[:3], 226), c, r * ss)
+        pygame.draw.circle(big, (246, 238, 218, 165), c, max(0.75, r * 0.35) * ss)
+    sp = _WAYPOINT_DOTS[key] = pygame.transform.smoothscale(big, (size, size))
     return sp
 
 
 def draw_waypoints(surf):
-    """Places that are on no route (e.g. the Grey Havens): small 4x anti-aliased sepia dots."""
-    on_route = {loc for t in TRACKS for _, loc in t["keyframes"] if isinstance(loc, str)}
-    on_route |= {f["location"] for f in FALLEN}      # those get a memorial instead
-    sp = _get_waypoint_dot(_world_scale())
+    """Places that are on no route (e.g. the Grey Havens): small 4x anti-aliased dots."""
+    global _ON_ROUTE_LOCS
+    if _ON_ROUTE_LOCS is None:
+        on_r = {loc for t in TRACKS for _, loc in t["keyframes"] if isinstance(loc, str)}
+        on_r |= {f["location"] for f in FALLEN}
+        _ON_ROUTE_LOCS = frozenset(on_r)
+    sp = _get_waypoint_dot(_world_scale(), MAP_STYLE)
     hw, hh = sp.get_width() // 2, sp.get_height() // 2
     for name, p in LOCATIONS.items():
-        if name not in on_route:
+        if name not in _ON_ROUTE_LOCS:
             x, y = world(p)
             if -12 <= x <= MAP_W + 12 and -12 <= y <= MAP_H + 12:
                 surf.blit(sp, (int(round(x)) - hw, int(round(y)) - hh))
@@ -1902,7 +2031,7 @@ def draw_united_seals(surf, day, other_seals=None):
             dx = max(4.2, max_r * 0.94)
             cap_w = int(round(dx * 2 + max_r * 2 + 8.5 * pad_scale))
             cap_h = int(round(max_r * 2 + 7.5 * pad_scale))
-            enc = _get_group_enclosure("pill", cap_w, cap_h, hostile=is_hostile)
+            enc = _get_group_enclosure("pill", cap_w, cap_h, hostile=is_hostile, map_style=MAP_STYLE)
             surf.blit(enc, (int(round(cx)) - enc.get_width() // 2, int(round(cy)) - enc.get_height() // 2))
             seal_rects.append(pygame.Rect(
                 int(round(cx - cap_w / 2.0 - 2.0)), int(round(cy - cap_h / 2.0 - 2.0)),
@@ -1913,7 +2042,7 @@ def draw_united_seals(surf, day, other_seals=None):
             # Feiner kreisförmiger Sammelring für 3+ vereinte Gruppen/Heere
             ring_r = max(5.4, (5.4 + len(comp) * 1.25) * (0.72 + 0.28 * ws))
             diam = int(round((ring_r + max_r) * 2 + 8.0 * pad_scale))
-            enc = _get_group_enclosure("ring", diam, diam, hostile=is_hostile)
+            enc = _get_group_enclosure("ring", diam, diam, hostile=is_hostile, map_style=MAP_STYLE)
             surf.blit(enc, (int(round(cx)) - enc.get_width() // 2, int(round(cy)) - enc.get_height() // 2))
             seal_rects.append(pygame.Rect(
                 int(round(cx - diam / 2.0 - 2.0)), int(round(cy - diam / 2.0 - 2.0)),
@@ -1959,7 +2088,7 @@ def draw_tracks(surf, day, fast_zoom=False):
 
     hname = hovered["name"] if hovered else None
     leg_idxs = tuple(_track_leg_idx(t, day) for t in TRACKS)
-    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, leg_idxs)
+    tkey = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, leg_idxs, MAP_STYLE)
     cached = _SCREEN_CACHE.get("travel_pad")
     sc = eff_scale()
     pad_blitted = False
@@ -2004,16 +2133,19 @@ def draw_tracks(surf, day, fast_zoom=False):
             done_raw = full if leg_i >= len(kfs) - 1 else full[:leg_i * SEG_SAMPLES + 1]
             if len(done_raw) <= 1:
                 return
-            col = _fade(track["color"], f_flag)
+            col, ink_c, halo_rgb = _route_style_colors(track["color"], f_flag)
             w, c_w = _route_widths(highlight)
-            ink_c = _fade(INK, f_flag)
+            halo_pad = 0.85 if ZOOM <= 1.2 else 1.25
+            halo_alpha = (38 if not f_flag else 18) if MAP_STYLE == "nacht" else (36 if ZOOM <= 1.2 else 48)
+            if f_flag and MAP_STYLE != "nacht":
+                halo_alpha = 26
             done = [(x + ox, y + oy) for x, y in done_raw]
             _thick_line_layers(big, done, (
-                ((*ink_c[:3], 54 if not f_flag else 32), w + 2 * c_w + 1.5),
-                ((*ink_c[:3], 195 if not f_flag else 138), w + 2 * c_w),
+                ((*halo_rgb[:3], halo_alpha), w + 2 * c_w + halo_pad),
+                ((*ink_c[:3], 228 if not f_flag else 150), w + 2 * c_w),
                 (col, w),
-                (_mix(col, (252, 246, 230), 0.28), max(0.8, w * 0.34)),
-            ))
+                (_mix(col, (252, 246, 230), 0.28), max(0.85, w * 0.34)),
+            ), min_dist=1.35)
             chev_rem[track["name"]] = _chevrons(big, done, _mix(col, (252, 246, 230), 0.72))
 
         for track, leg_i in zip(TRACKS, leg_idxs):
@@ -2030,9 +2162,11 @@ def draw_tracks(surf, day, fast_zoom=False):
                 if prev is None or (d <= day and (prev[0] > day or d >= prev[0])):
                     latest[loc] = (d, track["color"])
         ws = _world_scale()
+        st_ring = (18, 16, 22) if MAP_STYLE == "nacht" else INK
+        st_empty = (54, 50, 62) if MAP_STYLE == "nacht" else (250, 244, 228)
         for loc, (d, color) in latest.items():
             wx, wy = world(LOCATIONS[loc])
-            _draw_station(big, (wx + ox, wy + oy), color if d <= day else (250, 244, 228), INK, r=3.6 * ws, fade=fade)
+            _draw_station(big, (wx + ox, wy + oy), color if d <= day else st_empty, st_ring, r=3.6 * ws, fade=fade)
 
         first = {}
         if hovered is not None:
@@ -2043,7 +2177,7 @@ def draw_tracks(surf, day, fast_zoom=False):
             for loc, d in first.items():
                 wx, wy = world(LOCATIONS[loc])
                 _draw_station(big, (wx + ox, wy + oy),
-                              hovered["color"] if day >= d else (250, 244, 228), INK, 4.8 * ws)
+                              hovered["color"] if day >= d else st_empty, st_ring, 4.8 * ws)
 
         # Nur relevanten Ausschnitt (Bounding-Box der Routen inkl. Padding) glatt herunterskalieren
         layer = _reuse_pad_layer("travel_layer", pw, ph, dirty)
@@ -2054,13 +2188,13 @@ def draw_tracks(surf, day, fast_zoom=False):
         cached = _SCREEN_CACHE["travel_pad"] = {
             "tkey": tkey, "hname": hname, "cam_x": CAM_X, "cam_y": CAM_Y,
             "vx0": vx - ox / sc, "vy0": vy - oy / sc, "vw_cov": pw / sc, "vh_cov": ph / sc,
-            "surf": layer, "first": list(first.keys()), "first_d": first,
+            "surf": layer, "dirty": dirty, "first": list(first.keys()), "first_d": first,
             "latest": latest, "chev_rem": chev_rem,
         }
         surf.blit(layer, (-ox, -oy))
 
     # Aktive wachsende Endstücke (nur laufende Etappe i von kfs[i][0] bis day) in engem 2x-Scratch-Buffer + Pan-Cache
-    tip_key = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, round(day, 3))
+    tip_key = (round(ZOOM, 4), round(_PX_PER_BASE_1X, 4), MAP_W, MAP_H, hname, round(day, 3), MAP_STYLE)
     tip_cache = _SCREEN_CACHE.get("travel_tips")
     tip_blitted = False
     if tip_cache is not None and tip_cache["key"] == tip_key:
@@ -2132,16 +2266,19 @@ def draw_tracks(surf, day, fast_zoom=False):
                 tx0, ty0 = tip_box.x, tip_box.y
 
                 def _draw_tip(track, highlight, f_flag, tip_pts):
-                    col = _fade(track["color"], f_flag)
+                    col, ink_c, halo_rgb = _route_style_colors(track["color"], f_flag)
                     w, c_w = _route_widths(highlight)
-                    ink_c = _fade(INK, f_flag)
+                    halo_pad = 0.85 if ZOOM <= 1.2 else 1.25
+                    halo_alpha = (38 if not f_flag else 18) if MAP_STYLE == "nacht" else (36 if ZOOM <= 1.2 else 48)
+                    if f_flag and MAP_STYLE != "nacht":
+                        halo_alpha = 26
                     local_pts = [(px - tx0, py - ty0) for px, py in tip_pts]
                     _thick_line_layers(sub, local_pts, (
-                        ((*ink_c[:3], 54 if not f_flag else 32), w + 2 * c_w + 1.5),
-                        ((*ink_c[:3], 195 if not f_flag else 138), w + 2 * c_w),
+                        ((*halo_rgb[:3], halo_alpha), w + 2 * c_w + halo_pad),
+                        ((*ink_c[:3], 228 if not f_flag else 150), w + 2 * c_w),
                         (col, w),
-                        (_mix(col, (252, 246, 230), 0.28), max(0.8, w * 0.34)),
-                    ))
+                        (_mix(col, (252, 246, 230), 0.28), max(0.85, w * 0.34)),
+                    ), min_dist=1.35)
                     _chevrons(sub, local_pts, _mix(col, (252, 246, 230), 0.72),
                               dist_to_next=chev_rem.get(track["name"]))
 
@@ -2150,6 +2287,8 @@ def draw_tracks(surf, day, fast_zoom=False):
                     if not is_hov:
                         _draw_tip(track, False, fade, tip_pts)
 
+                st_ring = (18, 16, 22) if MAP_STYLE == "nacht" else INK
+                st_empty = (54, 50, 62) if MAP_STYLE == "nacht" else (250, 244, 228)
                 tip_inf = tip_box.inflate(16, 16)
                 seen_st = set()
                 for _, track, leg_i, is_hov, _ in c_items:
@@ -2163,7 +2302,7 @@ def draw_tracks(surf, day, fast_zoom=False):
                             if tip_inf.collidepoint(wx, wy):
                                 d_st, col_st = latest[loc]
                                 _draw_station(sub, (wx - tx0, wy - ty0),
-                                              col_st if d_st <= day else (250, 244, 228), INK, r=3.6 * ws, fade=fade)
+                                              col_st if d_st <= day else st_empty, st_ring, r=3.6 * ws, fade=fade)
 
                 for _, track, leg_i, is_hov, tip_pts in c_items:
                     if is_hov:
@@ -2174,7 +2313,7 @@ def draw_tracks(surf, day, fast_zoom=False):
                         wx, wy = world(LOCATIONS[loc])
                         if tip_inf.collidepoint(wx, wy):
                             _draw_station(sub, (wx - tx0, wy - ty0),
-                                          hovered["color"] if day >= d_st else (250, 244, 228), INK, 4.8 * ws)
+                                          hovered["color"] if day >= d_st else st_empty, st_ring, 4.8 * ws)
 
                 s_1x = pygame.transform.smoothscale(sub, tip_box.size)
                 surf.blit(s_1x, tip_box.topleft)
@@ -2597,6 +2736,142 @@ def _toggle_layer(layer_id):
         SHOW_BATTLES = not SHOW_BATTLES
 
 
+_WAR_PLAQUE_CACHE = {}
+_COMPACT_PILL_CACHE = {}
+_REGION_CARD_CACHE = {}
+
+
+def _convert_ui(surf):
+    return surf.convert_alpha() if pygame.display.get_surface() is not None else surf
+
+
+def _plaque_theme(map_style=None):
+    """Liefert stilistisch abgestimmte Farben für alle schwebenden Karten-Tafeln (Papier / Farbe / Nacht)."""
+    st = map_style or MAP_STYLE
+    if st == "nacht":
+        return {
+            "bg": (24, 23, 30, 242),
+            "hdr": (32, 30, 40, 246),
+            "pill_bg": (24, 23, 30, 234),
+            "border": (168, 142, 86, 224),
+            "inner_rule": (96, 80, 52, 165),
+            "divider": (74, 66, 56, 175),
+            "diamond": (196, 162, 88),
+            "text": (230, 222, 202),
+            "sub": (168, 158, 138),
+            "dim": (142, 134, 118),
+            "italic": (204, 196, 176),
+            "chip_bg": (38, 36, 46, 234),
+            "chip_border": (98, 86, 62, 185),
+            "chip_txt": (212, 202, 180),
+            "close_bg": (42, 39, 50, 230),
+            "close_hov": (150, 118, 62, 235),
+            "close_bd": (132, 110, 70),
+            "close_fg": (228, 218, 196),
+            "tag_bg": (28, 26, 34),
+            "tag_border": (168, 142, 86),
+            "tag_txt": (232, 224, 204),
+            "tier_bg": (40, 38, 50),
+            "tier_bd": (108, 92, 62),
+            "tier_fg": (210, 198, 172),
+            "occ_fg": (228, 126, 118),
+            "occ_bg": (58, 30, 30),
+            "occ_bd": (168, 76, 68),
+            "ctrl_fg": (214, 206, 186),
+            "ctrl_bg": (38, 36, 48),
+            "ctrl_bd": (106, 92, 64),
+            "bar_bg": (40, 38, 50),
+            "bar_sep": (24, 23, 30),
+            "bar_bd": (122, 104, 72),
+            "pct_txt": (222, 214, 192),
+            "foot_bg": (30, 29, 38, 240),
+            "foot_hdr": (154, 186, 128),
+            "foot_txt": (210, 202, 182),
+            "fac_bright": True,
+        }
+    if st == "farbe":
+        return {
+            "bg": (232, 223, 198, 240),
+            "hdr": (216, 205, 177, 246),
+            "pill_bg": (230, 221, 196, 232),
+            "border": (64, 52, 36, 235),
+            "inner_rule": (146, 118, 66, 175),
+            "divider": (156, 142, 112, 170),
+            "diamond": (146, 114, 54),
+            "text": (36, 28, 20),
+            "sub": (78, 64, 46),
+            "dim": (98, 82, 58),
+            "italic": (48, 38, 26),
+            "chip_bg": (218, 208, 182, 232),
+            "chip_border": (142, 126, 94, 190),
+            "chip_txt": (50, 40, 28),
+            "close_bg": (210, 198, 170, 226),
+            "close_hov": (186, 142, 82, 232),
+            "close_bd": (96, 76, 50),
+            "close_fg": (44, 30, 18),
+            "tag_bg": (236, 228, 204),
+            "tag_border": (64, 52, 36),
+            "tag_txt": (36, 28, 20),
+            "tier_bg": (206, 194, 164),
+            "tier_bd": (136, 116, 80),
+            "tier_fg": (66, 52, 34),
+            "occ_fg": (134, 34, 28),
+            "occ_bg": (228, 198, 190),
+            "occ_bd": (162, 62, 54),
+            "ctrl_fg": (46, 36, 24),
+            "ctrl_bg": (220, 210, 184),
+            "ctrl_bd": (142, 122, 86),
+            "bar_bg": (200, 188, 160),
+            "bar_sep": (56, 42, 28),
+            "bar_bd": (74, 58, 38),
+            "pct_txt": (44, 32, 20),
+            "foot_bg": (218, 208, 180, 240),
+            "foot_hdr": (68, 88, 48),
+            "foot_txt": (42, 36, 26),
+            "fac_bright": False,
+        }
+    return {
+        "bg": (245, 236, 212, 246),
+        "hdr": (231, 218, 186, 248),
+        "pill_bg": (244, 236, 214, 238),
+        "border": (62, 42, 24, 245),
+        "inner_rule": (176, 134, 62, 185),
+        "divider": (196, 178, 144, 175),
+        "diamond": (168, 126, 54),
+        "text": (46, 30, 18),
+        "sub": (96, 74, 52),
+        "dim": (118, 86, 48),
+        "italic": (52, 38, 26),
+        "chip_bg": (232, 222, 196, 234),
+        "chip_border": (176, 156, 120, 195),
+        "chip_txt": (66, 50, 34),
+        "close_bg": (226, 212, 180, 224),
+        "close_hov": (214, 198, 162, 232),
+        "close_bd": (92, 66, 38),
+        "close_fg": (52, 36, 24),
+        "tag_bg": (250, 244, 228),
+        "tag_border": (52, 36, 24),
+        "tag_txt": (44, 30, 18),
+        "tier_bg": (220, 206, 174),
+        "tier_bd": (158, 132, 92),
+        "tier_fg": (86, 64, 42),
+        "occ_fg": (146, 34, 28),
+        "occ_bg": (242, 214, 206),
+        "occ_bd": (176, 62, 52),
+        "ctrl_fg": (58, 44, 30),
+        "ctrl_bg": (236, 226, 200),
+        "ctrl_bd": (156, 134, 96),
+        "bar_bg": (214, 200, 170),
+        "bar_sep": (62, 42, 24),
+        "bar_bd": (76, 54, 34),
+        "pct_txt": (62, 42, 24),
+        "foot_bg": (233, 222, 194, 240),
+        "foot_hdr": (84, 102, 60),
+        "foot_txt": (48, 42, 30),
+        "fac_bright": False,
+    }
+
+
 def draw_map_controls(surf, fonts, mouse, day=0.0):
     """Umschaltknöpfe oben rechts (inkl. Ebenen-Menü nach Regel 6) + Ringkrieg-Phasenplakette oben links."""
     global _LAYER_ITEM_RECTS
@@ -2695,32 +2970,44 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
     # Ringkrieg-Phasenanzeige oben links (E2), wenn dynamische Grenzen aktiv sind
     if WAR_BORDERS is not None and SHOW_WAR_BORDERS:
         phase_txt = WAR_BORDERS.current_phase_label(day, LANG)
-        s_lbl = fonts["tiny"].render(tr(LANG, "war_phase_lbl"), True, (110, 74, 44))
-        s_ph = fonts["panel_sm"].render(phase_txt, True, INK)
-        # Kompakte Farb-Legende der Hauptfraktionen
+        th = _plaque_theme(MAP_STYLE)
         fac_items = [
             ((56, 84, 122), "Gondor"),
             ((54, 96, 46), "Rohan"),
             ((78, 58, 102), "Isengart" if LANG == "de" else "Isengard"),
             ((156, 36, 30), "Mordor"),
         ]
-        leg_w = sum(fonts["tiny"].size(n)[0] + 22 for _, n in fac_items)
         right_reserve = 398 if len(_TILE_MAPS) > 1 else 294
-        bw = min(MAP_W - right_reserve, max(s_ph.get_width() + 24, leg_w + 20))
-        bh = s_lbl.get_height() + s_ph.get_height() + 26
+        s_lbl_w = fonts["tiny"].size(tr(LANG, "war_phase_lbl"))[0]
+        s_ph_w = fonts["panel_sm"].size(phase_txt)[0]
+        leg_w = sum(fonts["tiny"].size(n)[0] + 22 for _, n in fac_items)
+        bw = min(MAP_W - right_reserve, max(s_ph_w + 24, s_lbl_w + 24, leg_w + 20))
         if bw > 140:
-            pill = pygame.Surface((bw, bh), pygame.SRCALPHA)
-            pygame.draw.rect(pill, (244, 236, 214, 228), pill.get_rect(), border_radius=7)
-            pygame.draw.rect(pill, INK, pill.get_rect(), 1, border_radius=7)
-            pill.blit(s_lbl, (11, 5))
-            pill.blit(s_ph, (11, 6 + s_lbl.get_height()))
-            fx = 12
-            fy = 10 + s_lbl.get_height() + s_ph.get_height()
-            for fcol, fname in fac_items:
-                pygame.draw.circle(pill, fcol, (fx + 4, fy + 6), 4)
-                fs = fonts["tiny"].render(fname, True, INK)
-                pill.blit(fs, (fx + 12, fy))
-                fx += fs.get_width() + 22
+            w_key = (phase_txt, LANG, MAP_STYLE, bw)
+            pill = _WAR_PLAQUE_CACHE.get(w_key)
+            if pill is None:
+                s_lbl = fonts["tiny"].render(tr(LANG, "war_phase_lbl"), True, th["dim"])
+                s_ph = fonts["panel_sm"].render(phase_txt, True, th["text"])
+                bh = s_lbl.get_height() + s_ph.get_height() + 26
+                pill = pygame.Surface((bw, bh), pygame.SRCALPHA)
+                pr = pill.get_rect()
+                pygame.draw.rect(pill, th["pill_bg"], pr, border_radius=7)
+                pygame.draw.rect(pill, th["border"], pr, 1, border_radius=7)
+                pygame.draw.rect(pill, th["inner_rule"], pr.inflate(-4, -4), 1, border_radius=5)
+                pill.blit(s_lbl, (11, 5))
+                pill.blit(s_ph, (11, 6 + s_lbl.get_height()))
+                fx = 12
+                fy = 10 + s_lbl.get_height() + s_ph.get_height()
+                for fcol, fname in fac_items:
+                    dot_c = tuple(min(255, int(c * 0.68 + 230 * 0.32)) for c in fcol) if th["fac_bright"] else fcol
+                    pygame.draw.circle(pill, dot_c, (fx + 4, fy + 6), 4)
+                    fs = fonts["tiny"].render(fname, True, th["text"])
+                    pill.blit(fs, (fx + 12, fy))
+                    fx += fs.get_width() + 22
+                pill = _convert_ui(pill)
+                if len(_WAR_PLAQUE_CACHE) >= 24:
+                    _WAR_PLAQUE_CACHE.clear()
+                _WAR_PLAQUE_CACHE[w_key] = pill
             surf.blit(pill, (12, 12))
 
 
@@ -2816,25 +3103,47 @@ def draw_region_banner(surf, fonts, day=0.0, mouse=(0, 0)):
 
 
 def _draw_compact_pill(surf, fonts, text, sub=None):
-    s_main = fonts["panel_med"].render(text, True, INK)
-    s_sub = fonts["tiny"].render(sub, True, (92, 70, 50)) if sub else None
-    bw = max(s_main.get_width(), s_sub.get_width() if s_sub else 0) + 24
+    th = _plaque_theme(MAP_STYLE)
     right_margin = 230 if (MAP_ART is not None and SHOW_MAP_ART and MAP_W > 520) else 28
-    bw = min(bw, max(160, MAP_W - right_margin))
-    bh = (s_main.get_height() + (s_sub.get_height() + 2 if s_sub else 0)) + 14
-    box = pygame.Rect(14, MAP_H - bh - 12, bw, bh)
-    pill = pygame.Surface((bw, bh), pygame.SRCALPHA)
-    pygame.draw.rect(pill, (244, 236, 214, 238), pill.get_rect(), border_radius=7)
-    pygame.draw.rect(pill, INK, pill.get_rect(), 1, border_radius=7)
-    pill.blit(s_main, (12, 6))
-    if s_sub:
-        pill.blit(s_sub, (12, 8 + s_main.get_height()))
-    surf.blit(pill, box.topleft)
+    max_bw = max(160, MAP_W - right_margin)
+    inner_max = max(80, max_bw - 24)
+    p_key = (text, sub, MAP_STYLE, max_bw)
+    cached = _COMPACT_PILL_CACHE.get(p_key)
+    if cached is None:
+        disp_main = text
+        if fonts["panel_med"].size(disp_main)[0] > inner_max:
+            while len(disp_main) > 8 and fonts["panel_med"].size(disp_main + "…")[0] > inner_max:
+                disp_main = disp_main[:-1].rstrip()
+            disp_main = disp_main + "…"
+        disp_sub = sub
+        if disp_sub and fonts["tiny"].size(disp_sub)[0] > inner_max:
+            while len(disp_sub) > 12 and fonts["tiny"].size(disp_sub + " …")[0] > inner_max:
+                disp_sub = disp_sub[:-1].rstrip(" →·,-")
+            disp_sub = disp_sub + " …"
+        s_main = fonts["panel_med"].render(disp_main, True, th["text"])
+        s_sub = fonts["tiny"].render(disp_sub, True, th["sub"]) if disp_sub else None
+        bw = min(max(s_main.get_width(), s_sub.get_width() if s_sub else 0) + 24, max_bw)
+        bh = (s_main.get_height() + (s_sub.get_height() + 2 if s_sub else 0)) + 14
+        pill = pygame.Surface((bw, bh), pygame.SRCALPHA)
+        pr = pill.get_rect()
+        pygame.draw.rect(pill, th["pill_bg"], pr, border_radius=7)
+        pygame.draw.rect(pill, th["border"], pr, 1, border_radius=7)
+        pygame.draw.rect(pill, th["inner_rule"], pr.inflate(-4, -4), 1, border_radius=5)
+        pill.blit(s_main, (12, 6))
+        if s_sub:
+            pill.blit(s_sub, (12, 8 + s_main.get_height()))
+        pill = _convert_ui(pill)
+        if len(_COMPACT_PILL_CACHE) >= 32:
+            _COMPACT_PILL_CACHE.clear()
+        cached = _COMPACT_PILL_CACHE[p_key] = (pill, bh)
+    pill, bh = cached
+    surf.blit(pill, (14, MAP_H - bh - 12))
 
 
 def _draw_region_detail_card(surf, fonts, det, mouse):
-    """Stilvolle, strukturierte Pergament-Folio-Detailkarte im Tolkien-Kartenstil (links unten)."""
+    """Stilvolle, strukturierte Folio-Detailkarte im aktiven Kartenstil (links unten)."""
     global _DETAIL_CARD_RECT, _DETAIL_CLOSE_RECT
+    th = _plaque_theme(MAP_STYLE)
     pad = 16
     card_w = min(442, max(320, MAP_W - 28))
     inner_w = card_w - 2 * pad
@@ -2846,15 +3155,10 @@ def _draw_region_detail_card(surf, fonts, det, mouse):
     f_stat = fonts.get("card_stat", fonts["tiny"])
     f_tiny = fonts["tiny"]
 
-    # 1. Titel + übergeordnetes Reich + Beschreibung umbrechen
     t_lbl = tr(LANG, f"tier_{det['tier']}")
     desc_lines = wrap_text(det["description"], f_body, inner_w)
-
-    # Strukturierte Bevölkerungs-Zeilen (2 Spalten bei >= 2 Kulturen)
     cults = det["cultures"]
     cult_rows = (len(cults) + 1) // 2 if len(cults) > 1 else len(cults)
-
-    # Strukturierte Landschafts-Chips
     terrains = det["terrains"]
     p_cnt, s_cnt = det["provinces"], det["settlements"]
     if LANG == "de":
@@ -2864,22 +3168,18 @@ def _draw_region_detail_card(surf, fonts, det, mouse):
         p_txt = f"{p_cnt} {'province' if p_cnt == 1 else 'provinces'}"
         s_txt = f"{s_cnt} {'settlement' if s_cnt == 1 else 'settlements'}"
 
-    # Gefährten-Gruppen mit eigener Routenfarbe
     fell_items = []
     for fn in det["fellowship"]:
         tr_obj = next((t for t in TRACKS if t["name"] == fn), None)
         col = tr_obj["color"] if tr_obj else (96, 128, 74)
         fell_items.append((tr_track_name(LANG, fn), col))
 
-    # Gesamthöhe sauber aus den Sektionen berechnen
     hdr_h = 58
-    y_calc = hdr_h + 10
-    y_calc += len(desc_lines) * 18 + 10
+    y_calc = hdr_h + 10 + len(desc_lines) * 18 + 10
     if cults:
-        y_calc += 16 + 14 + 10 + cult_rows * 19 + 10   # Abschnittstitel + Balken + 2-Spalten-Legende
-    y_calc += 16 + 24 + 24                              # Landschaft + Metrik-Leiste
+        y_calc += 16 + 14 + 10 + cult_rows * 19 + 10
+    y_calc += 16 + 24 + 24
     if fell_items:
-        # 1 oder 2 Zeilen im Fußband
         est_w = sum(f_tiny.size(n)[0] + 24 for n, _ in fell_items)
         f_rows = 2 if est_w > inner_w else 1
         y_calc += 10 + 18 + f_rows * 17 + 8
@@ -2889,168 +3189,180 @@ def _draw_region_detail_card(surf, fonts, det, mouse):
     card_y = max(62, MAP_H - h - 12)
     card_rect = pygame.Rect(card_x, card_y, card_w, h)
     _DETAIL_CARD_RECT = card_rect
-
-    card = pygame.Surface((card_w, h), pygame.SRCALPHA)
-    full_r = card.get_rect()
-
-    # Pergament-Grundfläche & abgesetztes Kopfband
-    pygame.draw.rect(card, (245, 236, 212, 246), full_r, border_radius=8)
-    hdr_r = pygame.Rect(1, 1, card_w - 2, hdr_h)
-    pygame.draw.rect(card, (231, 218, 186, 248), hdr_r, border_top_left_radius=7, border_top_right_radius=7)
-    pygame.draw.line(card, (166, 134, 82, 220), (pad - 2, hdr_h), (card_w - pad + 2, hdr_h), 1)
-
-    # Doppelter Tolkien-Kartenrahmen (dunkle Sepia-Tinte außen + feines Antikes Gold innen)
-    pygame.draw.rect(card, (62, 42, 24, 245), full_r, 2, border_radius=8)
-    pygame.draw.rect(card, (176, 134, 62, 200), full_r.inflate(-6, -6), 1, border_radius=6)
-
-    # Zarte Rauten-Eckornamente
-    for ex, ey in ((8, 8), (card_w - 9, 8), (8, h - 9), (card_w - 9, h - 9)):
-        pts = [(ex, ey - 3), (ex + 3, ey), (ex, ey + 3), (ex - 3, ey)]
-        pygame.draw.polygon(card, (168, 126, 54), pts)
-
-    # Schließen-Siegel (×) oben rechts
     close_local = pygame.Rect(card_w - 32, 11, 21, 21)
     _DETAIL_CLOSE_RECT = close_local.move(card_x, card_y)
-    c_hov = _DETAIL_CLOSE_RECT.collidepoint(mouse)
-    pygame.draw.rect(card, (214, 198, 162) if c_hov else (226, 212, 180), close_local, border_radius=5)
-    pygame.draw.rect(card, (92, 66, 38), close_local, 1, border_radius=5)
-    cx, cy = close_local.center
-    pygame.draw.line(card, INK, (cx - 4, cy - 4), (cx + 4, cy + 4), 2)
-    pygame.draw.line(card, INK, (cx + 4, cy - 4), (cx - 4, cy + 4), 2)
 
-    # --- Sektion 1: Kopf (Titel in Uncial Antiqua + Status-Pills) ---
-    title_txt = det["name"]
-    max_tw = card_w - pad - 44
-    t_surf = f_title.render(title_txt, True, (46, 30, 18))
-    if t_surf.get_width() > max_tw:
-        t_surf = f_title_sm.render(title_txt, True, (46, 30, 18))
-    card.blit(t_surf, (pad, 7))
-    if det["parent"]:
-        p_surf = f_body.render("·  " + det["parent"], True, (112, 84, 52))
-        if pad + t_surf.get_width() + 10 + p_surf.get_width() < card_w - 38:
-            card.blit(p_surf, (pad + t_surf.get_width() + 8, 11))
+    c_key = (
+        det["tier"], det["name"], det["parent"], det["description"],
+        tuple((c, p, tuple(col)) for c, p, col in cults),
+        tuple(terrains), p_cnt, s_cnt, tuple(det["fellowship"]),
+        det["control"], det["is_occupied"],
+        tuple(det["control_color"]) if det["control_color"] else None,
+        MAP_STYLE, LANG, card_w, h,
+    )
+    card = _REGION_CARD_CACHE.get(c_key)
+    if card is None:
+        card = pygame.Surface((card_w, h), pygame.SRCALPHA)
+        full_r = card.get_rect()
 
-    # Status-Pills unter dem Titel (Stufe + Live-Herrschaft/Besatzung)
-    py_pill = 34
-    x_cur = pad
-    s_t = f_tiny.render(t_lbl, True, (86, 64, 42))
-    r_t = pygame.Rect(x_cur, py_pill, s_t.get_width() + 12, 17)
-    pygame.draw.rect(card, (220, 206, 174), r_t, border_radius=4)
-    pygame.draw.rect(card, (158, 132, 92), r_t, 1, border_radius=4)
-    card.blit(s_t, (r_t.x + 6, r_t.y + 1))
-    x_cur = r_t.right + 8
+        # Karten-Grundfläche & abgesetztes Kopfband im aktiven Kartenstil
+        pygame.draw.rect(card, th["bg"], full_r, border_radius=8)
+        hdr_r = pygame.Rect(1, 1, card_w - 2, hdr_h)
+        pygame.draw.rect(card, th["hdr"], hdr_r, border_top_left_radius=7, border_top_right_radius=7)
+        pygame.draw.line(card, th["inner_rule"], (pad - 2, hdr_h), (card_w - pad + 2, hdr_h), 1)
 
-    if det["control"]:
-        ctrl_pre = tr(LANG, "detail_occupied") if det["is_occupied"] else tr(LANG, "detail_control")
-        ctrl_col = (146, 34, 28) if det["is_occupied"] else (58, 44, 30)
-        pill_bg = (242, 214, 206) if det["is_occupied"] else (236, 226, 200)
-        pill_bd = (176, 62, 52) if det["is_occupied"] else (156, 134, 96)
-        s_c = f_tiny.render(ctrl_pre + det["control"], True, ctrl_col)
-        r_c = pygame.Rect(x_cur, py_pill, s_c.get_width() + 22, 17)
-        pygame.draw.rect(card, pill_bg, r_c, border_radius=4)
-        pygame.draw.rect(card, pill_bd, r_c, 1, border_radius=4)
-        pygame.draw.circle(card, det["control_color"], (r_c.x + 8, r_c.centery), 4)
-        card.blit(s_c, (r_c.x + 16, r_c.y + 1))
+        # Symmetrischer doppelter Kartenrahmen (außen markant, innen feine Kupferstich-Linie)
+        pygame.draw.rect(card, th["border"], full_r, 2, border_radius=8)
+        pygame.draw.rect(card, th["inner_rule"], full_r.inflate(-6, -6), 1, border_radius=6)
 
-    # --- Sektion 2: Kurzbeschreibung ---
-    y = hdr_h + 10
-    for line in desc_lines:
-        card.blit(f_body.render(line, True, (52, 38, 26)), (pad, y))
-        y += 18
-    y += 8
+        # Zarte Rauten-Eckornamente
+        for ex, ey in ((8, 8), (card_w - 9, 8), (8, h - 9), (card_w - 9, h - 9)):
+            pts = [(ex, ey - 3), (ex + 3, ey), (ex, ey + 3), (ex - 3, ey)]
+            pygame.draw.polygon(card, th["diamond"], pts)
 
-    # --- Sektion 3: Bevölkerung (strukturierter Segmentbalken + 2-Spalten-Legende) ---
-    if cults:
-        pygame.draw.line(card, (206, 190, 158), (pad, y - 4), (card_w - pad, y - 4), 1)
-        card.blit(f_lbl.render(tr(LANG, "detail_pop"), True, (118, 86, 48)), (pad, y))
+        # --- Sektion 1: Kopf (Titel in Uncial Antiqua + Status-Pills) ---
+        title_txt = det["name"]
+        max_tw = card_w - pad - 44
+        t_surf = f_title.render(title_txt, True, th["text"])
+        if t_surf.get_width() > max_tw:
+            t_surf = f_title_sm.render(title_txt, True, th["text"])
+        card.blit(t_surf, (pad, 7))
+        if det["parent"]:
+            p_surf = f_body.render("·  " + det["parent"], True, th["sub"])
+            if pad + t_surf.get_width() + 10 + p_surf.get_width() < card_w - 38:
+                card.blit(p_surf, (pad + t_surf.get_width() + 8, 11))
+
+        # Status-Pills unter dem Titel (Stufe + Live-Herrschaft/Besatzung)
+        py_pill = 34
+        x_cur = pad
+        s_t = f_tiny.render(t_lbl, True, th["tier_fg"])
+        r_t = pygame.Rect(x_cur, py_pill, s_t.get_width() + 12, 17)
+        pygame.draw.rect(card, th["tier_bg"], r_t, border_radius=4)
+        pygame.draw.rect(card, th["tier_bd"], r_t, 1, border_radius=4)
+        card.blit(s_t, (r_t.x + 6, r_t.y + 1))
+        x_cur = r_t.right + 8
+
+        if det["control"]:
+            ctrl_pre = tr(LANG, "detail_occupied") if det["is_occupied"] else tr(LANG, "detail_control")
+            ctrl_col = th["occ_fg"] if det["is_occupied"] else th["ctrl_fg"]
+            pill_bg = th["occ_bg"] if det["is_occupied"] else th["ctrl_bg"]
+            pill_bd = th["occ_bd"] if det["is_occupied"] else th["ctrl_bd"]
+            s_c = f_tiny.render(ctrl_pre + det["control"], True, ctrl_col)
+            r_c = pygame.Rect(x_cur, py_pill, s_c.get_width() + 22, 17)
+            pygame.draw.rect(card, pill_bg, r_c, border_radius=4)
+            pygame.draw.rect(card, pill_bd, r_c, 1, border_radius=4)
+            pygame.draw.circle(card, det["control_color"], (r_c.x + 8, r_c.centery), 4)
+            card.blit(s_c, (r_c.x + 16, r_c.y + 1))
+
+        # --- Sektion 2: Kurzbeschreibung ---
+        y = hdr_h + 10
+        for line in desc_lines:
+            card.blit(f_body.render(line, True, th["italic"]), (pad, y))
+            y += 18
+        y += 8
+
+        # --- Sektion 3: Bevölkerung (strukturierter Segmentbalken + 2-Spalten-Legende) ---
+        if cults:
+            pygame.draw.line(card, th["divider"], (pad, y - 4), (card_w - pad, y - 4), 1)
+            card.blit(f_lbl.render(tr(LANG, "detail_pop"), True, th["dim"]), (pad, y))
+            y += 16
+
+            bar_h = 12
+            bar_rect = pygame.Rect(pad, y, inner_w, bar_h)
+            pygame.draw.rect(card, th["bar_bg"], bar_rect, border_radius=4)
+            bx = pad
+            total_pct = sum(p for _, p, _ in cults) or 100
+            for i, (_, pct, col) in enumerate(cults):
+                seg_w = (pad + inner_w - bx) if i == len(cults) - 1 else max(4, int(round(inner_w * pct / total_pct)))
+                if seg_w > 0:
+                    seg_r = pygame.Rect(bx, y, seg_w, bar_h)
+                    pygame.draw.rect(card, col, seg_r, border_radius=3 if len(cults) == 1 else 0)
+                    hi_col = _mix(col, (255, 250, 236), 0.25)
+                    pygame.draw.rect(card, hi_col, (bx, y + 1, seg_w, 3))
+                    if i > 0:
+                        pygame.draw.line(card, th["bar_sep"], (bx, y), (bx, y + bar_h - 1), 1)
+                    bx += seg_w
+            pygame.draw.rect(card, th["bar_bd"], bar_rect, 1, border_radius=4)
+            y += bar_h + 9
+
+            col_w = (inner_w - 14) // 2 if len(cults) > 1 else inner_w
+            for idx_c, (cname, pct, col) in enumerate(cults):
+                ci = idx_c % 2 if len(cults) > 1 else 0
+                ri = idx_c // 2 if len(cults) > 1 else idx_c
+                lx = pad + ci * (col_w + 14)
+                ly = y + ri * 19
+                pygame.draw.circle(card, col, (lx + 5, ly + 7), 4)
+                pygame.draw.circle(card, th["bar_bd"], (lx + 5, ly + 7), 4, 1)
+                pct_s = f_stat.render(f"{pct}%", True, th["pct_txt"])
+                card.blit(pct_s, (lx + col_w - pct_s.get_width(), ly))
+                max_nw = col_w - pct_s.get_width() - 18
+                disp_n = cname
+                while len(disp_n) > 6 and f_tiny.size(disp_n)[0] > max_nw:
+                    disp_n = disp_n[:-2] + "…"
+                card.blit(f_tiny.render(disp_n, True, th["chip_txt"]), (lx + 14, ly + 1))
+            y += cult_rows * 19 + 8
+
+        # --- Sektion 4: Landschaft & Gebiets-Metriken ---
+        pygame.draw.line(card, th["divider"], (pad, y - 4), (card_w - pad, y - 4), 1)
+        card.blit(f_lbl.render(tr(LANG, "detail_terrain"), True, th["dim"]), (pad, y))
         y += 16
 
-        bar_h = 12
-        bar_rect = pygame.Rect(pad, y, inner_w, bar_h)
-        pygame.draw.rect(card, (214, 200, 170), bar_rect, border_radius=4)
-        bx = pad
-        total_pct = sum(p for _, p, _ in cults) or 100
-        for i, (_, pct, col) in enumerate(cults):
-            seg_w = (pad + inner_w - bx) if i == len(cults) - 1 else max(4, int(round(inner_w * pct / total_pct)))
-            if seg_w > 0:
-                seg_r = pygame.Rect(bx, y, seg_w, bar_h)
-                pygame.draw.rect(card, col, seg_r, border_radius=3 if len(cults) == 1 else 0)
-                # Feiner Lichtstreifen oben auf dem Balken für plastischen Atlas-Look
-                hi_col = _mix(col, (255, 250, 236), 0.28)
-                pygame.draw.rect(card, hi_col, (bx, y + 1, seg_w, 3))
-                if i > 0:
-                    pygame.draw.line(card, (62, 42, 24), (bx, y), (bx, y + bar_h - 1), 1)
-                bx += seg_w
-        pygame.draw.rect(card, (76, 54, 34), bar_rect, 1, border_radius=4)
-        y += bar_h + 9
+        tx = pad
+        for tname, tpct in terrains:
+            chip_txt = f"{tname} {tpct}%"
+            cs = f_tiny.render(chip_txt, True, th["chip_txt"])
+            cr = pygame.Rect(tx, y, cs.get_width() + 12, 18)
+            if cr.right <= card_w - pad:
+                pygame.draw.rect(card, th["chip_bg"], cr, border_radius=4)
+                pygame.draw.rect(card, th["chip_border"], cr, 1, border_radius=4)
+                card.blit(cs, (cr.x + 6, cr.y + 2))
+                tx = cr.right + 6
+        y += 24
 
-        # Saubere 2-Spalten-Kulturlegende mit Farbpunkt & rechtsbündiger Prozentzahl
-        col_w = (inner_w - 14) // 2 if len(cults) > 1 else inner_w
-        for idx_c, (cname, pct, col) in enumerate(cults):
-            ci = idx_c % 2 if len(cults) > 1 else 0
-            ri = idx_c // 2 if len(cults) > 1 else idx_c
-            lx = pad + ci * (col_w + 14)
-            ly = y + ri * 19
-            pygame.draw.circle(card, col, (lx + 5, ly + 7), 4)
-            pygame.draw.circle(card, (64, 44, 26), (lx + 5, ly + 7), 4, 1)
-            pct_s = f_stat.render(f"{pct}%", True, (62, 42, 24))
-            card.blit(pct_s, (lx + col_w - pct_s.get_width(), ly))
-            max_nw = col_w - pct_s.get_width() - 18
-            disp_n = cname
-            while len(disp_n) > 6 and f_tiny.size(disp_n)[0] > max_nw:
-                disp_n = disp_n[:-2] + "…"
-            card.blit(f_tiny.render(disp_n, True, (56, 42, 28)), (lx + 14, ly + 1))
-        y += cult_rows * 19 + 8
+        s_p = f_stat.render(p_txt, True, th["sub"])
+        s_s = f_stat.render(s_txt, True, th["sub"])
+        card.blit(s_p, (pad, y))
+        sep_x = pad + s_p.get_width() + 12
+        pygame.draw.line(card, th["divider"], (sep_x, y + 2), (sep_x, y + 14), 1)
+        card.blit(s_s, (sep_x + 12, y))
+        y += 22
 
-    # --- Sektion 4: Landschaft & Gebiets-Metriken ---
-    pygame.draw.line(card, (206, 190, 158), (pad, y - 4), (card_w - pad, y - 4), 1)
-    card.blit(f_lbl.render(tr(LANG, "detail_terrain"), True, (118, 86, 48)), (pad, y))
-    y += 16
+        # --- Sektion 5: Reisebezug (Fußband mit farbigen Gefährten-Punkten) ---
+        if fell_items:
+            y += 4
+            foot_h = h - y - 5
+            foot_r = pygame.Rect(6, y, card_w - 12, foot_h)
+            pygame.draw.rect(card, th["foot_bg"], foot_r, border_radius=5)
+            pygame.draw.line(card, th["inner_rule"], (pad, y), (card_w - pad, y), 1)
+            fy = y + 5
+            card.blit(f_lbl.render(tr(LANG, "detail_fellowship").upper(), True, th["foot_hdr"]), (pad, fy))
+            fy += 15
+            fx = pad
+            for fname, fcol in fell_items:
+                fs = f_tiny.render(fname, True, th["foot_txt"])
+                need_w = 14 + fs.get_width() + 12
+                if fx + need_w > card_w - pad and fx > pad:
+                    fx = pad
+                    fy += 16
+                pygame.draw.circle(card, fcol, (fx + 4, fy + 6), 4)
+                pygame.draw.circle(card, th["bar_bd"], (fx + 4, fy + 6), 4, 1)
+                card.blit(fs, (fx + 12, fy))
+                fx += need_w
 
-    tx = pad
-    for tname, tpct in terrains:
-        chip_txt = f"{tname} {tpct}%"
-        cs = f_tiny.render(chip_txt, True, (66, 50, 34))
-        cr = pygame.Rect(tx, y, cs.get_width() + 12, 18)
-        if cr.right <= card_w - pad:
-            pygame.draw.rect(card, (232, 222, 196), cr, border_radius=4)
-            pygame.draw.rect(card, (182, 162, 126), cr, 1, border_radius=4)
-            card.blit(cs, (cr.x + 6, cr.y + 2))
-            tx = cr.right + 6
-    y += 24
-
-    # Kompakte Metrik-Leiste: Provinzen | Siedlungen
-    s_p = f_stat.render(p_txt, True, (68, 50, 34))
-    s_s = f_stat.render(s_txt, True, (68, 50, 34))
-    card.blit(s_p, (pad, y))
-    sep_x = pad + s_p.get_width() + 12
-    pygame.draw.line(card, (176, 156, 120), (sep_x, y + 2), (sep_x, y + 14), 1)
-    card.blit(s_s, (sep_x + 12, y))
-    y += 22
-
-    # --- Sektion 5: Reisebezug (Fußband mit farbigen Gefährten-Punkten) ---
-    if fell_items:
-        y += 4
-        foot_h = h - y - 5
-        foot_r = pygame.Rect(6, y, card_w - 12, foot_h)
-        pygame.draw.rect(card, (233, 222, 194, 240), foot_r, border_radius=5)
-        pygame.draw.line(card, (192, 170, 128), (pad, y), (card_w - pad, y), 1)
-        fy = y + 5
-        card.blit(f_lbl.render(tr(LANG, "detail_fellowship").upper(), True, (84, 102, 60)), (pad, fy))
-        fy += 15
-        fx = pad
-        for fname, fcol in fell_items:
-            fs = f_tiny.render(fname, True, (48, 42, 30))
-            need_w = 14 + fs.get_width() + 12
-            if fx + need_w > card_w - pad and fx > pad:
-                fx = pad
-                fy += 16
-            pygame.draw.circle(card, fcol, (fx + 4, fy + 6), 4)
-            pygame.draw.circle(card, (56, 40, 24), (fx + 4, fy + 6), 4, 1)
-            card.blit(fs, (fx + 12, fy))
-            fx += need_w
+        card = _convert_ui(card)
+        if len(_REGION_CARD_CACHE) >= 24:
+            _REGION_CARD_CACHE.clear()
+        _REGION_CARD_CACHE[c_key] = card
 
     surf.blit(card, card_rect.topleft)
+
+    # Schließen-Siegel (×) dynamisch über den gecachten Kartenkörper zeichnen (sofortige Hover-Reaktion)
+    c_hov = _DETAIL_CLOSE_RECT.collidepoint(mouse)
+    pygame.draw.rect(surf, th["close_hov"] if c_hov else th["close_bg"], _DETAIL_CLOSE_RECT, border_radius=5)
+    pygame.draw.rect(surf, th["close_bd"], _DETAIL_CLOSE_RECT, 1, border_radius=5)
+    cx, cy = _DETAIL_CLOSE_RECT.center
+    pygame.draw.line(surf, th["close_fg"], (cx - 4, cy - 4), (cx + 4, cy + 4), 2)
+    pygame.draw.line(surf, th["close_fg"], (cx + 4, cy - 4), (cx - 4, cy + 4), 2)
 
 
 # --------------------------------------------------------------------------- HUD panel
@@ -3769,9 +4081,13 @@ def run_calibration(screen, bg, fonts, tile_map=None, sharp=None):
             elif event.type == pygame.MOUSEWHEEL:
                 mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
-                    # Sanfte, benutzerfreundliche Zoom-Kurve (verhindert Überschießen am macOS-Trackpad)
-                    step_y = max(-3, min(3, event.y))
-                    set_zoom(ZOOM * (1.09 ** step_y), focus=(mx, my))
+                    raw_y = getattr(event, "precise_y", 0.0) or event.y
+                    if MAP_MODE == "wikimedia":
+                        step_y = max(-2.6, min(2.6, float(raw_y)))
+                        set_zoom(ZOOM * (1.052 ** step_y), focus=(mx, my))
+                    else:
+                        step_y = max(-2.2, min(2.2, float(raw_y)))
+                        set_zoom(ZOOM * (1.045 ** step_y), focus=(mx, my))
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 pos = _mouse_pos(event.pos)
                 if event.button == 3:
@@ -3885,6 +4201,9 @@ def main():
     global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
     global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES
     global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
+    for _c in (_SCREEN_CACHE, _FILIGREE_SEALS, _GROUP_ENCLOSURES, _FALLEN_SEALS,
+               _WAYPOINT_DOTS, _WAR_PLAQUE_CACHE, _COMPACT_PILL_CACHE, _REGION_CARD_CACHE):
+        _c.clear()
     args = parse_app_args()
     LANG = args.lang
     map_cfg = resolve_map_selection(args.map, args.map_data)
@@ -4110,9 +4429,13 @@ def main():
             elif event.type == pygame.MOUSEWHEEL:
                 mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
-                    # Sanfte, benutzerfreundliche Zoom-Kurve (verhindert Überschießen am macOS-Trackpad)
-                    step_y = max(-3, min(3, event.y))
-                    set_zoom(ZOOM * (1.09 ** step_y), focus=(mx, my))
+                    raw_y = getattr(event, "precise_y", 0.0) or event.y
+                    if MAP_MODE == "wikimedia":
+                        step_y = max(-2.6, min(2.6, float(raw_y)))
+                        set_zoom(ZOOM * (1.052 ** step_y), focus=(mx, my))
+                    else:
+                        step_y = max(-2.2, min(2.2, float(raw_y)))
+                        set_zoom(ZOOM * (1.045 ** step_y), focus=(mx, my))
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 2, 3):
                 pos = _mouse_pos(event.pos)
                 if event.button in (2, 3):
@@ -4323,7 +4646,7 @@ def main():
             other_seals = OTHER_PATHS.draw(
                 screen, day, view, BASE_W, BASE_H, MAP_W, MAP_H, ZOOM,
                 fade_all=(HOVER_TRACK is not None), fast_zoom=zooming, minute=minute,
-                draw_seals=False, hover_id=HOVER_OTHER_PATH,
+                draw_seals=False, hover_id=HOVER_OTHER_PATH, map_style=MAP_STYLE,
             )
         draw_tracks(screen, day, fast_zoom=zooming)
         if CITY_ICONS is not None:
@@ -4366,6 +4689,7 @@ def main():
                 screen, fonts, day, MAP_W, MAP_H, lang=LANG,
                 has_region_card=(SELECTED_REGION is not None),
                 has_bottom_pill=(HOVER_TRACK is not None),
+                map_style=MAP_STYLE,
             )
         draw_map_controls(screen, fonts, mouse, day=day)
         if MOON_RUNES is not None and SHOW_MAP_ART:

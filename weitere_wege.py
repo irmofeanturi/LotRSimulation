@@ -380,7 +380,7 @@ class OtherPathsLayer:
         t = (eff_d - d0) / max(1e-6, d1 - d0)
         return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
 
-    def draw(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, fade_all=False, fast_zoom=False, minute=None, draw_seals=True, hover_id=None):
+    def draw(self, surf, day, view, base_w, base_h, map_w, map_h, zoom, fade_all=False, fast_zoom=False, minute=None, draw_seals=True, hover_id=None, map_style="papier"):
         """Zeichnet alle eingeschalteten weiteren Wege dünner & blasser als die Gefährten.
         Liefert eine Liste sichtbarer Siegel `[(pos, surf, pid, ended)]`, damit der HUD-Pass
         zusammengeschlossene Gruppen & Heere gemeinsam umschließen kann.
@@ -438,6 +438,7 @@ class OtherPathsLayer:
             bool(fade_all),
             hover_id,
             enabled_key,
+            map_style,
         )
 
         c = self._lines_cache
@@ -462,23 +463,34 @@ class OtherPathsLayer:
         ):
             lines_blitted = _blit_scaled_pad(surf, c, view, map_w, map_h)
 
-        w_line = 2 if zoom >= 1.8 else 1
-        parch = (224, 214, 192)
+        w_line = 2.15 if zoom >= 1.8 else 1.45
+        if map_style == "nacht":
+            parch = (34, 32, 42)
+            ink_base = (14, 13, 18)
+        elif map_style == "farbe":
+            parch = (210, 200, 178)
+            ink_base = _INK_SOFT
+        else:
+            parch = (224, 214, 192)
+            ink_base = _INK_SOFT
 
         def _path_colors(entry, eff_d, pts_d):
             pid = entry["id"]
             ended = eff_d > pts_d[-1][0]
             base_col = entry["color"]
             sw_col = entry["color_after_switch"] or base_col
+            if map_style == "nacht":
+                base_col = tuple(min(255, int(c * 0.78 + 235 * 0.22)) for c in base_col[:3])
+                sw_col = tuple(min(255, int(c * 0.78 + 235 * 0.22)) for c in sw_col[:3])
             is_hov = (hover_id is not None and pid == hover_id)
             if hover_id is not None:
                 mix_p = 0.08 if is_hov else 0.62
             else:
-                mix_p = 0.55 if (fade_all or ended) else 0.34
+                mix_p = 0.52 if (fade_all or ended) else 0.30
             col1 = tuple(int(base_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
             col2 = tuple(int(sw_col[i] * (1.0 - mix_p) + parch[i] * mix_p) for i in range(3))
-            case_col = tuple(int(_INK_SOFT[i] * (1.0 - mix_p * 0.7) + parch[i] * (mix_p * 0.7)) for i in range(3))
-            w_draw = (w_line + 1) if is_hov else w_line
+            case_col = tuple(int(ink_base[i] * (1.0 - mix_p * 0.65) + parch[i] * (mix_p * 0.65)) for i in range(3))
+            w_draw = (w_line + 1.0) if is_hov else w_line
             return is_hov, col1, col2, case_col, w_draw
 
         if not lines_blitted:
@@ -609,6 +621,7 @@ class OtherPathsLayer:
             bool(fade_all),
             hover_id,
             enabled_key,
+            map_style,
             tuple(round(v, 3) for v in active_limits.values()),
         )
         tc = self._tips_cache
