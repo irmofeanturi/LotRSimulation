@@ -503,6 +503,31 @@ class AtmosphereLayer:
             self._clear_surf_papier = None
             self._clear_surf_farbe = None
 
+        # Sarumans dunkler Sturmregen: zieht von Isengart über Helms Klamm & das gesamte Klammtal
+        self._hd_storm_cfg = cfg.get("helms_deep_storm") or {}
+        if self._hd_storm_cfg:
+            hc = self._hd_storm_cfg.get("colors", {})
+            self._hd_cloud_main = _make_shadow_cloud(hc, w=96, h=64, seed_offset=2.4)
+            self._hd_cloud_wisp = _make_shadow_cloud(hc, w=76, h=52, seed_offset=5.1)
+            self._hd_flash_glow = _make_radial_glow(64, hc.get("flash", (196, 214, 240)), power=1.9, peak_alpha=145)
+            n_rain = max(24, int(self._hd_storm_cfg.get("rain_count", 64)))
+            self._hd_rain_drops = []
+            for i in range(n_rain):
+                # Deterministische organische Verteilung innerhalb einer Ellipse (u, v in -1..1)
+                ang = (i * 2.3999632) % (math.tau)
+                rad = math.sqrt((i + 0.5) / float(n_rain)) * 0.92
+                u = math.cos(ang) * rad
+                v = math.sin(ang) * rad
+                spd = 1.45 + 0.85 * ((i * 0.6180339) % 1.0)
+                ln_k = 0.72 + 0.58 * ((i * 0.37123) % 1.0)
+                ph = (i * 0.4139) % 1.0
+                self._hd_rain_drops.append((u, v, spd, ln_k, ph))
+        else:
+            self._hd_cloud_main = None
+            self._hd_cloud_wisp = None
+            self._hd_flash_glow = None
+            self._hd_rain_drops = []
+
     @classmethod
     def load(cls, json_path=None):
         path = json_path or DEFAULT_JSON
@@ -978,12 +1003,149 @@ class AtmosphereLayer:
                 col_s = (255, 198, 72) if t_sp < 0.40 else (218, 86, 30)
                 pygame.draw.circle(surf, col_s, (int(round(fx)), int(round(fy))), 1 if zoom < 2.6 else 2)
 
+    def helms_deep_storm_state(self, day):
+        """Liefert (progress 0..1 von Isengart->Helms Klamm, alpha 0..1) für Sarumans Sturmregen."""
+        cfg = self._hd_storm_cfg
+        if not cfg or self._hd_cloud_main is None:
+            return (0.0, 0.0)
+        d0 = float(cfg.get("start_day", 162.3))
+        d_arr = float(cfg.get("arrive_day", 163.1))
+        d_end = float(cfg.get("end_day", 163.95))
+        fade_span = max(0.12, float(cfg.get("fade_span_days", 0.40)))
+        if day < d0 or day > d_end + fade_span:
+            return (0.0, 0.0)
+        if day <= d_arr:
+            u = _smoothstep((day - d0) / max(0.1, d_arr - d0))
+            alpha = 0.25 + 0.75 * _smoothstep((day - d0) / max(0.1, (d_arr - d0) * 0.55))
+            return (u, min(1.0, alpha))
+        if day <= d_end:
+            return (1.0, 1.0)
+        u_out = (day - d_end) / fade_span
+        return (1.0, max(0.0, 1.0 - _smoothstep(u_out)))
+
+    def _draw_helms_deep_storm_clouds(self, surf, view, base_w, base_h, map_w, map_h, day, map_style, now, fast_zoom=False):
+        reach, alpha_f = self.helms_deep_storm_state(day)
+        if alpha_f <= 0.01 or self._hd_cloud_main is None:
+            return
+        cfg = self._hd_storm_cfg
+        b_start = cfg.get("bbox_1x_start", [3485.0, 1495.0, 3578.0, 1578.0])
+        b_peak = cfg.get("bbox_1x_peak", [3455.0, 1565.0, 3695.0, 1735.0])
+        box = [b_start[i] + (b_peak[i] - b_start[i]) * reach for i in range(4)]
+
+        if map_style == "nacht":
+            max_a = float(cfg.get("max_alpha_nacht", 124))
+        elif map_style == "farbe":
+            max_a = float(cfg.get("max_alpha_farbe", 166))
+        else:
+            max_a = float(cfg.get("max_alpha_papier", 152))
+
+        drift_spd = float(cfg.get("drift_px_per_sec", 7.0))
+        dx = math.sin(now * 0.34) * drift_spd * 1.15
+        dy = math.cos(now * 0.27) * drift_spd * 0.85
+        box_main = [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy]
+        self._blit_cloud_world_rect(
+            surf, "hd_main", self._hd_cloud_main, box_main, view, base_w, base_h, map_w, map_h,
+            int(round(max_a * alpha_f)), fast_zoom=fast_zoom,
+        )
+        if not fast_zoom and self._hd_cloud_wisp is not None:
+            dx2 = math.cos(now * 0.45 + 0.9) * drift_spd * 1.65
+            dy2 = math.sin(now * 0.38 + 0.4) * drift_spd * 1.10
+            box_wisp = [
+                box[0] + 14.0 + dx2,
+                box[1] + 10.0 + dy2,
+                box[2] - 12.0 + dx2,
+                box[3] - 10.0 + dy2,
+            ]
+            self._blit_cloud_world_rect(
+                surf, "hd_wisp", self._hd_cloud_wisp, box_wisp, view, base_w, base_h, map_w, map_h,
+                int(round(max_a * 0.56 * alpha_f)), fast_zoom=False,
+            )
+
+    def _draw_helms_deep_rain(self, surf, view, base_w, base_h, map_w, map_h, zoom, day, map_style, now, fast_zoom=False):
+        reach, alpha_f = self.helms_deep_storm_state(day)
+        if alpha_f <= 0.05 or not self._hd_rain_drops:
+            return
+        vx, vy, vw, vh = view
+        if vw <= 0 or vh <= 0:
+            return
+        cfg = self._hd_storm_cfg
+        b_start = cfg.get("bbox_1x_start", [3485.0, 1495.0, 3578.0, 1578.0])
+        b_peak = cfg.get("bbox_1x_peak", [3455.0, 1565.0, 3695.0, 1735.0])
+        box = [b_start[i] + (b_peak[i] - b_start[i]) * reach for i in range(4)]
+
+        cx_w = (box[0] + box[2]) * 0.5 / self.map_w * base_w
+        cy_w = (box[1] + box[3]) * 0.5 / self.map_h * base_h
+        rx_w = (box[2] - box[0]) * 0.44 / self.map_w * base_w
+        ry_w = (box[3] - box[1]) * 0.44 / self.map_h * base_h
+
+        sx_c = (cx_w - vx) / vw * map_w
+        sy_c = (cy_w - vy) / vh * map_h
+        rx_px = rx_w / vw * map_w
+        ry_px = ry_w / vh * map_h
+        if sx_c + rx_px < -20 or sx_c - rx_px > map_w + 20 or sy_c + ry_px < -20 or sy_c - ry_px > map_h + 20:
+            return
+
+        # Seltenes, sehr dezentes Wetterleuchten tief in der Wolke auf Höhepunkt der Belagerung
+        if not fast_zoom and reach > 0.72 and self._hd_flash_glow is not None:
+            cyc = (now * 0.23) % 1.0
+            if 0.0 <= cyc < 0.032:
+                pulse = math.sin(cyc / 0.032 * math.pi)
+                fl_sz = max(24, int(round(min(rx_px, ry_px) * 1.15)))
+                spr_fl = self._scaled_sprite("hd_flash", self._hd_flash_glow, fl_sz)
+                spr_fl.set_alpha(int(round(88 * pulse * alpha_f)))
+                fx_off = int(round(math.sin(int(now * 0.23) * 3.7) * rx_px * 0.25))
+                fy_off = int(round(math.cos(int(now * 0.23) * 2.9) * ry_px * 0.20))
+                surf.blit(spr_fl, (int(round(sx_c)) + fx_off - spr_fl.get_width() // 2, int(round(sy_c)) + fy_off - spr_fl.get_height() // 2))
+
+        # Schräge Regenstriche im Windwinkel (von Nordwest / Isengart nach Südost)
+        hc = cfg.get("colors", {})
+        c_rain = tuple(hc.get("rain_light", (188, 204, 224))) if map_style == "nacht" else tuple(hc.get("rain_dark", (54, 66, 86)))
+        c_hi = tuple(hc.get("rain_light", (188, 204, 224)))
+        base_len = max(5.0, min(18.0, 5.5 + zoom * 3.8))
+        wind_x = 0.34
+        wind_y = 0.94
+        rain_a = int(round((152 if map_style == "nacht" else 138) * alpha_f))
+        if rain_a <= 8:
+            return
+
+        pad_r = int(math.ceil(base_len)) + 4
+        ov_x0 = max(0, int(math.floor(sx_c - rx_px)) - pad_r)
+        ov_y0 = max(0, int(math.floor(sy_c - ry_px)) - pad_r)
+        ov_x1 = min(map_w, int(math.ceil(sx_c + rx_px)) + pad_r)
+        ov_y1 = min(map_h, int(math.ceil(sy_c + ry_px)) + pad_r)
+        ov_w = ov_x1 - ov_x0
+        ov_h = ov_y1 - ov_y0
+        if ov_w <= 4 or ov_h <= 4:
+            return
+        ov = pygame.Surface((ov_w, ov_h), pygame.SRCALPHA)
+        step_skip = 2 if (fast_zoom or zoom < 1.15) else 1
+        for idx, (u, v, spd, ln_k, ph) in enumerate(self._hd_rain_drops):
+            if step_skip > 1 and (idx % step_skip):
+                continue
+            # Kontinuierliches Fallen durch die Wolken-Ellipse
+            fall = (now * spd + ph) % 1.0
+            pu = u + (fall - 0.5) * 0.24
+            pv = v + (fall - 0.5) * 0.68
+            r2 = pu * pu + pv * pv
+            if r2 > 0.98:
+                continue
+            edge_k = max(0.0, 1.0 - r2)
+            px = (sx_c + pu * rx_px) - ov_x0
+            py = (sy_c + pv * ry_px) - ov_y0
+            ln = base_len * ln_k * (0.65 + 0.35 * edge_k)
+            a_drop = int(round(rain_a * (0.45 + 0.55 * edge_k)))
+            col = (*c_hi, a_drop) if (idx % 4 == 0 and map_style != "nacht") else (*c_rain, a_drop)
+            pygame.draw.line(ov, col, (px, py), (px + wind_x * ln, py + wind_y * ln), 1)
+        surf.blit(ov, (ov_x0, ov_y0))
+
     def draw_under_routes(
         self, surf, view, base_w, base_h, map_w, map_h, zoom, day, minute,
         map_style="papier", fast_zoom=False,
     ):
-        """Ebene über Karte/Grenzen, aber UNTER Routen, Siegeln und Namen (Kraterglut, Schatten, Aufklaren)."""
+        """Ebene über Karte/Grenzen, aber UNTER Routen, Siegeln und Namen (Kraterglut, Schatten, Sturmregen, Aufklaren)."""
         now = time.perf_counter()
+        # Sarumans dunkle Regenwolke (zieht von Isengart über Helms Klamm & das gesamte Klammtal)
+        self._draw_helms_deep_storm_clouds(surf, view, base_w, base_h, map_w, map_h, day, map_style, now, fast_zoom=fast_zoom)
         # Aktive rote Kraterglut direkt auf dem in die Karte gezeichneten Schicksalsberg (bis Tag 185,85)
         self._draw_mount_doom_crater_glow(surf, view, base_w, base_h, map_w, map_h, zoom, day, map_style, now, fast_zoom=fast_zoom)
         # Nach dem Fall Saurons (Tag >= 185,85): Mordor klart sichtbar auf
@@ -1222,6 +1384,7 @@ class AtmosphereLayer:
         """Zeichnet Leuchtfeuer (C.1), Caradhras-Schneesturm (C.3), Auge (C.4) & Schicksalsberg-Ausbruch."""
         now = time.perf_counter()
         self._draw_caradhras_storm(surf, view, base_w, base_h, map_w, map_h, zoom, day, now, fast_zoom=fast_zoom)
+        self._draw_helms_deep_rain(surf, view, base_w, base_h, map_w, map_h, zoom, day, map_style, now, fast_zoom=fast_zoom)
         self._draw_beacons(surf, view, base_w, base_h, map_w, map_h, zoom, now, map_style=map_style)
         self._draw_eruption(surf, view, base_w, base_h, map_w, map_h, zoom, now, map_style=map_style)
         self._draw_eye(surf, view, base_w, base_h, map_w, map_h, zoom, now, fast_zoom=fast_zoom)

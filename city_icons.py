@@ -1023,7 +1023,7 @@ class CityIcons:
     def _get_caption(self, text, map_style="papier", small=False, is_major=True, on_dark=False):
         is_night = (map_style == "nacht")
         tier_mode = "village" if small else ("major" if is_major else "minor")
-        on_dark_eff = bool(on_dark and map_style == "farbe")
+        on_dark_eff = bool(on_dark and map_style in ("farbe", "papier"))
         key = (text, map_style, tier_mode, on_dark_eff)
         sp = self._caption_cache.get(key)
         if sp is not None:
@@ -1034,20 +1034,20 @@ class CityIcons:
             size_px = scfg["village_px"]
             face = "regular"
             fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([218, 208, 186] if is_night else [46, 32, 20])))
-            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
-            halo_a = 175 if (is_night or on_dark_eff) else 145
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [36, 28, 22] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 180 if (is_night or on_dark_eff) else 145
         elif tier_mode == "minor":
             size_px = scfg["minor_px"]
             face = "regular"
             fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([228, 218, 194] if is_night else [42, 28, 18])))
-            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
-            halo_a = 180 if (is_night or on_dark_eff) else 155
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [36, 28, 22] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 185 if (is_night or on_dark_eff) else 155
         else:
             size_px = scfg["major_px"]
             face = "bold"
             fg_col = tuple(st_pal.get("on_dark_fg" if on_dark_eff else "stadt_fg", [244, 234, 206] if on_dark_eff else ([236, 226, 202] if is_night else [36, 24, 14])))
-            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [22, 16, 16] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
-            halo_a = 190 if (is_night or on_dark_eff) else 165
+            hl_col = tuple(st_pal.get("on_dark_halo" if on_dark_eff else "stadt_halo", [36, 28, 22] if on_dark_eff else ([18, 16, 14] if is_night else [220, 206, 178])))
+            halo_a = 195 if (is_night or on_dark_eff) else 165
 
         surf = render_label(
             text,
@@ -1088,6 +1088,12 @@ class CityIcons:
         skip_norm = {_norm_label_key(n) for n in skip_names} if skip_names else None
         post_fall = float(day) > RING_FALL_DAY
 
+        mordor_shadow_papier = (map_style == "papier" and 170.0 <= float(day) <= 185.0)
+        overview_1x_cities = {
+            "Hobbingen", "Bree", "Bruchtal", "Caras Galadhon",
+            "Isengart", "Edoras", "Helms Klamm", "Minas Tirith",
+            "Minas Morgul", "Barad-dûr", "Schicksalsberg", "Moria-Westtor",
+        }
         for city in CITIES:
             if post_fall and city.get("vanish_after_fall"):
                 continue
@@ -1096,6 +1102,12 @@ class CityIcons:
                 continue
             kind = city["kind"]
             lpos = city.get("label_pos")
+            c_de = city.get("de", "")
+            is_1x_station = (c_de in overview_1x_cities)
+            on_dark_city = (
+                (map_style == "farbe" and c_de in ("Barad-dûr", "Schicksalsberg", "Minas Morgul", "Cirith Ungol", "Durthang", "Dol Guldur"))
+                or (mordor_shadow_papier and c_de in ("Barad-dûr", "Schicksalsberg", "Minas Morgul", "Cirith Ungol", "Durthang", "Cair Andros", "Osgiliath"))
+            )
 
             if tier == 1 and kind != "label_only" and zoom < self.TIER1_ZOOM:
                 if zoom < self.TIER1_MARKER_ZOOM:
@@ -1120,19 +1132,22 @@ class CityIcons:
                 else:
                     surf.blit(sp_m, (ix, iy))
                 if zoom >= 1.45:
-                    name = city["en"] if lang == "en" else city["de"]
+                    name = city["en"] if lang == "en" else c_de
                     if not (skip_norm and _norm_label_key(name) in skip_norm):
                         lbl_fade = min(1.0, (zoom - 1.45) / 0.25)
-                        maj = (city.get("de") in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
-                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10, lpos, maj))
+                        maj = (c_de in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
+                        self._pending_labels.append((tier, sx, sy, name, kind, lbl_fade, 10, lpos, maj, on_dark_city))
                 continue
 
             if tier == 0:
                 t_min = self.TIER0_ZOOM
             elif tier == 1:
-                t_min = 1.45 if kind == "label_only" else self.TIER1_ZOOM
+                if kind == "label_only":
+                    t_min = 0.92 if is_1x_station else 1.45
+                else:
+                    t_min = self.TIER1_ZOOM
             elif tier == 2:
-                t_min = self.TIER2_ZOOM
+                t_min = 0.92 if (kind == "label_only" and is_1x_station) else self.TIER2_ZOOM
             else:
                 t_min = self.TIER3_ZOOM
             if zoom < t_min:
@@ -1145,7 +1160,7 @@ class CityIcons:
             if sx < -76 or sx > map_w + 76 or sy < -76 or sy > map_h + 76:
                 continue
 
-            fade = min(1.0, (zoom - t_min) / 0.30)
+            fade = 1.0 if (is_1x_station and zoom >= 0.98) else min(1.0, (zoom - t_min) / 0.25)
             px = 0
             if kind != "label_only":
                 px = self._icon_px(zoom, city["size"], tier=tier, kind=kind)
@@ -1160,16 +1175,25 @@ class CityIcons:
                 else:
                     surf.blit(sp, (ix, iy))
             else:
-                anchor_r = max(12, int(round(zoom * 8.0))) if tier == 1 else max(9, int(round(zoom * 5.2)))
+                if zoom < 1.35:
+                    anchor_r = 6
+                    # Dezenter kartografischer Stationspunkt bei 1.0x Übersicht
+                    dot_col = (224, 210, 178) if map_style == "nacht" else (64, 46, 30)
+                    rim_col = (24, 20, 16) if map_style == "nacht" else (238, 228, 204)
+                    pygame.draw.circle(surf, rim_col, (sx, sy), 4)
+                    pygame.draw.circle(surf, dot_col, (sx, sy), 2)
+                    self._icon_rects.append(pygame.Rect(sx - 5, sy - 5, 10, 10))
+                else:
+                    anchor_r = max(12, int(round(zoom * 8.0))) if tier == 1 else max(9, int(round(zoom * 5.2)))
+                    self._icon_rects.append(pygame.Rect(sx - anchor_r, sy - int(anchor_r * 1.3), anchor_r * 2, int(anchor_r * 1.5)))
                 px = anchor_r
-                self._icon_rects.append(pygame.Rect(sx - anchor_r, sy - int(anchor_r * 1.3), anchor_r * 2, int(anchor_r * 1.5)))
 
-            name = city["en"] if lang == "en" else city["de"]
+            name = city["en"] if lang == "en" else c_de
             if skip_norm and _norm_label_key(name) in skip_norm:
                 continue
-            maj = (city.get("de") in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
-            on_dark = city.get("de") in ("Barad-dûr", "Schicksalsberg", "Minas Morgul", "Cirith Ungol", "Durthang", "Dol Guldur")
-            self._pending_labels.append((tier, sx, sy, name, kind, fade, px, lpos, maj, on_dark))
+            maj = (c_de in self._stil_cfg["major_cities"]) or (city.get("en") in self._stil_cfg["major_cities"])
+            is_small_eff = (tier == 3) or (zoom < 1.35)
+            self._pending_labels.append((3 if is_small_eff else tier, sx, sy, name, kind, fade, px, lpos, maj and zoom >= 1.35, on_dark_city))
 
         self.last_icon_rects = list(self._icon_rects)
         if draw_labels:
@@ -1215,7 +1239,7 @@ class CityIcons:
         for tier, sx, sy, name, kind, fade, px, lpos, is_major, on_dark in ordered:
             is_small = (tier == 3)
             tier_mode = "village" if is_small else ("major" if is_major else "minor")
-            on_dark_eff = bool(on_dark and map_style == "farbe")
+            on_dark_eff = bool(on_dark and map_style in ("farbe", "papier"))
             was_cached = (name, map_style, tier_mode, on_dark_eff) in self._caption_cache
             if fast_zoom and not was_cached:
                 if zoom_cap_builds >= max_zoom_cap_builds:

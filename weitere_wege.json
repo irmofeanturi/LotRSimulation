@@ -169,7 +169,7 @@
     },
     {
       "id": "morgul_host",
-      "name": {"de": "Heer aus Minas Morgul", "en": "Host of Minas Morgul"},
+      "name": {"de": "Morgul-Heer", "en": "Morgul Host"},
       "icon": "mace",
       "color": [138, 66, 60],
       "color_after_switch": null,

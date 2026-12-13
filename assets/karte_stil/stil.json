@@ -63,9 +63,9 @@
     "tiers": {
       "stufe_1_reich": {
         "types": ["reich", "meer"],
-        "font": "uncial",
+        "font": "serif_bold",
         "uppercase_types": ["reich"],
-        "max_px": {"reich": 38, "meer": 36}
+        "max_px": {"reich": 34, "meer": 32}
       },
       "stufe_2_landschaft": {
         "types": ["region", "wald", "gebirge", "subregion"],
@@ -93,8 +93,8 @@
         "on_dark_sub_fg": [242, 234, 210],
         "on_dark_tal_fg": [234, 226, 202],
         "on_dark_notiz_fg": [224, 216, 194],
-        "meer_fg": [24, 48, 58],
-        "meer_halo": [200, 216, 214],
+        "meer_fg": [16, 40, 52],
+        "meer_halo": [206, 222, 218],
         "fluss_fg": [34, 58, 70],
         "sub_fg": [62, 44, 30],
         "tal_fg": [68, 52, 38],
@@ -110,8 +110,8 @@
         "on_dark_sub_fg": [238, 228, 200],
         "on_dark_tal_fg": [230, 220, 194],
         "on_dark_notiz_fg": [220, 210, 184],
-        "meer_fg": [246, 250, 255],
-        "meer_halo": [22, 46, 68],
+        "meer_fg": [252, 254, 255],
+        "meer_halo": [16, 36, 58],
         "fluss_fg": [236, 248, 255],
         "sub_fg": [44, 32, 22],
         "tal_fg": [46, 36, 28],

@@ -829,6 +829,30 @@ def generate_all_symbols(
         scale_fn=lambda x, y, v, r: float(0.66 + 0.36 * min(1.0, v / 255.0) * r.uniform(0.84, 1.16)),
         kind_fn=lambda x, y, v, r: ("hill", int(r.integers(0, 8))),
     )
+    # Sanfte, weiträumige Bodenwellen/Heidekuppen im alten Arnor (Eriador & Minhiriath), damit 4x-Zoom gezeichnet wirkt
+    mh_h, mw_h = hill_score.shape
+    hx_1x = (np.arange(mw_h, dtype=np.float32) * 2.0)[None, :]
+    hy_1x = (np.arange(mh_h, dtype=np.float32) * 2.0)[:, None]
+    arnor_downs_mask = (
+        (hx_1x >= 2920.0) & (hx_1x <= 3570.0)
+        & (hy_1x >= 940.0) & (hy_1x <= 1450.0)
+        & (water_mask[::2, ::2] == 0)
+        & (mtn_score <= 55.0)
+        & (densities["wald_laub"] < 70)
+        & (densities["wald_nadel"] < 70)
+    )
+    arnor_downs_score = np.where(arnor_downs_mask, 155.0, 0.0).astype(np.float32)
+    arnor_downs = _place_poisson_from_mask(
+        arnor_downs_score,
+        min_dist_1x=44.0,
+        threshold=100.0,
+        rng=rng,
+        max_count=260,
+        exclude_mask=no_tree,
+        scale_fn=lambda x, y, v, r: float(r.uniform(0.56, 0.80)),
+        kind_fn=lambda x, y, v, r: ("hill", int(r.integers(0, 8))),
+    )
+    hills.extend(arnor_downs)
     # Emyn Muil: markantes Labyrinth aus dichten felsigen Hügeln & schroffen Kämmen direkt in der Karte
     emyn_hills = []
     emyn_crags = []
@@ -1681,8 +1705,14 @@ def _render_base_2x(x0_2x, y0_2x, w_2x, h_2x):
                 ("kulturland",  (68.0, 74.0, 52.0), 0.14),
             ]
         else:
-            # Im Papier-Look: Mordor dezent asche-dunkler absetzen, Kulturland leicht warm-oliv getönt
+            # Im Papier-Look: zarte Aquarell-Lasuren für die großen Tolkien-Landschaften, Pergament-Ton bleibt tragend
             region_washes = [
+                ("shire",       (168.0, 190.0, 138.0), 0.24),
+                ("rohan",       (206.0, 198.0, 152.0), 0.14),
+                ("gondor",      (188.0, 194.0, 162.0), 0.12),
+                ("fangorn_old", (134.0, 156.0, 122.0), 0.26),
+                ("lothlorien",  (222.0, 198.0, 118.0), 0.32),
+                ("mirkwood",    (118.0, 132.0, 118.0), 0.30),
                 ("mordor_nurn", (174.0, 158.0, 138.0), 0.24),
                 ("mordor_core", (134.0, 116.0, 102.0), 0.44),
                 ("kulturland",  (198.0, 188.0, 138.0), 0.16),

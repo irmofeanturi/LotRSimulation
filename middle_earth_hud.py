@@ -35,6 +35,7 @@ import pygame
 
 import data as _data_mod
 from data import LOCATIONS, TRACKS, EVENTS, MAX_DAY, FILMS, TOTAL_RUNTIME, FALLEN
+from ta_calendar import day_to_ta_date_str
 from map_config import parse_app_args, resolve_map_selection
 from i18n import tr, tr_film, tr_track_name, tr_location, tr_at_location, tr_fallen, tr_event
 
@@ -2967,6 +2968,22 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
                 pygame.draw.line(surf, GOLD, (px, py), (px + sx * d, py), 2)
                 pygame.draw.line(surf, GOLD, (px, py), (px, py + sy * d), 2)
 
+    # Dezenter Hover-Tooltip für Icon-Buttons oben rechts (Hilfe, Vollbild, Seitenleiste)
+    if not LAYERS_MENU_OPEN and not SHOW_HELP:
+        for rect, kind in btns:
+            if kind in ("help", "fs", "sb") and rect.collidepoint(mouse):
+                tip_key = {"help": "tip_help", "fs": "tip_fullscreen", "sb": "tip_sidebar"}[kind]
+                t_img = fonts["tiny"].render(tr(LANG, tip_key), True, (238, 228, 206))
+                tw_t = t_img.get_width() + 14
+                th_t = t_img.get_height() + 8
+                tx_t = max(8, min(MAP_W - tw_t - 8, rect.centerx - tw_t // 2))
+                ty_t = rect.bottom + 6
+                tr_r = pygame.Rect(tx_t, ty_t, tw_t, th_t)
+                pygame.draw.rect(surf, (24, 21, 28), tr_r, border_radius=5)
+                pygame.draw.rect(surf, (148, 124, 78), tr_r, 1, border_radius=5)
+                surf.blit(t_img, (tx_t + 7, ty_t + 4))
+                break
+
     # Aufklappbares Ebenen-Menü (Regel 6)
     _LAYER_ITEM_RECTS = []
     if LAYERS_MENU_OPEN:
@@ -3002,16 +3019,31 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
         fac_items = [
             ((56, 84, 122), "Gondor"),
             ((54, 96, 46), "Rohan"),
+            ((154, 126, 62), "Freie Völker" if LANG == "de" else "Free Peoples"),
             ((78, 58, 102), "Isengart" if LANG == "de" else "Isengard"),
             ((156, 36, 30), "Mordor"),
         ]
+        if day >= 222.0:
+            fac_items = [
+                ((66, 110, 164), "Wiedervereinigtes Kgr." if LANG == "de" else "Reunited Kingdom"),
+                ((54, 96, 46), "Rohan"),
+                ((154, 126, 62), "Freie Völker" if LANG == "de" else "Free Peoples"),
+                ((96, 86, 78), "Verödet" if LANG == "de" else "Ruined"),
+            ]
+        elif day >= 185.0:
+            fac_items = [
+                ((56, 84, 122), "Gondor"),
+                ((54, 96, 46), "Rohan"),
+                ((154, 126, 62), "Freie Völker" if LANG == "de" else "Free Peoples"),
+                ((96, 86, 78), "Verödet" if LANG == "de" else "Ruined"),
+            ]
         right_reserve = 398 if len(_TILE_MAPS) > 1 else 294
         s_lbl_w = fonts["tiny"].size(tr(LANG, "war_phase_lbl"))[0]
         s_ph_w = fonts["panel_sm"].size(phase_txt)[0]
-        leg_w = sum(fonts["tiny"].size(n)[0] + 22 for _, n in fac_items)
-        bw = min(MAP_W - right_reserve, max(s_ph_w + 24, s_lbl_w + 24, leg_w + 20))
+        leg_w = sum(fonts["tiny"].size(n)[0] + 20 for _, n in fac_items)
+        bw = min(MAP_W - right_reserve, max(s_ph_w + 24, s_lbl_w + 24, leg_w + 18))
         if bw > 140:
-            w_key = (phase_txt, LANG, MAP_STYLE, bw)
+            w_key = (phase_txt, LANG, MAP_STYLE, bw, tuple(n for _, n in fac_items))
             pill = _WAR_PLAQUE_CACHE.get(w_key)
             if pill is None:
                 s_lbl = fonts["tiny"].render(tr(LANG, "war_phase_lbl"), True, th["dim"])
@@ -3028,10 +3060,12 @@ def draw_map_controls(surf, fonts, mouse, day=0.0):
                 fy = 10 + s_lbl.get_height() + s_ph.get_height()
                 for fcol, fname in fac_items:
                     dot_c = tuple(min(255, int(c * 0.68 + 230 * 0.32)) for c in fcol) if th["fac_bright"] else fcol
-                    pygame.draw.circle(pill, dot_c, (fx + 4, fy + 6), 4)
                     fs = fonts["tiny"].render(fname, True, th["text"])
+                    if fx + 12 + fs.get_width() > bw - 8:
+                        break
+                    pygame.draw.circle(pill, dot_c, (fx + 4, fy + 6), 4)
                     pill.blit(fs, (fx + 12, fy))
-                    fx += fs.get_width() + 22
+                    fx += fs.get_width() + 20
                 pill = _convert_ui(pill)
                 if len(_WAR_PLAQUE_CACHE) >= 24:
                     _WAR_PLAQUE_CACHE.clear()
@@ -3515,6 +3549,14 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
 
     ev_idx, ev = current_event_with_idx(minute)
     date, film_disp, title, text = tr_event(LANG, ev_idx, ev)
+    if minute < float(EVENTS[0][1]) - 0.5:
+        date = tr(LANG, "prologue_date")
+        title = tr(LANG, "prologue_title")
+        text = tr(LANG, "prologue_text")
+        idx_txt = f"0 / {len(EVENTS)}"
+    else:
+        date = day_to_ta_date_str(day, LANG)
+        idx_txt = f"{ev_idx + 1} / {len(EVENTS)}"
     film_en = ev[3]
     _, _, tif, rt = split_minute(minute)
     fc = FILM_COLORS.get(film_en, HUD_TEXT)
@@ -3528,7 +3570,6 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
     y += 7 if compact else 9
 
     surf.blit(fonts["panel_lbl"].render(tr(LANG, "date"), True, HUD_DIM), (px + pad, y))
-    idx_txt = f"{ev_idx + 1} / {len(EVENTS)}"
     idx_surf = fonts["panel_lbl"].render(idx_txt, True, (176, 148, 86))
     surf.blit(idx_surf, (px + PANEL_W - pad - idx_surf.get_width(), y))
     y += 16 if compact else 18
@@ -4511,6 +4552,8 @@ def main():
                     SHOW_FUNDSTUECKE = not SHOW_FUNDSTUECKE
                 elif event.key == pygame.K_h:
                     SHOW_HELP = not SHOW_HELP
+                    if SHOW_HELP:
+                        LAYERS_MENU_OPEN = False
                 elif event.key == pygame.K_c:
                     nxt = _toggle_map_style()
                     if nxt is not None:

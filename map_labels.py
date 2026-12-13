@@ -260,9 +260,11 @@ class MapLabels:
                 fg = tuple(st_pal.get("fg", self.farben.get("tinte", [46, 32, 22])))
                 halo = perg_halo
 
-        if typ in ("region", "subregion"):
+        if typ == "reich":
+            face = "bold"
+        elif typ in ("region", "subregion"):
             face = "regular"
-        elif typ in ("gebirge", "wald", "fluss", "tal", "notiz"):
+        elif typ in ("gebirge", "wald", "fluss", "tal", "notiz", "meer"):
             face = "italic"
         else:
             face = "uncial"
@@ -271,8 +273,8 @@ class MapLabels:
         if on_dark and map_style != "nacht":
             fg_a_1x_base = max(fg_a_1x_base, 246)
         fg_a_eff = int(round(fg_a_1x_base * dim_k))
-        halo_r = 3 if size_px >= 24 else 2
-        halo_a_base = 175 if (on_dark or map_style == "nacht") else (130 if typ == "notiz" else 155)
+        halo_r = 3 if (size_px >= 24 or typ == "meer") else 2
+        halo_a_base = 195 if (typ == "meer" and map_style == "farbe") else (175 if (on_dark or map_style == "nacht") else (130 if typ == "notiz" else 155))
         halo_a_eff = int(round(halo_a_base * dim_k))
 
         surf = render_label(
