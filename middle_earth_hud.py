@@ -577,17 +577,18 @@ def load_eigene_coordinates():
                 if j < n_kf:
                     day_j, loc_j = kfs[j]
                     leg_key = f"{loc_i}->{loc_j}"
-                    # Gandalf reitet ab Edoras nach Norden zu Éomer (eigene synchronisierte Etappe)
-                    is_gandalf_eomer = (track["name"] == "Gandalf the White" and leg_key == "Edoras->Helm's Deep")
-                    tleg = timed_legs.get("Gandalf:Edoras->Helm's Deep") if is_gandalf_eomer else None
+                    # Zeitgebundene Synchron-Etappen (z. B. Gandalf->Éomer, Pippin+Uruk-hai, Aragorn->Éomer->Fangorn)
+                    tleg_key = f"{track['name']}:{leg_key}"
+                    if tleg_key == "Gandalf the White:Edoras->Helm's Deep":
+                        tleg_key = "Gandalf:Edoras->Helm's Deep"
+                    tleg = timed_legs.get(tleg_key)
                     if tleg and loc_i != loc_j and day_j > day_i:
                         for d_pt, nx, ny in tleg:
                             if day_i < float(d_pt) < day_j:
                                 new_kfs.append((float(d_pt), (float(nx), float(ny))))
                         i = j
                         continue
-                    use_leg = not is_gandalf_eomer
-                    leg_pts = legs.get(leg_key) if use_leg else None
+                    leg_pts = legs.get(leg_key)
                     if leg_pts and loc_i != loc_j and day_j > day_i:
                         # Zeitpunkte nach Bogenlänge längs der präzisen Straßen-/Flussetappe verteilen
                         p_start = LOCATIONS[loc_i]
