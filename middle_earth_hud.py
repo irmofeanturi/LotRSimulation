@@ -68,6 +68,12 @@ SHOW_FUNDSTUECKE = True           # Kuratierte Fundstücke ab Detail-Zoom (Taste
 LAYERS_MENU_OPEN = False          # Aufgeklapptes Ebenen-Menü oben rechts (Regel 6)
 SHOW_HELP = False                 # Tasten-Hilfe-Einblendung (Taste H, Regel 6)
 _LAYER_ITEM_RECTS = []            # [(rect, layer_id)] für Klicks im Ebenen-Menü
+FOLLOW_ACTIVE = False             # Follow-Along-Kamera (folgt Handlung oder gewählter Gruppe, Taste V)
+FOLLOW_TARGET = "auto"            # "auto" | Track-Name | "other:<pid>"
+FOLLOW_AUTO_ZOOM = None           # Sanftes Ziel-Zoomlevel beim Aktivieren von Follow-Along
+_FOLLOW_TOGGLE_RECT = None
+_FOLLOW_PREV_RECT = None
+_FOLLOW_NEXT_RECT = None
 MAP_STYLE = "papier"              # 'papier' (Pergament-Look) oder 'farbe' (Tolkien-Farb-Atlas, Taste C)
 _TILE_MAPS = {}                   # {'papier': TileMap, 'farbe': TileMap} für sofortiges Umschalten
 
@@ -2568,6 +2574,13 @@ def update_hover(mouse, drag=None):
                 or timeline_hit_rect().collidepoint(mouse)
                 or slider_hit_rect().collidepoint(mouse)):
             on_ui = True
+    elif SIDEBAR_OPEN and mouse[0] >= MAP_W:
+        if ((_FOLLOW_TOGGLE_RECT is not None and _FOLLOW_TOGGLE_RECT.collidepoint(mouse))
+                or (_FOLLOW_PREV_RECT is not None and _FOLLOW_PREV_RECT.collidepoint(mouse))
+                or (_FOLLOW_NEXT_RECT is not None and _FOLLOW_NEXT_RECT.collidepoint(mouse))
+                or any(r.collidepoint(mouse) for r, _ in LEGEND_ROWS)
+                or any(r.collidepoint(mouse) for r, _ in OTHER_PATH_ROWS)):
+            on_ui = True
     if not is_zooming():
         name = None
         other_hov = None
@@ -3107,6 +3120,7 @@ def draw_help_overlay(surf, fonts):
         tr(LANG, "help_style"),
         tr(LANG, "help_lang"),
         tr(LANG, "help_ui"),
+        tr(LANG, "help_follow"),
     ]
     for i, txt in enumerate(left_items):
         surf.blit(fonts["panel_sm"].render(txt, True, HUD_TEXT), (col1_x, y + i * 26))
@@ -3529,11 +3543,133 @@ def _draw_sidebar_tooltip(surf, fonts, mouse, day):
     surf.blit(card, (tx, ty))
 
 
+# --------------------------------------------------------------------------- Follow-Along Camera
+_AUTO_EVENT_FOCUS = {
+    12: "Pippin",                      # Fangorn & Treebeard (bis Tag 160.2, danach Aragorn -> Gandalf)
+    13: "Aragorn, Legolas & Gimli",    # Edoras
+    14: "Frodo & Sam",                 # Dead Marshes
+    15: "Aragorn, Legolas & Gimli",    # Battle of Helm's Deep
+    16: "Aragorn, Legolas & Gimli",    # Reunion at Isengard
+    17: "Frodo & Sam",                 # At the Black Gate
+    18: "Frodo & Sam",                 # Ithilien & Faramir
+    19: "Gandalf the White",           # Gandalf & Pippin in Minas Tirith
+    20: "Frodo & Sam",                 # Cirith Ungol
+    21: "Aragorn, Legolas & Gimli",    # Battle of the Pelennor Fields
+    22: "Frodo & Sam",                 # The Ring is destroyed
+    23: "Aragorn, Legolas & Gimli",    # The Coronation
+}
+
+
+def _follow_target_list():
+    lst = ["auto"] + [t["name"] for t in TRACKS]
+    if OTHER_PATHS is not None:
+        lst.extend(f"other:{p['id']}" for p in OTHER_PATHS.paths)
+    return lst
+
+
+def _set_follow(active, target=None, auto_zoom=True):
+    global FOLLOW_ACTIVE, FOLLOW_TARGET, FOLLOW_AUTO_ZOOM
+    if target is not None:
+        FOLLOW_TARGET = target
+    FOLLOW_ACTIVE = bool(active)
+    if FOLLOW_ACTIVE and auto_zoom and MAP_MODE == "eigene" and ZOOM < 1.55:
+        FOLLOW_AUTO_ZOOM = min(ZOOM_MAX, 2.0)
+    elif not FOLLOW_ACTIVE:
+        FOLLOW_AUTO_ZOOM = None
+
+
+def _cycle_follow_target(delta):
+    lst = _follow_target_list()
+    if not lst:
+        return
+    try:
+        idx = lst.index(FOLLOW_TARGET)
+    except ValueError:
+        idx = 0
+    nxt = lst[(idx + delta) % len(lst)]
+    _set_follow(True, target=nxt, auto_zoom=(not FOLLOW_ACTIVE))
+
+
+def _resolve_follow_pos_and_info(day, minute):
+    """Liefert (norm_xy, short_label, dot_color, active_track_name_or_none) für Follow-Along."""
+    tgt = FOLLOW_TARGET
+    if tgt == "auto":
+        if minute < float(EVENTS[0][1]) - 0.5:
+            if OTHER_PATHS is not None and minute >= 18.0:
+                entry = next((p for p in OTHER_PATHS.paths if p["id"] == "black_riders"), None)
+                if entry is not None:
+                    ed = OTHER_PATHS.effective_day(entry, day, minute=minute)
+                    pos = OTHER_PATHS._pos_at_day("black_riders", ed)
+                    if pos is not None:
+                        return pos, OTHER_PATHS.path_label(entry, day, LANG), OTHER_PATHS.path_color(entry, day), None
+            return LOCATIONS["Hobbiton"], tr_location(LANG, "Hobbiton"), GOLD, None
+        if day < 156.0:
+            tr_obj = TRACKS[0]
+            return track_position(tr_obj, day), tr_track_name(LANG, track_label(tr_obj, day)), tr_obj["color"], tr_obj["name"]
+        ev_idx, _ = current_event_with_idx(minute)
+        tname = _AUTO_EVENT_FOCUS.get(ev_idx, "Frodo & Sam")
+        if ev_idx == 12 and day >= 160.0:
+            tname = "Aragorn, Legolas & Gimli"
+        tr_obj = next((t for t in TRACKS if t["name"] == tname), TRACKS[1])
+        return track_position(tr_obj, day), tr_track_name(LANG, track_label(tr_obj, day)), tr_obj["color"], tr_obj["name"]
+
+    if tgt.startswith("other:") and OTHER_PATHS is not None:
+        pid = tgt[6:]
+        entry = next((p for p in OTHER_PATHS.paths if p["id"] == pid), None)
+        if entry is not None:
+            ed = OTHER_PATHS.effective_day(entry, day, minute=minute)
+            kfs = entry["keyframes"]
+            pos = OTHER_PATHS._pos_at_day(pid, ed)
+            if pos is None and kfs:
+                pos = (kfs[0][1], kfs[0][2]) if ed < kfs[0][0] else (kfs[-1][1], kfs[-1][2])
+            return pos, OTHER_PATHS.path_label(entry, day, LANG), OTHER_PATHS.path_color(entry, day), None
+
+    tr_obj = next((t for t in TRACKS if t["name"] == tgt), None)
+    if tr_obj is not None:
+        if day < tr_obj["keyframes"][0][0]:
+            if tr_obj.get("before") == "with Pippin":
+                pip = next((t for t in TRACKS if t["name"] == "Pippin"), None)
+                if pip is not None and day >= pip["keyframes"][0][0]:
+                    return track_position(pip, day), tr_track_name(LANG, track_label(tr_obj, day)), tr_obj["color"], tr_obj["name"]
+            if tr_obj["name"] != "Gandalf the White" and day < 156.0:
+                return track_position(TRACKS[0], day), tr_track_name(LANG, track_label(tr_obj, day)), tr_obj["color"], tr_obj["name"]
+        return track_position(tr_obj, day), tr_track_name(LANG, track_label(tr_obj, day)), tr_obj["color"], tr_obj["name"]
+
+    return LOCATIONS["Hobbiton"], tr(LANG, "follow_auto"), GOLD, None
+
+
+def _update_follow_camera(dt, day, minute, jumped=False):
+    global CAM_X, CAM_Y, ZOOM, FOLLOW_AUTO_ZOOM
+    if not FOLLOW_ACTIVE:
+        return
+    pos, _, _, _ = _resolve_follow_pos_and_info(day, minute)
+    if pos is None:
+        return
+    tx = pos[0] * BASE_W
+    ty = pos[1] * BASE_H
+    dt_c = min(max(dt, 0.001), 0.08)
+    k = 1.0 - math.exp(-dt_c * (12.0 if jumped else 5.8))
+    if FOLLOW_AUTO_ZOOM is not None:
+        z_diff = FOLLOW_AUTO_ZOOM - ZOOM
+        if abs(z_diff) < 0.015:
+            ZOOM = max(ZOOM_MIN, min(ZOOM_MAX, FOLLOW_AUTO_ZOOM))
+            FOLLOW_AUTO_ZOOM = None
+        else:
+            ZOOM = max(ZOOM_MIN, min(ZOOM_MAX, ZOOM + z_diff * (1.0 - math.exp(-dt_c * 5.2))))
+    CAM_X += (tx - CAM_X) * k
+    CAM_Y += (ty - CAM_Y) * k
+    clamp_camera()
+
+
 def draw_panel(surf, fonts, minute, day, playing, mouse=None):
+    global _FOLLOW_TOGGLE_RECT, _FOLLOW_PREV_RECT, _FOLLOW_NEXT_RECT
     if not SIDEBAR_OPEN:
         LEGEND_ROWS.clear()
         OTHER_PATH_ROWS.clear()
         FALLEN_ROWS.clear()
+        _FOLLOW_TOGGLE_RECT = None
+        _FOLLOW_PREV_RECT = None
+        _FOLLOW_NEXT_RECT = None
         return
     if mouse is None:
         mouse = _current_mouse_pos()
@@ -3618,19 +3754,22 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
 
     # Legend: every group's colour + name + aktuelles Gebiet
     has_other = OTHER_PATHS is not None
-    footer_res = 32
+    show_follow_box = (MAP_H >= 640)
+    follow_h = 56 if show_follow_box else 0
+    footer_res = 32 + follow_h
+    _, follow_sub_lbl, follow_dot_col, active_follow_track = _resolve_follow_pos_and_info(day, minute)
     if has_other:
         n_leg = len(TRACKS) + len(FALLEN)
         other_rows_cnt = (len(OTHER_PATHS.paths) + 1) // 2
-        other_row_h = 17 if compact else 19
+        other_row_h = 17 if compact else 18
         other_need = 24 + other_rows_cnt * other_row_h + footer_res
-        avail_leg = max(150, (MAP_H - other_need) - (y + 24))
-        row_step = max(23, min(31, avail_leg // max(1, n_leg)))
-        name_dy = 12 if row_step <= 25 else (13 if row_step <= 27 else 15)
+        avail_leg = max(145, (MAP_H - other_need) - (y + 24))
+        row_step = max(22, min(30, avail_leg // max(1, n_leg)))
+        name_dy = 11 if row_step <= 24 else (13 if row_step <= 27 else 15)
     else:
         other_row_h = 19
-        row_step = min(43, max(28, (MAP_H - footer_res - (y + 24)) // max(1, len(TRACKS) + len(FALLEN))))
-        name_dy = max(14, min(22, row_step // 2 + 1))
+        row_step = min(42, max(26, (MAP_H - footer_res - (y + 24)) // max(1, len(TRACKS) + len(FALLEN))))
+        name_dy = max(13, min(21, row_step // 2 + 1))
     sub_dy = row_step - name_dy
     seal_r = 6 if (has_other and row_step < 27) else (7 if has_other else 9)
     _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, y); y += 7 if compact else 9
@@ -3643,15 +3782,23 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
         row = pygame.Rect(px + 12, y - 2, PANEL_W - 24, row_step)
         LEGEND_ROWS.append((row, track["name"]))
         is_hov_tr = (SHOW_FELLOWSHIP and track["name"] == HOVER_TRACK)
-        if is_hov_tr:
-            pygame.draw.rect(surf, (35, 31, 42), row)
-            pygame.draw.line(surf, (108, 88, 56), (row.left, row.top), (row.right, row.top), 1)
-            pygame.draw.line(surf, (108, 88, 56), (row.left, row.bottom - 1), (row.right, row.bottom - 1), 1)
+        is_fol_tr = (FOLLOW_ACTIVE and (FOLLOW_TARGET == track["name"] or (FOLLOW_TARGET == "auto" and active_follow_track == track["name"])))
+        if is_hov_tr or is_fol_tr:
+            pygame.draw.rect(surf, (38, 33, 44) if is_hov_tr else (31, 28, 37), row)
+            b_col = (146, 118, 68) if is_fol_tr else (108, 88, 56)
+            pygame.draw.line(surf, b_col, (row.left, row.top), (row.right, row.top), 1)
+            pygame.draw.line(surf, b_col, (row.left, row.bottom - 1), (row.right, row.bottom - 1), 1)
         col = track["color"] if lit else (74, 70, 66)
         seal_c = (px + pad + 7, y + 8)
         legend_seal(surf, seal_c, col, track.get("icon", "star"), r=seal_r)
-        if is_hov_tr:
+        if is_hov_tr or is_fol_tr:
             pygame.draw.circle(surf, GOLD, seal_c, seal_r + 3, 1)
+        if is_fol_tr:
+            # Dezenter goldener Zielpunkt rechts neben dem Namen
+            fx_i = px + PANEL_W - pad - 5
+            fy_i = y + 6
+            pygame.draw.circle(surf, GOLD, (fx_i, fy_i), 4, 1)
+            pygame.draw.circle(surf, (106, 196, 118), (fx_i, fy_i), 2)
         name_col = HUD_TEXT if lit else (104, 98, 92)
         lbl_txt = tr_track_name(LANG, track_label(track, day))
         f_name = fonts["panel_sm"] if has_other else fonts["panel_med"]
@@ -3744,6 +3891,61 @@ def draw_panel(surf, fonts, minute, day, playing, mouse=None):
                 lbl = lbl[:-2] + "…"
             tcol = (HUD_TEXT if (is_hov or (on and active_p)) else HUD_DIM) if on else (96, 90, 84)
             surf.blit(fonts["panel_sm"].render(lbl, True, tcol), (rx + 26, row.y + (row.height - fonts["panel_sm"].get_height()) // 2))
+
+    # --- Follow-Along-Steuerung im unteren Bereich der Seitenleiste ---
+    _FOLLOW_TOGGLE_RECT = None
+    _FOLLOW_PREV_RECT = None
+    _FOLLOW_NEXT_RECT = None
+    if show_follow_box:
+        fy_top = MAP_H - 30 - follow_h + 2
+        _draw_folio_rule(surf, px + pad, px + PANEL_W - pad, fy_top, subtle=True)
+        ry1 = fy_top + 7
+        lbl_f = fonts["panel_lbl"].render(tr(LANG, "follow_lbl"), True, GOLD if FOLLOW_ACTIVE else HUD_DIM)
+        surf.blit(lbl_f, (px + pad, ry1))
+
+        # AN / AUS Umschalter rechts neben der Überschrift
+        st_txt = tr(LANG, "follow_on") if FOLLOW_ACTIVE else tr(LANG, "follow_off")
+        st_s = fonts["tiny"].render(st_txt, True, (242, 232, 206) if FOLLOW_ACTIVE else HUD_DIM)
+        tw_btn = max(44, st_s.get_width() + 20)
+        tog_r = pygame.Rect(px + PANEL_W - pad - tw_btn, ry1 - 2, tw_btn, 18)
+        _FOLLOW_TOGGLE_RECT = tog_r
+        tog_hov = tog_r.collidepoint(mouse)
+        tog_bg = (52, 44, 34) if FOLLOW_ACTIVE else ((38, 35, 44) if tog_hov else (30, 27, 36))
+        tog_bd = GOLD if (FOLLOW_ACTIVE or tog_hov) else (92, 82, 68)
+        pygame.draw.rect(surf, tog_bg, tog_r, border_radius=4)
+        pygame.draw.rect(surf, tog_bd, tog_r, 1, border_radius=4)
+        pygame.draw.circle(surf, (106, 196, 118) if FOLLOW_ACTIVE else (106, 98, 90), (tog_r.left + 8, tog_r.centery), 3)
+        surf.blit(st_s, (tog_r.left + 15, tog_r.centery - st_s.get_height() // 2))
+
+        # Ziel-Auswahlzeile (< | Zielpunkt + Name | >)
+        ry2 = ry1 + 21
+        bar_h_f = 22
+        prev_r = pygame.Rect(px + pad, ry2, 22, bar_h_f)
+        next_r = pygame.Rect(px + PANEL_W - pad - 22, ry2, 22, bar_h_f)
+        mid_r = pygame.Rect(prev_r.right + 4, ry2, max(40, next_r.left - prev_r.right - 8), bar_h_f)
+        _FOLLOW_PREV_RECT = prev_r
+        _FOLLOW_NEXT_RECT = next_r
+        for br_r, dir_s in ((prev_r, -1), (next_r, 1)):
+            bh = br_r.collidepoint(mouse)
+            pygame.draw.rect(surf, (44, 39, 50) if bh else (30, 27, 36), br_r, border_radius=4)
+            pygame.draw.rect(surf, GOLD if bh else (84, 74, 58), br_r, 1, border_radius=4)
+            cx_b, cy_b = br_r.center
+            ch_c = GOLD if bh else (192, 178, 152)
+            pts_c = [(cx_b + 2, cy_b - 4), (cx_b - 3, cy_b), (cx_b + 2, cy_b + 4)] if dir_s < 0 else [(cx_b - 2, cy_b - 4), (cx_b + 3, cy_b), (cx_b - 2, cy_b + 4)]
+            pygame.draw.lines(surf, ch_c, False, pts_c, 2)
+
+        pygame.draw.rect(surf, (34, 30, 40) if FOLLOW_ACTIVE else (27, 24, 32), mid_r, border_radius=4)
+        pygame.draw.rect(surf, (132, 108, 66) if FOLLOW_ACTIVE else (66, 58, 48), mid_r, 1, border_radius=4)
+        if FOLLOW_TARGET == "auto":
+            t_disp = f"{tr(LANG, 'follow_auto').split(' ')[0]} · {follow_sub_lbl}" if FOLLOW_ACTIVE else tr(LANG, "follow_auto")
+        else:
+            t_disp = follow_sub_lbl
+        max_fw = mid_r.width - 22
+        while len(t_disp) > 8 and fonts["panel_sm"].size(t_disp)[0] > max_fw:
+            t_disp = t_disp[:-2] + "…"
+        pygame.draw.circle(surf, follow_dot_col if FOLLOW_ACTIVE else (112, 102, 88), (mid_r.left + 10, mid_r.centery), 4)
+        t_sf = fonts["panel_sm"].render(t_disp, True, HUD_TEXT if FOLLOW_ACTIVE else HUD_DIM)
+        surf.blit(t_sf, (mid_r.left + 19, mid_r.centery - t_sf.get_height() // 2))
 
     # --- Schlichte Buch-Fußzeile (ohne Pill-Kasten) ---
     pygame.draw.line(surf, (56, 48, 38), (px + pad, MAP_H - 30), (px + PANEL_W - pad, MAP_H - 30), 1)
@@ -4150,10 +4352,14 @@ def run_calibration(screen, bg, fonts, tile_map=None, sharp=None):
                 elif event.key == pygame.K_LEFT:
                     idx = max(0, idx - 1)
                 elif event.key == pygame.K_0:
+                    _set_follow(False)
                     reset_view()
+                elif event.key == pygame.K_v:
+                    _set_follow(not FOLLOW_ACTIVE)
             elif event.type == pygame.MOUSEWHEEL:
                 mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
+                    FOLLOW_AUTO_ZOOM = None
                     raw_y = getattr(event, "precise_y", 0.0) or event.y
                     if MAP_MODE == "wikimedia":
                         step_y = max(-2.6, min(2.6, float(raw_y)))
@@ -4326,8 +4532,8 @@ def _toggle_map_style():
 def main():
     global MAP_MODE, MAP_SRC_W, MAP_SRC_H, BASE_H, CAM_X, CAM_Y, _WINDOWED_SIZE, _CURSOR_STATE, _SDL2_WIN
     global LANG, REGION_OV, WAR_BORDERS, MAP_LABELS, CITY_ICONS, MIKRO_DETAILS, FUNDSTUECKE, MAP_ART, MOON_RUNES, ATMOSPHERE, OTHER_PATHS, BATTLES
-    global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_OTHER_PATHS, SHOW_BATTLES, SHOW_FUNDSTUECKE
-    global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE
+    global SHOW_WAR_BORDERS, SHOW_MAP_ART, SHOW_ATMOSPHERE, SHOW_FELLOWSHIP, SHOW_OTHER_PATHS, SHOW_BATTLES, SHOW_FUNDSTUECKE
+    global LAYERS_MENU_OPEN, SHOW_HELP, SELECTED_REGION, MAP_STYLE, FOLLOW_AUTO_ZOOM
     _SDL2_WIN = None
     for _c in (_SCREEN_CACHE, _FILIGREE_SEALS, _GROUP_ENCLOSURES, _FALLEN_SEALS,
                _WAYPOINT_DOTS, _WAR_PLAQUE_CACHE, _COMPACT_PILL_CACHE, _REGION_CARD_CACHE):
@@ -4526,7 +4732,10 @@ def main():
                     minute = 0.0
                     timeline_jumped = True
                 elif event.key == pygame.K_0:
+                    _set_follow(False)
                     reset_view()
+                elif event.key == pygame.K_v:
+                    _set_follow(not FOLLOW_ACTIVE)
                 elif event.key in (pygame.K_f, pygame.K_F11):
                     screen = _toggle_fullscreen(screen)
                     break
@@ -4573,6 +4782,7 @@ def main():
             elif event.type == pygame.MOUSEWHEEL:
                 mx, my = _current_mouse_pos()
                 if mx < MAP_W and my < MAP_H:
+                    FOLLOW_AUTO_ZOOM = None
                     raw_y = getattr(event, "precise_y", 0.0) or event.y
                     if MAP_MODE == "wikimedia":
                         step_y = max(-2.6, min(2.6, float(raw_y)))
@@ -4641,6 +4851,22 @@ def main():
                     BATTLES.clear_selection()
                 elif BATTLES is not None and SHOW_BATTLES and BATTLES._card_rect is not None and BATTLES._card_rect.collidepoint(pos):
                     pass  # Klick in der Schlacht-Karte nicht an die Karte durchreichen
+                elif SIDEBAR_OPEN and _FOLLOW_TOGGLE_RECT is not None and _FOLLOW_TOGGLE_RECT.collidepoint(pos):
+                    _set_follow(not FOLLOW_ACTIVE)
+                elif SIDEBAR_OPEN and _FOLLOW_PREV_RECT is not None and _FOLLOW_PREV_RECT.collidepoint(pos):
+                    _cycle_follow_target(-1)
+                elif SIDEBAR_OPEN and _FOLLOW_NEXT_RECT is not None and _FOLLOW_NEXT_RECT.collidepoint(pos):
+                    _cycle_follow_target(1)
+                elif SIDEBAR_OPEN and any(r.collidepoint(pos) for r, _ in LEGEND_ROWS):
+                    for rr, tname in LEGEND_ROWS:
+                        if rr.collidepoint(pos):
+                            if FOLLOW_ACTIVE and FOLLOW_TARGET == tname:
+                                _set_follow(False)
+                            else:
+                                if not SHOW_FELLOWSHIP:
+                                    SHOW_FELLOWSHIP = True
+                                _set_follow(True, target=tname)
+                            break
                 elif OTHER_PATHS is not None and SIDEBAR_OPEN and any(r.collidepoint(pos) for r, _ in OTHER_PATH_ROWS):
                     for rr, pid in OTHER_PATH_ROWS:
                         if rr.collidepoint(pos):
@@ -4666,6 +4892,7 @@ def main():
                 elif slider_hit_rect().collidepoint(pos):
                     drag = "zoom" if pos[1] >= MAP_H + 54 else "speed"
                     if drag == "zoom":
+                        FOLLOW_AUTO_ZOOM = None
                         set_zoom(zoom_from_x(pos[0]))
                     else:
                         speed = speed_from_x(pos[0])
@@ -4727,6 +4954,8 @@ def main():
                             dx, dy = event.rel
                     pan_last = pos
                     if pan_moved and (dx != 0 or dy != 0):
+                        if FOLLOW_ACTIVE:
+                            _set_follow(False)
                         sc = eff_scale()
                         CAM_X -= dx / sc
                         CAM_Y -= dy / sc
@@ -4746,6 +4975,7 @@ def main():
                 minute = TOTAL_RUNTIME; playing = False
 
         day = minute_to_day(minute)
+        _update_follow_camera(dt, day, minute, jumped=timeline_jumped)
         if ATMOSPHERE is not None:
             ATMOSPHERE.update(minute, day, playing, jumped=timeline_jumped)
         cur_surf = pygame.display.get_surface()
