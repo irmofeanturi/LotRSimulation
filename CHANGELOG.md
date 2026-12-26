@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.3.2 (2026-12-26) Belegte Kapitelzeiten auch für Film 3
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die genauen Zeiten auch für Film 3 im Netz finden.
+- **Warum:** In Film 3 waren nur sieben Zeiten belegt, einzelne Szenen lagen bis zu zehn Minuten daneben.
+- **Änderung:**
+  - `web/js/film_clock.js`: Film 3 richtet sich nach den Kapitelanfängen der beiden Blu-rays aus ChaptersDb.
+  - `web/js/film_scenes.js`: 13 Szenen mehr in Film 3, etwa Scheideweg, Frodo schickt Sam fort, Aufbruch Rohans, Éowyn und der Hexenkönig, das Öffnen des Schwarzen Tors. Der Marsch zum Tor steht jetzt vor dem Weg durch Mordor.
+  - `web/js/film_times.js`, `armies.js`: Gandalf und Pippin erreichen Minas Tirith früher, Faramir ist rechtzeitig zurück, Aragorn und Rohan verlassen Dunharg erst zu ihrer Szene. Das Heer der Toten erscheint entsprechend später.
+  - `tests/film_szenen.mjs`: Schauplätze der neuen Szenen.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden, darunter 130 Szenen mit ihren Schauplätzen. Im Browser der Claude-App acht Filmzeiten aus Film 3 eingegeben, Aufbruch Rohans, Angriff der Rohirrim und Schwarzes Tor angesehen. Die Kapitelzeiten passen auf etwa eine Minute zu den bisher belegten Marken. Nicht geprüft: der Abgleich mit dem laufenden Film.
+- **Offen:** ChaptersDb nennt die Fassung nicht. Kapitelnamen und Länge passen nur zur Extended Edition. Der Übergang zur zweiten Disc kann im Stream um wenige Sekunden abweichen. Kapitel mit mehreren Orten zeigen meist nur den Hauptort. In Film 1 sind zwei Zeiten weiter geschätzt.
+
 ## v3.3.1 (2026-12-26) Belegte Kapitelzeiten für Film 1 und 2
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

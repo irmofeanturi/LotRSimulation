@@ -39,7 +39,7 @@ const ARMIES = {
   host_of_gorgoroth: { kind: "mordor", ranks: 15, files: 7, from: 176.9, to: 179.3, after: 6, battle: "morannon", points: [[4352, 1886], [4338, 1858], [4322, 1836], [4300, 1829], [4274.5, 1820], [4269, 1799], [4258, 1776.5], ...THROUGH_UDUN], camp: { ...RING, turn: 2.5, r: [23.5, 30], quiet: true }, name: { de: "Heer aus Gorgoroth", en: "Host of Gorgoroth" } },
   garrison_of_udun: { kind: "mordor", ranks: 12, files: 4, from: 179.6, to: 180.9, after: 4.4, battle: "morannon", points: [[4194, 1756], [4203, 1750], [4212, 1741], [4216, 1727], [4215.6, 1710]], camp: { ...RING, turn: 3.7, r: [30.5, 36], quiet: true }, name: { de: "Besatzung von Udûn", en: "Garrison of Udûn" } },
   // Auf den Schiffen von Pelargir an ist das Geisterheer nicht zu sehen
-  army_of_the_dead: { kind: "dead", ranks: 16, files: 4, after: 0, battle: "pelargir", lead: "Aragorn, Legolas & Gimli", from: 172.38, to: 172.95, heads: 1, name: { de: "Heer der Toten", en: "Army of the Dead" } },
+  army_of_the_dead: { kind: "dead", ranks: 16, files: 4, after: 0, battle: "pelargir", lead: "Aragorn, Legolas & Gimli", from: 172.66, to: 172.95, heads: 1, name: { de: "Heer der Toten", en: "Army of the Dead" } },
 };
 /**
  * Angriffe: Eine breite Linie zieht von way[0] nach way[1] und überrennt das Lager des Heeres over. from..to: Angriff,

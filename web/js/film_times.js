@@ -8,13 +8,13 @@
  * rides: { cut: [von, bis], way: [[Tag, x, y], …] } ersetzt danach auf der Karte alle Punkte dieser Zeit.
  */
 
-/** Das letzte Leuchtfeuer brennt (RdK 1:13, siehe CHAIN_MINUTES in overlay_fx.js). Erst dann bricht Rohan auf. */
+/** Das letzte Leuchtfeuer brennt (siehe CHAIN_MINUTES in overlay_fx.js). Erst dann bricht Rohan auf. */
 export const MUSTER = 170.82;
 
 // Helms Klamm bis nach der Schlacht, Wiedersehen in Isengart, Siegesfeier in Edoras
 const VICTORY = [[164, 165.2], [165, 167.6], [165, 168], [166.5, 168.3]];
-const TO_DUNHARROW = [[169.2, MUSTER], [169.6, 171.5], [169.9, 172.1]];
-const ROHAN = [...VICTORY, ...TO_DUNHARROW, [170, 172.2], [174.66, 173.66], [174.999, 174.999]];
+const TO_DUNHARROW = [[169.2, MUSTER], [169.6, 171.5]];
+const ROHAN = [...VICTORY, ...TO_DUNHARROW, [169.9, 172.4], [170, 172.45], [174.66, 173.66], [174.999, 174.999]];
 const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4120, 1849], [174.15, 4129, 1886], [174.74, 4129, 1886]] };
 // Der Marsch zum Schwarzen Tor endet zur Schlachtszene, das Heer steht auf dem Hügel, bis der Ring vergeht
 const TO_GATE = [[178, 178], [185, 181.6]];
@@ -36,13 +36,13 @@ const TIMES = {
   gollum: { knots: [...SOUTHWARD, [169.84, 167.2], [171.27, 171.1], [172, 172], [180.5, 180.3], [185, 183.15], [185, 185]], rides: [CAPTIVE] },
   "Aragorn, Legolas & Gimli": {
     knots: [[156, 156], [159, 159.4], [159, 159.7], [161, 160.5], [161, 160.87], [162, 161.6], [162, 162.93], [163, 163.5], ...VICTORY, ...TO_DUNHARROW,
-      [170.5, 172.36], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
+      [169.9, 172.26], [170.5, 172.66], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
     rides: [{ cut: [174.45, 174.998], way: [[174.48, 4111, 1930], [174.7, 4126, 1888], [174.78, 4126, 1888]] }, GATE],
   },
-  Pippin: { knots: [[161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [GATE] },
+  Pippin: { knots: [[161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [GATE] },
   Merry: { knots: [[165, 165], ...VICTORY.slice(2), ...ROHAN.slice(VICTORY.length)], rides: [PELENNOR] },
   "Gandalf the White": {
-    knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE, ...CROWNING],
+    knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING],
     rides: [GATE],
   },
   theoden_eowyn: { knots: [[162, 162], [162, 162.93], [163, 163.35], ...ROHAN], rides: [PELENNOR] },
@@ -54,7 +54,7 @@ const TIMES = {
     knots: [[156, 156], [167, 163.2], [168, 163.65], [168.71, 163.85], [174, 174]],
     rides: [{
       cut: [163.86, 173.99],
-      way: [[163.92, 4131, 1877], [165.3, 4131, 1877], [165.9, 4110, 1892], [169.2, 4110, 1892], [169.9, 4131, 1877], [170.98, 4131, 1877], [171.25, 4106, 1883], [171.5, 4106, 1883], [171.75, 4127, 1878], [171.8, 4127, 1878], [172.1, 4106, 1883]],
+      way: [[163.92, 4131, 1877], [165.3, 4131, 1877], [165.9, 4110, 1892], [169.2, 4110, 1892], [169.9, 4131, 1877], [170.94, 4131, 1877], [171, 4106, 1883], [171.5, 4106, 1883], [171.75, 4127, 1878], [171.8, 4127, 1878], [172.1, 4106, 1883]],
     }],
   },
   morgul_host: { knots: MORGUL },

@@ -6,15 +6,15 @@
  *
  * ANCHORS je Film: [Kartenminute im Film, Filmzeit in Minuten, belegt?]. Dazwischen läuft die Zeit gleichmäßig.
  * Film 1 und 2: Kapitelanfänge, aufsummiert aus den Kapitellängen der Extended Editions bei Tolkien Gateway (Scene durations).
- * Die Zahl hinter // ist das Kapitel. Film 3: Kapitelenden aus dem Marathonplan von theonering.net, Länge der ersten Disc aus
- * dem MakeMKV-Forum (t=4915), Ende der Handlung aus der OFDb (PAL-DVD, umgerechnet), manche nur auf die Minute genau.
+ * Film 3: Kapitelanfänge der beiden Blu-rays aus ChaptersDb (chapterdb.plex.tv, Nr. 23342 und 21008), Beginn der zweiten Disc
+ * aus Nr. 108570. Die Zahl hinter // ist das Kapitel, ohne „true“ ist die Zeit geschätzt.
  * Selbst gestoppte Zeiten (film_sync.js) gehen vor und liegen im Browser.
  */
 
 import { appState } from "./bus.js";
 
 const at = (h, m, s = 0) => h * 60 + m + s / 60;
-const DISC3 = at(2, 7, 36); // Länge der ersten Disc von Film 3
+const DISC3 = at(2, 7, 34); // hier beginnt in Film 3 die zweite Disc
 
 const ANCHORS = [
   [
@@ -99,16 +99,61 @@ const ANCHORS = [
     [214.4, at(3, 34, 25), true], // 67 Abspann
   ],
   [
-    [30, at(0, 29), true],                 // nach Éowyns Traum
-    [68, at(1, 4, 25), true],              // nach dem Angriff auf Osgiliath
-    [94, at(1, 33), true],                 // nach Faramirs Ritt
-    [153, DISC3 + at(0, 31), true],      // nach Denethors Scheiterhaufen
-    [177, DISC3 + at(1, 0), true],       // nach den Häusern der Heilung
-    [231, DISC3 + at(1, 32), true],      // nach dem Untergang des Rings
-    [244, at(3, 43)],                      // Krönung
-    [258, at(3, 48)],                      // Heimkehr ins Auenland
-    [260, at(3, 52)],                      // Graue Anfurten
-    [262.5, at(4, 1, 11), true],           // Ende der Handlung
+    [8, at(0, 6, 24), true],          // 02
+    [11, at(0, 9, 21), true],         // 03
+    [22, at(0, 18, 23), true],        // 05
+    [28, at(0, 23, 5), true],         // 06
+    [29, at(0, 27, 3), true],         // 07
+    [30, at(0, 29, 1), true],         // 08
+    [37, at(0, 37, 6), true],         // 09
+    [44, at(0, 42, 3), true],         // 11
+    [51, at(0, 50, 19), true],        // 13
+    [53, at(0, 52, 19), true],        // 14
+    [56, at(0, 55, 35), true],        // 15
+    [63, at(1, 0, 24), true],         // 17
+    [65, at(1, 0, 51), true],         // 18
+    [68, at(1, 4, 30), true],         // 19
+    [73.4, at(1, 7, 16), true],       // 20
+    [75, at(1, 10, 35), true],        // 21
+    [77, at(1, 14, 55), true],        // 22
+    [78, at(1, 17, 22), true],        // 23
+    [82, at(1, 19, 22), true],        // 24
+    [85, at(1, 23, 49), true],        // 27
+    [87, at(1, 29, 9), true],         // 28
+    [94, at(1, 33, 58), true],        // 29
+    [104, at(1, 46, 57), true],       // 33
+    [108, at(1, 49, 24), true],       // 34
+    [110, at(1, 51, 10), true],       // 35
+    [115, at(1, 58, 40), true],       // 36
+    [119, DISC3 + at(0, 0, 0), true], // 37
+    [121, DISC3 + at(0, 1, 2), true], // 38
+    [126, DISC3 + at(0, 10, 10), true],// 39
+    [130, DISC3 + at(0, 12, 0), true],// 40
+    [134, DISC3 + at(0, 15, 17), true],// 43
+    [138, DISC3 + at(0, 21, 19), true],// 44
+    [142, DISC3 + at(0, 24, 49), true],// 46
+    [149, DISC3 + at(0, 29, 4), true],// 47
+    [153, DISC3 + at(0, 31, 11), true],// 48
+    [158, DISC3 + at(0, 36, 6), true],// 49
+    [160, DISC3 + at(0, 37, 37), true],// 50
+    [164, DISC3 + at(0, 39, 23), true],// 51
+    [170, DISC3 + at(0, 43, 35), true],// 54
+    [177, DISC3 + at(0, 49, 53), true],// 58
+    [184, DISC3 + at(0, 56, 49), true],// 59
+    [192, DISC3 + at(1, 0, 0), true], // 61
+    [193.5, DISC3 + at(1, 0, 50), true],// 62
+    [210, DISC3 + at(1, 8, 43), true],// 64
+    [211.25, DISC3 + at(1, 11, 59), true],// 65
+    [215, DISC3 + at(1, 15, 33), true],// 66
+    [216, DISC3 + at(1, 17, 46), true],// 67
+    [217, DISC3 + at(1, 18, 49), true],// 68
+    [218.5, DISC3 + at(1, 21, 19), true],// 70
+    [227, DISC3 + at(1, 26, 58), true],// 71 Der Ring ist vernichtet
+    [231, DISC3 + at(1, 32, 40), true],// 73
+    [244, DISC3 + at(1, 35, 3), true],// 74
+    [258, DISC3 + at(1, 39, 56), true],// 75
+    [260, DISC3 + at(1, 44, 38), true],// 76
+    [262.5, DISC3 + at(1, 53, 57), true],// 77 Abspann
   ],
 ];
 

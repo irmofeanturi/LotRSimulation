@@ -22,11 +22,12 @@ const SOLL = {
   "1:178": ["Fangorn", "Isengard", 20], "1:180": ["Helm's Deep", 5], "1:183": ["Fangorn", "Isengard", 20], "1:186": [OSGILIATH, 10], "1:189": ["Fangorn", "Isengard", 20],
   "1:193": [OSGILIATH, 10], "1:195": ["Helm's Deep", 10], "1:199": ["Isengard", 5], "1:202": [OSGILIATH, 10], "1:206": ["Helm's Deep", 15], "1:208": ["Isengard", 5],
   "1:209.5": [OSGILIATH, 10], "1:211": ["Helm's Deep", 15], "1:212": [OSGILIATH, "Minas Morgul", 45], "2:8": [HENNETH, "Minas Morgul", 45], "2:11": ["Isengard", "Edoras", 60], "2:22": ["Edoras", 20], "2:28": ["Minas Morgul", 35],
-  "2:30": ["Edoras", 5], "2:44": ["Edoras", TOR, 80], "2:56": ["Minas Morgul", 15], "2:63": [TOR, 5], "2:65": [OSGILIATH, 10], "2:68": [TOR, 5], "2:72": ["Edoras", 15],
-  "2:75": [OSGILIATH, TOR, 15], "2:78": ["Minas Morgul", "Cirith Ungol", 15], "2:82": [TOR, 5], "2:87": [OSGILIATH, TOR, 15], "2:94": ["Dunharrow", "Erech", 20],
-  "2:104": ["Erech", "Pelargir", 60], "2:115": [TOR, 5], "2:119": ["Pelargir", TOR, 60], "2:121": ["Cirith Ungol", 5], "2:130": [TOR, 5], "2:134": ["Cirith Ungol", 5],
-  "2:138": [TOR, 5], "2:142": [TOR, 45], "2:149": [TOR, 5], "2:153": [TOR, 30], "2:164": [TOR, 50], "2:170": [TOR, 30], "2:177": ["Cirith Ungol", 40], "2:184": [TOR, 5],
-  "2:190": ["Cirith Ungol", "Mount Doom", 110], "2:199": [TOR, "Black Gate", 60], "2:206": ["Mount Doom", 60], "2:212": ["Black Gate", 35], "2:217": ["Mount Doom", 10],
+  "2:29": ["Edoras", 10], "2:30": ["Edoras", 5], "2:44": ["Edoras", TOR, 80], "2:51": [HENNETH, "Minas Morgul", 45], "2:53": [TOR, 5], "2:56": ["Minas Morgul", 15], "2:63": [TOR, 5], "2:65": [OSGILIATH, 10], "2:68": [TOR, 5], "2:73.4": ["Edoras", 15],
+  "2:75": [OSGILIATH, TOR, 15], "2:77": [TOR, 5], "2:78": ["Minas Morgul", "Cirith Ungol", 15], "2:82": [TOR, 5], "2:85": ["Minas Morgul", "Cirith Ungol", 15], "2:87": [OSGILIATH, TOR, 15], "2:94": ["Dunharrow", "Erech", 20],
+  "2:104": ["Dunharrow", "Erech", 20], "2:108": ["Dunharrow", 60], "2:110": ["Dunharrow", "Erech", 20], "2:115": [TOR, 5], "2:119": ["Pelargir", TOR, 60], "2:121": ["Cirith Ungol", 5], "2:126": ["Dunharrow", TOR, 90], "2:130": [TOR, 5], "2:134": ["Cirith Ungol", 5],
+  "2:138": [TOR, 5], "2:142": [TOR, 45], "2:149": [TOR, 5], "2:153": [TOR, 30], "2:158": [TOR, 5], "2:160": [TOR, 30], "2:164": [TOR, 50], "2:170": [TOR, 30], "2:177": ["Cirith Ungol", 40], "2:184": [TOR, 5],
+  "2:192": [TOR, "Black Gate", 60], "2:193.5": ["Cirith Ungol", "Mount Doom", 110], "2:210": ["Black Gate", 35], "2:211.25": ["Black Gate", 35], "2:215": ["Mount Doom", 60],
+  "2:216": ["Black Gate", 35], "2:217": ["Mount Doom", 15], "2:218.5": ["Mount Doom", 10],
   "2:231": ["Cormallen", 20], "2:244": [TOR, 15],
 };
 
@@ -67,7 +68,7 @@ export function pruefe(world) {
     const key = `${s.film}:${s.at}`, next = scenes[i + 1]?.minute ?? total;
     known.add(key);
     if (next <= s.minute) errors.push(`Szene ${key} „${s.de}“ steht nicht in der Reihenfolge`);
-    if (s.film === 2 && clock.toFilm(s.minute) - starts[2] > 241.2) errors.push(`Szene ${key} „${s.de}“ beginnt nach dem Ende von Film 3`);
+    if (s.film === 2 && clock.toFilm(s.minute) - starts[2] > 241.5) errors.push(`Szene ${key} „${s.de}“ beginnt nach dem Ende von Film 3`);
     if (s.who.startsWith("place:")) { if (!world.locations[s.who.slice(6)]) errors.push(`Szene ${key}: Ort ${s.who} fehlt`); return; }
     if (s.who === "other:gollum" || key === "1:21") return; // Rückblende und Éomers Ritt nach Norden
     const soll = SOLL[key];
