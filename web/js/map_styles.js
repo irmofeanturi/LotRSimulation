@@ -627,7 +627,7 @@ const COAST_WAVES = [
 // Bäche und Flüsse (tools/web_export/wasser.py): w ist die Breite von 0 bis 5, sie wächst stufenlos von der Quelle zur Mündung
 const STREAM_TIERS = [[4, 2.0], [3, 3.6], [2, 4.6], [1, 6.1]]; // Stufe, ab Zoom
 /** Breite eines Laufs in Bildpunkten: mal * Wasserbreite + plus, plus wächst im Nahzoom mit. */
-const streamWidth = (mal, plus) => ["interpolate", ["exponential", 1.5], ["zoom"], ...[[3, 0.3, 0.17], [5.2, 0.3, 0.33], [7.4, 0.35, 0.92], [8.5, 0.5, 1.6]]
+const streamWidth = (mal, plus) => ["interpolate", ["exponential", 1.5], ["zoom"], ...[[3, 0.3, 0.17], [5.2, 0.3, 0.33], [7.4, 0.35, 0.92], [8.5, 0.5, 1.6], [12, 4.4, 14]]
   .flatMap(([z, base, k]) => [z, ["+", (base * mal + plus * (z / 8.5) ** 2), ["*", k * mal, ["get", "w"]]]])];
 const ofKind = (...kinds) => ["in", ["get", "kind"], ["literal", kinds]];
 
@@ -677,7 +677,7 @@ function waterLayers(pal) {
     })),
     saltShore(pal, 0),
     {
-      id: "lakes-fill", type: "fill", source: "water", filter: ofKind("lake", "river_body", "bitter"),
+      id: "lakes-fill", type: "fill", source: "water", filter: ofKind("lake", "river_body", "bitter", "mouth"),
       paint: { "fill-color": ["case", ["has", "bitter"], pal.bitterFill, pal.lakeFill], "fill-opacity": 0.94 },
     },
     softSpots("bitter-deep", pal.bitterDeep),

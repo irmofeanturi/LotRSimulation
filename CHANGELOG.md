@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.6.0 (2026-12-26) Saubere Küsten, ruhigere Berge
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Küstenlinien prüfen: Bäume stehen im Wasser, Anbauten folgen nicht der Küste, Flüsse haben eine Grenze vor dem Meer. In den Bergen weniger Striche, dafür gezielte, die mehr Abwechslung bringen.
+- **Warum:** Ob etwas im Wasser steht, wurde auf einem groben Raster und an der Bildmitte statt am Fuß geprüft. Die Uferlinie lief quer über jede Bachmündung. Die Kais von Forlond und Harlond folgten von Hand gesetzten Linien neben der Küste. Auf jedem Berg lagen bis zu 90 zufällige Federstriche und dazu eine gleichmäßige Schraffur.
+- **Änderung:**
+  - Küste (neu `hires_coast.js`, `hires_worker.js`, `hires_layer.js`, `map_styles.js`): Wasserprüfung an der gezeichneten Uferlinie. Bäume, Büsche, Dörfer und Streu-Elemente, deren Fuß im Wasser stünde, rücken ans Ufer oder entfallen. An den Mündungen öffnet sich die Uferlinie trichterförmig. Bäche wachsen im nahen Zoom mit.
+  - Quellen (`hires_springs.js`): keine mehr an Bachmündungen im Meer.
+  - Häfen (`areas/eriador`, `areas/gondor`): Kais von Forlond und Harlond in Lindon auf der Uferlinie der Karte, Ufersteine in Dol Amroth versetzt, der Steg von Lond Daer reicht in den Fluss. Fischerdörfer mit Kaimauer rücken ans Wasser. Findet sich kein Platz, werden sie zum Bootsstrand.
+  - Berge (`hires_fine.js`, `hires_mountains.js`, `hires_layer.js`): je Berg meist ein bis drei Motive aus Rinne, Strichbündel, Absätzen und Rippe, der Rest der Flanke bleibt frei. Größere, weniger Nebenflächen. Umriss läuft am Hang dünner aus. Schraffur nur noch in einzelnen Nestern.
+- **Entfernt oder reduziert:** die 90 Federstriche je Berg, die durchgehende Schraffur auf Fels, gut die Hälfte der Rinnen und Rippen.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `pruefen` bestanden. `leistung.py` allein: Schieben 8,29 ms, Zoomen 10,66 ms im Mittel. Alle neun Schaukästen melden 0 Fehler. Im eingebauten Browser in Farbe angesehen: Lindon, Eryn Vorn, Lond Daer, Forochel, Belfalas, Anduin-Delta, Umbar, Núrnen, Annúminas, Tharbad, Seestadt sowie Nebelgebirge, Weißes Gebirge, Blaue Berge, Erebor und Mordor. In Papier nur Lindon und Lamedon, in Nacht nur das Nebelgebirge. Karte bereit nach 1,5 bis 1,8 s, einmal 3,6 s.
+- **Offen:** Safari, echtes iPhone und iPad sowie große Fenster nicht geprüft. Nicht jede der rund 845 Mündungen einzeln angesehen. Bei sehr nahem Zoom bleibt am Zusammenfluss bei Edhellond ein kurzer Uferstrich im Wasser.
+
 ## v3.5.0 (2026-12-26) Quellen, Wetterspitze und Graue Anfurten
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

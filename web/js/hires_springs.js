@@ -34,7 +34,7 @@ export function springsOf(lines, wet) {
   for (const { n, at: [x, y], to, props } of seen.values()) {
     if (n !== 1 || props.bitter) continue;
     const seed = hashXY(x, y, 0x4e11), rng = mulberry32(seed), a = Math.atan2(y - to[1], x - to[0]), kind = (seed >> 5) % 5;
-    if ([3, 6].some((d) => wet(x + Math.cos(a) * d, y + Math.sin(a) * d))) continue; // Mündung, keine Quelle
+    if (wet(x, y) || [1.5, 3, 5, 7].some((d) => wet(x + Math.cos(a) * d, y + Math.sin(a) * d))) continue; // Mündung, keine Quelle
     const rills = [rill(rng, x, y, a, 5 + rng() * 6, 1)];
     const main = rills[0], arms = [1, 2, 0, 3, 1][kind];
     for (let i = 0; i < arms; i++) {

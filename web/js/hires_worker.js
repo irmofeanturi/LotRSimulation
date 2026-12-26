@@ -31,6 +31,8 @@ import { growForest } from "./hires_forest.js";
 import { chooseLooks, paintLooks } from "./hires_stamps.js";
 import { rangeAt } from "./ranges.js";
 import { shoreShift } from "./shore.js";
+import { BEACH, QUAY, wantsQuay } from "./areas/gondor/villages.js";
+import { ashore, moorAt, openMouths, waterMask } from "./hires_coast.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
@@ -110,6 +112,10 @@ async function init(origin, peaks, names) {
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
+  if (water) {
+    wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
+    postMessage({ type: "water", url: toBlobUrl(openMouths(water.features, wet).features) });
+  }
   const mordor = [];
   const dunes = [];
   const objects = [];
@@ -152,6 +158,14 @@ async function init(origin, peaks, names) {
       sort: Math.round(FLAT.test(p.sprite) ? y : 20000 + y + footDy(p.sprite, dim.height * size)), tier: p.tier, big: p.cat === "hero_mountain",
     });
   }
+  if (water) {
+    for (const o of objects.filter(wantsQuay)) { // Kaimauer an die Uferlinie, sonst Bootsstrand
+      const to = moorAt(wet, o.x, o.y, 8.8, 2.6, 6.6);
+      o.coast = to ? QUAY : BEACH;
+      if (to) { o.sort += Math.round(to[1]); o.x += to[0]; o.y += to[1]; o.moved = true; }
+    }
+    drain(objects);
+  }
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   for (const [x, y] of peaks) objects.push({ x, y, sprite: "icon_beacon_peak", tier: 0, draw: buildHero });
   const [vx, vy] = MOUNT_DOOM_CRATER;
@@ -170,14 +184,15 @@ async function init(origin, peaks, names) {
     const streu = strewn.filter(belongs([...objects, ...strewn], ways));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
     const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0) && !taken(x, y, r) && !crowded(x, y, r);
-    for (const t of growForest(objects, free)) objects.push({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage });
-    objects.push(...streu);
+    const young = growForest(objects, free).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
+    if (water) { drain(young); drain(streu); }
+    objects.push(...young, ...streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   objects.push(...detailObjects(DETAILS), ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
-    const springs = springsOf(lines, (x, y) => ground?.(Math.round(x), Math.round(y)) === 1);
+    const springs = springsOf(lines, wet);
     for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
     postMessage({ type: "springs", url: toBlobUrl(springFeatures(springs)) });
   }
@@ -212,6 +227,23 @@ async function init(origin, peaks, names) {
     return o ? { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties: { ...f.properties, sprite: o.look.lookId, scale: o.scale / o.look.scale, sort_key: o.sort } } : f;
   }));
   postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
+}
+
+const ON_LAND = /^(tree_|dead_tree|bush|grass|rock|village|ruin|barrow|field|vineyard|marsh_|detail_standing|orc_camp|elven_spire)/;
+/** Was im Wasser stünde, rückt ans Ufer. Findet sich in der Nähe kein trockener Platz, entfällt es. Benannte Orte bleiben. */
+function drain(list) {
+  let n = 0;
+  for (const o of list) {
+    const strewn = o.sprite === "streu";
+    if (o.coast === QUAY) { list[n++] = o; continue; } // steht schon am Kai
+    if (strewn ? o.d.on === "water" || o.d.under : !ON_LAND.test(o.sprite) || o.f?.properties.name_de) { list[n++] = o; continue; }
+    const tree = /tree/.test(o.sprite), foot = tree ? o.h * 0.45 : strewn || /^(field|vineyard|marsh)/.test(o.sprite) ? 0 : 2.5, half = tree ? o.w * 0.12 : strewn ? (o.d.half ?? 2) * o.scale * 0.75 : o.w * 0.34;
+    const shift = ashore(wet, o.x, o.y + foot, half);
+    if (!shift) continue;
+    if (shift[0] || shift[1]) { o.x += shift[0]; o.y += shift[1]; o.sort += Math.round(shift[1]); o.moved = true; }
+    list[n++] = o;
+  }
+  list.length = n;
 }
 
 /** Drängt sich ein Symbol so dicht hinter oder neben einen benannten Ort, dass man ihn schlechter erkennt? */

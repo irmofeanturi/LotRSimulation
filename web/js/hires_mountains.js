@@ -12,7 +12,7 @@ import { rockDetail } from "./hires_fine.js";
 /**
  * crests: Kammlinien, eine wird gewählt und leicht verändert. smooth: Rundungen, jag: Zacken im Kamm,
  * lean: Neigung der Gipfel, zig: Knicke im Grat, snow: { cap | ledge | couloir }, marks: Zeichnung des Gesteins,
- * meadow: Höhe der Matten, side: Wahrscheinlichkeit für Nebengipfel, hatch: Strichzahl im Schatten
+ * meadow: Höhe der Matten, side: Wahrscheinlichkeit für Nebengipfel, hatch: wie rau das Gestein ist (0 ruhig, 5 zerrissen)
  */
 export const FORMS = Object.freeze({
   // Uralt und abgetragen: lange, weiche Rücken mit Rinnen vom Kamm ins Tal
@@ -246,7 +246,7 @@ export function buildMassif(sink, sub, style, o, rng) {
 
   // Kontur nur am Kamm, zum Fuß hin auslaufend
   const n = crest.length - 1, edge = grow(ring, Math.max(0.28, hw * 0.042)).slice(0, n + 1).map((q, i) => {
-    const k = Math.min(1, Math.min(i, n - i) / Math.max(1, n * 0.18));
+    const k = Math.min(1, Math.min(i, n - i) / Math.max(1, n * 0.18), 0.25 + pts[i][1] * 1.9); // unten am Hang wird die Feder leicht
     return [lerp(crest[i][0], q[0], k), lerp(crest[i][1], q[1], k)];
   });
   acc.add(sub, TONE.INK, edge.concat(bottom));
@@ -314,8 +314,8 @@ export function buildMassif(sink, sub, style, o, rng) {
   const pen = Math.max(0.2, hw * 0.024);
   const draw = {
     ribs() { // Rinnen fließen vom Kamm auseinander ins Tal
-      for (let i = 0; i < 7; i++) {
-        const u0 = -0.62 + i * 0.2 + any(-0.05, 0.05), f0 = any(0.74, 0.92), f1 = any(0.18, 0.4);
+      for (let i = 0; i < 3; i++) {
+        const u0 = -0.5 + i * 0.44 + any(-0.14, 0.14), f0 = any(0.6, 0.94), f1 = f0 - any(0.2, 0.6);
         const path = [0, 0.33, 0.66, 1].map((t) => M(Math.max(-0.95, Math.min(0.95, main.u + (u0 - main.u) * (1 + 0.38 * t * t))), lerp(f0, f1, t)));
         acc.add(sub + 6, TONE.HATCH, ribbon(path, pen * 0.5, pen * 1.5));
       }
@@ -340,10 +340,10 @@ export function buildMassif(sink, sub, style, o, rng) {
       }
     },
     flutes() { // Orgelpfeifen in der Wand
-      for (let i = 0; i < 15; i++) {
-        const u = -0.66 + i * 0.09 + any(-0.02, 0.02);
+      for (let i = 0; i < 8; i++) {
+        const u = -0.62 + i * 0.17 + any(-0.05, 0.05);
         if (top(u) < 0.48) continue;
-        const f1 = any(0.34, 0.56);
+        const f1 = any(0.3, 0.72);
         acc.add(sub + 6, i % 4 === 1 ? dark : TONE.HATCH, ribbon([M(u, any(0.9, 0.97)), M(u + any(-0.012, 0.012), 0.7), M(u, f1)], pen * (i % 4 === 1 ? 2.4 : 0.9), pen * 0.5));
       }
     },
@@ -389,11 +389,7 @@ export function buildMassif(sink, sub, style, o, rng) {
   };
   for (const m of form.marks) if (!style.bare || m !== "wood") draw[m]();
 
-  // Schraffur im Schatten und Lichtkante am Kamm
-  for (let i = 0; i < form.hatch; i++) {
-    const s = tops[Math.floor(rng() * tops.length)], u = lerp(s.u, pts[s.to][0], any(0.2, 0.7)), f = any(0.4, 0.85);
-    acc.add(sub + 6, TONE.HATCH, ribbon([M(u, f), M(u - 0.03, f - any(0.1, 0.2))], pen, pen * 0.3));
-  }
-  rockDetail(acc, sub + 6, { meadow: form.meadow ?? 0, M, top, shaded, main, hw, light, dark, bright, snowLine: snow.cap ?? 2 }, rng);
+  // Gezielte Striche und Lichtkante am Kamm
+  rockDetail(acc, sub + 6, { meadow: form.meadow ?? 0, wild: form.hatch, smooth: Boolean(form.smooth), M, top, shaded, main, hw, light, dark, bright, snowLine: snow.cap ?? 2 }, rng);
   for (const s of tops) { const edgeL = crest.slice(Math.max(s.from, s.i - 3), s.i + 1); if (edgeL.length > 1) acc.add(sub + 7, bright, ribbon(edgeL, pen * 0.6, pen)); }
 }

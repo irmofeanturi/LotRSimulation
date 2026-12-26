@@ -63,7 +63,7 @@ vec3 fine(vec3 c, vec2 p, float spot, float speck) {
   float shade = step(9.5, v_mat), kind = v_mat - shade * 10.0, lum = dot(c, vec3(0.3, 0.59, 0.11));
   float ink = 0.0;
   if (kind < 1.5) {
-    ink = shade > 0.5 ? hatch(p, 1.95, 0.72, 0.075) : 0.45 * hatch(p, 1.15, 1.25, 0.09) * smoothstep(-0.05, 0.2, spot);
+    ink = shade < 0.5 ? 0.0 : 0.5 * hatch(p, 1.95, 1.15, 0.07) * smoothstep(0.04, 0.24, spot); // Schraffur nur in einzelnen Nestern
     c *= 1.0 + 0.26 * spot + 0.16 * speck;
   } else if (kind < 2.5) {
     c = mix(c, lum * vec3(1.06, 1.02, 0.80), 0.34) * (0.93 + 0.22 * spot + 0.2 * speck);
@@ -428,8 +428,8 @@ export function initHiresLayer(map) {
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
       map.getSource("hires-landmarks")?.setData(placesUrl);
-    } else if (data.type === "springs") {
-      waterUrls.springs = data.url;
+    } else if (data.type === "water" || data.type === "springs") {
+      waterUrls[data.type] = data.url;
       joinWater();
     } else if (data.type === "labels") {
       stats.labelSpots = data;

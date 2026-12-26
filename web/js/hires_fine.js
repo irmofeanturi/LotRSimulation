@@ -294,27 +294,54 @@ export function buildRock(acc, { x, y: cy, w, h }, rng) {
 }
 
 // ---------------------------------------------------------------------------------------------- Fels
-/** Striche in Falllinie, Nebenflächen und Rinnen über einem fertigen Berg. tools kommt aus buildMassif(). */
-export function rockDetail(acc, sub, { meadow, M, top, shaded, main, hw, light, dark, bright, snowLine }, rng) {
-  const any = (a, b) => a + rng() * (b - a), flow = (u, f) => main.u + (u - main.u) * (1 + 0.42 * (1 - f));
-  for (let i = 0; i < 16; i++) { // Nebenflächen brechen die großen glatten Seiten
-    const u = any(-0.75, 0.75), f = any(0.3, 0.9), l = any(0.1, 0.24), w = any(0.03, 0.08), h = top(u) * f, s = shaded(u), up = h > snowLine;
-    if (top(u) < 0.2) continue;
+/**
+ * Zeichnung über einem fertigen Berg, tools kommt aus buildMassif(). Wenige Striche, jeder mit einer Aufgabe:
+ * Jeder Berg bekommt ein oder zwei Motive, der Rest der Flanke bleibt frei. So unterscheiden sich Nachbarn.
+ */
+export function rockDetail(acc, sub, { meadow, wild = 1, smooth, M, top, shaded, main, hw, light, dark, bright, snowLine }, rng) {
+  const any = (a, b) => a + rng() * (b - a), flow = (u, f) => main.u + (u - main.u) * (1 + 0.42 * (1 - f)), pen = Math.min(0.34, hw * 0.017);
+  const low = (u, f) => top(u) < 0.2 || top(u) * f < meadow * 0.9; // auf den Matten wächst Gras
+  const stroke = (pts, a, b, look = FULL) => acc.add(sub + 1, TONE.INK, ribbon(pts, pen * a, pen * b), look);
+  for (let i = 0; i < 6; i++) { // wenige große Nebenflächen, oben schmal, unten breit
+    const u = any(-0.65, 0.65), f = any(0.42, 0.9), l = any(0.2, 0.36), w = any(0.05, 0.11), h = top(u) * f, s = shaded(u), up = h > snowLine;
+    if (low(u, f - l * 0.5)) continue;
     const tone = up ? (s ? TONE.SNOW : TONE.SNOW_S) : i % 2 ? (s ? light : dark) : (s ? TONE.INK : bright);
     acc.add(sub, tone, [M(u, f), M(u + w, f - l * 0.35), M(flow(u, f) + w * 0.5, f - l), M(flow(u, f) - w * 0.5, f - l * 0.6)], s && !(i % 2) ? VEIL : PLANE);
   }
-  for (let i = 0; i < 90; i++) { // Federstriche, im Schatten dicht, im Licht vereinzelt
-    const u = any(-0.9, 0.9), s = shaded(u), f = any(0.12, 0.95);
-    if (!s && rng() < 0.5 || top(u) < 0.12 || top(u) * f < meadow * 0.9) continue; // auf den Matten wächst Gras
-    const l = any(0.04, 0.11), k = flow(u, f) - u, p = [M(u, f), M(u + k * 0.12 + any(-0.008, 0.008), f - l * 0.5), M(u + k * 0.26, f - l)];
-    acc.add(sub + 1, TONE.INK, ribbon(p, Math.min(0.2, hw * 0.01), 0.03), s ? FULL : LIGHT);
-  }
-  for (let i = 0; i < 5; i++) { // Rinnen, die sich nach unten verzweigen
-    const u = main.u + any(-0.5, 0.5), f = any(0.6, 0.86), a = M(u, f), b = M(lerp(u, flow(u, 0.5), 0.4), f - 0.2);
-    if (top(u) < 0.35) continue;
-    acc.add(sub + 1, TONE.INK, ribbon([a, b, M(flow(u, 0.4) - 0.03, f - 0.42)], hw * 0.008, hw * 0.022));
-    acc.add(sub + 1, TONE.INK, ribbon([b, M(flow(u, 0.4) + 0.05, f - 0.36)], hw * 0.012, hw * 0.005));
-  }
+  const motif = {
+    gully() { // eine lange Rinne vom Kamm ins Tal, unten verzweigt
+      const u = main.u + any(0.06, 0.36) * (rng() < 0.65 ? 1 : -1), f = any(0.7, 0.92), l = any(0.34, 0.58), mid = lerp(u, flow(u, f - l), 0.4) + any(-0.03, 0.03);
+      if (low(u, f - l * 0.4)) return;
+      const b = M(mid, f - l * 0.5);
+      stroke([M(u, f), b, M(flow(u, f - l) - 0.03, f - l)], 0.5, 1.7);
+      if (rng() < 0.6) stroke([b, M(flow(u, f - l) + any(0.05, 0.1), f - l * 0.86)], 1, 0.4);
+    },
+    fan() { // ein Bündel Striche an einer Stelle der Schattenseite, nach außen kürzer
+      const u0 = main.u + any(0.08, 0.3), f0 = any(0.52, 0.82), n = 3 + Math.floor(rng() * 3), gap = any(0.035, 0.055);
+      for (let i = 0; i < n; i++) {
+        const u = u0 + i * gap, f = f0 - i * any(0.02, 0.06), l = any(0.2, 0.28) * (1 - i / (n + 1));
+        if (low(u, f - l) || u > 0.9) continue;
+        stroke([M(u, f), M(lerp(u, flow(u, f - l), 0.3), f - l * 0.5), M(lerp(u, flow(u, f - l), 0.7), f - l)], 1, 0.25);
+      }
+    },
+    ledge() { // zwei, drei Absätze quer im Fels, jeder ein kurzer gebrochener Zug
+      const u0 = any(-0.4, 0.2), f0 = any(0.45, 0.7);
+      for (let i = 0; i < 2 + Math.floor(rng() * 2); i++) {
+        const u = u0 + i * any(0.06, 0.16), f = f0 - i * any(0.1, 0.16), w = any(0.1, 0.2);
+        if (low(u, f) || low(u + w, f)) continue;
+        stroke([M(u, f), M(u + w * 0.45, f - 0.035), M(u + w, f - 0.015)], 1.1, 0.35);
+      }
+    },
+    spur() { // Rippe auf der Lichtseite: ein einzelner geknickter Zug
+      const u = main.u - any(0.1, 0.34), f = any(0.6, 0.84), l = any(0.24, 0.4), k = any(-0.05, 0.05);
+      if (low(u, f - l)) return;
+      stroke([M(u, f), M(lerp(u, flow(u, f - l), 0.35) + k, f - l * 0.45), M(flow(u, f - l), f - l)], 1.3, 0.3, LIGHT);
+    },
+  };
+  // Rundes, altes Gebirge zeichnet weich, zerrissenes bekommt ein Motiv mehr
+  const deck = smooth ? ["gully", "spur", "fan", "spur"] : ["gully", "fan", "ledge", "spur", "gully", "fan"], first = Math.floor(rng() * deck.length);
+  const count = smooth ? 1 : 1 + (rng() < 0.6 ? 1 : 0) + (wild > 3 ? 1 : 0);
+  for (let i = 0; i < count; i++) motif[deck[(first + i) % deck.length]]();
 }
 
 /** Hügel: Höhenstriche am Hang und Gras auf dem Rücken. */

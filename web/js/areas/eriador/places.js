@@ -476,48 +476,48 @@ function stoneTrolls(p) {
 // ---------------------------------------------------------------------------------------------- Eigene Zeichnungen für Orte mit Standard-Vorlage
 /** Forlond (Nordhafen von Lindon): helle Steinkais, Bögen, niedrige Hallen & graue Elbenschiffe. */
 function forlond(p) {
-  const shore = [[-18.6, 5.7], [-14.7, 3.9], [-9.5, 3.3], [1.9, 5], [5.5, 6], [7.6, 7.3], [9.8, 10], [21.2, 13.5]];
-  pavement(p, [[-16, 3.4], [-15, -2.6], [14, -2.6], [15, 9.4], [9, 8.4], [2, 4.6]]);
-  tufts(p, 0, -1.8, 16, 2.6, T.PINE_D);
-  // Niedrige Hallen mit ruhigen grauen Schieferdächern, zum Wasser hin gestaffelt
-  elvenPortHall(p, -8.8, -0.2, 9.8, 3.1, 5, T.STONE, T.ROCK_D);
-  elvenPortHall(p, 9.6, 1.8, 9.8, 3.0, 5, T.STONE, T.ROCK_D);
-  elvenPortHall(p, 0.4, 0.8, 7.6, 3.8, 4, T.STONE_L, T.STONE);
-  bank(p, shore.slice(0, 2)); bank(p, shore.slice(-2), { stones: 12 });
+  const shore = [[-18.4, 0.4], [-17, -1], [-14.5, -2.1], [-9.9, -2.6], [-5.6, -1.4], [1.6, 1.3], [4.4, 2.1], [9.4, 4.9], [14.4, 7.8]]; // Uferlinie der Karte
+  pavement(p, [[-16, -2.4], [-15, -7.6], [14, -5.6], [15, 5.4], [9, 3.6], [2, 0.6], [-6, -2]]);
+  tufts(p, 0, -5.6, 16, 2.6, T.PINE_D);
+  // Hallen am Hang, zum Wasser hin gestaffelt
+  elvenPortHall(p, -8.8, -5.2, 9.8, 3.1, 5, T.STONE, T.ROCK_D);
+  elvenPortHall(p, 0.4, -2.9, 7.6, 3.8, 4, T.STONE_L, T.STONE);
+  elvenPortHall(p, 9.8, -0.6, 9.8, 3.0, 5, T.STONE, T.ROCK_D);
+  bank(p, shore.slice(0, 3)); bank(p, shore.slice(-2), { stones: 12 });
   // Heller Steinkai mit Uferbögen, folgt der Bucht
-  quay(p, shore.slice(1, -1), { face: 2, back: [0, -1.6], top: T.WHITE_D, wall: T.STONE_L, arches: true });
-  elfSpire(p, -12.7, 2.6, 1.3, 7.6); // Licht am Kai
-  jetty(p, -4, 5.6, 3.2, 1.3);
-  nature(p, "tree_pine_1", -15.6, 0.6, 3.6, 5.8);
-  nature(p, "tree_pine_2", 15.6, 3.4, 3.6, 5.6);
+  quay(p, shore.slice(2, -1), { face: 1.8, back: [0, -1.6], top: T.WHITE_D, wall: T.STONE_L, arches: true });
+  elfSpire(p, -12.9, -3.2, 1.3, 7.6); // Licht am Kai
+  jetty(p, -3, 1.2, 3.2, 1.3);
+  nature(p, "tree_pine_1", -16.6, -3.4, 3.6, 5.8);
+  nature(p, "tree_pine_2", 16.2, 3.4, 3.6, 5.6);
 }
 
 /** Harlond (Südhafen von Lindon, Runde 4): eigenständiger gestufter Terrassenhafen an schmaler Mole (klar anders als Forlond!). */
 function harlondLindon(p) {
   // Die Zeichnung legt sich um das Ende der kleinen Bucht, der Bach aus dem Süden mündet zwischen den Hallen
-  const inlet = [[-4.4, -10.6], [-5.3, -8.2], [-6, -1.2], [-5.3, 1.3], [-3.9, 2.7], [-1.7, 3.1], [3.3, 1.5], [4.7, 0.4], [6.5, -4.6], [10.3, -7.3], [12.9, -12.6]];
+  const inlet = [[-8.6, -12.4], [-8.8, -9], [-8.6, -5], [-7.7, -2.1], [-6.2, 1], [-3.4, 2.6], [1.6, 2.4], [3, -0.4], [4.5, -3.6], [7.1, -7.8], [9.8, -15]];
   pavement(p, [[-17, 3], [-14, -7], [-6.4, -9], [-6, 3.4], [4, 3.6], [8, -5], [16, -6], [19, 4], [10, 9], [-10, 9]]);
   tufts(p, -11, 3, 7, 4, T.LEAF_D); tufts(p, 12, 2, 6, 5, T.LEAF_D);
   // Felssporn am Westufer
   p.group();
-  const cliff = [[-16.4, 2.2], [-15.8, -4.6], [-12.6, -7.8], [-8.6, -7.4], [-7.4, -3.2], [-7.6, 1.6]];
+  const cliff = [[-18.4, 2.2], [-17.8, -4.6], [-14.6, -7.8], [-11, -7.4], [-9.8, -3.2], [-9.6, 1.6]];
   shape(p, 0, T.STONE, cliff, 0.2);
-  p.add(2, T.ROCK_D, [[-9.6, -7.4], [-8.6, -7.4], [-7.4, -3.2], [-7.6, 1.6], [-9.8, 2]]);
-  p.add(2, T.STONE_L, [[-15.6, -4.4], [-12.6, -7.8], [-9.6, -7.4], [-11.4, -2.6]]);
-  elfSpire(p, -11, -5.2, 1.6, 10.6); // Leuchtturm auf dem Felssporn
+  p.add(2, T.ROCK_D, [[-12, -7.4], [-11, -7.4], [-9.8, -3.2], [-9.6, 1.6], [-11.8, 2]]);
+  p.add(2, T.STONE_L, [[-17.6, -4.4], [-14.6, -7.8], [-12, -7.4], [-13.4, -2.6]]);
+  elfSpire(p, -13.4, -5.2, 1.6, 10.6); // Leuchtturm auf dem Felssporn
   // Hallen am Ostufer und zu beiden Seiten des Bachs
   elvenPortHall(p, 13.4, -4.4, 7.6, 2.4, 4, T.STONE_L, T.STONE);
   elvenPortHall(p, 11.4, 1.6, 9.4, 3, 5, T.STONE, T.STONE);
   p.group(); // Kaiplatten rund um das Ende der Bucht, nach außen versetzt
-  const edge = chaikin(inlet, 2, false), out = edge.map(([x, y]) => { const dx = x - 0.6, dy = (y + 6) * 0.45, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 1.5, y + (dy / l) * 1.5]; });
+  const edge = chaikin(inlet, 2, false), out = edge.map(([x, y]) => { const dx = x + 1.6, dy = (y + 6) * 0.45, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 1.5, y + (dy / l) * 1.5]; });
   shape(p, 0, T.STONE_L, [...edge, ...out.slice().reverse()], 0.16);
   for (let i = 1; i < edge.length - 1; i += 2) line(p, 2, T.STONE, [edge[i], out[i]], 0.1, 0.06);
-  line(p, 3, T.WHITE, edge, 0.3, 0.3); line(p, 3, T.TOWER_D, edge.map(([x, y]) => [x - (x - 0.6) * 0.05, y - 0.25]), 0.16, 0.16);
+  line(p, 3, T.WHITE, edge, 0.3, 0.3); line(p, 3, T.TOWER_D, edge.map(([x, y]) => [x - (x + 1.6) * 0.05, y - 0.25]), 0.16, 0.16);
   bridge(p, -3.6, 0.6, 3, 1.6, 1, MAT.white, { rise: 0.6 }); // Steg über die Bachmündung
   elvenPortHall(p, -8.4, 7.4, 8.8, 2.8, 5, T.STONE_L, T.STONE);
   elvenPortHall(p, 6.4, 7.6, 7.4, 2.5, 4, T.STONE, T.ROCK_D);
   // Küstenbäume
-  for (const [k, x, y, h] of [[2, -14.4, -3.4, 6.4], [5, 17.4, 3.2, 6.6], [3, -14, 8.6, 6]]) nature(p, `tree_leaf_${k}`, x, y, h * 0.7, h);
+  for (const [k, x, y, h] of [[2, -17.6, -5.4, 6.4], [5, 17.4, 3.2, 6.6], [3, -14, 8.6, 6]]) nature(p, `tree_leaf_${k}`, x, y, h * 0.7, h);
 }
 
 /** Annúminas am Südostufer des Nenuial: Kuppelhalle über dem Wasser, Kai halb versunken, Säulen stehen im See. */

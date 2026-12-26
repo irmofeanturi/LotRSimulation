@@ -200,7 +200,7 @@ function dolAmroth(p) {
   path(p, [[28, 6.6], [23, 6.4], [18, 5]], 1.7, 1, T.SAND_D);
   nature(p, "bush_1", 20.6, 4.6, 3.4, 2.8); nature(p, "rock_1", 11.4, 6, 3, 2.4);
   // Kai unter der Klippe, vom Land her zugänglich, davor das Schwanenschiff
-  bank(p, [[3.8, 7.4], [6.4, 9], [8.2, 12], [7.6, 16]], { side: -1, reeds: 0, stones: 8 });
+  bank(p, [[5.9, 5], [6.8, 8], [6.9, 10.6], [5.7, 13.6]], { side: -1, reeds: 0, stones: 8 });
   quay(p, [[-9, 5.4], [-3, 6], [2, 6.4], [6, 7.6]], { face: 1.8, back: [0, -1.5] });
   const ship = (pts) => pts.map(([x, y]) => [x + 9.6, y + 2.4]);
   p.group();

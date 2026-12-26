@@ -184,7 +184,7 @@ function rack(p, x0, x1, y) {
 function barrel(p, x, y) { p.group(); shape(p, 0, T.BARK, oval(x, y, 0.65, 0.75, 10), 0.14); line(p, 2, T.BARK_D, [[x - 0.65, y], [x + 0.65, y]], 0.14); }
 /** Fischerort aus Stein: Häuser an einer Kaimauer mit Treppe und Pollern. */
 function quayFishers(p, f) {
-  soil(p, 0, 3.6, 13.6, 3.4, T.SAND);
+  soil(p, 0, -1.2, 13.4, 2.6, T.SAND);
   tufts(p, 0, -2.6, 13, 1.6);
   stoneHouse(p, f * -8, -1, 5, 3.2);
   house(p, f * -1.6, -1.8, 4.8, 2.6, MAT.white, SLATE, { rh: 2, win: 2, gable: false });
@@ -196,7 +196,7 @@ function quayFishers(p, f) {
   for (let i = 0; i < 4; i++) shape(p, 3, i % 2 ? T.STONE_L : T.WHITE_D, rect(f * 2 - 1.6 + i * 0.3, 1.2 + i * 0.7, f * 2 + 1.6 - i * 0.3, 1.9 + i * 0.7), 0.1); // Treppe
   p.group(); for (const x of [-10.6, -4, 8, 11.2]) shape(p, 0, T.TOWER_D, rect(x * f - 0.3, 0.3, x * f + 0.3, 1.3), 0.12); // Poller
   barrel(p, f * -7, 0.2); barrel(p, f * -5.6, 0.5); barrel(p, f * 6, 0.3);
-  rack(p, f * -11.4, f * -6.4, 6.4);
+  p.group(); for (const [a, b] of [[-12.6, -7.4], [-5.6, 1.2], [3.8, 12.4]]) line(p, 0, T.FOAM, [[a, 4.3], [(a + b) / 2, 4.15], [b, 4.35]], 0.22, 0.1); // Wasser an der Mauer
   folk(p, f * -2, 0.9, 0.75, T.ROOF_B, { hood: T.STONE_L });
 }
 /** Boot auf den Strand gezogen, auf Kanthölzern. */
@@ -249,9 +249,13 @@ function byTheSea(o) {
   return false;
 }
 
+/** Steht hier der Fischerort mit Kaimauer? hires_worker.js rückt ihn ans Ufer oder setzt o.coast auf eine andere Sorte. */
+export const QUAY = 1, BEACH = 2;
+export const wantsQuay = (o) => o.sprite.startsWith("village_gondor") && byTheSea(o) && coastKind(o) === QUAY;
+
 function gondorVillage(p, v, o) {
   const flip = p.rng() < 0.5 ? -1 : 1;
-  if (byTheSea(o)) { COASTAL[coastKind(o)](p, flip); return; }
+  if (byTheSea(o)) { COASTAL[o.coast ?? coastKind(o)](p, flip); return; }
   tufts(p, 0, 1.4, 12, 3.6);
   [stronghold, vineyard, street, farmstead][v % 4](p, flip);
   if (p.rng() < 0.2) oldStone(p, -flip * 11.6, 3.6, 0.9);
