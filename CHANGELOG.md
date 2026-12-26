@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.5.0 (2026-12-26) Verschiedene Krieger je Heer, HUD für iPad Air 13 Zoll und iPhone
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Das HUD besonders für das iPad Air 13 Zoll und das iPhone optimieren. In den Armeen mehr unterschiedliche Einheiten, bisher sahen sie kopiert aus.
+- **Warum:** Jedes Volk hatte genau eine Figur, die in festen Reihen wiederholt wurde. Auf dem großen iPad galten die kleinen Schriften des Mac, und Namen wurden gekürzt.
+- **Änderung:**
+  - `web/js/armies.js`: Je Volk mehrere Krieger mit eigener Waffe, Schild, Helm, Haltung und Größe: 5 Uruk-hai, 6 Orks, dazu Ostlinge in Mordors Heeren, 5 Krieger Gondors, 3 Reiter Gondors, 6 Reiter der Mark auf verschiedenen Pferden, 2 Trolle, 5 Tote von Dunharg. Die Abstände in den Reihen sind unregelmäßiger. Jeder Krieger behält beim Zoomen seine Gestalt.
+  - `web/css/hud.css`, iPad: größere Schriften, höhere Leisten, schmale Zoomleiste und Szenenzeile mit voller Tippfläche, Namen unter „Weitere Wege“ ohne Kürzung. Der Knopf für Tastenkürzel entfällt bei Fingerbedienung, die Taste ? bleibt.
+  - iPhone hochkant: Abgleich in einer Zeile, Datum und Ereignis im Blatt nebeneinander. Das gibt der Karte neben dem Film rund 58 px mehr Höhe.
+  - Abgleich und Szenenzeile stehen mittig über der sichtbaren Karte statt über der Seitenleiste.
+- **Geprüft:** rauchtest, befunde, daten, karte_fest, film_szenen und bilder bestanden. leistung schwankte mit der Last des Mac: Unter Last fiel auch der alte Stand durch, zuletzt bestanden zwei von drei Läufen, einer scheiterte an einem einzelnen Bild mit 74,8 ms. Der Test misst nur die unveränderte Pygame-Version. In der Web-Karte brauchen die Heere etwa 1 ms je Bild, rund 0,3 ms mehr als vorher. Angesehen in nachgestellten Maßen: iPad 1366 × 950 und 1024 × 1290, iPhone 393 × 660 und 852 × 345. Nicht geprüft: echtes iPad und iPhone, Safari, Ränder an Kamera und Home-Balken.
+- **Offen:** Bannerträger sehen je Volk weiter gleich aus. Lange Ereignisnamen werden im Blatt auf dem iPhone gekürzt.
+
 ## v3.4.0 (2026-12-26) Schlankeres HUD mit feinen Linien
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

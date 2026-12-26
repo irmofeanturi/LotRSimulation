@@ -6,6 +6,8 @@
  * Hat ein Heer Anführer auf der Karte (lead), folgt es genau deren Weg und Zeit und marschiert dicht hinter ihrem
  * Zeichen. Sonst gilt der gleichmäßige Marsch aus world.battles.marches.
  *
+ * Jedes Volk hat mehrere verschiedene Krieger (CREW), damit keine Reihe wie kopiert aussieht.
+ *
  * Gezeichnet wird auf die Leinwand über der Karte, im selben Moment wie die Karte. Als Symbole der Karte flackerten die
  * Krieger, weil sie bei jedem Bild neu aufgebaut wurden.
  */
@@ -187,18 +189,130 @@ const FOOT = { isengard: uruk, morgul: orc, gondor: guard };
 
 const IMAGES = {};
 for (const step of [0, 1]) {
-  IMAGES[`isengard_${step}`] = uruk(step);
-  IMAGES[`morgul_${step}`] = orc(step);
-  IMAGES[`mordor_${step}`] = orc(step);
-  IMAGES[`gondor_${step}`] = guard(step);
-  IMAGES[`rohan_${step}`] = rider(step);
-  IMAGES[`knight_${step}`] = knight(step);
-  IMAGES[`troll_${step}`] = troll(step);
   for (const kind of ["isengard", "morgul", "mordor", "gondor"]) IMAGES[`${kind}_banner_${step}`] = [...(FOOT[kind] || FOOT.morgul)(step).filter((p) => !p.edge && p.fill !== "#c4cac6"), ...banner(kind)];
-  IMAGES[`dead_${step}`] = pale(guard(step));
   IMAGES[`dead_banner_${step}`] = [...pale(guard(step).filter((p) => !p.edge && p.fill !== "#c4cac6")), ...banner("dead")];
   IMAGES[`rohan_banner_${step}`] = [...banner("rohan"), ...rider(step).filter((p) => p.d !== "M9.500 15.500L31 -2" && !p.d.startsWith("M33.500"))];
 }
+
+/* ---------------------------------------------------------------- Verschiedene Krieger je Volk
+ * Jede Zeile einer Liste ist ein eigener Krieger: Waffe, Schild, Helm, Farbe, dazu Haltung (lean, Grad) und Größe (tall).
+ * Wer an welchem Platz steht, hängt nur vom Platz ab (someone), damit niemand beim Zoomen die Gestalt wechselt. */
+const WOOD = "#76563a", STEEL = "#c4cac6";
+const arm = (d, color) => line(d, color, 2.3, true);
+const sword = (x, y, tx, ty, color = STEEL) => [line(`M${x} ${y}L${tx} ${ty}`, color, 1.6, true), line(`M${x - 1.6} ${y - 1.9}L${x + 2} ${y - 0.5}`, "#5a4630", 1.1)];
+const axe = (x, top) => [line(`M${x - 0.6} 24L${x} ${top}`, WOOD, 1.3, true), f(`M${x} ${top + 0.5}C${x + 3} ${top - 1} ${x + 5} ${top + 0.5} ${x + 5.5} ${top + 3.5}C${x + 4} ${top + 5} ${x + 2} ${top + 4.5} ${x} ${top + 4.2}Z`, "#9ba19c")];
+const halberd = (x, top) => [line(`M${x - 0.8} 28L${x} ${top + 3}`, WOOD, 1.2, true), f(`M${x} ${top - 2}L${x + 1.2} ${top + 2}C${x + 4} ${top + 1.5} ${x + 5} ${top + 4} ${x + 4.6} ${top + 7}L${x + 0.6} ${top + 6}L${x - 2.6} ${top + 7.2}L${x - 0.8} ${top + 3}Z`, "#aab0ab")];
+const bow = (x, color) => [line(`M${x} 4C${x + 5.5} 8 ${x + 5.5} 17 ${x} 21.500`, color, 1.3, true), line(`M${x} 4L${x - 2.5} 12.700L${x} 21.500`, "#d9d2bd", 0.45), line(`M${x - 3} 12.700H${x + 6}`, WOOD, 0.8)];
+const quiver = (cloth) => [line("M5 7L6 11M6.500 6L7 11M3.700 8.500L5.500 11.500", "#d8d0b8", 0.8), f("M4 10.500L7.400 9.500L9.500 18L6.800 19Z", cloth)];
+
+const urukBody = (step, plate, dark, bare) => [
+  f(LEGS[step], "#54443b"),
+  f("M7 9.800C9.500 8.200 13.200 8.300 15 10.300L15.200 21.500L11.500 20.600L6.200 21.800Z", plate),
+  flat("M12 9C13.500 9 14.300 9.500 15 10.300L15.200 21.500L12.300 20.800Z", dark),
+  ...(bare
+    ? [f("M8.800 8C8.200 4.500 10 2.300 12.300 2.500C14.600 2.700 15.600 4.800 15.200 7.700L13.600 9.200H10Z", "#8b6b52"), f("M7 10C6.200 6 7.600 2 11 1.300C13 1 14.500 1.800 15 3.300C12.500 3 10.700 4.500 10.200 8Z", "#2a2220")]
+    : [f("M8.600 7.800C8 4.200 10 1.800 12.400 2.200C14.700 2.600 15.700 4.800 15.300 7.900L13.700 9H10Z", "#6f675f"), flat("M12.200 5.300H15.400L15.200 7.900L13.700 8.800L12.300 7.300Z", "#8b6b52"), line("M10 2.600C11.300 0.900 13 0.900 14.300 2.200", "#8d8682", 1)]),
+];
+const URUKS = [
+  { parts: uruk },
+  { tall: 1.05, lean: 4, parts: (s) => [arm("M13.500 11.500L18 8.500", "#7b5c48"), ...sword(18, 8.500, 22, -2.500), f("M20.500 0.500L24.500 -1.200L22 -3.200Z", STEEL), ...urukBody(s, "#5d5048", "#443935"), f("M2.800 12L7.500 10.200L11.800 12.500L11 20.500L7 24.500L3 19.500Z", "#3b3029"), line("M4.500 13L10 21M10.200 13.200L4.500 20.500", "#6e5b4b", 0.9)] },
+  { tall: 0.96, parts: (s) => [...quiver("#4a382b"), ...urukBody(s, "#73624f", "#55483b"), line("M12 13.500H22.500", "#5a4231", 1.9, true), line("M20 8.500C22.800 11 22.800 16 20 18.500", "#8d8682", 1.2, true), line("M20 8.500L15.500 13.500L20 18.500", "#d9d2bd", 0.45), arm("M9.500 12L14.500 14.500", "#7b5c48")] },
+  { tall: 1.1, lean: 6, parts: (s) => [line("M13.500 13L23 -3", "#b3b9b4", 2.3, true), line("M12.300 14.500L14.500 11.500", "#4a382b", 1.8, true), ...urukBody(s, "#8b6b52", "#6f5441", true), line("M8 12L13.500 19.500M13.500 11.500L8 18.500", "#e2dac5", 0.8), arm("M8.500 11.500L13 15", "#8b6b52")] },
+  { tall: 1.03, lean: -2, parts: (s) => [...halberd(18, -6), ...urukBody(s, "#4c4644", "#393433"), arm("M9.500 12L17 15.500", "#5d5048"), line("M7 17.500H15", "#8d8682", 0.9)] },
+];
+
+const orcBody = (step, cloth, dark, skin, cap) => [
+  f(LEGS[step], "#4a4438"),
+  f("M5.500 13C7.500 9.800 12 9.300 15 12L15.800 17L14.600 22L10.500 20.800L5.800 22.200Z", cloth),
+  flat("M11.500 10C13 10.300 14.300 11 15 12L15.800 17L14.600 22L12 21.200Z", dark),
+  f("M10.200 11C9 7.800 10.800 5.300 13.600 5.600C16.300 5.900 17.500 8 17 10.300L14.300 12.300Z", skin),
+  ...cap,
+];
+const CAP = {
+  spike: [f("M9.800 8.200C10 4.700 12 3.200 14 3.500L15.200 1L15.700 4.200C17 5 17.300 6.300 17.200 7.500Z", "#5a5753")],
+  hood: [f("M7.500 13C7 7.500 9.500 3.800 13.500 3.800C16 4 17.300 5.700 17.300 7.300L14 7.200L12.800 12Z", "#4b3f33")],
+  bald: [line("M10.500 7L8 5.300M12 5.600C13 4.700 14.500 4.800 15.500 5.600", "#4e553f", 1)],
+  pot: [f("M9.500 9.500V5.500C10 3 16.500 3 17.300 5.500V8.200L13.600 7.700L13 10.500Z", "#77706a"), line("M9.600 6.300H17.200", "#4a4541", 0.8)],
+};
+const ORCS = [
+  { parts: orc },
+  { tall: 0.94, lean: 5, parts: (s) => [...spear(19.5, -1, 1.8), ...orcBody(s, "#5e4e3e", "#46392d", "#7b7a58", CAP.bald), f("M2.500 13L7.500 11.500L11 14L9.800 21.500L6 24L4.500 20L2.800 19Z", "#5d4634"), line("M4 15L9.500 19.500M8.700 13.500L5.500 21", "#37291f", 0.8)] },
+  { tall: 0.98, parts: (s) => [...quiver("#5b4431"), ...orcBody(s, "#58604c", "#434a3a", "#656c50", CAP.hood), ...bow(17.5, "#4e3a2a"), arm("M9 13.500L18 13", "#656c50")] },
+  { tall: 1.06, lean: 3, parts: (s) => [...axe(18.5, 0.5), ...orcBody(s, "#4b4543", "#383332", "#73694f", CAP.pot), arm("M9 14L18 16", "#73694f"), line("M6.500 17.500L15.300 16.700", "#8c8276", 1)] },
+  { tall: 1.12, parts: (s) => [...halberd(19, -4.5), ...orcBody(s, "#5c5f5d", "#454847", "#5f6a52", CAP.pot), f("M2.800 12.500C5 11 8.500 11 10.800 12.500L10 22.500L6.800 26L3.600 22.500Z", "#33423b"), line("M8.700 14.800A3.300 3.300 0 1 0 8.700 21", "#c3d2ae", 0.95)] },
+  { tall: 0.9, lean: 9, parts: (s) => [line("M16 17.500L21 7", WOOD, 1.5, true), f(disc(21.700, 5.500, 2.700), "#6a5d50"), line("M18.700 3.500L17.500 2M22 2.500L22.500 0.700M24.500 4.800L26.300 4", "#a9b0a6", 1), ...orcBody(s, "#6f5c40", "#54452f", "#7a7f5a", CAP.bald), f(disc(6.4, 17.500, 3.600), "#6d5038"), flat(disc(6.4, 17.500, 1.200), "#a49a86")] },
+];
+const EASTERLING = { tall: 1.08, parts: (s) => [ // Ostlinge vor dem Schwarzen Tor
+  ...halberd(18.500, -7), f(LEGS[s], "#5a4327"), f("M6.800 10C9.500 8.500 13 8.500 15 10.200L15.800 23.500L11 22L5.200 23.800Z", "#8f6f35"), flat("M12 9C13.400 9.200 14.300 9.600 15 10.200L15.800 23.500L12 22.300Z", "#6d5227"),
+  f("M8.800 9.300C8.200 5 9.500 2.500 12 -0.500C14.500 2 15.800 4.500 15.400 9L13.500 10H10Z", "#b08b45"), flat("M12.300 5.400H15.500V7H12.300Z", "#231a16"), f("M3 11.500H11.500V21L7.200 25L3 21Z", "#7a2f26"), line("M5 13.500H9.500V20.300L7.200 22.300L5 20.300Z", "#d0ab58", 0.8)] };
+
+const guardBody = (step, coat, dark, helm, cape) => [
+  ...(cape ? [f("M8.500 9.500C5.500 12 4 18 2.200 25.500L9.500 26.500L12.500 12Z", cape)] : []),
+  f(LEGS[step], "#59616a"),
+  f("M7 10C9.500 8.600 13 8.600 14.800 10.200L15.200 21.800L11.300 20.700L6 22.200Z", coat),
+  flat("M12 9C13.300 9.200 14.200 9.600 14.800 10.200L15.200 21.800L12.200 21Z", dark),
+  flat("M10 4.500H14.500L14.100 8.300L12 9.400L10.300 8.300Z", "#d2ab86"),
+  ...helm,
+];
+const HELM = {
+  high: [f("M8.800 7.500C8.600 3 10 0.300 12.200 -1.300C14.200 0.300 15.200 2.800 15 5.400L11.300 5.700L10.800 8.700Z", "#c0c7c8")],
+  round: [f("M8.700 7.800C8.400 3.800 10 1.300 12.200 1.300C14.400 1.300 15.500 3.300 15.300 5.300L11.300 5.500L10.700 8.700Z", "#9aa3a6"), line("M9 4.800L15.200 4.500", "#6f787c", 0.7)],
+  hood: [f("M7.500 11C7 5.500 8.500 1.500 12 1.500C14.300 1.500 15.300 3.200 15.200 5L11.800 5L11.300 9.800Z", "#4c5b41")],
+  hair: [f("M8.700 8.500C8 4 9.600 1.600 12.200 1.700C14.300 1.800 15.200 3.300 15 5L11.700 4.600L10.600 9.200Z", "#4a3526")],
+};
+const TREE = line("M7.500 20.800V14.800M7.500 17.500L5.700 15.700M7.500 17.500L9.300 15.700M7.500 15.300L6.300 13.500M7.500 15.300L8.700 13.500", "#ece8da", 0.7);
+const GUARDS = [
+  { parts: guard },
+  { lean: 4, parts: (s) => [arm("M13 11.500L17.700 9", "#a9b1b3"), ...sword(17.700, 9, 21.500, -2), ...guardBody(s, "#7f888c", "#626b70", HELM.high, "#2f4058"), f("M3 11.200H12V17C12 20.500 10 22.700 7.500 24C5 22.700 3 20.500 3 17Z", "#23282f"), TREE] },
+  { tall: 0.97, parts: (s) => [...quiver("#5b4431"), ...guardBody(s, "#56684a", "#415038", HELM.hood, "#46553c"), ...bow(17, "#6b4a2f"), arm("M9 12.500L17.500 12.700", "#56684a")] },
+  { tall: 1.04, parts: (s) => [...spear(18, -7.500, -0.700), ...guardBody(s, "#8a9396", "#6b7478", HELM.round, "#5a2f2c"), arm("M10 12L17.500 15", "#8a9396"), line("M7 17.500H15", "#4a3a2a", 1)] },
+  { tall: 0.98, lean: -3, parts: (s) => [...halberd(18.200, -4), ...guardBody(s, "#3f5673", "#2f425a", HELM.hair), arm("M10 12L17.300 15.500", "#3f5673"), f(disc(7, 16.800, 4), "#8a9396"), flat(disc(7, 16.800, 1.300), "#4c5559")] },
+];
+
+/** Reiter: Pferd, Mantel, Helm und Waffe je Mann verschieden. */
+const mounted = (step, { coat, cloak, mail, helm, weapon, shield, boss = "#dcc07a", tail, hair }) => [
+  ...horse(step, ...coat),
+  ...(weapon === "lance" ? [line("M9.500 15.500L31 -2", WOOD, 1.1, true), f("M33.500 -4L32.300 0.200L30.500 -0.200L29.900 -2.200Z", STEEL)] : []),
+  ...(weapon === "upright" ? [line("M20.500 17L22.500 -9", WOOD, 1.1, true), f("M22.700 -13L24.200 -9L22.500 -7.500L21 -9.200Z", STEEL), ...(tail ? [f("M22.500 -8C19 -9 17.500 -6 14 -7L15.500 -3C18 -2.500 20 -4.500 22.300 -4Z", tail)] : [])] : []),
+  ...(weapon === "sword" ? [arm("M18.500 6.500L23 2.500", mail), line("M23 2.500L28 -8", STEEL, 1.6, true), line("M21.500 1.200L24.700 2.800", "#5a4630", 1.1)] : []),
+  ...(weapon === "axe" ? [arm("M18.500 6.500L22.500 2", mail), line("M21.500 5L25 -6", WOOD, 1.3, true), f("M24.500 -6C27.500 -7.500 30 -5.500 30 -2.500C27.800 -2.800 25.800 -2.500 23.800 -2.500Z", "#9ba19c")] : []),
+  f("M15.500 4.500C11.500 6.500 8.800 10.300 4.800 11.600C7.500 14.600 11.800 15.500 15 14.300Z", cloak),
+  f("M14.500 5.500C16.500 4.200 19 4.600 19.800 6.300L20 15.500L21.800 20.300L19.600 21.200L16.800 16.300H13.900Z", mail),
+  flat("M16 1.500H20.300L19.600 5L17.500 5.600Z", "#d2ab86"),
+  ...(helm ? [f("M15.200 3.600C15 0.300 16.500 -1.600 18.200 -1.600C20 -1.600 21 0 20.900 1.800L17.600 2.200L17.200 4.600Z", helm)] : []),
+  ...(hair ? [f("M15.300 3C14.800 0 16.300 -1.500 18.200 -1.400C19.900 -1.300 20.700 -0.200 20.600 1L17.600 1.200L16.500 6.500L13.500 8Z", hair)] : []),
+  ...(weapon === "bow" ? [line("M23 -1.500C27.500 2 27.500 8.500 23 12", "#6b4a2f", 1.3, true), line("M23 -1.500L20 5.300L23 12", "#d9d2bd", 0.45), arm("M16.500 7L23.500 5.300", mail)] : []),
+  ...(shield ? [f(disc(14.8, 11.300, 3.3), shield), line("M14.800 8.500V14.100M12 11.300H17.600", boss, 0.7), flat(disc(14.8, 11.300, 1), boss)] : []),
+];
+const DUN = ["#c9b48c", "#a68a5f", "#ece2c6"], CHESTNUT = ["#8f5b38", "#6d4228", "#c89a62"], GREY = ["#b9b7ae", "#918f87", "#e6e3d8"], BAY = ["#6d4630", "#4f3122", "#2c201a"], DARK = ["#4e443e", "#38302c", "#231d1a"], WHITE = ["#ddd8cb", "#b5afa0", "#f1ede2"];
+const RIDERS = [
+  { parts: rider },
+  { tall: 1.04, parts: (s) => mounted(s, { coat: CHESTNUT, cloak: "#3f5f38", mail: "#8b8d86", helm: "#9d9a8f", weapon: "upright", tail: "#4f7a3d", shield: "#8a3d2c" }) },
+  { lean: 3, parts: (s) => mounted(s, { coat: GREY, cloak: "#5d6b3b", mail: "#6d5a3d", helm: "#b8a05e", weapon: "sword", shield: "#4f7340" }) },
+  { tall: 0.96, parts: (s) => mounted(s, { coat: BAY, cloak: "#6b5236", mail: "#7a6a4a", hair: "#c79f55", weapon: "bow" }) },
+  { tall: 1.02, lean: 2, parts: (s) => mounted(s, { coat: DARK, cloak: "#4f7340", mail: "#7d7f79", helm: "#8a7a52", weapon: "axe", shield: "#c2a25a", boss: "#5b4326" }) },
+  { tall: 0.98, lean: -2, parts: (s) => mounted(s, { coat: WHITE, cloak: "#36543a", mail: "#6d5a3d", hair: "#9a6b38", weapon: "lance", shield: "#5b4326" }) },
+];
+const KNIGHTS = [
+  { parts: knight },
+  { tall: 1.03, parts: (s) => mounted(s, { coat: BAY, cloak: "#2b3a50", mail: "#a9b1b3", helm: "#c0c7c8", weapon: "sword", shield: "#23282f", boss: "#ece8da" }) },
+  { parts: (s) => mounted(s, { coat: GREY, cloak: "#35506f", mail: "#8a9396", helm: "#9aa3a6", weapon: "upright", tail: "#ece8da", shield: "#35506f", boss: "#ece8da" }) },
+];
+const TROLLS = [
+  { parts: troll },
+  { tall: 1.08, lean: 4, parts: (s) => [line("M18 15L24 -5", "#4d3a2c", 2.2, true), f("M20 -10.500L29 -8L27.500 -2.500L18.700 -5Z", "#77736c"), ...troll(s).slice(2)] },
+];
+const deadMen = GUARDS.map((g) => ({ ...g, parts: (s) => pale(g.parts(s)) }));
+const CREW = { isengard: URUKS, morgul: ORCS, mordor: [...ORCS, EASTERLING, EASTERLING], gondor: GUARDS, rohan: RIDERS, knight: KNIGHTS, troll: TROLLS, dead: deadMen };
+const POSE = {};
+for (const [kind, men] of Object.entries(CREW)) men.forEach(({ parts, lean = 0, tall = 1 }, i) => {
+  for (const step of [0, 1]) {
+    IMAGES[`${kind}~${i}_${step}`] = parts(step);
+    POSE[`${kind}~${i}_${step}`] = { lean: (lean * Math.PI) / 180, tall };
+  }
+});
+/** Der Krieger an einem festen Platz. */
+const someone = (kind, seed) => `${kind}~${Math.floor(noise(seed * 1.37 + 0.71) * CREW[kind].length)}`;
 
 const TOP = 32, W = 54, H = 68, FOOT_Y = 30; // Kasten: x von -10 bis 44, y von -32 bis 36, Fuß bei (11, 30)
 
@@ -206,7 +320,7 @@ const TOP = 32, W = 54, H = 68, FOOT_Y = 30; // Kasten: x von -10 bis 44, y von 
 let stamps = new Map(), stampStyle = "";
 function stamp(name, side, size, ratio) {
   const scale = Math.pow(1.1, Math.round(Math.log(size * ratio) / Math.log(1.1)));
-  if (stampStyle !== appState.style || stamps.size > 400) { stamps = new Map(); stampStyle = appState.style; }
+  if (stampStyle !== appState.style || stamps.size > 900) { stamps = new Map(); stampStyle = appState.style; }
   const key = `${name}|${side}|${scale.toFixed(3)}`;
   let canvas = stamps.get(key);
   if (!canvas) {
@@ -214,6 +328,10 @@ function stamp(name, side, size, ratio) {
     canvas.width = Math.ceil(W * scale); canvas.height = Math.ceil(H * scale);
     const ctx = canvas.getContext("2d");
     ctx.setTransform(side * scale, 0, 0, scale, (W / 2 - side * 11) * scale, TOP * scale);
+    const pose = POSE[name];
+    if (pose) { // Haltung und Größe um den Fuß bei (11, 30)
+      ctx.translate(11, FOOT_Y); ctx.rotate(pose.lean); ctx.scale(pose.tall, pose.tall); ctx.translate(-11, -FOOT_Y);
+    }
     paintParts(ctx, IMAGES[name], appState.style, size < 0.45 ? { seam: 4.6, ink: 0.5, dim: false } : { seam: 3.4, ink: 1.3, dim: false });
     stamps.set(key, canvas);
   }
@@ -362,13 +480,13 @@ export function drawArmies(map, ctx, ratio, wide, high) {
       const at = depth - spread * ADVANCE;
       seen *= 1 - smooth((spread - 0.7) / 0.3);
       if (at < 0 || s - at < 0 || seen <= 0.02) return null;
-      const q = along(a, s - at, 2.5), way = along(a, s - at, 9);
+      const q = along(a, s - at, 2.5), way = along(a, s - at, 9), near = flag ? 0 : step * 0.5;
       for (let j = 0; j < (flag ? 1 : a.files); j++) {
-        const seed = k * 7 + j * 3 + a.id.length;
-        const side = flag ? 0 : (((j - (a.files - 1) / 2) * (riders ? 15 : 13) + (noise(seed + 9) - 0.5) * 3) * size) / px;
+        const seed = k * 7 + j * 3 + a.id.length, who = k * 31 + j * 17 + a.id.length, off = (noise(who + 4) - 0.5) * near; // etwas vor oder hinter der Reihe
+        const side = flag ? 0 : (((j - (a.files - 1) / 2) * (riders ? 15 : 13) + (noise(who + 9) - 0.5) * 6) * size) / px;
         const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 2 ? "troll" : a.kind;
         // Quer zum Weg, in der Senkrechten gestaucht, weil die Karte schräg von oben gezeichnet ist
-        put(q.x - q.uy * side, q.y + q.ux * side * 0.8, kind, { flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
+        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, flag ? kind : someone(kind, who), { flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
       }
       return units[units.length - 1];
     };
@@ -399,13 +517,13 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const see = alpha * seen * come * (1 - smooth((hit - 0.35) / 0.65)) * (1 - smooth((flee - 0.45) / 0.55));
         if (see <= 0.02) return;
         const kind = flag ? `${a.kind}_banner` : (a.kind === "morgul" || a.kind === "mordor") && noise(seed + 5) > 0.97 ? "troll" : a.kind;
-        put(x, y, kind, { flag, facing: (Math.cos(turn + angle) > 0) === Boolean(out || flee) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 12 + seed) & 1 : hit > 0 ? 1 : 0, battle });
+        put(x, y, flag ? kind : someone(kind, seed), { flag, facing: (Math.cos(turn + angle) > 0) === Boolean(out || flee) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 12 + seed) & 1 : hit > 0 ? 1 : 0, battle });
         const u = units[units.length - 1];
         if (flag && u.y < top.y) Object.assign(top, u);
       };
       for (let i = 0; r0 + i * GRID <= r1; i += rings.every) {
         const r = r0 + i * GRID, slots = lattice((12 * size) / px), half = Math.floor((r * arc) / GRID / slots.every) * slots.every;
-        for (let j = -half; j <= half; j += slots.every) place(r + (noise(i * 3 + j) - 0.5) * 0.9, (j * GRID) / r, i * 31 + j * 17 + 900, shown(rings, i) * shown(slots, j), false);
+        for (let j = -half; j <= half; j += slots.every) place(r + (noise(i * 3 + j) - 0.5) * 1.4, (j * GRID + (noise(i * 5 + j * 2 + 1) - 0.5) * 0.8) / r, i * 31 + j * 17 + 900, shown(rings, i) * shown(slots, j), false);
       }
       const flags = [[0.55, -0.72], [0.8, 0.7], [0.9, -0.2], [0.35, 0.25]].map(([share, angle]) => [share, angle * (arc > 2 ? 2.6 : 1)]);
       for (const [share, angle] of flags.slice(0, r1 > 30 ? 4 : 2)) place(r0 + (r1 - r0) * share, angle, 40 + share * 100, 1, true);
@@ -421,7 +539,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
     const place = (side, back, seed, seen, flag) => {
       const depth = back + Math.abs(side) * 0.18;
       if (seen <= 0.02) return;
-      put(fx - uy * side - ux * depth, fy + ux * side - uy * depth, flag ? `${c.kind}_banner` : c.kind, { flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy });
+      put(fx - uy * side - ux * depth, fy + ux * side - uy * depth, flag ? `${c.kind}_banner` : someone(c.kind, seed), { flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy });
       if (flag && !first) first = units[units.length - 1];
     };
     for (let i = 0; i * GRID <= c.deep; i += rows.every) for (let j = -half; j <= half; j += cols.every) {

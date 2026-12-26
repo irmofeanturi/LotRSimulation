@@ -2689,3 +2689,189 @@ body.zen-mode #zen-bar {
     display: none;
   }
 }
+
+/* ==========================================================================
+   iPad, vor allem das Air mit 13 Zoll (1366 × 1024 quer, 1024 × 1366 hochkant): größere Schrift für den Abstand auf
+   Sofa und Tisch, volle Tippflächen hinter schmalen Leisten, Namen ohne Kürzung
+   ========================================================================== */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+  :root {
+    --topbar-h: 50px;
+    --sidebar-w: 368px;
+  }
+
+  #btn-help { display: none; } /* Tastenkürzel: mit Tastatur weiter über die Taste ? */
+
+  #top-date { font-size: 15px; }
+  #top-phase-badge { font-size: 10.5px; }
+  .style-seg-btn,
+  #lbl-layers,
+  #btn-lang { font-size: 13px; }
+  .top-actions svg { width: 18px; height: 18px; }
+
+  .sec-kicker,
+  .sec-hint,
+  #zoom-tier-badge { font-size: 11px; }
+  #ev-counter,
+  #ev-film-badge,
+  #ev-tc,
+  .leg-sub,
+  #legend-lines,
+  #follow-state-txt { font-size: 12px; }
+  #ev-date { font-size: 24px; }
+  #ev-title { font-size: 17px; }
+  #ev-text { font-size: 15px; line-height: 1.45; }
+  #follow-target-pill { font-size: 13.5px; padding: 0; }
+  .follow-selector { gap: 0; }
+  .leg-name { font-size: 14.5px; }
+  .other-name,
+  #zoom-readout,
+  .layer-name { font-size: 13.5px; }
+
+  /* Die Tippfläche darf in den Weißraum ragen, sonst reißen die Abschnitte auseinander */
+  .follow-pill-btn { margin: -14px 0; }
+  .follow-selector { margin: -4px 0 -6px; }
+  .ev-nav-btns { margin: -8px 0; }
+
+  #other-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px; }
+  .other-name { white-space: normal; line-height: 1.15; }
+  .leg-row { padding-left: 6px; }
+  .other-toggle { min-width: 30px; width: 30px; }
+  .other-dot { display: none; } /* Die Farbe trägt das Zeichen schon, der Platz gehört dem Namen */
+  .other-focus { gap: 7px; padding-right: 0; }
+
+  /* Zoomleiste und Szene: sichtbar 36 px hoch, tippbar 44 px */
+  #map-zoom-pill,
+  #film-chip {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  #map-zoom-pill::before,
+  #film-chip::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-elev);
+    box-shadow: var(--shadow-panel);
+  }
+  #map-zoom-pill button,
+  #pill-zoom-readout { font-size: 13px; }
+  #pill-zoom-out,
+  #pill-zoom-in { font-size: 17px; }
+  #film-who,
+  #film-what { font-size: 14.5px; }
+  #scale-leagues,
+  #scale-miles { font-size: 11px; }
+
+  #sync-panel { font-size: 13px; }
+  #sync-panel button { font-size: 13px; }
+  #sy-time { min-width: 122px; font-size: 15px; }
+  .sy-pick strong { font-size: 15.5px; }
+
+  .tl-speed-btn,
+  #btn-film { font-size: 12.5px; }
+  .tl-film-pill { font-size: 11.5px; }
+  #tl-day-label { font-size: 13px; }
+  #tl-timecode { font-size: 12.5px; }
+
+  #zen-bar button { font-size: 14px; }
+  #zen-hint { font-size: 14px; }
+  #tc-films button,
+  .tc-actions button,
+  #tc-note,
+  #tc-sync { font-size: 13.5px; }
+}
+
+@media (pointer: coarse) and (min-width: 769px) and (min-height: 600px) {
+  :root { --timeline-h: 76px; }
+}
+
+/* Abgleich und Szene stehen mittig über der sichtbaren Karte, nicht über der Seitenleiste */
+@media (min-width: 1100px) {
+  body:not(.zen-mode) #app:not(.sidebar-collapsed) #film-chip,
+  body:not(.zen-mode) #app:not(.sidebar-collapsed) ~ #sync-panel {
+    left: calc((100vw - var(--sidebar-w)) / 2);
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 481px) {
+  body:not(.zen-mode) #app:has(#folio-panel.drawer-open) #film-chip,
+  body:not(.zen-mode) #app:has(#folio-panel.drawer-open) ~ #sync-panel {
+    left: calc((100vw - 360px) / 2);
+  }
+}
+
+/* iPhone hochkant: Abgleich in einer Zeile, Datum und Ereignis des Blatts nebeneinander. Die Höhe gehört der Karte */
+@media (max-width: 500px) and (min-height: 481px) {
+  #folio-panel:not(.sheet-expanded) {
+    transform: translateY(calc(100% - 46px));
+  }
+
+  #sheet-handle {
+    min-height: 46px;
+    padding-top: 8px;
+    padding-bottom: 2px;
+  }
+
+  .sheet-peek-text {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 9px;
+  }
+
+  #sheet-peek-date {
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+
+  #sheet-peek-title {
+    font-size: 14px;
+  }
+
+  #film-chip {
+    bottom: calc(var(--timeline-h) + 54px + var(--safe-b));
+  }
+}
+
+@media (min-width: 370px) and (max-width: 500px) and (min-height: 481px) {
+  #sync-panel {
+    grid-template-columns: 1fr auto;
+    width: calc(100vw - 16px);
+    padding: 0 2px;
+  }
+
+  #sync-panel #sy-nudges button {
+    min-width: 40px;
+    padding: 0;
+  }
+
+  #sync-panel #sy-time {
+    min-width: 88px;
+  }
+
+  #sync-panel > .sy-row {
+    border-left: 1px solid var(--border);
+  }
+
+  #sync-panel #sy-more {
+    width: 60px;
+    padding: 0 2px;
+    line-height: 1.2;
+  }
+
+  #sync-panel #sy-close {
+    min-width: 40px;
+    padding: 0;
+  }
+
+  #sy-stopper {
+    grid-column: 1 / -1;
+  }
+}
