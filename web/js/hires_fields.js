@@ -125,7 +125,7 @@ const CROPS = {
     const kind = p.rng() < 0.5 ? T.ROOF_R : p.rng() < 0.5 ? T.WHITE : T.GOLD;
     for (const [x, y] of spots(p, ring, 5 + Math.floor(p.rng() * 9), span(p, 2.7, 3.6), 0.85)) {
       p.group(); const r = span(p, 1, 1.5), lean = span(p, -0.2, 0.2);
-      p.add(0, T.SHADOW, oval(x + r * 0.7, y + 0.1, r * 1.05, 0.34, 11)); p.add(0, T.BARK_D, ribbon([[x, y], [x + lean, y - r * 0.5], [x + lean * 0.6, y - r * 1.1]], 0.32, 0.16));
+      p.add(0, T.SHADOW, oval(x + r * 0.4, y + 0.06, r * 0.95, 0.3, 11)); p.add(0, T.BARK_D, ribbon([[x, y], [x + lean, y - r * 0.5], [x + lean * 0.6, y - r * 1.1]], 0.32, 0.16));
       clump(p, 1, x + lean * 0.6, y - r * 1.4, r, r * 0.86, [p.rng() < 0.7 ? T.LEAF_M : T.LEAF_Y, T.LEAF_D, T.LEAF_L], p.rng);
       for (let i = 0; i < 6; i++) p.add(5, kind, oval(x + lean * 0.6 + span(p, -0.7, 0.7) * r, y - r * span(p, 0.85, 1.95), 0.1, 0.1, 6));
     }

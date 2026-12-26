@@ -41,6 +41,23 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.5.0 (2026-12-26) Quellen, Wetterspitze und Graue Anfurten
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Elemente noch besser einbinden, sauberer Übergang von der Quelle zum Fluss, mehr verschiedene Elemente. Bereich Wetterspitze samt dem fremd wirkenden Element rechts davon überarbeiten, flackernde Steine beheben, Graue Anfurten elbischer und ohne komische Dächer, nichts soll durch seinen Schatten schweben.
+- **Warum:** Quellen lagen in einer anderen Ebene als die Flüsse, mit fester Größe und eigener Farbe. Bei Steinhaufen lagen alle Umrisse unter allen Flächen, deshalb schnitten sich die Steine gegenseitig. Weiche Schatten waren neben dem Fuß am dunkelsten statt am Fuß.
+- **Änderung:**
+  - Quellen (`hires_springs.js`, `map_styles.js`): Rinnsale liegen in denselben Ebenen wie die Bäche und haben bei jedem Zoom deren Farbe und eine passende Breite. Fünf Formen, dazu Steine, Schilf und Moos.
+  - Schatten (`hires_fine.js`, `hires_worker.js`, `hires_stamps.js`, `hires_grounding.js`, `hires_fields.js`): am dunkelsten am Fuß, kürzer, bei Obstbäumen am Stamm. Findlinge stehen im Gras.
+  - Steine und Mauern (`hires_kit.js`, neu `hires_masonry.js`): Steinhaufen von hinten nach vorn geschichtet, verwittertes Mauerwerk mit unebener Krone.
+  - Wetterspitze und Ruinen (`places.js`, `doerfer.js`, `verteilung.js`): breiter Kegel mit Felsbändern und dem niedrigen Rest von Amon Sûl. Neue Grundmauern, Turmstumpf und gestürzte Säulenreihe.
+  - Graue Anfurten (`hires_elves.js`, `places.js`): schlanke Bogenhallen mit silbernen Dächern und Blattgiebeln, Rundbauten mit Knospendach, Lichttürme, Hafentor, Terrassen und Círdans zweistöckige Halle. Forlond, Harlond und die Dörfer in Lindon nutzen dieselben Bauformen, die Dörfer jetzt in sechs statt drei Varianten.
+  - Neue Elemente (`gelaende.js`): Felsnasen, alte Wälle, altes Pflaster, Kopfweiden, Birken, Ginster, Weißdorn, Wacholder, Feldhecken und Binsen, je nach Gegend.
+  - Heide, Mooraugen, Dornenhecken und der Salzsumpf in Enedwaith ohne harte Ränder.
+- **Entfernt oder reduziert:** die weiße Statue rechts der Wetterspitze, die zusätzlichen Schatten unter Orten, die alten Lindon-Dächer, die goldenen Kugelbäume in Harlond.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `pruefen` bestanden. `leistung.py` allein: Schieben 7,37 ms, Zoomen 11,01 ms im Mittel. Im eingebauten Browser Wetterspitze und Graue Anfurten in Farbe, Papier und Nacht angesehen, dazu Auenland, Lindon, Enedwaith, Rohan, Lebennin und das Gebiet östlich von Mordor nur in Farbe. Alle neun Schaukästen melden 0 Fehler. Danach nur noch die Bäume in Harlond getauscht und dort nachgesehen. Karte bereit nach 1,5 bis 2,2 s.
+- **Offen:** Safari, echtes iPhone und iPad sowie große Fenster nicht geprüft. Mehrere neue Gehölze liegen über dem Richtwert für Punkte. Einzelne Büsche können noch einen schmalen Bach berühren.
+
 ## v3.4.0 (2026-12-26) Alles sitzt im Gelände
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

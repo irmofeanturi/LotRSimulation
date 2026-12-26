@@ -3,11 +3,11 @@
  * Bereichen, die andere Hälfte bekommt eine von hier. Der Zufallswert v ist je Dorf fest.
  */
 
-import { TONE as T, blob, chaikin } from "../../hires_art.js";
-import { MAT, ROOF, column, courses, fence, hobbitHole, house, line, nature, oval, path, pond, rect, rubble, ruinWall, shape, smoke, soil, tower, tufts } from "../../hires_kit.js";
+import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
+import { MAT, ROOF, archRing, column, courses, fence, hobbitHole, house, line, nature, oval, path, pond, rect, rubble, ruinWall, shape, smoke, soil, tower, tufts } from "../../hires_kit.js";
 import { LEAFY, palisade } from "../../hires_hamlet.js";
 import { villageMen } from "../../hires_small.js";
-import { stoneKing } from "../../hires_figures.js";
+import { drum, fallenBlocks, oldColumn, oldWall, turf } from "../../hires_masonry.js";
 import { cart, folk, mound, oldStone, steed, stump } from "../../areas/gondor/figures.js";
 import { SMALL as GONDOR, longhouse, stoneHouse } from "../../areas/gondor/villages.js";
 import { SMALL as ERIADOR } from "../../areas/eriador/places.js";
@@ -123,24 +123,35 @@ function eriador(p, v, o) {
 }
 
 // ---------------------------------------------------------------------------------------------- Ruinen des Nordens
-/** Stumpf eines Wachturms, die Wendeltreppe liegt offen. */
+/** Stumpf eines Wachturms, daneben ein herausgebrochenes Mauerstück. */
 function towerStump(p, s) {
-  tufts(p, 0, 1.4, 11, 3); p.group(); p.add(0, T.SHADOW, oval(1.4, 1, 6.4, 0.9, 14)); const top = [[-4, 1], [-3.7, -7.6], [-2.6, -9.4], [-1.2, -8.2], [0.2, -6], [1.4, -6.6], [2.6, -3.6], [3.8, -4.2], [4, 1]].map(([x, y]) => [x * s, y]);
-  shape(p, 1, T.STONE_L, top, 0.2); p.add(3, T.ROCK_D, [[1.3, -6.5], [2.6, -3.6], [3.8, -4.2], [4, 1], [1.5, 1]].map(([x, y]) => [x * s, y])); p.add(3, T.TOWER_M, [[-2.7, -8.8], [-1.2, -8], [0.2, -5.8], [1.2, -6.2], [0.6, -4], [-2.2, -5]].map(([x, y]) => [x * s, y]));
-  for (let i = 0; i < 6; i++) p.add(4, T.STONE, rect(s * (-2 + i * 0.5) - 0.35, -7.2 + i * 0.55, s * (-2 + i * 0.5) + 0.35, -6.9 + i * 0.55)); courses(p, 4, 0, 1, 7, 3.4); p.add(5, T.INK, chaikin([[-0.8, 1], [-0.8, -0.8], [0, -1.8], [0.8, -0.8], [0.8, 1]], 1));
-  for (let i = 0; i < 4; i++) p.add(6, T.MOSS, blob(r(p, -3, 3), -r(p, 0, 5), 0.9, 0.5, 8, p.rng, 0.3)); rubble(p, s * 5.4, 1.6, 4, 8); shape(p, 0, T.STONE, [[s * 5, 0.4], [s * 8.6, 0.9], [s * 8.4, 2.2], [s * 5, 1.8]], 0.16);
+  tufts(p, 0, 1.4, 10, 2.6);
+  oldWall(p, -3.4, 3.6, 0.8, s > 0 ? [[0, 8.2], [0.2, 9.4], [0.4, 7.2], [0.6, 7.6], [0.8, 4.4], [1, 2.6]] : [[0, 2.8], [0.2, 4.6], [0.42, 7.8], [0.6, 7.2], [0.82, 9.2], [1, 8]], { arches: [[0.2, 1.5, 2.8]] });
+  p.group(); for (const [x, y] of [[-1.7, -4.4], [1.9, -3]]) p.add(0, T.INK, archRing(x, y, 0.5, 1.3, true));
+  oldWall(p, s > 0 ? 4.6 : -8, s > 0 ? 8 : -4.6, 1.6, [[0, 1.5], [0.4, 0.8], [1, 0.5]]); fallenBlocks(p, s * 5.4, 2.2, 3.6, 8);
 }
-/** Steinerner König vor leerem Hof, das Pflaster ist zugewachsen. */
-function lonelyKing(p, s) {
-  tufts(p, 0, 1.4, 12, 3); p.group(); for (const [x, y] of spread(p, 14, 9, 1.8, 0, 1.4)) shape(p, 0, any(p, [T.STONE, T.STONE_L]), blob(x, y, 0.95, 0.34, 6, p.rng, 0.15), 0.1);
-  for (const x of [-9, -5.6]) { p.group(); column(p, s * x, 0.6, 1.1, r(p, 2.6, 6.4), MAT.stone); } p.group(); shape(p, 0, T.STONE, rect(s * 2 - 2, -0.8, s * 2 + 2, 1), 0.18); p.add(2, T.ROCK_D, rect(s * 2 + 0.6, -0.8, s * 2 + 2, 1)); stoneKing(p, s * 2, -0.8, 0.5, s);
-  ruinWall(p, s * 8.6 - 2.4, s * 8.6 + 2.4, 0.6, 3.4, MAT.stone, { fall: true, ivy: true }); rubble(p, 0, 2.4, 7, 6);
+/** Fundament eines Gehöfts: kniehohe Mauern im Geviert, innen wächst Gras. */
+function groundWalls(p, s) {
+  p.group(); p.add(0, T.GRASS_L, blob(0, 0.4, 7, 2, 14, p.rng, 0.12), fx({ soft: true, a: 0.4 }));
+  const low = { moss: 0.85, course: 0.5 }, run = (x0, x1, y0, y1, h, n) => { // schräge Mauerzüge in Stücken, dazwischen hat das Gras sie verschluckt
+    for (let i = 0; i < n; i++) { if (p.rng() < 0.22) continue; const u = i / n, v = (i + 0.86) / n, a = lerp(x0, x1, u), b = lerp(x0, x1, v); oldWall(p, s > 0 ? a : -b, s > 0 ? b : -a, lerp(y0, y1, (u + v) / 2), [[0, h * (0.3 + p.rng() * 0.5)], [0.3 + p.rng() * 0.4, h * (0.7 + p.rng() * 0.5)], [1, h * (0.2 + p.rng() * 0.5)]], low); }
+  };
+  run(-6, 6.4, -2.2, -0.9, 1.1, 5); run(-7.6, -6.2, 0.2, -1.4, 0.8, 1); turf(p, -5, 5, 0.2, 1); run(6, 7.4, 1.2, 0.2, 0.9, 1);
+  run(-7.8, 5.6, 1.5, 3, 0.8, 5); fallenBlocks(p, s * 2.4, 1.2, 1.6, 3);
+  nature(p, "bush_2", s * 3.6, 0.3, 2.6, 2); turf(p, -8, 8, 3.1, 0.8);
+}
+/** Gestürzte Säulenreihe einer Halle, die Trommeln liegen, wie sie fielen. */
+function toppledRow(p, s) {
+  tufts(p, 0, 1.4, 10, 2.6);
+  oldColumn(p, s * -7, -0.4, 1.2, 5.2); oldColumn(p, s * -3.6, -0.6, 1.2, 2);
+  for (let i = 0; i < 4; i++) drum(p, s * (-0.4 + i * 2.3), 0.2 + i * 0.42, 0.66, 1.7, s);
+  oldColumn(p, s * 5.4, -1.4, 1.1, 1.2); fallenBlocks(p, s * -5, 1.8, 3, 5);
 }
 /** Grundmauern unter einer alten Buche: Der Wald hat das Haus vergessen. */
 function treeHouse(p, s) {
-  tufts(p, 0, 1.4, 12, 3.4); ruinWall(p, -8.4, 8, -1.4, 2.6, MAT.stone, { arches: 3, ivy: true }); tree(p, s * 1.4, 0.6, 10.5); p.group();
-  for (const q of [-1, 1]) line(p, 0, T.BARK, chaikin([[s * 1.4, 0], [s * 1.4 + q * 2.2, 0.8], [s * 1.4 + q * 4, 2.4]], 2, false), 0.7, 0.14); ruinWall(p, -8.6, -3.4, 2.4, 1.5, MAT.stone, { fall: true }); ruinWall(p, 4, 8.8, 2.2, 1.6, MAT.stone, { ivy: true }); oldStone(p, s * -10.6, 2.6, 0.9);
+  tufts(p, 0, 1.4, 12, 3.4); oldWall(p, -8.4, 8, -1.4, [[0, 1.6], [0.12, 3.4], [0.34, 2.8], [0.5, 1.2], [0.7, 3], [0.88, 2.4], [1, 1]], { arches: [[-5, 1.3, 1.9], [4.4, 1.3, 1.9]], moss: 0.7 }); tree(p, s * 1.4, 0.6, 10.5); p.group();
+  for (const q of [-1, 1]) line(p, 0, T.BARK, chaikin([[s * 1.4, 0], [s * 1.4 + q * 2.2, 0.8], [s * 1.4 + q * 4, 2.4]], 2, false), 0.7, 0.14); oldWall(p, -8.6, -3.4, 2.4, [[0, 1.5], [0.6, 0.9], [1, 0.5]], { moss: 0.7 }); oldWall(p, 4, 8.8, 2.2, [[0, 0.6], [0.5, 1.4], [1, 1.1]], { moss: 0.7 }); oldStone(p, s * -10.6, 2.6, 0.9);
 }
-function arnor(p, v, o) { const k = versionAt(ARNOR, o, v, 6); k < 3 ? ERIADOR.ruin_arnor(p, k, o) : [towerStump, lonelyKing, treeHouse][k - 3](p, side(p)); }
+function arnor(p, v, o) { const k = versionAt(ARNOR, o, v, 7); k < 3 ? ERIADOR.ruin_arnor(p, k, o) : [towerStump, groundWalls, treeHouse, toppledRow][k - 3](p, side(p)); }
 
 export const SMALL = { eriador: { village_: eriador, ruin_arnor: arnor }, gondor: { village_rohan: rohan, village_gondor: gondor } };

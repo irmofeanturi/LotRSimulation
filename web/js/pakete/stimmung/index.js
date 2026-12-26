@@ -7,6 +7,7 @@ import { TONE as T } from "../../hires_art.js";
 import { MAT } from "../../hires_kit.js";
 import * as B from "./boden.js";
 import * as N from "./nah.js";
+import * as G from "./gelaende.js";
 import { charcoal, hedgeVillage, lostFarm, wayInn } from "./doerfer.js";
 export { SMALL } from "./doerfer.js";
 
@@ -116,6 +117,20 @@ export const SCATTER = [
   add("harondor-boden", 3, 33, 0.72, [2.4, 2.4, 7.4], (p) => B.deadEarth(p, { bones: true, soil: T.SAND_D }), HARONDOR, flat),
   add("harad-felsen", 3, 52, 0.72, [2.6, 2.6, 7.4], (p) => B.scree(p, SANDFELS), HARAD),
   add("sueden-farn", 3, 58, 0.75, [3, 1.4, 6], B.ferns, SUEDEN),
+
+  // ---- Geländeformen und Gehölze quer durch die Karte, je Gegend andere
+  add("felsnase", 3, 48, 0.66, [3.6, 1.4, 8.6], (p) => G.rockRib(p), [...WILDNIS, ...ENEDWAITH, ...DUNLAND, ...TROLLHOEHEN, ...FORNOST, ...ETTEN, ...ROHAN], { variants: 12 }),
+  add("felsnase-kalk", 3, 50, 0.66, [3.6, 1.4, 8.6], (p) => G.rockRib(p, [T.STONE, T.STONE_L, T.ROCK_D]), [...LINDON, ...BELFALAS, ...ANFALAS, ...ITHILIEN]),
+  add("grenzwall", 3, 58, 0.66, [3.4, 2, 12.2], G.dyke, [...FORNOST, ...WILDNIS, ...BREE]),
+  add("altpflaster", 3, 49, 0.62, [1.4, 1.6, 6.8], G.oldPaving, [...FORNOST, ...WILDNIS, ...ENEDWAITH], flat),
+  add("kopfweiden", 3, 41, 0.6, [7.4, 1.1, 9.8], G.pollard, [...AUENLAND, ...ANDUINTAL, ...LEBENNIN]),
+  add("birken", 3, 33, 0.72, [9.6, 1.4, 5], (p) => G.birches(p), [...LINDON, ...ETTEN, ...EREGION, ...WILDNIS, ...EREBOR]),
+  add("birken-herbst", 3, 47, 0.72, [9.6, 1.4, 5], (p) => G.birches(p, [T.LEAF_Y, T.GOLD_D, T.GOLD]), [...FORNOST, ...TROLLHOEHEN, ...DUNLAND]),
+  add("ginster", 3, 36, 0.62, [2.8, 1.6, 6], (p) => G.broom(p), [...WILDNIS, ...BREE, ...ENEDWAITH, ...ROHAN]),
+  add("weissdorn", 3, 40, 0.62, [2.8, 1.6, 6], (p) => G.broom(p, T.WHITE), [...LINDON, ...LEBENNIN, ...EREGION]),
+  add("wacholder", 3, 35, 0.68, [5.2, 1.6, 5.2], G.juniper, [...DUNLAND, ...ITHILIEN, ...BELFALAS, ...EREBOR]),
+  add("feldhecke", 3, 45, 0.58, [2.6, 1.4, 8.4], G.hedge, [...AUENLAND, ...BREE, ...LEBENNIN]),
+  add("binsen", 3, 35, 0.62, [2.4, 1.8, 6], G.rushes, [...GRABHUEGEL, ...BREE, ...ENEDWAITH, ...ANDUINTAL, ...LINDON], flat),
 
   // ---- Aus der Nähe, ab 11x: Menschenwerk, Tiere, Spuren
   near("nah-zaun", 14, 0.42, [2.8, 0.8, 5.6], N.pasture, [...AUENLAND, ...BREE, ...ROHAN, ...LEBENNIN], { by: ["hof", 15] }),

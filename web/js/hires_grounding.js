@@ -1,7 +1,7 @@
 /**
  * Erdung (hires_grounding.js): Was gebaut ist, steht im Boden statt auf ihm. Zu jeder fertigen Zeichnung eines Hauses,
  * einer Ruine oder eines Ortes kommen dazu: Schlagschatten je Grundmauer, Erde und Gras am Sockel, ausgetretener
- * Boden ringsum. Dazu Fußpfade vom Dorf zur nächsten Straße und Quellen, wo ein Bach beginnt.
+ * Boden ringsum. Dazu Fußpfade vom Dorf zur nächsten Straße.
  * Aufgerufen von hires_worker.js, die Zeichnungen der Pakete bleiben unverändert. Alles in Daten-Pixeln.
  */
 
@@ -17,8 +17,9 @@ const LOOSE = new Set([T.SHADOW, T.MIST, T.GLOW, T.SMOKE, T.HATCH, T.EARTH, T.AS
 const CAST = fx({ a: 0.85, feather: 0.45 }), SOCKET = fx({ a: 0.5, feather: 0.3, min: 2 }), WORN = fx({ soft: true, a: 0.4 }), BLADE = fx({ a: 0.85 });
 const MAX_FEET = 26; // Grundmauern je Zeichnung, mehr sieht man nicht
 
+const FLYING = /(adler|feuerdrache|flugtier|crebain)/; // in der Luft, ohne Sockel
 /** Braucht dieses Objekt festen Boden? */
-export const isBuilt = (o) => (o.d ? !o.d.flat && !o.d.under && o.d.on !== "water" && o.d.stage < 5 : Boolean(o.props) || BUILT.test(o.sprite));
+export const isBuilt = (o) => (o.d ? !FLYING.test(o.d.id) && !o.d.flat && !o.d.under && o.d.on !== "water" && o.d.stage < 5 : Boolean(o.props) || BUILT.test(o.sprite));
 
 const boxOf = (ring) => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -32,12 +33,12 @@ function feetOf(parts) {
   const feet = [];
   for (const q of solid) {
     const { x0, y0, x1, y1, p } = q, h = y1 - y0;
-    if (p.tone !== T.INK || p.f?.foot || x1 - x0 < 1 || h < 0.7) continue;
+    if (p.tone !== T.INK || p.f?.foot || p.f?.own || x1 - x0 < 1 || h < 0.7) continue;
     const low = p.ring.filter(([, y]) => y > y1 - Math.min(0.5, h * 0.2)).map(([x]) => x), a = Math.min(...low), b = Math.max(...low), mid = (a + b) / 2;
     if (b - a < 0.7) continue;
-    const reach = h < 1.6 ? 5 : 2;
+    const reach = h < 1.6 ? 6 : 3;
     if (solid.some((s) => s !== q && s.x0 < mid && s.x1 > mid && s.y1 > y1 + 0.25 && s.y0 < y1 + reach)) continue;
-    feet.push({ sk: p.sk, a, b, y: y1, h });
+    feet.push({ sk: p.sk, a, b, y: y1, h: p.f?.tall ?? h }); // tall: Höhe der Mauer über dieser Steinlage
   }
   return feet.sort((p, q) => q.b - q.a - p.b + p.a).slice(0, MAX_FEET);
 }
@@ -56,7 +57,7 @@ export function groundingOf(o, parts, wet) {
     out.push([base - 0.7, soil, blob(cx, cy + 0.3, rx, ry, 16, rng, 0.22), WORN]);
   }
   for (const { sk, a, b, y, h } of feet) {
-    const len = Math.min(3.4, h * 0.5);
+    const len = Math.min(2.6, h * 0.36);
     out.push([sk - 0.5, T.SHADOW, [[a + 0.2, y - 0.4], [b, y - 0.55], [b + len, y - 0.05], [b + len * 0.75, y + 0.3], [b, y + 0.42], [a + 0.3, y + 0.3]], CAST]);
     const n = Math.max(2, Math.round((b - a) / 0.9)), up = Math.min(0.42, h * 0.16);
     const crest = Array.from({ length: n + 1 }, (_, i) => [lerp(a, b, i / n), y - up * (0.3 + rng() * 0.9)]);
@@ -110,45 +111,4 @@ export function belongs(objects, ways) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((cells[kind].get(key(i + a, j + b)) ?? []).some((q) => Math.hypot(q[0] - x, q[1] - y) < r)) return true;
     return false;
   };
-}
-
-// ---------------------------------------------------------------------------------------------- Quellen
-const RILL = fx({ feather: 0.12, a: 0.8 }), CORE = fx({ a: 0.75 }), DAMP = fx({ soft: true, a: 0.38 });
-
-/** Anfang jedes Bachs: lose Linienenden, an die kein anderes Wasser anschließt. In Mordor entspringt nichts Klares. streams: MultiLineStrings in Daten-Pixeln. */
-export function springsOf(lines, wet) {
-  const seen = new Map(), key = ([x, y]) => Math.round(x * 2) * 20000 + Math.round(y * 2);
-  for (const l of lines) for (const [i, j] of [[0, 1], [l.length - 1, l.length - 2]]) { const k = key(l[i]), e = seen.get(k); if (e) e.n++; else seen.set(k, { n: 1, at: l[i], to: l[j], bitter: l.bitter }); }
-  return [...seen.values()].filter((e) => e.n === 1 && !e.bitter).map(({ at: [x, y], to }) => {
-    const l = Math.hypot(to[0] - x, to[1] - y) || 1, u = (x - to[0]) / l, v = (y - to[1]) / l;
-    return { x, y, u, v };
-  }).filter(({ x, y, u, v }) => [3, 6].every((d) => !wet(x + u * d, y + v * d)));
-}
-
-/** Der Bach verliert sich: dünner werdende Rinnsale in feuchtem Grund, bei jeder vierten Quelle ein kleiner Tümpel mit Steinen. */
-export function buildSpring(o, out) {
-  const seed = hashXY(o.x, o.y, 0x4e11), rng = mulberry32(seed), base = o.sort * 1024, barren = barrenAt(o), { x, y, u, v } = o;
-  const add = (l, tone, ring, f = null) => out.raw(base + l, tone, [ring], f);
-  /** Rinnsal ab (px, py) in Richtung (du, dv), schlängelt sich und läuft spitz aus. */
-  const trickle = (px, py, du, dv, len, w) => {
-    const ph = rng() * 6, path = Array.from({ length: 9 }, (_, i) => { const t = i / 8, off = Math.sin(t * 7 + ph) * 0.35 * Math.min(1, t * 3) - Math.sin(ph) * 0.35 * Math.min(1, t * 3) * (1 - t); return [px + du * len * t - dv * off, py + dv * len * t + du * off]; });
-    add(1, T.RIVER_BANK, ribbon(path, w * 1.45, 0.07), RILL);
-    add(2, T.RIVER, ribbon(path, w * 0.75, 0.02), CORE);
-    return path;
-  };
-  const len = 3.4 + rng() * 4, turn = (a) => [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)];
-  add(0, barren === "dark" ? T.MORD_D : T.HILL_D, blob(x + u * len * 0.5, y + v * len * 0.5, 1.6 + Math.abs(u) * len * 0.7, 1.4 + Math.abs(v) * len * 0.7, 14, rng, 0.22), DAMP);
-  const main = trickle(x, y, u, v, len, 0.44), arms = rng() < 0.35 ? 0 : 1 + (seed & 1);
-  for (let i = 0; i < arms; i++) { const [px, py] = main[2 + i * 2]; trickle(px, py, ...turn((i ? -1 : 1) * (0.5 + rng() * 0.5)), len * (0.35 + rng() * 0.3), 0.24); }
-  const [ex, ey] = main[8];
-  if ((seed >> 4) % 4 === 0) {
-    const pool = chaikin(blob(main[7][0], main[7][1], 1 + rng() * 0.5, 0.5 + rng() * 0.2, 8, rng, 0.28), 1);
-    add(1, T.RIVER_BANK, pool.map(([a, b]) => [a * 1 + (a - ex) * 0.16, b + (b - ey) * 0.2]), RILL);
-    add(2, T.RIVER, pool, RILL);
-  }
-  for (let i = 0; i < 4; i++) { // ein paar Steine und Binsen am Rand, nie als Kranz
-    const [px, py] = main[3 + i], s = 0.13 + rng() * 0.2, side = rng() < 0.5 ? -1 : 1, qx = px - v * side * (0.5 + rng()), qy = py + u * side * (0.4 + rng() * 0.5);
-    if (rng() < 0.5) { add(4, T.INK, blob(qx, qy, s * 1.35, s, 7, rng, 0.16), BLADE); add(5, barren === "dark" ? T.ROCK_D : T.STONE, blob(qx - 0.03, qy - 0.04, s * 1.1, s * 0.75, 7, rng, 0.16)); }
-    else if (!barren) for (const k of [-0.3, 0, 0.3]) add(6, k ? T.GRASS : T.LEAF_D, stroke(qx + k * 0.3, qy, qx + k * 1.1, qy - 0.55 - rng() * 0.3, 0.12, 0.03), BLADE);
-  }
 }

@@ -428,6 +428,9 @@ export function initHiresLayer(map) {
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
       map.getSource("hires-landmarks")?.setData(placesUrl);
+    } else if (data.type === "springs") {
+      waterUrls.springs = data.url;
+      joinWater();
     } else if (data.type === "labels") {
       stats.labelSpots = data;
       map.triggerRepaint();
@@ -456,7 +459,7 @@ export function initHiresLayer(map) {
   // Nicht beenden: Mit dem Prozess verfallen auch seine Blob-Adressen, und jeder Stilwechsel lädt sie neu
   waterWorker.onmessage = ({ data }) => {
     if (data.error) console.warn("[hires_water] Ufer bleiben wie im Export:", data.error);
-    waterUrls = data.urls ?? {};
+    Object.assign(waterUrls, data.urls);
     joinWater();
   };
   waterWorker.onerror = (e) => console.warn("[hires_water] Hintergrund-Prozess fehlgeschlagen:", e.message);

@@ -8,6 +8,7 @@
  */
 
 import { mulberry32, TONE } from "./hires_art.js";
+import { contactOf } from "./hires_fine.js";
 
 const MAX_LOOKS = 36;
 const PER_LOOK = 6;       // so viele Objekte teilen sich mindestens ein Bild
@@ -100,7 +101,7 @@ function paint(parts, x, y, ratio, palette) {
     const alpha = (f?.a ?? 1) * (tone === TONE.INK || tone === TONE.HATCH ? PEN : 1);
     ctx.fillStyle = color;
     if (f?.soft) { // weicher Fleck: drei ineinanderliegende Flächen
-      const cx = ring.reduce((s, q) => s + q[0], 0) / ring.length, cy = ring.reduce((s, q) => s + q[1], 0) / ring.length;
+      const [cx, cy] = tone === TONE.SHADOW ? contactOf(ring) : [ring.reduce((s, q) => s + q[0], 0) / ring.length, ring.reduce((s, q) => s + q[1], 0) / ring.length];
       ctx.globalAlpha = alpha / 3;
       for (const k of [1.05, 0.78, 0.5]) {
         ctx.beginPath();

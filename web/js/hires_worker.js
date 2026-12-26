@@ -26,7 +26,7 @@ import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
 import { clearedBy, detailBox, detailHits, detailObjects, inDays, loadGround, scatterObjects, STAGE_ZOOM } from "./hires_details.js";
 import { visibility } from "./hires_cover.js";
-import { castShadow } from "./hires_fine.js";
+import { contactOf } from "./hires_fine.js";
 import { growForest } from "./hires_forest.js";
 import { chooseLooks, paintLooks } from "./hires_stamps.js";
 import { rangeAt } from "./ranges.js";
@@ -34,7 +34,8 @@ import { shoreShift } from "./shore.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
-import { belongs, buildSpring, footpaths, groundingOf, isBuilt, springsOf } from "./hires_grounding.js";
+import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
+import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 
 const CELL = 96;
 const BRIDGE_SORT = 7000; // Brücken liegen über den Wegen (hires_roads.js), beides über Feldern
@@ -175,14 +176,12 @@ async function init(origin, peaks, names) {
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   objects.push(...detailObjects(DETAILS), ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
-    const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => Object.assign(l.map((c) => lngLatToData(...c)), { bitter: Boolean(f.properties.bitter) })));
-    for (const s of springsOf(lines, (x, y) => ground?.(Math.round(x), Math.round(y)) === 1)) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
+    const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
+    const springs = springsOf(lines, (x, y) => ground?.(Math.round(x), Math.round(y)) === 1);
+    for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
+    postMessage({ type: "springs", url: toBlobUrl(springFeatures(springs)) });
   }
   if (ground && names.labels) postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
-  for (const { x, y, props } of places) { // Orte werfen Schatten nach rechts
-    const [x0, y0, x1, y1] = placeBox(props, x, y), hw = (x1 - x0) / 2, up = y1 - y0;
-    objects.push({ x, y, sprite: "schatten", tier: 0, sort: 59990, draw: (_, out) => castShadow({ add: (l, tone, ring, f) => out.raw(59990 * 1024, tone, [ring], f) }, x + hw * 0.16, y1 - up * 0.2, hw * 0.9, up * 0.17) });
-  }
   for (const o of objects) {
     // Bäume bleiben grün: die stehen nicht in Mordor, sondern am Rand in Ithilien
     if (/^(hill|bush|grass|rock)/.test(o.sprite)) {
@@ -394,7 +393,7 @@ function makePart(sk, tone, ring, f) {
 
 function finishPart(p) {
   if (p.tris) return;
-  p.rim = p.f && (p.f.soft || p.f.feather) ? rimOf(p.ring, p.f) : null;
+  p.rim = p.f && (p.f.soft || p.f.feather) ? rimOf(p.ring, p.f, p.tone === TONE.SHADOW) : null;
   const n = triangulate(p.rim ? p.rim.core : p.ring, scratch, 0, 0);
   p.tris = scratch.slice(0, n);
 }
@@ -409,7 +408,7 @@ function coarser(p, size) {
 /** Flächen eines einzelnen Objekts in Zeichenreihenfolge. */
 function collectParts(o) { // in Mordor wird aus Lehm Asche, sonst leuchtet er auf dem dunklen Boden
   const parts = [];
-  drawInto(o, { raw: (sk, t, polys, f = SOFT_TONES.has(t) ? SOFT : null) => { const tone = o.burnt && t === TONE.EARTH ? TONE.ASH : t; for (const ring of polys) parts.push(makePart(sk, tone, ring, f)); } });
+  drawInto(o, { raw: (sk, t, polys, own) => { const f = own ?? (SOFT_TONES.has(t) ? SOFT : null), tone = o.burnt && t === TONE.EARTH ? TONE.ASH : t; for (const ring of polys) parts.push(makePart(sk, tone, ring, f)); } });
   parts.sort((a, b) => a.sk - b.sk);
   if (!parts.length || !isBuilt(o)) return parts;
   for (const p of groundingOf(o, parts, wet)) parts.push(makePart(...p));
@@ -425,7 +424,11 @@ async function stamps(style) {
 }
 
 /** Weicher Rand: core ist die volle Fläche, zum gleich langen Ring edge läuft die Farbe aus. */
-function rimOf(ring, f) {
+function rimOf(ring, f, shadow) {
+  if (f.soft && shadow) { // am dunkelsten am Fuß, sonst schwebt, was ihn wirft
+    const [cx, cy] = contactOf(ring), at = (k) => ring.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+    return { core: at(0.5), edge: at(1.12) };
+  }
   if (f.soft) {
     let cx = 0, cy = 0;
     for (const [x, y] of ring) { cx += x / ring.length; cy += y / ring.length; }

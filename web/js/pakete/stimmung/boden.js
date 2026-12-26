@@ -23,11 +23,12 @@ export const spread = (p, n, rx, ry, x = 0, y = 0) => Array.from({ length: n }, 
 export function stone(p, x, y, w, h, { l = T.ROCK_L, m = T.ROCK_M, d = T.ROCK_D, moss = null } = {}) {
   const e = w / 2, k = r(p, -0.18, 0.18) * w, top = [[x - e, y - h * 0.3], [x - e * 0.55, y - h * r(p, 0.75, 0.95)], [x + k, y - h], [x + e * 0.6, y - h * r(p, 0.6, 0.85)], [x + e, y - h * 0.25]];
   p.group();
-  p.add(0, T.SHADOW, oval(x + e * 0.25, y + 0.05, e * 1.1, h * 0.16 + 0.1, 10));
+  p.add(0, T.SHADOW, oval(x + e * 0.32, y + 0.04, e * 1.25, h * 0.2 + 0.14, 12));
   shape(p, 1, m, [...top, [x + e * 0.8, y], [x - e * 0.85, y]], 0.13);
   p.add(3, l, [top[0], top[1], top[2], [x + k * 0.5 - e * 0.1, y - h * 0.55]]);
   p.add(3, d, [top[2], top[3], top[4], [x + e * 0.8, y], [x + e * 0.15, y], [x + k * 0.5 + e * 0.15, y - h * 0.5]]);
   if (moss !== null) p.add(4, moss, chaikin([top[0], top[1], top[2], [x + k * 0.4, y - h * 0.78], [x - e * 0.5, y - h * 0.62]], 1), FAINT);
+  if (w > 1.8) for (let i = 0, n = Math.round(w * 2.2); i < n; i++) blade(p, 5, x + lerp(-e * 0.95, e * 0.95, i / (n - 1)), y + r(p, 0.05, 0.2), r(p, -0.2, 0.3), r(p, 0.25, 0.65), m === T.ROCK_M && l === T.ROCK_L ? T.GRASS : d, 0.11); // der Fuß verschwindet im Boden
 }
 
 // ---------------------------------------------------------------------------------------------- Wald
@@ -118,21 +119,27 @@ export function meadow(p, tones, grass = T.LEAF_M) {
 }
 /** Heidekraut mit Ginster und blankem Stein. */
 export function heath(p, o = {}) {
-  patch(p, 0, 0, 7, 2.2, o.soil ?? T.HILL_D);
-  for (const [x, y] of spread(p, 5, 5.6, 1.5)) {
-    const k = r(p, 0.8, 1.4); p.group(); p.add(0, T.SHADOW, oval(x + 0.3, y + 0.1, 1.5 * k, 0.3 * k, 9));
-    p.add(1, T.LEAF_D, chaikin(blob(x, y - 0.4 * k, 1.4 * k, 0.6 * k, 9, p.rng, 0.2), 1));
-    for (let i = 0; i < 9; i++) p.add(2, o.bloom ?? (i % 3 ? T.ROOF_RD : T.MORD_M), oval(x + r(p, -1.2, 1.2) * k, y - r(p, 0.4, 1.1) * k, 0.2, 0.16, 6), i % 2 ? FAINT : null);
+  patch(p, 0, 0, 6.6, 2, o.soil ?? T.HILL_D);
+  for (const [x, y] of spread(p, 9, 6, 1.6)) { // Horste aus feinen Zweigen, die Blüte sitzt an den Spitzen
+    const k = r(p, 0.6, 1.25), n = Math.round(13 * k);
+    p.group(); p.add(0, T.SHADOW, oval(x + 0.4 * k, y + 0.1, 1.3 * k, 0.28 * k, 10));
+    p.add(1, T.LEAF_D, blob(x, y - 0.22 * k, 0.95 * k, 0.3 * k, 10, p.rng, 0.25), FAINT);
+    for (let i = 0; i < n; i++) {
+      const u = lerp(-1, 1, (i + p.rng()) / n), h = k * r(p, 0.6, 1.15) * (1 - u * u * 0.45), bx = x + u * 0.8 * k, tx = bx + u * 0.5 * k, ty = y - h;
+      blade(p, 2 + (i % 2), bx, y + 0.08, tx - bx, h, any(p, [T.LEAF_D, T.LEAF_M, T.THATCH_D]), 0.12);
+      if (i % 3) p.add(5, o.bloom ?? (i % 2 ? T.ROOF_RD : T.MORD_M), [[tx - 0.1, ty + 0.34 * k], [tx - 0.02, ty - 0.05], [tx + 0.12, ty + 0.3 * k]], fx({ a: 0.75 }));
+    }
   }
-  if (p.rng() < 0.6) stone(p, r(p, -4, 4), 0.9, r(p, 1.2, 2.2), r(p, 0.7, 1.3), { moss: T.MOSS });
+  if (p.rng() < 0.5) stone(p, r(p, -4, 4), 0.9, r(p, 1.2, 2.2), r(p, 0.7, 1.3), { moss: T.MOSS });
 }
 /** Moorauge: schwarzes Wasser, schwimmender Rand, Wollgras und Binsen. o.light: ein Licht über dem Wasser */
 export function bog(p, o = {}) {
   const w = r(p, 3.2, 5), h = w * r(p, 0.24, 0.34);
   patch(p, 0, 0, w * 1.45, h * 1.9, T.MOSS);
   p.group(); const ring = chaikin(blob(0, 0, w, h, 13, p.rng, 0.2), 2);
-  shape(p, 0, o.water ?? T.MIRK_D, ring, 0.16);
-  p.add(2, T.WATER, chaikin(blob(-w * 0.2, h * 0.1, w * 0.5, h * 0.3, 9, p.rng, 0.2), 1), FAINT);
+  p.add(0, T.EARTH, ring.map(([x, y]) => [x * 1.12, y * 1.25]), fx({ a: 0.4, feather: 0.8 })); // nasser Torfrand statt einer Kante
+  p.add(1, o.water ?? T.WATER, ring, fx({ a: o.water ? 0.85 : 0.75, feather: 0.45 })); if (!o.water) p.add(2, T.MIRK_D, ring.map(([x, y]) => [x * 0.8 + w * 0.05, y * 0.7 + h * 0.08]), fx({ a: 0.4, feather: 0.5 }));
+  p.add(3, T.WATER_L, chaikin(blob(-w * 0.25, -h * 0.25, w * 0.42, h * 0.2, 9, p.rng, 0.2), 1), FAINT);
   for (let i = 0; i < 3; i++) { const y = r(p, -h * 0.5, h * 0.6), x = r(p, -w * 0.5, w * 0.3); line(p, 3, T.FOAM, [[x, y], [x + r(p, 0.8, 1.8), y]], 0.08, 0.02, FAINT); }
   p.group();
   for (let i = 0; i < 22; i++) { const a = p.rng() * 6.28, q = r(p, 0.95, 1.2), x = Math.cos(a) * w * q, y = Math.sin(a) * h * q + 0.2; blade(p, 0, x, y, r(p, -0.4, 0.5), r(p, 0.8, 2), any(p, [T.LEAF_D, T.THATCH_D, T.MOSS])); }

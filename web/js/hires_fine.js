@@ -17,8 +17,15 @@ export function castShadow(acc, x, y, w, h) {
   const n = 10, tilt = 0.16;
   acc.add(0, TONE.SHADOW, Array.from({ length: n }, (_, i) => {
     const a = (i / n) * TAU, u = Math.cos(a) * w, v = Math.sin(a) * h;
-    return [x + w * 0.62 + u, y + h * 0.25 + v + u * tilt];
+    return [x + w * 0.44 + u, y + h * 0.25 + v + u * tilt];
   }), CAST);
+}
+
+/** Wo ein Schatten den Gegenstand berührt: links im Umriss, weil das Licht von links kommt. */
+export function contactOf(ring) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return [lerp(x0, x1, 0.3), lerp(y0, y1, 0.42)];
 }
 
 // ---------------------------------------------------------------------------------------------- Laub

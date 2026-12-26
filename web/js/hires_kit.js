@@ -451,13 +451,19 @@ export function ruinWall(p, x0, x1, y, h, m, o = {}) {
   if (o.ivy) for (let i = 0; i < 4; i++) p.add(6, T.MOSS, blob(lerp(x0, x1, p.rng()), y - h * 0.4 * p.rng(), 0.7, 0.5, 8, p.rng, 0.25));
 }
 
+/** Loses Gestein, von hinten nach vorn gestapelt: jeder Stein mit Oberseite im Licht, Schattenseite und flachem Fuß. */
 export function rubble(p, x, y, rx, n, m = MAT.stone) {
   p.group();
-  for (let i = 0; i < n; i++) {
-    const s = 0.3 + p.rng() * 0.6, bx = x + (p.rng() - 0.5) * 2 * rx, by = y + (p.rng() - 0.5) * 1.4;
-    shape(p, 0, i % 2 ? m.l : m.d, blob(bx, by, s, s * 0.7, 5, p.rng, 0.2, p.rng()), 0.14);
-  }
+  const stones = Array.from({ length: n }, (_, i) => [x + (p.rng() + p.rng() - 1) * rx, y + (p.rng() - 0.5) * 1.4, 0.3 + p.rng() ** 2 * 0.75, i]).sort((a, b) => a[1] - b[1]);
+  stones.forEach(([bx, by, s, i], k) => {
+    const j = () => (p.rng() - 0.5) * 0.22 * s, at = (a, b) => [bx + a * s + j(), by + b * s + j()], l = k * 3;
+    const [a, b, c, d, e, f, g] = [at(-1, 0), at(-0.78, -0.62), at(-0.1, -0.95), at(0.62, -0.7), at(1, -0.12), at(0.7, 0.24), at(-0.72, 0.24)], mid = at(0.16, -0.36);
+    shape(p, l, i % 3 ? m.l : m.d, [a, b, c, d, e, f, g], 0.13);
+    p.add(l + 2, i % 3 ? m.d : T.ROCK_D, [c, d, e, f, [mid[0], f[1]], mid], RUBBLE_SHADE);
+  });
+  p.group(); // Was danach kommt, liegt davor
 }
+const RUBBLE_SHADE = fx({ a: 0.75 });
 
 export function path(p, pts, w0, w1, tone = T.EARTH) {
   p.group();

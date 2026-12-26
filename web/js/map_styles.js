@@ -640,6 +640,14 @@ function streamLayers(id, paint) {
   }));
 }
 
+/** Anfang der Bäche (hires_springs.js), wie der Bach gezeichnet und nur um f schmaler, damit man keinen Ansatz sieht. */
+const springLayer = (id, paint, mal, plus) => ({
+  id: `springs-${id}`, type: "line", source: "springs", minzoom: 5.2, filter: ["==", ["get", "kind"], id === "damp" ? "damp" : "rill"],
+  layout: { "line-cap": "round", "line-join": "round" },
+  paint: { ...paint, "line-opacity": ["interpolate", ["linear"], ["zoom"], 5.2, 0, 6, 1],
+    "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], ...streamWidth(mal, plus).slice(3).map((v, i) => (i % 2 ? ["*", ["get", "f"], v] : v))] },
+});
+
 /** Linie am Ufer der verschmolzenen Wasserflächen. Das Wasser liegt rechts, ein positiver Versatz führt hinein. */
 const shoreLayer = (id, paint, minzoom = 0) => ({ id, type: "line", source: "water", minzoom, filter: ofKind("shore"), layout: { "line-cap": "round", "line-join": "round" }, paint });
 const RIVER = ["-", 1, ["get", "t"]]; // 1 am Fluss, 0 an der Meeresküste
@@ -649,8 +657,11 @@ function waterLayers(pal) {
   return [
     shoreLayer("bank-damp", { "line-color": pal.damp, "line-width": worldWidth(6), "line-blur": worldWidth(3.4), "line-opacity": RIVER }, 4.5),
     ...streamLayers("damp", { "line-color": pal.damp, "line-width": streamWidth(1.7, 5), "line-blur": ["interpolate", ["linear"], ["zoom"], 5, 1, 8.5, 5] }),
+    springLayer("damp", { "line-color": pal.damp, "line-blur": ["interpolate", ["linear"], ["zoom"], 5, 1, 8.5, 5] }, 1.7, 5),
     ...streamLayers("bank", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, mixHex(pal.bankShade, pal.bankLight, 0.45)], "line-width": streamWidth(1, 1.1), "line-blur": 0.35 }),
+    springLayer("bank", { "line-color": mixHex(pal.bankShade, pal.bankLight, 0.45), "line-blur": 0.35 }, 1, 1.1),
     ...streamLayers("core", { "line-color": ["case", ["has", "bitter"], pal.bitterStream, ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill]], "line-width": streamWidth(1, 0) }).reverse(),
+    springLayer("core", { "line-color": ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill] }, 1, 0),
     {
       id: "sea-fill", type: "fill", source: "water", filter: ofKind("sea"),
       paint: { "fill-color": pal.lakeFill, "fill-opacity": ["interpolate", ["linear"], ["zoom"], ...pal.seaOpacity], "fill-antialias": false },
@@ -728,6 +739,7 @@ export function buildMapStyle(styleName = "papier", world = null) {
       type: "geojson",
       data: `${origin}/data/water.geojson`,
     },
+    springs: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     "dead-land": spotSource("dead-land"),
     "bitter-deep": spotSource("bitter-deep"),
     war_borders: {
