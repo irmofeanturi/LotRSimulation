@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.4.0 (2026-12-26) Schlankeres HUD mit feinen Linien
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Elemente im HUD noch schlanker und eleganter, auch in den Formen.
+- **Warum:** Fast jeder Knopf war ein eigener Kasten mit Fläche, Rahmen, Rundung und Schatten, oft in einem weiteren Kasten. In Fenstern unter 1100 px galten die großen Maße für Finger auch mit der Maus.
+- **Änderung:**
+  - `web/css/hud.css`: Feine Linien statt Kästen. Knöpfe stehen frei, Aktives trägt einen goldenen Strich. Ecken fast gerade, Schriften leichter. Ereignisse, Szene und Kamera tragen dieselbe kleine Raute wie der Abspielzeiger. Fenster und Infokarte haben eine doppelte Linie wie eine Kartusche.
+  - Kopfleiste 44 statt 54 px, Zeitleiste 62 statt 78 px, auf dem iPhone hochkant 112 statt 144 px. Der Abgleich neben dem Film steht auf breiten Fenstern in einer Zeile, die laufende Szene immer.
+  - Mit Fingern bleiben die Tippflächen 44 px groß, sichtbar ist nur das Zeichen.
+  - `web/index.html`, `web/js/hud.js`: dünnere Symbole, die Zoomanzeige auf der Karte nennt die Stufe nicht mehr.
+- **Entfernt oder reduziert:** Rahmen und Fläche um Datum, Kartenstil, Tempo, Zoomknöpfe und Maßstab. Die Stufe steht weiter in der Seitenleiste.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden. Angesehen im Browser der Claude-App am Mac: 1440 × 900, 852 px breit, iPad hochkant, iPhone hochkant und quer, verteilt auf Papier, Farbe und Nacht, dazu Filmzeit, Abgleich, Ebenen, Tastenkürzel, Infokarte, Vollbild und Englisch. Nicht geprüft: Safari, echtes iPhone und iPad, iPad quer mit Fingerbedienung.
+- **Offen:** Lange Ereignisnamen in der Kopfleiste werden in schmalen Fenstern weiter gekürzt.
+
 ## v3.3.2 (2026-12-26) Belegte Kapitelzeiten auch für Film 3
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

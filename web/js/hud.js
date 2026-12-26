@@ -489,7 +489,7 @@ function updateZoomReadout() {
   }
   const pillReadout = document.getElementById("pill-zoom-readout");
   if (pillReadout) {
-    pillReadout.textContent = `${k.toFixed(1)}× · ${tier.label} (${tierWord} ${tier.level})`;
+    pillReadout.textContent = `${k.toFixed(1)}× · ${tier.label}`;
   }
   updateScaleBar();
 }
