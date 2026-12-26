@@ -12,11 +12,12 @@ import * as szenen from "../pakete/szenen/index.js";
 import * as bauwerke from "../pakete/bauwerke/index.js";
 import * as landschaft from "../pakete/landschaft/index.js";
 import * as feinschliff from "../pakete/feinschliff/index.js";
+import * as stimmung from "../pakete/stimmung/index.js";
 import { areaAt } from "./list.js";
 
 const PLACE_FILES = { eriador, rhovanion, gondor, mordor };
 const DETAIL_FILES = { eriador: eriadorNew, rhovanion: rhovanionNew, gondor: gondorNew, mordor: mordorNew };
-const PACK_FILES = { szenen, bauwerke, landschaft, feinschliff };
+const PACK_FILES = { szenen, bauwerke, landschaft, feinschliff, stimmung };
 const packs = Object.entries(PACK_FILES);
 
 /** Fehler zwischen den Paketen: unbekannte oder doppelt vergebene Motive. [{ pack, text }] */

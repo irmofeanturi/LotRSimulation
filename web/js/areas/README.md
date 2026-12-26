@@ -25,6 +25,7 @@ Seit v2.28.0 läuft neue Arbeit in Paketen, siehe `web/js/pakete/README.md`. Die
 | 2 | 4,5× | einzelne Bauten, Ruinen, große Tiere |
 | 3 | 6,5× | Einzelheiten an Orten, Wegzeichen, Gräber, Figuren |
 | 4 | 8,5× | Kleines und Verstecktes: Gegenstände, Spuren, Tiere |
+| 5 | 11× | Nahbereich: Wegsteine, Zäune, Hasen, Pfützen, Pilze |
 
 ## Entdeckung (`DETAILS`)
 
@@ -32,7 +33,7 @@ Seit v2.28.0 läuft neue Arbeit in Paketen, siehe `web/js/pakete/README.md`. Die
 |---|---|
 | `id` | `<bereich>-kurzer-name`, eindeutig |
 | `x`, `y` | Fußpunkt auf der Karte |
-| `stage` | 1 bis 4 |
+| `stage` | 1 bis 5 |
 | `scale`, `up`, `down`, `half` | Maßstab, Höhe über, Tiefe unter der Grundlinie, halbe Breite in Einheiten der Zeichnung |
 | `name_de`, `name_en`, `text_de`, `text_en` | Info-Karte beim Anklicken, Texte höchstens 260 Zeichen, eigene Worte |
 | `canon` | `"buch"`, `"film"` oder `"frei"` (erfunden, passt aber in die Welt) |
@@ -48,7 +49,8 @@ Seit v2.28.0 läuft neue Arbeit in Paketen, siehe `web/js/pakete/README.md`. Die
 ## Streu-Element (`SCATTER`)
 
 Viele kleine Dinge in einer Gegend, ohne Info-Karte. Sie weichen Wasser, Straßen, Bergen, Häusern und Orten selbst aus.
-Felder: `id`, `stage`, `scale`, `up`, `half`, `flat`, `draw(p, v)`, dazu `shapes` (Ellipsen `[x, y, rx, ry]`), `every` (Abstand, mindestens 36, 22, 13 und 8 in Stufe 1 bis 4), `variants` (Zahl der Zeichnungen, sonst 6), `on: "water"` und `under: true` für weichen Boden, der unter allem liegt, nichts verdrängt und über seinen Kasten hinauslaufen darf.
+Felder: `id`, `stage`, `scale`, `up`, `half`, `flat`, `draw(p, v)`, dazu `shapes` (Ellipsen `[x, y, rx, ry]`), `every` (Abstand, mindestens 36, 22, 13, 8 und 5 in Stufe 1 bis 5), `variants` (Zahl der Zeichnungen, sonst 6), `on: "water"` und `under: true` für weichen Boden, der unter allem liegt, nichts verdrängt und über seinen Kasten hinauslaufen darf.
+`apart: true` hält Abstand zu anderen Streu-Elementen und verteilt sich in lockeren Gruppen statt gleichmäßig. `wood: true` darf zwischen Bäumen stehen, ohne die Angabe weicht ein Element dem Wald aus.
 
 ## Benannte Orte (`places.js`)
 

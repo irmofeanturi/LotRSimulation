@@ -22,7 +22,7 @@ import { COATS, LEAFY, cot, hamlet, horse, pick, plots, span, windmill } from ".
 import { villageDunland, villageDwarf, villageGondor, villageNorthmen, villageNurn, villageRohan } from "./hires_peoples.js";
 
 // ---------------------------------------------------------------------------------------------- Dörfer
-function villageMen(p) {
+export function villageMen(p) {
   const roofs = pick(p, [[ROOF.red, ROOF.thatch], [ROOF.red, ROOF.red, ROOF.wood], [ROOF.thatch, ROOF.thatch, ROOF.wood]]);
   const m = pick(p, [MAT.white, MAT.stone, MAT.wood]);
   const kind = p.rng();

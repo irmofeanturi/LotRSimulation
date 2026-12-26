@@ -159,7 +159,7 @@ async function init(origin, peaks, names) {
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
-    const taken = occupied(objects, places), streu = scatterObjects(SCATTER, ground, taken);
+    const taken = occupied(objects, places), streu = scatterObjects(SCATTER, ground, taken, occupied(objects.filter((o) => !/tree/.test(o.sprite)), places));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
     const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0) && !taken(x, y, r) && !crowded(x, y, r);
     for (const t of growForest(objects, free)) objects.push({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage });
@@ -194,7 +194,7 @@ async function init(origin, peaks, names) {
     const o = drawn.get(f);
     return o ? { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties: { ...f.properties, sprite: o.look.lookId, scale: o.scale / o.look.scale, sort_key: o.sort } } : f;
   }));
-  postMessage({ type: "ready", count: objects.length });
+  postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
 }
 
 /** Drängt sich ein Symbol so dicht hinter oder neben einen benannten Ort, dass man ihn schlechter erkennt? */
@@ -398,8 +398,9 @@ function collectParts(o) {
 const pause = () => new Promise((r) => setTimeout(r));
 
 async function stamps(style) {
+  const t0 = performance.now();
   const images = await paintLooks(looks, collectParts, (o) => paletteRow(style, o.row), pause);
-  postMessage({ type: "stamps", style, url: overviewUrl, images }, images.map((im) => im.data.buffer));
+  postMessage({ type: "stamps", style, url: overviewUrl, images, ms: Math.round(performance.now() - t0) }, images.map((im) => im.data.buffer));
 }
 
 /** Weicher Rand: core ist die volle Fläche, zum gleich langen Ring edge läuft die Farbe aus. */
@@ -451,7 +452,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row, plant));
   } };
   collect();
-  for (let i = 0; i < 4 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
+  for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
     px *= 1.35; parts.length = nV = nI = 0;
     collect();
   }

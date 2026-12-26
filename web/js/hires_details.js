@@ -9,11 +9,11 @@ import { hashXY, placeFx } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
 import { shoreOf } from "./shore.js";
 
-/** Kartenzoom, ab dem Stufe 1 bis 4 eingeblendet wird. */
-export const STAGE_ZOOM = Object.freeze([3, 4.5, 6.5, 8.5]);
+/** Kartenzoom, ab dem Stufe 1 bis 5 eingeblendet wird. */
+export const STAGE_ZOOM = Object.freeze([3, 4.5, 6.5, 8.5, 11]);
 export const STAGE_FADE = 1.12; // voll sichtbar ab Schwelle mal diesem Wert
 /** Mindestabstand der Streu-Elemente je Stufe in Daten-Pixeln, sonst wird der Ausschnitt zu voll. */
-export const MIN_EVERY = Object.freeze([36, 22, 13, 8]);
+export const MIN_EVERY = Object.freeze([36, 22, 13, 8, 5]);
 const LATE = 2; // die ersten drei Einblend-Stufen im Shader gehören den Symbolen aus dem Export
 const COVERING = /^(tree|dead_tree|bush|grass|rock|hill|detail_)/; // weicht vor einer Entdeckung mit `clear`
 const LONELY = /^(mtn|village)_/; // weicht nur bei `clear: "all"`, benannte Orte bleiben immer
@@ -64,11 +64,25 @@ export async function loadGround(url) {
   };
 }
 
-/** Verteilt die Streu-Elemente. taken(x, y, rand) sagt, ob dort schon etwas steht. */
-export function scatterObjects(entries, ground, taken) {
-  const out = [];
+/** Weiches Rauschen 0 bis 1, PATCH Daten-Pixel je Zelle: So entstehen Nester und leere Stellen statt eines Rasters. */
+const PATCH = 34;
+function patchy(x, y, seed) {
+  const u = x / PATCH, v = y / PATCH, i = Math.floor(u), j = Math.floor(v), s = (t) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j);
+  const at = (q, w) => (hashXY(q, w, seed) & 1023) / 1023;
+  return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+}
+
+/** Verteilt die Streu-Elemente. taken(x, y, rand) sagt, ob dort schon etwas steht, takenInWood dasselbe ohne die Bäume (für `wood`). */
+export function scatterObjects(entries, ground, taken, takenInWood = taken) {
+  const out = [], cells = new Map(), CELL = 24;
+  /** Liegt in der Nähe schon ein anderes Streu-Element? Nur für Einträge mit `apart`, sonst verschöbe sich das Vorhandene. */
+  const near = (x, y, w) => {
+    for (let i = Math.floor((x - w - 8) / CELL); i <= (x + w + 8) / CELL; i++) for (let j = Math.floor((y - 12) / CELL); j <= (y + 12) / CELL; j++)
+      for (const [qx, qy, qw, up] of cells.get(i * 100000 + j) ?? []) if (Math.abs(qx - x) < qw + w && y > qy - up && y < qy + up) return true;
+    return false;
+  };
   entries.forEach((d, n) => {
-    const every = Math.max(d.every, MIN_EVERY[d.stage - 1]), scale = d.scale ?? 1, want = d.on === "water" ? 1 : 0;
+    const every = Math.max(d.every * (d.apart ? 0.78 : 1), MIN_EVERY[d.stage - 1]), scale = d.scale ?? 1, want = d.on === "water" ? 1 : 0;
     const looks = Array.from({ length: d.variants ?? VARIANTS }, (_, v) => ({ d, x: 0, y: 0, seed: hashXY(v + 1, n + 1, 0x77a3), v, scale: 1, sort: 0, draw: buildDetail }));
     const seen = new Set(); // sich überschneidende Ellipsen zählen einmal
     for (const [cx, cy, rx, ry] of d.shapes) {
@@ -79,8 +93,14 @@ export function scatterObjects(entries, ground, taken) {
           const edge = Math.hypot((x - cx) / rx, (y - cy) / ry);
           if (seen.has(key) || edge > 1 || (!d.under && (1 - edge) * 2.5 < ((h >>> 16) & 255) / 255)) continue; // zum Rand hin lichter, Boden bleibt lückenlos
           const w = (d.half ?? 2) * scale;
-          if (d.under ? ground(x, y) === 1 : ground(x, y) !== want || ground(x - w, y) !== want || ground(x + w, y) !== want || taken(x, y, w)) continue;
+          if (d.under ? ground(x, y) === 1 : ground(x, y) !== want || ground(x - w, y) !== want || ground(x + w, y) !== want || (d.wood ? takenInWood : taken)(x, y, w)) continue;
+          if (d.apart && (patchy(x, y, 0x2b17 + n * 131) < 0.42 + 0.0008 * (h & 255) || near(x, y, w * 0.8))) continue;
           seen.add(key);
+          if (!d.under) {
+            const c = Math.floor(x / CELL) * 100000 + Math.floor(y / CELL);
+            if (!cells.has(c)) cells.set(c, []);
+            cells.get(c).push([x, y, w * 0.8, Math.min(6, (d.up ?? 3) * scale * 0.7) + 1]);
+          }
           out.push({ d, x, y, scale: scale * (0.85 + (0.3 * (h >>> 24)) / 255), sprite: "streu", tier: 3, late: LATE + d.stage, sort: sortOf(d, y), look: looks[(h >>> 20) % looks.length] });
         }
       }

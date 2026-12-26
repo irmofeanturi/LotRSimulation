@@ -15,6 +15,7 @@ import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { FINE_GLSL, materials } from "./hires_fine.js";
 import { initGroundLayer } from "./ground_layer.js";
+import { initMoodLayer } from "./mood_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
@@ -34,7 +35,7 @@ layout(location=1) in vec4 a_tone; // Ton, Stufe, Deckkraft, Abstand über dem F
 uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
-uniform float u_alpha[7]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen Stufe 1 bis 4
+uniform float u_alpha[8]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen Stufe 1 bis 5
 uniform vec2 u_origin;
 uniform float u_mat[128];
 flat out float v_mat;
@@ -432,6 +433,7 @@ export function initHiresLayer(map) {
       map.triggerRepaint();
     } else if (data.type === "ready") {
       stats.objects = data.count;
+      stats.readyMs = data.ms;
     } else if (data.type === "built") {
       // Auch ein schon überholter Ausschnitt zeigt beim Schieben mehr als der alte
       if (mesh && data.id < mesh.id) return;
@@ -442,6 +444,7 @@ export function initHiresLayer(map) {
       map.triggerRepaint();
     } else if (data.type === "stamps") {
       stampSets[data.style] = data;
+      stats.stampMs = data.ms;
       useStamps(data.style);
     } else if (data.type === "error") {
       stats.error = data.message;
@@ -464,6 +467,7 @@ export function initHiresLayer(map) {
 
   initPaperGrain(map);
   initGroundLayer(map);
+  initMoodLayer(map);
   loadRegions().then(() => {
     layer.palette = null;
     map.triggerRepaint();

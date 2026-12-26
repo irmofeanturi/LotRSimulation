@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.3.0 (2026-12-26) Stimmung je Gegend, mehr Abwechslung, Nahbereich bis 16×
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Mehr Abwechslung und Einzelheiten auf der ganzen Karte. Gegenden dürfen auch düster werden, damit die Karte lebendig wirkt. Dazu schwache Motive nacharbeiten und das Tempo verbessern.
+- **Warum:** Landschaft und Dörfer wiederholten sich, zwischen 10× und 16× kam nichts Neues dazu, und alle Gegenden hatten fast dasselbe Licht.
+- **Änderung:**
+  - `web/js/moods.js`, `web/js/mood_layer.js` (neu): eigenes Licht und eigene Luft für rund 45 Gegenden. Nebel über den Hügelgräbern, Schnee in Angmar, Asche in Mordor, Dunkel im Düsterwald und um Dol Guldur, helles Licht in Lórien. Schalter ist die vorhandene Ebene „Atmosphäre“.
+  - `web/js/pakete/stimmung/` (neu): über 100 Streu-Elemente nach Gegend, etwa Totholz, Heide, Moor, Findlinge, Krähenbäume, Schlacke und Spalten. Ab 11× Wegsteine, Zäune, Hasen, Pfützen, Spuren und Pilze (neue Stufe 5).
+  - Neue Dörfer und Ruinen für Rohan, Gondor und Arnor, Einzelhöfe, Gasthof und Köhler in Eriador. `verteilung.js` legt fest, welche Fassung wo steht, damit Nachbarn verschieden aussehen.
+  - `web/js/pakete/feinschliff/`: Weiße Steine jetzt als gepflasterter Anleger mit Stufen und Leuchten, Gartenwall und Spuren bei Gundabad größer. Die fünf Zwergenorte der Eisenberge haben je einen eigenen Grundriss, neu ist der Steinbruch.
+  - `web/js/hires_details.js`: Streu-Elemente verteilen sich in lockeren Gruppen (`apart`) und dürfen auf Wunsch im Wald stehen (`wood`).
+  - `web/js/hires_stamps.js`, `hires_worker.js`: Übersichtsbilder werden mit weniger Aufwand gemalt. Die Speichergrenze für große Ausschnitte greift jetzt auch im dichten Düsterwald.
+- **Geprüft:** Angesehen im Browser der Claude-App am Mac: 15 Gegenden zwischen 1× und 16×, die meisten in Farbe, dazu vier Ansichten in Papier und Nacht, zwei in iPhone-Größe und der Film-Modus bis zur Szene in Isengart. Start im normalen Fenster 3,9 statt 4,3 Sekunden (gleiches Fenster, vor und nach der Optimierung). Düsterwald bei 5× in iPhone-Größe 0,79 statt 1,2 Millionen Dreiecke. 9 bis 16 ms je Bild an sechs Stellen, die Licht-Ebene kostet keine messbare Zeit. Die Luft-Leinwand wurde nicht einzeln gemessen. Alle neun Schaukästen 0 Fehler. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `tools/pruefen.py` bestanden. Nicht geprüft: Safari, echtes iPhone und iPad, Fenster über 1100 Pixel Breite, Sichtbarkeits-Prüfung im Schaukasten.
+- **Offen:** Orte und Zeiten der Szenen sind unverändert, der Abgleich von Film und Karte läuft getrennt. Einige neue Zeichnungen (Farn, Einzelhöfe) haben mehr Punkte als der Richtwert im Schaukasten.
+
 ## v3.2.0 (2026-12-26) Neuer Zeichenstil auf der ganzen Karte, Zoom bis 16×
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

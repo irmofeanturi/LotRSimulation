@@ -6,7 +6,7 @@ import { house, line, merlons, oval, path, rect, shape, smoke, soil, tower, tuft
 import { folk, mound, oldStone, simbelmyne, steed } from "./figures.js";
 
 /** Langhaus der Mark, schräg gesehen: hohes Strohdach, Bohlenwand, gekreuzte Giebelhölzer. */
-function longhouse(p, x, y, w, k) {
+export function longhouse(p, x, y, w, k) {
   const r = () => p.rng() - 0.5, h = 1.7 * k, rh = (3 + p.rng()) * k;
   p.group();
   shape(p, 0, T.BARK_L, rect(x - w / 2, y - h, x + w / 2, y), 0.14);

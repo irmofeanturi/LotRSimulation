@@ -57,7 +57,7 @@ export function checkArea(area, places, ground) {
     const err = (t) => errors.push(`${d.id}: ${t}`), warn = (t) => warnings.push(`${d.id}: ${t}`);
     if (![d.area, d.pack].some((home) => String(d.id).startsWith(`${home}-`))) err(`id muss mit "${d.pack ?? d.area}-" beginnen`);
     if (ids.filter((i) => i === d.id).length > 1) err("id ist doppelt");
-    if (![1, 2, 3, 4].includes(d.stage)) { err("stage muss 1, 2, 3 oder 4 sein"); continue; }
+    if (![1, 2, 3, 4, 5].includes(d.stage)) { err("stage muss 1 bis 5 sein"); continue; }
     if (!(d.up > 0 && d.half > 0)) err("up und half fehlen");
     let m;
     try {
@@ -92,6 +92,6 @@ export function checkArea(area, places, ground) {
     for (const o of places) if (d.place !== o.name && overlap(box, o.box, 1)) warn(`überschneidet ${o.name}. Gewollt? Dann place: "${o.name}"`);
     for (const o of DETAILS) if (o !== d && o.id < d.id && (!o.days || !d.days || (o.days[0] < d.days[1] && d.days[0] < o.days[1])) && overlap(box, detailBox(o), 1)) warn(`überschneidet ${o.id}`);
   }
-  const count = Object.fromEntries([1, 2, 3, 4].map((s) => [`Stufe ${s}`, mine.filter((d) => d.stage === s).length]));
+  const count = Object.fromEntries([1, 2, 3, 4, 5].map((s) => [`Stufe ${s}`, mine.filter((d) => d.stage === s).length]));
   return { errors, warnings, count: { Entdeckungen: mine.length, "Streu-Elemente": rows.length - mine.length, ...count }, seed: (d) => hashXY(d.x ?? 1, d.y ?? 1, 0x51ed27) };
 }

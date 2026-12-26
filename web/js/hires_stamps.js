@@ -11,11 +11,12 @@ import { mulberry32, TONE } from "./hires_art.js";
 
 const MAX_LOOKS = 36;
 const PER_LOOK = 6;       // so viele Objekte teilen sich mindestens ein Bild
-const PER_VILLAGE = 2;    // Dörfer fallen einzeln auf, sie bekommen mehr Bilder
+const PER_VILLAGE = 1;    // Dörfer fallen einzeln auf, jedes bekommt sein eigenes Bild
 const SIZE_STEPS = 3;     // Vertreter je Größe, damit Striche beim Vergrößern nicht dick werden
 /** Bildpunkte je Karteneinheit: fein für Stufe 5 und 6, grob darunter (dort würde Feines flimmern). */
 export const RATIOS = Object.freeze({ "": 2, "~s": 0.9 });
-const FINE = 3;           // so viel feiner wird gemalt und dann verkleinert, sonst fransen aneinanderstoßende Flächen aus
+/** So viel feiner wird gemalt und dann verkleinert, sonst fransen aneinanderstoßende Flächen aus. Kleine Bilder brauchen mehr. */
+const fineness = (ratio) => (ratio >= 2 ? 2 : 3);
 const PEN = 0.8;          // mittlere Deckkraft der Feder, wie im Shader von hires_layer.js
 const SLICE = 40;         // Millisekunden am Stück, dann kommen andere Anfragen dran
 const FOOT_BANDS = 6;     // Auslauf am Fuß als Verlauf mit so vielen Stufen
@@ -30,7 +31,7 @@ export function chooseLooks(objects, group) {
   }
   const looks = [];
   for (const [key, list] of groups) {
-    const village = list[0].sprite.startsWith("village_");
+    const village = /^(village|ruin)_/.test(list[0].sprite);
     list.sort((a, b) => a.scale - b.scale || a.x - b.x);
     const rng = mulberry32(list.length * 7919 + key.length);
     const steps = list.length > 60 ? SIZE_STEPS : 1;
@@ -72,12 +73,25 @@ function trace(ctx, ring) {
   ctx.closePath();
 }
 
+let sheet = null; // eine gemeinsame Leinwand für alle Bilder: Tausende eigene anzulegen kostet mehr als das Malen
+function surface(w, h) {
+  if (!sheet || sheet.canvas.width < w || sheet.canvas.height < h) {
+    const old = sheet?.canvas;
+    sheet = new OffscreenCanvas(Math.max(w, old?.width ?? 384), Math.max(h, old?.height ?? 384)).getContext("2d", { willReadFrequently: true });
+  }
+  sheet.setTransform(1, 0, 0, 1, 0, 0);
+  sheet.globalAlpha = 1;
+  sheet.clearRect(0, 0, w, h);
+  return sheet;
+}
+
 /** parts = [{ tone, ring, f }] nach Zeichenreihenfolge, (x, y) kommt in die Bildmitte. */
 function paint(parts, x, y, ratio, palette) {
+  const FINE = fineness(ratio);
   let hw = 1, hh = 1;
   for (const { ring } of parts) for (const [px, py] of ring) { hw = Math.max(hw, Math.abs(px - x)); hh = Math.max(hh, Math.abs(py - y)); }
   const w = Math.min(512, Math.ceil(hw * ratio + 1) * 2), h = Math.min(512, Math.ceil(hh * ratio + 1) * 2);
-  const big = new OffscreenCanvas(w * FINE, h * FINE), ctx = big.getContext("2d", { willReadFrequently: true }), r = ratio * FINE;
+  const ctx = surface(w * FINE, h * FINE), r = ratio * FINE;
   ctx.setTransform(r, 0, 0, r, (w * FINE) / 2 - x * r, (h * FINE) / 2 - y * r);
   for (const { tone, ring, f, size } of parts) {
     if (f?.min && size * ratio < f.min) continue; // auf dem kleinen Bild nicht zu sehen
@@ -111,22 +125,22 @@ function paint(parts, x, y, ratio, palette) {
     }
     ctx.restore();
   }
-  return { width: w, height: h, data: shrink(ctx.getImageData(0, 0, w * FINE, h * FINE).data, w, h) };
+  return { width: w, height: h, data: shrink(ctx.getImageData(0, 0, w * FINE, h * FINE).data, w, h, FINE) };
 }
 
-/** Mittelt je FINE x FINE Bildpunkte zu einem, Farben nach Deckkraft gewichtet. */
-function shrink(src, w, h) {
-  const out = new Uint8Array(w * h * 4), row = w * FINE * 4;
+/** Mittelt je fine x fine Bildpunkte zu einem, Farben nach Deckkraft gewichtet. */
+function shrink(src, w, h, fine) {
+  const out = new Uint8Array(w * h * 4), row = w * fine * 4;
   for (let y = 0, o = 0; y < h; y++) {
     for (let x = 0; x < w; x++, o += 4) {
       let r = 0, g = 0, b = 0, a = 0;
-      for (let j = 0; j < FINE; j++) {
-        for (let i = 0, p = (y * FINE + j) * row + x * FINE * 4; i < FINE; i++, p += 4) {
+      for (let j = 0, s = y * fine * row + x * fine * 4; j < fine; j++, s += row) {
+        for (let p = s; p < s + fine * 4; p += 4) {
           const q = src[p + 3];
           if (q) { r += src[p] * q; g += src[p + 1] * q; b += src[p + 2] * q; a += q; }
         }
       }
-      if (a) { out[o] = r / a; out[o + 1] = g / a; out[o + 2] = b / a; out[o + 3] = a / (FINE * FINE); }
+      if (a) { out[o] = r / a; out[o + 1] = g / a; out[o + 2] = b / a; out[o + 3] = a / (fine * fine); }
     }
   }
   return out;
