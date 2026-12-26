@@ -8,11 +8,12 @@ import { bus, appState, EV } from "./bus.js";
 import { dataToLngLat, karteZoomToMapZoom, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
 import { currentEvent } from "./timeline.js";
 import { beaconProgress } from "./overlay_fx.js";
+import { battleView, travel } from "./film_camera.js";
 import { filmScene, filmShot } from "./film_scenes.js";
 import { atFilmPace } from "./film_times.js";
 import { isPrologueMinute } from "./i18n.js";
 import { addTokenImages, TOKEN_OF, tokenOf } from "./map_tokens.js";
-import { prepareArmies, STAGED } from "./armies.js";
+import { prepareArmies } from "./armies.js";
 import { arrange, IN_GROUP, TOKEN_SIZE } from "./map_groups.js";
 
 /**
@@ -1218,6 +1219,8 @@ function stopFollowLoop() {
 }
 
 let easedKey = ""; // Gruppe und Einstellung, zu der die Kamera zuletzt gefahren ist
+let travelZoom = null; // Zoom am Ziel der laufenden Fahrt, null sobald jemand selbst zoomt
+let retried = false;
 let shotZoom = null; // { set, back }: Zoom der laufenden Einstellung und der, zu dem es danach zurückgeht
 
 /** Ziel der Kamera. Im Film-Modus geht es für Leuchtfeuer und Schlachten von der Gruppe weg (filmShot). */
@@ -1227,6 +1230,8 @@ function cameraTarget() {
   if (appState.followTarget !== "film") return { key: followKey(minute), lngLat: target?.lngLat };
   const shot = filmShot(day, minute, target?.lngLat ? lngLatToData(...target.lngLat) : null);
   if (!shot) return { key: followKey(minute), lngLat: target?.lngLat };
+  const view = shot.center ? battleView(boundMap, shot.id, day) : null;
+  if (view) return { key: view.key, shot, lngLat: view.lngLat, zoom: view.zoom };
   return { key: shot.id, shot, lngLat: dataToLngLat(...(shot.center || beaconView(shot.peaks))) };
 }
 
@@ -1238,11 +1243,8 @@ function beaconView(peaks) {
   return [a[0] + (b[0] - a[0]) * (f - i), a[1] + (b[1] - a[1]) * (f - i)];
 }
 
-/**
- * Zoom der Einstellung: nah an die Leuchtfeuer heran, bei einer Schlacht heraus, bis das ganze Feld im Bild ist. Wo Heere
- * aufeinandertreffen (armies.js), bleibt die Kamera so nah, dass man den Angriff erkennt.
- */
-const shotLevel = (shot, k) => (shot.peaks ? 6.8 : STAGED.has(shot.id) ? Math.min(6.5, Math.max(5.2, k * 0.7)) : Math.min(4.6, Math.max(2.4, k * 0.62)));
+/** Zoom der Einstellung: nah an die Leuchtfeuer heran, bei einer Schlacht heraus. Wo Heere stehen, gilt battleView. */
+const shotLevel = (shot, k) => (shot.peaks ? 6.8 : Math.min(4.6, Math.max(2.4, k * 0.62)));
 
 function easeToFollowTarget() {
   if (!boundMap || !appState.followActive) return;
@@ -1251,33 +1253,31 @@ function easeToFollowTarget() {
 
   const container = boundMap.getContainer?.();
   const viewW = container?.clientWidth || 1126;
-  const curZ = boundMap.getZoom();
+  // Wechselt die Szene mitten in einer Fahrt, zählt deren Ziel und nicht die Höhe im Bogen
+  const curZ = isEaseActive && travelZoom !== null ? travelZoom : boundMap.getZoom();
   const film = appState.followTarget === "film";
   const thresholdZ = karteZoomToMapZoom(film ? 2.4 : 1.65, viewW);
   const autoZ = karteZoomToMapZoom(film ? 3.0 : 2.0, viewW);
-  const duration = film ? 1300 : 650;
+  let duration = 650;
   easedKey = target.key;
   // Wer während der Einstellung selbst zoomt, behält seinen Zoom
   const back = shotZoom && Math.abs(curZ - shotZoom.set) < 0.12 ? shotZoom.back : curZ;
   let nextZ = back < thresholdZ ? autoZ : back;
   shotZoom = null;
   if (target.shot) {
-    shotZoom = { back: nextZ, set: karteZoomToMapZoom(shotLevel(target.shot, mapZoomToKarteZoom(nextZ, viewW)), viewW) };
+    shotZoom = { back: nextZ, set: target.zoom ?? karteZoomToMapZoom(shotLevel(target.shot, mapZoomToKarteZoom(nextZ, viewW)), viewW) };
     nextZ = shotZoom.set;
   }
 
   stopFollowLoop();
   isEaseActive = true;
-  easeEndTs = performance.now() + duration + 50;
+  travelZoom = nextZ;
 
   withProgrammaticMove(() => {
-    boundMap.easeTo({
-      center: target.lngLat,
-      zoom: nextZ,
-      duration,
-      easing: film ? (u) => u * u * (3 - 2 * u) : (u) => 1 - Math.pow(1 - u, 3),
-    });
+    if (film) duration = travel(boundMap, target.lngLat, nextZ, appState.speed <= 1 || !appState.playing);
+    else boundMap.easeTo({ center: target.lngLat, zoom: nextZ, duration, easing: (u) => 1 - Math.pow(1 - u, 3) });
   });
+  easeEndTs = performance.now() + duration + 50;
 
   ensureFollowLoop();
 }
@@ -1297,6 +1297,14 @@ function followTick(ts) {
       followRafId = requestAnimationFrame(followTick);
       return;
     }
+    // Ein Wechsel ins Vollbild bricht die Fahrt ab: dann einmal neu ansetzen
+    const missed = appState.followTarget === "film" && travelZoom !== null && Math.abs(boundMap.getZoom() - travelZoom) > 0.1;
+    if (missed && !retried) {
+      retried = true;
+      easeToFollowTarget();
+      return;
+    }
+    retried = false;
     isEaseActive = false;
   }
 
@@ -1435,6 +1443,7 @@ function onMapReady({ map } = {}) {
     lastTouchTs = performance.now();
   });
   boundMap.on("dragstart", handleUserPan);
+  boundMap.on("zoomstart", (e) => { if (e.originalEvent) travelZoom = null; });
 
   // Einzelner Touch-sicherer Klick-Handler (queryRenderedFeatures mit adaptiver BBox)
   boundMap.on("click", handleSealClick);
@@ -1525,6 +1534,7 @@ export function initRoutesFollow() {
 
   bus.on(EV.CAMERA_CMD, (cmd = {}) => {
     const { action, x, y, lngLat } = cmd;
+    travelZoom = null;
     const shouldUnfollow =
       action === "reset" ||
       action === "flyTo" ||

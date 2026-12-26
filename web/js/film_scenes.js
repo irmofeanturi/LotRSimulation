@@ -1,8 +1,8 @@
 /**
  * Szenenplan für den Film-Modus: welche Gruppe gerade im Bild ist (Extended Editions).
  *
- * Minuten zählen je Film. Sie sind aus dem Gedächtnis gesetzt und nur auf einige Minuten genau, das Ende von Film 3
- * folgt den Ereignissen der Zeitleiste (world.events). Wer genauere Zeiten hat, ändert nur diese Tabelle.
+ * Minuten zählen je Film und sind Kartenminuten: Sie passen zu den Ereignissen (world.events) und Wegen der Karte. Wann eine
+ * Szene im Film wirklich kommt, steht in film_clock.js. Genauere Zeiten gehören dorthin, diese Tabelle bleibt, wie sie ist.
  * who: Name aus world.tracks, "other:<id>" aus world.other_paths oder "place:<Ort>" aus world.locations.
  * Fünfter Wert, wenn die Kamera nicht der Gruppe folgt: BEACONS oder die id einer Schlacht aus world.battles (filmShot).
  */
@@ -22,15 +22,28 @@ const FILMS = [
     [40, RING, "Frodo und Sam brechen auf", "Frodo and Sam set out"],
     [46, "place:Isengard", "Gandalf bei Saruman", "Gandalf meets Saruman"],
     [50, RING, "Flucht vor den Schwarzen Reitern", "Flight from the Black Riders"],
-    [71, "place:Isengard", "Gandalf gefangen auf dem Orthanc", "Gandalf held on Orthanc"],
-    [73, RING, "Mit Streicher durch die Wildnis", "Through the wild with Strider"],
-    [79, "place:Isengard", "In den Gruben von Isengart", "In the pits of Isengard"],
-    [81, RING, "Wetterspitze, Furt und Bruchtal", "Weathertop, the ford and Rivendell"],
-    [130, RING, "Die Gemeinschaft zieht nach Süden", "The Fellowship heads south"],
-    [152, RING, "Durch Moria", "Through Moria"],
-    [176, RING, "Bei Galadriel in Lothlórien", "With Galadriel in Lothlórien"],
+    [64.5, RING, "Im Tänzelnden Pony", "At the Prancing Pony"],
+    [69, RING, "Mit Streicher durch die Wildnis", "Through the wild with Strider"],
+    [76, "place:Isengard", "Gandalf gefangen auf dem Orthanc", "Gandalf held on Orthanc"],
+    [83.5, RING, "Überfall auf der Wetterspitze", "Attack on Weathertop", "weathertop"],
+    [90, "place:Isengard", "In den Gruben von Isengart", "In the pits of Isengard"],
+    [93, RING, "Flucht zur Furt", "Flight to the ford"],
+    [104, RING, "Frodo erwacht in Bruchtal", "Frodo wakes in Rivendell"],
+    [116, RING, "Elronds Rat", "The Council of Elrond"],
+    [124, RING, "Abschied von Bruchtal", "Farewell to Rivendell"],
+    [131, RING, "Die Gemeinschaft zieht nach Süden", "The Fellowship heads south"],
+    [140, RING, "Schneesturm am Caradhras", "Snowstorm on Caradhras"],
+    [150.5, RING, "Vor den Toren Morias", "Before the gates of Moria"],
+    [153, RING, "Durch Moria", "Through Moria"],
+    [166, RING, "Balins Grab und die Brücke", "Balin's tomb and the bridge", "moria_mazarbul"],
+    [172, RING, "Trauer um Gandalf, Weg nach Lothlórien", "Mourning Gandalf, on to Lothlórien"],
+    [184, RING, "Bei Galadriel in Lothlórien", "With Galadriel in Lothlórien"],
     [195, "place:Isengard", "Saruman sendet die Uruk-hai aus", "Saruman sends out the Uruk-hai"],
-    [197, RING, "Auf dem Anduin zum Amon Hen", "Down the Anduin to Amon Hen"],
+    [198, RING, "Abschied von Lothlórien", "Farewell to Lothlórien"],
+    [202, RING, "Auf dem Anduin", "Down the Anduin"],
+    [219.8, RING, "Lager am Amon Hen", "Camp at Amon Hen", "amon_hen"],
+    [222, HUNTERS, "Boromirs Tod", "The death of Boromir", "amon_hen"],
+    [225, FRODO, "Frodo und Sam ziehen allein weiter", "Frodo and Sam go on alone"],
   ],
   [
     [0, "place:Moria", "Gandalfs Kampf mit dem Balrog", "Gandalf's fight with the Balrog"],
@@ -62,6 +75,7 @@ const FILMS = [
     [148, HUNTERS, "Aragorn erreicht Helms Klamm", "Aragorn reaches Helm's Deep"],
     [153, PIPPIN, "Der Rat der Ents beginnt", "The council of the Ents begins"],
     [155, HUNTERS, "Helms Klamm vor der Schlacht", "Helm's Deep before the battle"],
+    [162, HUNTERS, "Die Elben kommen, die Schlacht beginnt", "The Elves arrive, the battle begins", "hornburg"],
     [171, PIPPIN, "Die Ents beraten", "The Ents deliberate"],
     [173, HUNTERS, "Der Wall bricht", "The wall is breached", "hornburg"],
     [178, PIPPIN, "Die Ents lehnen ab", "The Ents decline"],
@@ -131,7 +145,7 @@ export function filmScenes(world = appState.world) {
   scenes = FILMS.flatMap((list, i) => {
     const start = offset;
     offset += Number(world.films[i]?.runtime) || 0;
-    return list.map(([minute, who, de, en, shot]) => ({ minute: start + minute, who, de, en, shot }));
+    return list.map(([minute, who, de, en, shot]) => ({ minute: start + minute, film: i, at: minute, who, de, en, shot }));
   });
   return scenes;
 }

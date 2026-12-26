@@ -2415,6 +2415,105 @@ body[data-style="nacht"] #tc-run {
   }
 }
 
+#tc-sync {
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: 600 12px var(--font-ui);
+}
+
+/* Abgleich neben dem Film */
+#sync-panel {
+  position: fixed;
+  z-index: 101;
+  top: calc(64px + var(--safe-t));
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  width: min(330px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font: 12px/1.35 var(--font-ui);
+}
+
+#sync-panel[hidden],
+#sy-stopper[hidden] {
+  display: none;
+}
+
+body.zen-mode #sync-panel {
+  top: calc(8px + var(--safe-t));
+}
+
+#sync-panel button {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: 600 12px var(--font-ui);
+}
+
+#sync-panel button:disabled {
+  opacity: 0.45;
+}
+
+#sy-nudges,
+.sy-row,
+.sy-pick {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#sy-time {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sy-row button:not(#sy-close),
+.sy-pick strong {
+  flex: 1;
+}
+
+.sy-pick strong {
+  text-align: center;
+}
+
+#sy-stopper {
+  display: grid;
+  gap: 6px;
+}
+
+#sy-stopper p {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+#sync-panel #sy-stop {
+  min-height: 48px;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #fff9ec;
+  font-size: 14px;
+}
+
+body[data-style="nacht"] #sync-panel #sy-stop {
+  color: #15120c;
+}
+
 #zen-bar,
 #zen-hint {
   position: fixed;

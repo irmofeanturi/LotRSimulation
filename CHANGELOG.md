@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.3.0 (2026-12-26) Filmuhr, Szenen-Stopper und neue Filmkamera
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code). Ideen zu Feintasten, Kamerabogen und Schlachtausschnitt auch von Gemini Neon.
+- **Wunsch des Nutzers:** Karte und Extended Editions sollen Szene für Szene zusammenpassen, mit weichem Herauszoomen bei Szenenwechseln und Schlachten. Geschaut wird am Fernseher mit der Apple-TV-App, die Karte läuft daneben.
+- **Warum:** Die Szenenzeiten waren geschätzt. Bruchtal kam in Film 1 rund 20 Minuten zu spät, in Film 3 begannen Krönung, Heimkehr und Graue Anfurten erst nach dem Ende der Handlung. Die Kamera fuhr weite Strecken flach über die Karte.
+- **Änderung:**
+  - `web/js/film_clock.js` (neu): rechnet die Zeit am Player in Kartenminuten um. Ereignisse, Wege, Heere und Schlachten bleiben aufeinander abgestimmt und verschieben sich gemeinsam, wenn eine Zeit berichtigt wird. `data.py` und die Pygame-Version sind unverändert.
+  - `web/js/film_sync.js` (neu): Feld zum Abgleichen mit ±2 und ±10 Sekunden und der Szenen-Stopper. Eigene Zeiten bleiben im Browser und lassen sich kopieren.
+  - `web/js/film_scenes.js`: Film 1 hat 29 statt 16 Szenen, in Film 2 kommt die Ankunft der Elben dazu.
+  - `web/js/film_times.js`: Rast an der Wetterspitze, Frodo bleibt bis zum Ende am Schicksalsberg, zur Krönung sind alle in Minas Tirith.
+  - `web/js/film_camera.js` (neu), `routes_follow.js`, `armies.js`: Nahe Wechsel gleiten, weite steigen im Bogen auf. Schlachten mit Heeren zeigen das ganze Feld, beim Angriff geht die Kamera näher heran. Bricht ein Wechsel ins Vollbild die Fahrt ab, setzt sie neu an.
+  - `tests/film_szenen.py` und `.mjs` (neu, A.7 in `tools/pruefen.py`): prüft die Uhr und ob jede Gruppe während ihrer Szene am Schauplatz ist.
+- **Geprüft:** `tools/pruefen.py` 7/7 bestanden. Im Browser der Claude-App am Mac: Filmzeit, Feintasten, Stoppen und Zurücknehmen, weite und nahe Wechsel, Helms Klamm, Pelennor, Schwarzes Tor, Zeitraffer 120×, iPhone-Größe in Nacht. Etwa 45 Bilder je Sekunde während der Fahrten. Nicht geprüft: der Abgleich mit dem laufenden Film, Safari, echtes iPhone und iPad.
+- **Offen:** Belegt sind 20 Zeitmarken aus Marathonplan, Disc-Längen und OFDb, einige nur auf die Minute genau. Die Kapitelnamen sind den Szenen nach Kenntnis der Filme zugeordnet. Alles dazwischen ist gerechnet oder geschätzt und kann um Minuten abweichen, vor allem in Film 1 ab Bruchtal und in Film 3 ab der Belagerung. Diese Szenen sollten mit dem Stopper nachgemessen werden.
+
 ## v3.2.0 (2026-12-26) Neuer Zeichenstil auf der ganzen Karte, Zoom bis 16×
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

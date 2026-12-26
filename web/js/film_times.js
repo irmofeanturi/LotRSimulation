@@ -18,6 +18,8 @@ const ROHAN = [...VICTORY, ...TO_DUNHARROW, [170, 172.2], [174.66, 173.66], [174
 const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4120, 1849], [174.15, 4129, 1886], [174.74, 4129, 1886]] };
 // Der Marsch zum Schwarzen Tor endet zur Schlachtszene, das Heer steht auf dem Hügel, bis der Ring vergeht
 const TO_GATE = [[178, 178], [185, 181.6]];
+// Nach dem Fall des Rings: Cormallen, dann rechtzeitig zur Krönungsszene in Minas Tirith
+const CROWNING = [[185, 185], [186, 186], [220, 204.2], [222, 205.8], [222, 222]];
 const GATE = { cut: [181.61, 185.02], way: [[181.8, 4200, 1684], [185.02, 4200, 1684]] };
 // Frodo und Gollum: Schwarzes Tor, Ithilien, Henneth Annûn, als Gefangene nach Osgiliath, dann zum Scheideweg
 const SOUTHWARD = [[156, 156], [159.5, 159.5], [163, 160.75], [165, 161.2], [165, 161.5], [167, 162.95], [167, 163.65]];
@@ -29,22 +31,23 @@ const CAPTIVE = {
 const MORGUL = [[170, 170], [171.99, 170.5], [171.99, 171.85], [172.84, 172.55], [175, 175]];
 
 const TIMES = {
-  "Frodo & Sam": { knots: [...SOUTHWARD, [169.69, 167.2], [171.16, 171.05], [172, 172], [180, 180], [185, 183.1], [185, 185]], rides: [CAPTIVE] },
+  "The Fellowship": { knots: [[6, 6], [13, 12.4], [13, 18.6], [27, 27], [29, 29]] }, // Rast und Überfall auf der Wetterspitze
+  "Frodo & Sam": { knots: [...SOUTHWARD, [169.69, 167.2], [171.16, 171.05], [172, 172], [180, 180], [185, 183.1], [185, 188.3], [186, 189.8], ...CROWNING.slice(2)], rides: [CAPTIVE] },
   gollum: { knots: [...SOUTHWARD, [169.84, 167.2], [171.27, 171.1], [172, 172], [180.5, 180.3], [185, 183.15], [185, 185]], rides: [CAPTIVE] },
   "Aragorn, Legolas & Gimli": {
     knots: [[156, 156], [159, 159.4], [159, 159.7], [161, 160.5], [161, 160.87], [162, 161.6], [162, 162.93], [163, 163.5], ...VICTORY, ...TO_DUNHARROW,
-      [170.5, 172.36], [173, 172.95], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE],
+      [170.5, 172.36], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
     rides: [{ cut: [174.45, 174.998], way: [[174.48, 4111, 1930], [174.7, 4126, 1888], [174.78, 4126, 1888]] }, GATE],
   },
-  Pippin: { knots: [[161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE], rides: [GATE] },
+  Pippin: { knots: [[161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [GATE] },
   Merry: { knots: [[165, 165], ...VICTORY.slice(2), ...ROHAN.slice(VICTORY.length)], rides: [PELENNOR] },
   "Gandalf the White": {
-    knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE],
+    knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169.15], [169, 169.95], [169.96, 169.96], ...TO_GATE, ...CROWNING],
     rides: [GATE],
   },
   theoden_eowyn: { knots: [[162, 162], [162, 162.93], [163, 163.35], ...ROHAN], rides: [PELENNOR] },
   eomer: {
-    knots: [[157, 157], [159, 159.4], [159, 159.7], [163, 163], [163.98, 163.98], ...ROHAN, ...TO_GATE],
+    knots: [[157, 157], [159, 159.4], [159, 159.7], [163, 163], [163.98, 163.98], ...ROHAN, ...TO_GATE, ...CROWNING],
     rides: [{ cut: [163.85, 164.14], way: [[163.9, 3606, 1650], [164.08, 3558, 1632], [164.3, 3569, 1651]] }, PELENNOR, GATE],
   },
   faramir: { // Henneth Annûn, Osgiliath, Rückzug, der Ritt aus der Stadt und verwundet zurück

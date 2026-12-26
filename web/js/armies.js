@@ -50,8 +50,14 @@ const CHARGES = [
   { kind: "dead", over: "morgul_host", way: [[4111, 1930], [4126, 1888]], from: 174.48, to: 174.7, gone: [174.74, 174.95], width: 44, deep: 15, battle: "pelennor", name: { de: "Heer der Toten", en: "Army of the Dead" } },
   { kind: "rohan", over: "isengard_to_hornburg", of: "riders_of_eomer", way: [[3606, 1650], [3558, 1632]], from: 163.9, to: 164.08, gone: [164.14, 164.3], width: 30, deep: 9, battle: "hornburg" },
 ];
-/** Schlachten, in denen Heere aufeinandertreffen. */
-export const STAGED = new Set([...CHARGES.map((c) => c.battle), "morannon"]);
+/** Ausschnitt [x0, y0, x1, y1] einer solchen Schlacht: das ganze Feld, während eines Angriffs nur dieser. Sonst null. */
+export function battleFrame(id, day) {
+  const around = (points, r) => [Math.min(...points.map((p) => p[0])) - r, Math.min(...points.map((p) => p[1])) - r, Math.max(...points.map((p) => p[0])) + r, Math.max(...points.map((p) => p[1])) + r];
+  const lines = CHARGES.filter((c) => c.battle === id), now = lines.find((c) => day >= c.from && day < c.gone[0]);
+  if (now) return { box: around(now.way, now.width / 3), charge: true };
+  const boxes = [...lines.map((c) => around(c.way, c.width / 3)), ...Object.values(ARMIES).filter((a) => a.camp && (a.camp.battle || a.battle) === id).map((a) => around([a.camp.at], a.camp.r[1]))];
+  return boxes.length ? { box: [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...boxes.map((b) => b[i]))), charge: false } : null;
+}
 const COLOR = { isengard: "#54405f", rohan: "#4c7a3a", gondor: "#3d5f8c", morgul: "#4d6b58", dead: "#7fb79b", mordor: "#5a2f29" };
 const SIZE = [[3.5, 0.24], [5.2, 0.33], [6.5, 0.48], [8.3, 0.72]]; // Zoom, Größe eines Kriegers
 const BANNER = 1.6; // so viel größer ist der Bannerträger, damit man das Wappen erkennt
