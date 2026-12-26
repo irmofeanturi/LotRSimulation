@@ -41,6 +41,18 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.3.1 (2026-12-26) Belegte Kapitelzeiten für Film 1 und 2
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Genaue Szenenzeiten statt Schätzungen. Der Nutzer hat dafür die Kapitellängen von Film 1 und 2 bei Tolkien Gateway herausgesucht.
+- **Warum:** In Film 1 und 2 waren nur einzelne Zeiten belegt, der Rest war dazwischen gerechnet. Die Kapitellängen ergeben zusammen 3:47:54 und 3:55:00, also genau die Fassung des Nutzers.
+- **Änderung:**
+  - `web/js/film_clock.js`: Film 1 und 2 richten sich nach den aufsummierten Kapitelanfängen. Boromirs Tod kommt jetzt bei 3:11:20 statt 3:09, Schlangenzunge bei Saruman bei 1:32:19 statt 1:28:40.
+  - `web/js/film_scenes.js`: Drei Szenen in Film 2 ergänzt: die Ents kurz vor der Schlacht, Abschied von Faramir, Blick nach Mordor. Bisher blieb die Karte dort bis zu sechs Minuten in Isengart oder Helms Klamm stehen.
+  - `tests/film_szenen.mjs`: Schauplätze der neuen Szenen.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden, darunter 117 Szenen mit ihren Schauplätzen. Im Browser der Claude-App sieben Filmzeiten eingegeben, jedes Mal kam die richtige Szene. Nicht geprüft: der Abgleich mit dem laufenden Film.
+- **Offen:** Film 3 hat keine Kapitelliste, dort sind weiter nur sieben Zeiten belegt. In Film 1 sind der Aufbruch aus Beutelsend und Gandalfs Sturz geschätzt, weil sie mitten in einem Kapitel liegen. Wechselt ein Kapitel zwischen mehreren Orten, folgt die Karte nur dem Hauptort. Welches Kapitel zu welcher Szene gehört, ist nach Kenntnis der Filme zugeordnet und nicht am laufenden Film geprüft.
+
 ## v3.3.0 (2026-12-26) Filmuhr, Szenen-Stopper und neue Filmkamera
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code). Ideen zu Feintasten, Kamerabogen und Schlachtausschnitt auch von Gemini Neon.

@@ -75,6 +75,7 @@ const FILMS = [
     [148, HUNTERS, "Aragorn erreicht Helms Klamm", "Aragorn reaches Helm's Deep"],
     [153, PIPPIN, "Der Rat der Ents beginnt", "The council of the Ents begins"],
     [155, HUNTERS, "Helms Klamm vor der Schlacht", "Helm's Deep before the battle"],
+    [161.3, PIPPIN, "Merry und Pippin drängen die Ents", "Merry and Pippin urge the Ents"],
     [162, HUNTERS, "Die Elben kommen, die Schlacht beginnt", "The Elves arrive, the battle begins", "hornburg"],
     [171, PIPPIN, "Die Ents beraten", "The Ents deliberate"],
     [173, HUNTERS, "Der Wall bricht", "The wall is breached", "hornburg"],
@@ -89,6 +90,8 @@ const FILMS = [
     [202, FRODO, "Faramir lässt sie ziehen", "Faramir lets them go"],
     [206, HUNTERS, "Sieg in Helms Klamm", "Victory at Helm's Deep"],
     [208, PIPPIN, "Beute in Isengart", "Spoils in Isengard"],
+    [209.5, FRODO, "Abschied von Faramir", "Farewell to Faramir"],
+    [211, HUNTERS, "Blick nach Mordor", "Looking towards Mordor"],
     [212, FRODO, "Weiter mit Gollum", "Onward with Gollum"],
   ],
   [
