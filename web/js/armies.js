@@ -94,6 +94,8 @@ const COLOR = { isengard: "#54405f", rohan: "#4c7a3a", gondor: "#3d5f8c", morgul
 const SIZE = [[3.5, 0.24], [5.2, 0.33], [6.5, 0.48], [8.3, 0.72]]; // Zoom, Größe eines Kriegers
 const BANNER = 1.6; // so viel größer ist der Bannerträger, damit man das Wappen erkennt
 const COMPANY = 8; // nach so vielen Reihen folgt das nächste Banner
+const RANK = { foot: 4.5, horse: 6.4 }; // Länge einer Reihe auf der Karte. So bleibt das Heer bei jedem Zoom gleich lang
+const LANE = 2.1; // Breite einer Reihe auf der Karte
 const ADVANCE = 120; // so weit rückt eine Kolonne vor, während sie sich im Lager oder zum Angriff verteilt
 const GRID = 0.25; // feinster Abstand zweier Krieger in Karteneinheiten
 const FADE = 0.3; // Tage zum Ein- und Ausblenden
@@ -594,9 +596,9 @@ function trail(a, end, width, px) {
  * blendet ein oder aus, wenn sonst zu wenig oder zu viel Platz wäre. need: kleinster Abstand in Karteneinheiten.
  * Rückgabe: jeder wievielte Platz besetzt ist und wie sichtbar die Plätze dazwischen sind.
  */
-function lattice(need) {
-  const n = Math.log2(need / GRID), level = Math.max(0, Math.ceil(n));
-  return { every: 2 ** level, gap: GRID * 2 ** level, odd: smooth((level - n) / 0.3) };
+function lattice(need, base = GRID) {
+  const n = Math.log2(need / base), level = Math.max(0, Math.ceil(n));
+  return { every: 2 ** level, gap: base * 2 ** level, odd: smooth((level - n) / 0.3) };
 }
 const shown = ({ every, odd }, i) => ((i / every) % 2 === 0 ? 1 : odd);
 
@@ -653,28 +655,38 @@ export function drawArmies(map, ctx, ratio, wide, high) {
       ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.globalAlpha = alpha * 0.55 * calm; ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    const long = Math.min(a.ranks * step, Math.max(3 * step, a.camp ? Infinity : total * 0.6)), grid = lattice(step * 0.78);
     const head = a.lead ? ((ringRadius(a.heads) + 4) * tokenSize(zoom)) / px : 0, battle = camp > 0.5 && a.camp.battle ? a.camp.battle : a.battle;
+    // Länge und Breite liegen auf der Karte fest: Wer näher heranzoomt, sieht mehr Krieger. Weit draußen bleibt ein kleiner Trupp
+    const rank = riders ? RANK.horse : RANK.foot, most = a.camp ? Infinity : total * 0.6, full = Math.min(a.ranks * rank, most);
+    const long = Math.max(full, Math.min(head + 2.5 * step, most)), grid = lattice(step * 0.78), lane = ((riders ? 15 : 13) * size) / px;
+    const files = Math.max(a.files | 1, (a.files * LANE) / lane), wing = Math.ceil((files - 1) / 2);
     const row = (depth, k, seen, flag) => {
       const at = depth - spread * ADVANCE;
       seen *= 1 - smooth((spread - 0.7) / 0.3);
       if (at < 0 || s - at < 0 || seen <= 0.02) return null;
       const q = along(a, s - at, 2.5), way = along(a, s - at, 9), near = flag ? 0 : step * 0.5;
-      for (let j = 0; j < (flag ? 1 : a.files); j++) {
-        const seed = k * 7 + j * 3 + a.id.length, who = k * 31 + j * 17 + a.id.length, off = (noise(who + 4) - 0.5) * near; // etwas vor oder hinter der Reihe
-        const side = flag ? 0 : (((j - (a.files - 1) / 2) * (riders ? 15 : 13) + (noise(who + 9) - 0.5) * 6) * size) / px;
-        const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 2 ? "troll" : a.kind;
+      for (let j = flag ? 0 : -wing; j <= (flag ? 0 : wing); j++) {
+        const seat = flag ? 1 : smooth(((files + 1) / 2 - Math.abs(j) - 0.3) / 0.4); // äußere Reihen kommen beim Heranzoomen dazu
+        if (seat <= 0.02) continue;
+        const n = j + 20, seed = k * 7 + n * 3 + a.id.length, who = k * 31 + n * 17 + a.id.length, off = (noise(who + 4) - 0.5) * near; // etwas vor oder hinter der Reihe
+        const side = flag ? 0 : j * lane + ((noise(who + 9) - 0.5) * 6 * size) / px;
+        const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 1 ? "troll" : a.kind;
         // Quer zum Weg, in der Senkrechten gestaucht, weil die Karte schräg von oben gezeichnet ist
-        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, someone(kind, who), { grow: growth(who), flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
+        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, someone(kind, who), { grow: growth(who), flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen * seat, battle, uy: q.uy });
       }
       return units[units.length - 1];
     };
     for (let k = 0; k * GRID <= long; k += grid.every) row(k * GRID + (noise(k) - 0.5) * 0.3, k, shown(grid, k) * Math.min(1, (long - k * GRID) / grid.gap), false);
+    // Banner stehen fest im Heer. Wird es eng, blendet jedes zweite aus, das mittlere bleibt. Hinter den Zeichen der Anführer keines
+    const gap = COMPANY * rank, poles = lattice((56 * size) / px, gap), first = a.lead ? full * 0.55 : 2;
     let banner = null;
-    for (let d = head, n = 0; d < long; d += COMPANY * step, n++) {
-      const bearer = row(d, n, 1, true);
-      banner = banner || bearer;
+    for (let n = -Math.floor((first - 2) / gap); first + n * gap < full; n++) {
+      if (n % poles.every) continue;
+      const d = first + n * gap, seen = shown(poles, n) * (head ? smooth((d - head * 0.85) / (head * 0.15)) : 1);
+      const bearer = row(d, n + 40, seen, true);
+      if (seen > 0.5) banner = banner || bearer;
     }
+    if (!banner) banner = row(Math.min(long, head + step), 3, 0.03, false); // nur für den Namen
     if (banner && spread < 0.6) names.push([a, banner, alpha * (1 - spread)]);
 
     // Lager: Bögen um die Stadt. Wer von einem Angriff erreicht wird, fällt

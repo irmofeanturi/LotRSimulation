@@ -41,6 +41,15 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.7.0 (2026-12-26) Banner bleiben beim Zoomen stehen, mehr Krieger aus der Nähe
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Beim Rauszoomen wanderten die Flaggen nach hinten, das wirkte falsch. Beim Reinzoomen sollen die Einheiten mehr werden.
+- **Warum:** Eine Kolonne hatte immer gleich viele Reihen mit festem Abstand auf dem Bildschirm. Beim Rauszoomen wurde das Heer dadurch auf der Karte länger, und die Banner rutschten mit.
+- **Änderung:** `web/js/armies.js`: Länge und Breite der Kolonnen liegen auf der Karte fest, ebenso die Plätze der Banner. Wird es eng, blendet jedes zweite Banner aus. Beim Heranzoomen kommen Reihen und Nebenreihen dazu.
+- **Geprüft:** Bei acht Zoomstufen gemessen, Isengarts Marsch und Ritt der Rohirrim: Die Banner bleiben am selben Ort, die Zahl der Krieger im Bild steigt von 33 auf 215 und von 23 auf 307. Den Ritt der Rohirrim in drei Zoomstufen angesehen. rauchtest, befunde, daten, karte_fest, film_szenen, bilder und leistung bestanden. Die Heere brauchen im Mittel unter 1 ms je Bild, einzelne Bilder bis 12,5 ms. Nicht geprüft: echtes iPad und iPhone.
+- **Offen:** Weit draußen sind Kolonnen kürzer als vorher und teils vom Zeichen der Anführer verdeckt.
+
 ## v3.6.0 (2026-12-26) Rückzüge auf Wegen, Heere meiden Berge, Totenheer am Westufer
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
