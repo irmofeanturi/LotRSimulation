@@ -1,6 +1,7 @@
 /** Zeichnungen für Isengart, Fangorn, Rohan und die Emyn Muil. */
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
+import { foliage } from "../../hires_fine.js";
 import { cliff, domeRing, line, oval, rect, ROCK_OF, rubble, shape, smoke, soil, tufts, water } from "../../hires_kit.js";
 import { blossoms, cart, folk, log, mound, rider, steed, stump, oldStone } from "./figures.js";
 
@@ -271,9 +272,7 @@ export function wellingHall(p) {
   trunk(-10.2, 1.6, 10.8, 1.3, 0.6); trunk(10.2, 1.6, 10.8, 1.3, -0.6);
   p.group(); // die Kronen beugen sich von beiden Seiten zum Dach: dunkler und dichter als der Wald ringsum
   const crown = [[-12, -9.4], [-9.8, -11.6], [-7, -12], [-4.2, -12.8], [12, -9.4], [9.8, -11.6], [7, -12], [4.2, -12.8], [-1.4, -13.2], [1.6, -13.4], [-8, -9.8], [8, -9.8], [-11, -10.6], [11, -10.6], [-5.6, -11.4], [5.6, -11.4]];
-  crown.forEach(([x, y]) => shape(p, 0, T.PINE_D, blob(x, y, 2.6, 1.9, 12, p.rng, 0.22), 0.26));
-  crown.forEach(([x, y], i) => p.add(3, [T.LEAF_D, T.PINE_M, T.PINE_D][i % 3], blob(x - 0.3, y - 0.3, 1.8, 1.25, 10, p.rng, 0.3)));
-  for (const [x, y] of [[-10, -12.4], [-5.2, -13.6], [0, -14.2], [5.6, -12.8], [9.2, -12.2]]) p.add(4, T.LEAF_M, blob(x, y, 0.9, 0.5, 9, p.rng, 0.3));
+  foliage(p, 0, crown.map(([x, y]) => [x, y, 2.7, 2]), [T.LEAF_D, T.PINE_D, T.PINE_L], p.rng);
   const bowl = (x, y, glow, light) => { // weite Schale auf gedrungenem Fuß, das Wasser darin leuchtet
     p.group();
     p.add(0, glow, oval(x, y + 0.3, 3.6, 1.2), fx({ a: 0.8, soft: true }));

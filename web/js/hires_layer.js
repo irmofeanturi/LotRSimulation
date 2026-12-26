@@ -13,8 +13,11 @@ import { TONES, beaconPeaks } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
+import { FINE_GLSL, materials } from "./hires_fine.js";
+import { initGroundLayer } from "./ground_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
+const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
 const LAYER_ID = "hires-gl";
 const BEFORE_ID = "hires-beacon-peaks";
 const PAD = 0.45;          // Rand je Seite, damit Schieben nichts Neues braucht
@@ -33,6 +36,8 @@ layout(location=2) in float a_row;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
 uniform float u_alpha[7]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen Stufe 1 bis 4
 uniform vec2 u_origin;
+uniform float u_mat[128];
+flat out float v_mat;
 out vec4 v_col;
 out vec3 v_pos; // Kartenpunkt, Abstand über dem Fuß
 flat out float v_ink;
@@ -40,6 +45,7 @@ void main() {
   v_col = texelFetch(u_pal, ivec2(int(a_tone.x), int(a_row)), 0) * u_alpha[int(a_tone.y)] * a_tone.z / 255.0;
   v_pos = vec3(a_pos + u_origin, a_tone.w / 40.0);
   v_ink = a_tone.x < 0.5 || abs(a_tone.x - 40.0) < 0.5 ? 1.0 : 0.0; // Kontur und Schraffur
+  v_mat = u_mat[int(a_tone.x)];
   gl_Position = vec4(a_pos * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -47,13 +53,41 @@ precision highp float;
 in vec4 v_col;
 in vec3 v_pos;
 flat in float v_ink;
+flat in float v_mat;
 out vec4 o_col;
 ${NOISE_TEX}
+${FINE_GLSL}
+/** Stoff der Flächen (materials() in hires_fine.js): gebrochene Farben, Flecken im Stoff und Federstriche, im Schatten dichter. */
+vec3 fine(vec3 c, vec2 p, float spot, float speck) {
+  float shade = step(9.5, v_mat), kind = v_mat - shade * 10.0, lum = dot(c, vec3(0.3, 0.59, 0.11));
+  float ink = 0.0;
+  if (kind < 1.5) {
+    ink = shade > 0.5 ? hatch(p, 1.95, 0.72, 0.075) : 0.45 * hatch(p, 1.15, 1.25, 0.09) * smoothstep(-0.05, 0.2, spot);
+    c *= 1.0 + 0.26 * spot + 0.16 * speck;
+  } else if (kind < 2.5) {
+    c = mix(c, lum * vec3(1.06, 1.02, 0.80), 0.34) * (0.93 + 0.22 * spot + 0.2 * speck);
+  } else if (kind < 3.5) {
+    if (shade > 0.5) ink = 0.55 * hatch(p, 0.95, 0.42, 0.045);
+    c *= 1.0 + 0.12 * spot + 0.10 * speck - 0.05 * shade;
+  } else if (kind < 4.5) {
+    if (shade > 0.5) ink = 0.55 * hatch(p, 1.2, 0.42, 0.045);
+    c = mix(c, vec3(lum), 0.14) * (1.0 + 0.16 * spot + 0.14 * speck);
+  } else {
+    if (shade > 0.5) ink = 0.4 * hatch(p, 1.05, 0.7, 0.05);
+    c = mix(c, lum * vec3(1.06, 1.02, 0.80), 0.2) * (1.0 + 0.2 * spot + 0.1 * speck);
+  }
+  return mix(c, c * vec3(0.46, 0.42, 0.42), ink * 0.62);
+}
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
-  float pen = mix(1.0, 0.45 + 0.7 * smoothstep(0.25, 0.75, noise(v_pos.xy * 0.9)), v_ink);        // Feder drückt ungleich
-  float wash = 1.0 + (1.0 - v_ink) * (0.20 * (noise(v_pos.xy * 0.16) - 0.5) + 0.12 * (noise(v_pos.xy * 0.7) - 0.5)); // Pigment
-  o_col = min(vec4(v_col.rgb * wash, v_col.a), v_col.aaaa) * foot * min(pen, 1.0);
+  if (v_ink > 0.5) { // Feder drückt ungleich
+    o_col = min(v_col, v_col.aaaa) * foot * min(0.45 + 0.7 * smoothstep(0.25, 0.75, noise(v_pos.xy * 0.9)), 1.0);
+    return;
+  }
+  float spot = noise(v_pos.xy * 0.16) - 0.5, speck = noise(v_pos.xy * 0.7) - 0.5; // Pigment
+  vec3 c = v_col.rgb * (1.0 + 0.20 * spot + 0.12 * speck);
+  if (v_mat > 0.5) c = fine(c, v_pos.xy, spot, speck);
+  o_col = min(vec4(c, v_col.a), v_col.aaaa) * foot;
 }`;
 
 /** Legt das fertige Bild der Ebene als Ganzes durchscheinend auf die Karte. */
@@ -280,7 +314,7 @@ export function initHiresLayer(map) {
     }
     requested = { box: viewBox(PAD), zoom, tower, phase };
     const quick = mesh && inside(viewBox(0), mesh.box) ? null : viewBox(QUICK_PAD);
-    worker.postMessage({ type: "build", id: ++requestId, quick, box: requested.box, zoom, tower, day, k: mapZoomToKarteZoom(zoom, map.getContainer().clientWidth) });
+    worker.postMessage({ type: "build", budget: BUDGET, id: ++requestId, quick, box: requested.box, zoom, tower, day, k: mapZoomToKarteZoom(zoom, map.getContainer().clientWidth) });
   }
 
   const layer = {
@@ -290,10 +324,11 @@ export function initHiresLayer(map) {
     onAdd(_map, gl) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
-      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
+      this.materials = materials();
       this.loading = null; // { mesh, done } im hinteren Puffer
       this.palette = null;
     },
@@ -328,6 +363,8 @@ export function initHiresLayer(map) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, this.noise);
       gl.uniform1i(this.u.u_noise, 1);
+      gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / w));
+      gl.uniform1fv(this.u.u_mat, this.materials);
       const k = mapZoomToKarteZoom(zoom, w);
       gl.uniform1fv(this.u.u_alpha, [1, ramp(zoom, ...MORE_ZOOM), ramp(zoom, ...LATE_ZOOM), ...STAGE_ZOOM.map((t) => ramp(k, t, t * STAGE_FADE))]);
       gl.disable(gl.DEPTH_TEST);
@@ -426,6 +463,7 @@ export function initHiresLayer(map) {
   };
 
   initPaperGrain(map);
+  initGroundLayer(map);
   loadRegions().then(() => {
     layer.palette = null;
     map.triggerRepaint();

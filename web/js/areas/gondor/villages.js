@@ -1,6 +1,7 @@
 /** Eigene Dörfer: Höfe der Rohirrim und Weiler aus Gondors Stein. Jedes sieht über p.rng anders aus. */
 
 import { TONE as T, blob, chaikin, lerp } from "../../hires_art.js";
+import { foliage } from "../../hires_fine.js";
 import { house, line, merlons, oval, path, rect, shape, smoke, soil, tower, tufts, MAT, ROOF } from "../../hires_kit.js";
 import { folk, mound, oldStone, simbelmyne, steed } from "./figures.js";
 
@@ -61,8 +62,7 @@ function garthTree(p, x, y, k, slim) {
     shape(p, 1, T.PINE_M, chaikin([[x, y - 5.4 * k], [x + 0.75 * k, y - 3 * k], [x + 0.55 * k, y - 0.9 * k], [x - 0.55 * k, y - 0.9 * k], [x - 0.75 * k, y - 3 * k]], 1), 0.12);
     p.add(3, T.PINE_D, chaikin([[x, y - 5 * k], [x + 0.6 * k, y - 2.8 * k], [x + 0.45 * k, y - 1.1 * k], [x + 0.05 * k, y - 1.2 * k]], 1));
   } else {
-    shape(p, 1, T.LEAF_M, blob(x, y - 2.3 * k, 1.25 * k, 1.05 * k, 10, p.rng, 0.2), 0.12);
-    p.add(3, T.LEAF_D, blob(x + 0.35 * k, y - 2 * k, 0.75 * k, 0.65 * k, 8, p.rng, 0.2));
+    foliage(p, 1, [[x, y - 2.3 * k, 1.3 * k, 1.1 * k]], [T.LEAF_M, T.LEAF_D, T.LEAF_L], p.rng);
   }
 }
 

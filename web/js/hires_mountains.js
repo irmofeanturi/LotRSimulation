@@ -7,6 +7,7 @@
  */
 
 import { TONE, chaikin, footed, fx, grow, lerp, ribbon } from "./hires_art.js"; // Ringbezug: TONE nur in Funktionen benutzen
+import { rockDetail } from "./hires_fine.js";
 
 /**
  * crests: Kammlinien, eine wird gewählt und leicht verändert. smooth: Rundungen, jag: Zacken im Kamm,
@@ -393,5 +394,6 @@ export function buildMassif(sink, sub, style, o, rng) {
     const s = tops[Math.floor(rng() * tops.length)], u = lerp(s.u, pts[s.to][0], any(0.2, 0.7)), f = any(0.4, 0.85);
     acc.add(sub + 6, TONE.HATCH, ribbon([M(u, f), M(u - 0.03, f - any(0.1, 0.2))], pen, pen * 0.3));
   }
+  rockDetail(acc, sub + 6, { meadow: form.meadow ?? 0, M, top, shaded, main, hw, light, dark, bright, snowLine: snow.cap ?? 2 }, rng);
   for (const s of tops) { const edgeL = crest.slice(Math.max(s.from, s.i - 3), s.i + 1); if (edgeL.length > 1) acc.add(sub + 7, bright, ribbon(edgeL, pen * 0.6, pen)); }
 }

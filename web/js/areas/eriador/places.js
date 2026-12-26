@@ -1,6 +1,7 @@
 /** Benannte Orte, Bereich Eriador. Aufbau und Koordinaten: siehe hires_places.js. */
 
 import { TONE as T, blob, chaikin, fx, ribbon, stroke } from "../../hires_art.js";
+import { foliage } from "../../hires_fine.js";
 import {
   TAU, rect, oval, shape, line, MAT, ROOF, archRing, opening, tower, wall, house, smoke, tufts,
   water, pond, waterfall, cliff, domeRing, clip, crag, nature, column, ruinWall, rubble, path, fence, boat, bridge,
@@ -214,8 +215,7 @@ function rivendell(p) {
     [-18.6, 1.6, 2.4, 1.8, T.LEAF_Y, T.GOLD],
     [18.8, 1.8, 2.5, 1.8, T.ROOF_R, T.GOLD],
   ]) {
-    shape(p, 0, body, chaikin(blob(tx, ty, rx, ry, 8, p.rng, 0.16), 2), 0.18);
-    p.add(2, hi, chaikin(blob(tx - rx * 0.28, ty - ry * 0.25, rx * 0.56, ry * 0.52, 7, p.rng, 0.14), 1));
+    foliage(p, 0, [[tx, ty, rx, ry]], [body, T.BARK, hi, T.BARK_D], p.rng);
   }
   // Feiner Wasserfallnebel über dem Bruinen
   p.group();

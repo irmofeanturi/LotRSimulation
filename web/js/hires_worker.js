@@ -26,6 +26,7 @@ import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
 import { clearedBy, detailBox, detailHits, detailObjects, inDays, loadGround, scatterObjects, STAGE_ZOOM } from "./hires_details.js";
 import { visibility } from "./hires_cover.js";
+import { castShadow } from "./hires_fine.js";
 import { growForest } from "./hires_forest.js";
 import { chooseLooks, paintLooks } from "./hires_stamps.js";
 import { rangeAt } from "./ranges.js";
@@ -168,6 +169,10 @@ async function init(origin, peaks, names) {
   const ways = readRoads(roads.features);
   objects.push(...detailObjects(DETAILS), ...roadObjects(ways, ground), ...shipObjects());
   if (ground && names.labels) postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
+  for (const { x, y, props } of places) { // Orte werfen Schatten nach rechts
+    const [x0, y0, x1, y1] = placeBox(props, x, y), hw = (x1 - x0) / 2, up = y1 - y0;
+    objects.push({ x, y, sprite: "schatten", tier: 0, sort: 59990, draw: (_, out) => castShadow({ add: (l, tone, ring, f) => out.raw(59990 * 1024, tone, [ring], f) }, x + hw * 0.16, y1 - up * 0.2, hw * 0.9, up * 0.17) });
+  }
   for (const o of objects) {
     // Bäume bleiben grün: die stehen nicht in Mordor, sondern am Rand in Ithilien
     if (/^(hill|bush|grass|rock)/.test(o.sprite)) {
@@ -183,7 +188,8 @@ async function init(origin, peaks, names) {
   const overview = files[0].features.filter((f) => !gone.has(f));
   const inOverview = new Set(overview);
   looks = chooseLooks(objects.filter((o) => o.f && inOverview.has(o.f)), lookGroup);
-  const drawn = new Map(objects.filter((o) => o.look).map((o) => [o.f, o]));
+  shareLooks(objects);
+  const drawn = new Map(objects.filter((o) => o.look && o.f).map((o) => [o.f, o]));
   overviewUrl = toBlobUrl(overview.map((f) => {
     const o = drawn.get(f);
     return o ? { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties: { ...f.properties, sprite: o.look.lookId, scale: o.scale / o.look.scale, sort_key: o.sort } } : f;
@@ -286,6 +292,17 @@ function lookGroup(o) {
   return [kind, range, o.wasteland ? "m" : o.arid ? "a" : "", regionOf(o.row), o.joined ? "v" : "", wind].join("|");
 }
 
+/** Pflanzen und Steine, die erst in der Nähe dazukommen, übernehmen die Zeichnung eines Vertreters derselben Sorte. */
+function shareLooks(objects) {
+  const groups = new Map();
+  for (const q of looks) { const k = lookGroup(q); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
+  for (const o of objects) {
+    if (o.look || o.draw || o.d || !/^(tree_|dead_tree|bush|grass|rock)/.test(o.sprite)) continue;
+    const list = groups.get(lookGroup(o));
+    if (list) o.look = list[hashXY(o.x, o.y, 0x51ed) % list.length];
+  }
+}
+
 const drawInto = (o, out) => (o.draw ?? (o.small ? buildSmall : buildObject))(o, out);
 
 /** Ruft visit(Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Farbzeile) für jede Fläche eines Objekts auf. */
@@ -364,6 +381,13 @@ function finishPart(p) {
   p.tris = scratch.slice(0, n);
 }
 
+/** Umriss kleiner Pflanzen in der Ferne: jeder zweite oder dritte Punkt reicht. size in Bildpunkten. */
+function coarser(p, size) {
+  const step = size < 14 ? 3 : size < 40 ? 2 : 1;
+  if (step === 1 || p.ring.length < 12 || p.f?.soft) return p;
+  return (p.coarse ??= [])[step] ??= makePart(p.sk, p.tone, p.ring.filter((_, i) => i % step === 0), p.f);
+}
+
 /** Flächen eines einzelnen Objekts in Zeichenreihenfolge. */
 function collectParts(o) {
   const parts = [];
@@ -392,7 +416,7 @@ function rimOf(ring, f) {
 
 /** Zeichnet alle Objekte im Kasten: verts = je Ecke x, y (Float32, ab Kasten-Ecke) und
  * Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile (Bytes). */
-function build(id, [x0, y0, x1, y1], zoom, tower, day, k) {
+function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   const t0 = performance.now();
   turn++;
   let list = [];
@@ -409,20 +433,27 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k) {
   if (list.length > MAX_OBJECTS) list = list.sort((a, b) => a.tier - b.tier).slice(0, MAX_OBJECTS);
 
   // Was am Bildschirm kleiner als ein knapper Bildpunkt wäre, bleibt weg
-  const minSize = 0.8 / (Math.pow(2, zoom + 0.6) / 72);
+  let px = 72 / Math.pow(2, zoom + 0.6);
   const parts = []; // [Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Stufe, Farbzeile]
   let nV = 0, nI = 0;
-  const place = (sk, p, ox, oy, k, late, row) => {
-    if (p.size * k < minSize) return;
+  const place = (sk, whole, ox, oy, k, late, row, plant) => {
+    if (whole.size * k < (whole.f?.min ?? 0.8) * px) return;
+    const p = plant ? coarser(whole, (whole.size * k) / px) : whole;
     finishPart(p);
     const m = p.ring.length;
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
     parts.push([sk, p, ox, oy, k, late, row]);
   };
-  for (const o of list) {
+  const collect = () => { for (const o of list) {
     const late = o.late ?? (o.tier >= 4 ? 2 : o.tier === 3 ? 1 : 0);
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row));
+    const plant = /^(tree_|bush)/.test(o.sprite);
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row, plant));
+  } };
+  collect();
+  for (let i = 0; i < 4 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
+    px *= 1.35; parts.length = nV = nI = 0;
+    collect();
   }
   parts.sort((a, b) => a[0] - b[0]);
 
@@ -469,7 +500,7 @@ onmessage = async ({ data }) => {
       for (const box of [data.quick, data.box]) {
         if (!box) continue;
         await pause(); // neuere Anfragen vorlassen
-        if (data.id === latest) build(data.id, box, data.zoom, data.tower, data.day, data.k);
+        if (data.id === latest) build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
       }
     }
     if (data.type === "stamps") await stamps(data.style);

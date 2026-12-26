@@ -847,7 +847,7 @@ export function initMapEngine() {
     emitCameraMove();
   });
   map.on("resize", () => {
-    const width = getContainerWidth(), max = karteZoomToMapZoom(MAX_KARTE_ZOOM, width); // 10× hängt an der Kartenbreite
+    const width = getContainerWidth(), max = karteZoomToMapZoom(MAX_KARTE_ZOOM, width); // die Obergrenze hängt an der Kartenbreite
     const atMax = map.getMaxZoom() - map.getZoom() < 0.01;
     map.setMaxZoom(max);
     if (atMax && !map.isMoving()) map.jumpTo({ zoom: max }); // sonst fielen beim Breiterwerden die feinsten Motive weg

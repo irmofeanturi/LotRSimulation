@@ -79,7 +79,8 @@ function paint(parts, x, y, ratio, palette) {
   const w = Math.min(512, Math.ceil(hw * ratio + 1) * 2), h = Math.min(512, Math.ceil(hh * ratio + 1) * 2);
   const big = new OffscreenCanvas(w * FINE, h * FINE), ctx = big.getContext("2d", { willReadFrequently: true }), r = ratio * FINE;
   ctx.setTransform(r, 0, 0, r, (w * FINE) / 2 - x * r, (h * FINE) / 2 - y * r);
-  for (const { tone, ring, f } of parts) {
+  for (const { tone, ring, f, size } of parts) {
+    if (f?.min && size * ratio < f.min) continue; // auf dem kleinen Bild nicht zu sehen
     const color = palette[tone];
     if (!color) continue;
     const alpha = (f?.a ?? 1) * (tone === TONE.INK || tone === TONE.HATCH ? PEN : 1);

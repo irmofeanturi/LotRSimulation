@@ -1,6 +1,7 @@
 /** Benannte Orte, Bereich Nebelgebirge und Rhovanion. Aufbau und Koordinaten: siehe hires_places.js. */
 
 import { TONE as T, blob, chaikin, fx, stroke, ribbon, lerp } from "../../hires_art.js";
+import { foliage } from "../../hires_fine.js";
 import {
   TAU, offset, rect, oval, shape, line, MAT, ROOF, archRing, opening, flag, domeRing, tower, house,
   smoke, tufts, water, pond, cliff, DARK_ROCK, crag, nature, column, ruinWall, path, fence, boat, bridge,
@@ -18,10 +19,7 @@ function lothlorien(p) {
     const bl = [];
     for (let i = 0; i < 12; i++) bl.push([x + (p.rng() - 0.5) * w * 0.9, y - h * (0.7 + p.rng() * 0.28), w * (0.16 + p.rng() * 0.08)]);
     bl.sort((a, b) => a[1] - b[1]);
-    const rings = bl.map(([bx, by, r]) => chaikin(blob(bx, by, r, r * 0.7, 10, p.rng, 0.14), 1));
-    rings.forEach((r) => p.add(0, T.INK, offset(r, 0.22)));
-    rings.forEach((r) => p.add(1, T.MALL_M, r));
-    bl.forEach(([bx, by, r]) => { p.add(2, T.GOLD_D, chaikin(blob(bx + r * 0.22, by + r * 0.32, r * 0.55, r * 0.22, 9, p.rng, 0.15), 1)); p.add(3, T.MALL_L, chaikin(blob(bx - r * 0.2, by - r * 0.22, r * 0.48, r * 0.24, 9, p.rng, 0.18), 1)); });
+    foliage(p, 0, bl.map(([bx, by, r]) => [bx, by, r * 1.12, r * 0.8]), [T.MALL_M, T.BARK_L, T.MALL_L, T.BARK], p.rng);
     if (decks) {
       for (const [f, fw] of decks) {
         const fy = y - h * f;

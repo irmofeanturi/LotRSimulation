@@ -1,6 +1,7 @@
 /** Entdeckungen und Streu-Elemente, Bereich Eriador. Felder und Regeln: ../README.md. */
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
+import { foliage } from "../../hires_fine.js";
 import { MAT, ROOF, TAU, domeRing, fence, house, line, oval, rect, rubble, shape, tufts } from "../../hires_kit.js";
 
 /** Unregelmäßiger organischer Moosfleck (vermeidet gleichmäßige Sechsecke/Ovale). */
@@ -189,16 +190,10 @@ function partyTree(p) {
   // Tief unregelmäßige, zerteilte Laubkrone mit Luftlücken (keine Bilderbuch-Kugel!)
   p.group();
   const sprays = [
-    [-7.6, -9.6, 3.1, 1.8, T.PINE_D, 0], [-4.4, -8.8, 2.5, 1.6, T.LEAF_D, 1],
-    [-4.8, -12.6, 3.3, 2.0, T.PINE_D, 0], [-2.6, -13.6, 2.9, 1.9, T.LEAF_D, 2],
-    [0.2, -11.4, 2.4, 1.6, T.LEAF_D, 1], [3.2, -13.2, 3.0, 1.8, T.PINE_D, 0],
-    [6.6, -10.4, 3.2, 1.9, T.PINE_D, 0], [4.1, -9.2, 2.4, 1.5, T.LEAF_D, 1],
-    [-6.2, -10.6, 2.3, 1.4, T.LEAF_M, 3], [-3.2, -13.2, 2.2, 1.3, T.LEAF_L, 4],
-    [2.6, -12.4, 2.3, 1.3, T.LEAF_M, 3], [5.8, -10.9, 2.1, 1.2, T.LEAF_M, 3],
+    [-7.6, -9.6, 3.1, 1.8], [-4.4, -8.8, 2.5, 1.6], [-4.8, -12.6, 3.3, 2.0], [-2.6, -13.6, 2.9, 1.9], [0.2, -11.4, 2.4, 1.6], [3.2, -13.2, 3.0, 1.8],
+    [6.6, -10.4, 3.2, 1.9], [4.1, -9.2, 2.4, 1.5],
   ];
-  for (const [cx, cy, rx, ry, tone, lvl] of sprays) {
-    shape(p, lvl, tone, chaikin(blob(cx, cy, rx, ry, 7, p.rng, 0.28), 1), 0.13);
-  }
+  foliage(p, 0, sprays.map(([cx, cy, rx, ry]) => [cx, cy, rx * 1.06, ry * 1.1]), [T.LEAF_D, T.PINE_D, T.LEAF_M], p.rng);
   // Zurückhaltende Leinen-Wimpelschnur (nur kurz links/rechts gespannt)
   p.group();
   const tones = [T.WHITE_D, T.STONE_L, T.GOLD_D];

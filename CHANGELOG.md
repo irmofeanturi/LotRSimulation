@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.2.0 (2026-12-26) Neuer Zeichenstil auf der ganzen Karte, Zoom bis 16×
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Ein noch detaillierterer Stil mit realistischer gezeichneten Einzelheiten. Nach der Stilprobe am Pelennor hat der Nutzer die Übertragung auf die ganze Karte beauftragt.
+- **Warum:** Bäume, Büsche und Felsen bestanden aus wenigen glatten Flächen und wirkten aus der Nähe einfach. Der Boden dazwischen war leer.
+- **Änderung:**
+  - `web/js/hires_fine.js` (neu): Laubbäume, Nadelbäume, Düsterwald, Fangorn, Mallorn, Dschungel, tote Bäume, Büsche, Gras und Felsen mit Blattwerk, Ästen, Schraffur, Licht von links und Schlagschatten.
+  - `web/js/ground_layer.js` (neu): feiner Boden mit Grasbüscheln und Körnung. In Mordor, Wüste und Schnee wächst kein Gras.
+  - `web/js/hires_mountains.js`, `hires_art.js`, `hires_fields.js`: Berge und Hügel mit Felsstruktur, Obstgärten und Hecken im selben Blattwerk. Orte werfen einen Schatten.
+  - Einzelne Bäume an Orten gleichen jetzt dem Wald ringsum: Caras Galadhon, Bruchtal, Festbaum, Rhosgobel, Quellhall, Elbenfeuer, stille Bucht und Dörfer in Gondor. Lage der Orte und Zeiten sind unverändert.
+  - `web/js/proj.js`: Der Zoom geht bis 16× statt 10×.
+  - `web/js/hires_worker.js`, `hires_layer.js`, `hires_stamps.js`: Was am Bildschirm zu klein ist, bleibt weg, ferne Pflanzen haben einen einfacheren Umriss. Wird ein Ausschnitt zu groß für den Speicher, zeichnet die Karte ihn gröber, auf Handy und Tablet früher.
+- **Entfernt oder reduziert:** Die alten Baum-, Busch-, Gras- und Felszeichnungen in `hires_art.js`.
+- **Geprüft:** Angesehen im Browser der Claude-App am Mac: Pelennor, Lórien, Moria, Düsterwald, Auenland, Rohan, Fangorn, Mordor, Harad, Forochel und Bruchtal zwischen 1× und 16×, verteilt auf Papier, Farbe und Nacht, dazu der Pelennor und der Düsterwald in iPhone-Größe. Gemessen gegen v3.1.1 an fünf Stellen bei 2200 × 1200: 19 bis 28 statt 15 bis 22 ms je Bild, Start 5,3 statt 4,1 Sekunden. Im normalen Fenster 14 bis 21 ms. Schaukasten Eriador, Rhovanion, Gondor, Bauwerke und Feinschliff 0 Fehler. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `tools/pruefen.py` bestanden. `leistung` misst nur die Pygame-Version und wurde nicht einzeln ausgeführt. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Am Düsterwald braucht die Karte in iPhone-Größe bei 5× mit 1,2 Millionen Dreiecken mehr als die angestrebten 0,8 Millionen. Das sollte auf einem echten iPhone ausprobiert werden. Die Zeichnungen Quellhall, Elbenfeuer und Seil über den Celebrant haben mehr Punkte als der Richtwert im Schaukasten.
+
 ## v3.1.1 (2026-12-26) Große Fenster laufen flüssiger, Zoom bleibt bei 10×
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
