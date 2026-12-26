@@ -90,7 +90,7 @@ function gondor(p, v, o) {
   if (o && o.x > 4130 && o.y < 2150) return abandoned(p, s);
   k < 4 || (o && nearSea(o)) ? GONDOR.village_gondor(p, o ? k : v, o) : [watermill, oliveTerraces, market][k - 4](p, s);
 }
-const nearSea = (o) => o.y > 1985 && o.x < 4060; // Küstendörfer haben schon drei eigene Fassungen
+const nearSea = (o) => o.coast !== -1 && o.y > 1985 && o.x < 4060; // Küstendörfer haben schon drei eigene Fassungen
 
 // ---------------------------------------------------------------------------------------------- Breeland und Eriador
 /** Dorf hinter der Dornhecke, Menschen- und Hobbithäuser nebeneinander. */

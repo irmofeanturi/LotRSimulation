@@ -250,12 +250,12 @@ function byTheSea(o) {
 }
 
 /** Steht hier der Fischerort mit Kaimauer? hires_worker.js rückt ihn ans Ufer oder setzt o.coast auf eine andere Sorte. */
-export const QUAY = 1, BEACH = 2;
-export const wantsQuay = (o) => o.sprite.startsWith("village_gondor") && byTheSea(o) && coastKind(o) === QUAY;
+export const QUAY = 1, BEACH = 2, INLAND = -1;
+export const coastVillage = (o) => (o.sprite.startsWith("village_gondor") && byTheSea(o) ? coastKind(o) : null);
 
 function gondorVillage(p, v, o) {
   const flip = p.rng() < 0.5 ? -1 : 1;
-  if (byTheSea(o)) { COASTAL[o.coast ?? coastKind(o)](p, flip); return; }
+  if (o?.coast !== INLAND && byTheSea(o)) { COASTAL[o.coast ?? coastKind(o)](p, flip); return; }
   tufts(p, 0, 1.4, 12, 3.6);
   [stronghold, vineyard, street, farmstead][v % 4](p, flip);
   if (p.rng() < 0.2) oldStone(p, -flip * 11.6, 3.6, 0.9);

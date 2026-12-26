@@ -126,6 +126,6 @@ export const SCATTER = [
   { id: "gondor-lorbeer", stage: 3, every: 17, scale: 0.8, up: 7.2, half: 2.5, shapes: [[4172, 1860, 26, 80], [4166, 1960, 36, 70], [4166, 1748, 18, 36]], variants: 12, draw: laurel },
   { id: "gondor-schafe", stage: 3, every: 24, scale: 0.95, up: 2.4, half: 5, shapes: [[3752, 1868, 62, 30], [3832, 1900, 56, 34]], variants: 12, draw: sheep },
   { id: "gondor-ziegen", stage: 3, every: 30, scale: 0.85, up: 3.6, half: 5, shapes: [[3380, 1912, 90, 34], [3290, 1885, 60, 28]], variants: 12, draw: goats },
-  { id: "gondor-strandgut", stage: 3, every: 22, scale: 0.85, up: 2.4, half: 4, shapes: [[3420, 2044, 100, 18], [3250, 2064, 60, 16]], variants: 10, draw: driftwood },
-  { id: "gondor-moewen", stage: 2, every: 24, scale: 0.9, up: 6, half: 5, shapes: [[3566, 2066, 44, 30], [3640, 2076, 60, 24], [3766, 2096, 70, 22], [3930, 2112, 46, 22]], variants: 10, draw: gulls },
+  { id: "gondor-strandgut", shore: true, stage: 3, every: 22, scale: 0.85, up: 2.4, half: 4, shapes: [[3420, 2044, 100, 18], [3250, 2064, 60, 16]], variants: 10, draw: driftwood },
+  { id: "gondor-moewen", on: "water", stage: 2, every: 24, scale: 0.9, up: 6, half: 5, shapes: [[3566, 2066, 44, 30], [3640, 2076, 60, 24], [3766, 2096, 70, 22], [3930, 2112, 46, 22]], variants: 10, draw: gulls },
 ];

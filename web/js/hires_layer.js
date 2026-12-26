@@ -428,7 +428,7 @@ export function initHiresLayer(map) {
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
       map.getSource("hires-landmarks")?.setData(placesUrl);
-    } else if (data.type === "water" || data.type === "springs") {
+    } else if (["water", "springs", "coastline"].includes(data.type)) {
       waterUrls[data.type] = data.url;
       joinWater();
     } else if (data.type === "labels") {

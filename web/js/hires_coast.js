@@ -2,8 +2,11 @@
  * Küste (hires_coast.js): prüft gegen die gezeichnete Uferlinie statt gegen das grobe Bodenraster.
  *   waterMask    liegt ein Punkt im Wasser? Ein Bit je Daten-Pixel, gefüllt aus den Flächen der Karte
  *   openMouths   öffnet die Uferlinie, wo ein Bach mündet, und führt sie als Trichter an den Bach heran
- *   moorAt       legt eine Kaimauer an die Uferlinie
- *   ashore       rückt Bäume, Büsche und Häuser, deren Fuß im Wasser stünde, an Land
+ *   brookMask    dasselbe für die Bäche
+ *   moorAt       legt eine Kaimauer oder einen Bootsstrand an die Uferlinie
+ *   nearest      sucht den nächsten Platz, der eine Bedingung erfüllt
+ *   tideLines    Tiefenlinien im Núrnen-Meer
+ *   wavesWithLand  lässt Wellenringe ohne Insel weg
  */
 
 import { dataToLngLat, lngLatToData, DATA_H, DATA_W } from "./proj.js";
@@ -132,24 +135,93 @@ export function openMouths(features, wet) {
 }
 
 // ---------------------------------------------------------------------------------------------- Füße an Land
-const STEPS = Array.from({ length: 11 }, (_, i) => 1.5 + i * 1.5), TURNS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6);
-
-/** Versatz, mit dem ein Kai der halben Breite w am Ufer liegt: Kante bei y + deck trocken, bei y + face Wasser. null: kein Platz. */
-export function moorAt(wet, x, y, w, deck, face) {
-  const at = [-1, -0.6, -0.2, 0.2, 0.6, 1];
+/**
+ * Versatz, mit dem ein Ort der halben Breite w am Ufer liegt: Kante bei y + deck trocken, bei y + face Wasser.
+ * need: an wie vielen von sechs Stellen vorn Wasser stehen muss. brook: Bäche, die nicht hindurchlaufen dürfen. null: kein Platz.
+ */
+export function moorAt(wet, brook, free, x, y, w, deck, face, need = 5) {
+  const at = [-1, -0.6, -0.2, 0.2, 0.6, 1], count = (test, px, py) => at.reduce((n, k) => n + (test(px + k * w, py) ? 1 : 0), 0);
   let best = null, score = 0;
   for (let dy = -14; dy <= 14; dy++) for (let dx = -18; dx <= 18; dx += 1.5) {
-    if (at.some((k) => wet(x + dx + k * w, y + dy + deck - 5)) || at.filter((k) => wet(x + dx + k * w, y + dy + deck)).length > 2) continue;
-    const s = at.filter((k) => wet(x + dx + k * w, y + dy + face) && wet(x + dx + k * w, y + dy + face + 3)).length * 6 - Math.hypot(dx, dy) - at.filter((k) => wet(x + dx + k * w, y + dy + deck)).length * 5;
-    if (s > score && at.filter((k) => wet(x + dx + k * w, y + dy + face)).length >= 5) { score = s; best = [dx, dy]; }
+    const px = x + dx, py = y + dy;
+    if (count(wet, px, py + deck - 5) || count(brook, px, py + deck - 4) || count(brook, px, py + deck - 1)) continue;
+    const over = count(wet, px, py + deck), front = count(wet, px, py + face);
+    if (over > 2 || front < need || !free(px, py)) continue;
+    const s = count((a, b) => wet(a, b) && wet(a, b + 3), px, py + face) * 6 - Math.hypot(dx, dy) - over * 5;
+    if (s > score) { score = s; best = [dx, dy]; }
   }
   return best;
 }
 
-/** Kleinster Versatz [dx, dy], mit dem der Fuß (Mitte x, y, halbe Breite w) trocken steht. null: kein Platz in der Nähe. */
-export function ashore(wet, x, y, w) {
-  const dry = (dx, dy) => ![-1, -0.5, 0, 0.5, 1].some((k) => wet(x + dx + k * w, y + dy)) && !wet(x + dx, y + dy + 0.8) && !wet(x + dx, y + dy - 0.8);
-  if (dry(0, 0)) return [0, 0];
-  for (const d of STEPS) for (const a of TURNS) { const dx = Math.cos(a) * d, dy = Math.sin(a) * d; if (dry(dx, dy)) return [dx, dy]; }
+/** Bäche als Maske, wie waterMask: Hier soll kein Haus und kein Baumstamm stehen. */
+export function brookMask(features) {
+  const bits = new Uint8Array((DATA_W * DATA_H) >> 3);
+  for (const { properties: { kind, w = 1 }, geometry } of features) {
+    if (kind !== "stream") continue;
+    const r = halfWidth(w) + 0.35;
+    for (const line of geometry.coordinates) {
+      let [ax, ay] = lngLatToData(...line[0]);
+      for (let i = 1; i < line.length; i++) {
+        const [bx, by] = lngLatToData(...line[i]), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.6));
+        for (let j = 0; j <= n; j++) for (const [ox, oy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) {
+          const px = Math.floor(ax + ((bx - ax) * j) / n + ox), py = Math.floor(ay + ((by - ay) * j) / n + oy), k = py * DATA_W + px;
+          if (px >= 0 && py >= 0 && px < DATA_W && py < DATA_H) bits[k >> 3] |= 1 << (k & 7);
+        }
+        ax = bx; ay = by;
+      }
+    }
+  }
+  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), k = j * DATA_W + i; return i >= 0 && j >= 0 && i < DATA_W && j < DATA_H && ((bits[k >> 3] >> (k & 7)) & 1) === 1; };
+}
+
+/**
+ * Ufer des Núrnen-Meers. tide: Tiefenlinien nur dort, wo es breit ist, in den schmalen Flussarmen lägen sie übereinander (Wasser rechts
+ * der Linie). salt: Salzkruste, mit groben Schritten geführt, sonst wirft der breite Strich an engen Spitzen Zacken.
+ */
+export function tideLines(features, wet) {
+  const lines = [], salt = [];
+  for (const { properties: { kind }, geometry } of features) {
+    if (kind !== "bitter") continue;
+    for (const ring of geometry.coordinates) {
+      const pts = ring.map((q) => lngLatToData(...q));
+      let last = null;
+      const coarse = pts.filter((q) => { if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 4) return false; last = q; return true; });
+      salt.push([...coarse, coarse[0]].map((q) => dataToLngLat(...q)));
+      const wide = (i, s) => {
+        const a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (-(b[1] - a[1]) / l) * s, ny = ((b[0] - a[0]) / l) * s;
+        return [2, 5, 8, 11, 14].every((d) => wet(pts[i][0] + nx * d, pts[i][1] + ny * d));
+      };
+      const right = pts.filter((_, i) => wide(i, 1)).length >= pts.filter((_, i) => wide(i, -1)).length ? 1 : -1;
+      let run = [];
+      const close = () => { if (run.length > 6) lines.push(right > 0 ? run : run.reverse()); run = []; };
+      ring.forEach((q, i) => { if (wide(i, right)) run.push(q); else close(); });
+      close();
+    }
+  }
+  return [["tide", lines], ["salt", salt]].filter(([, l]) => l.length).map(([kind, coordinates]) => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiLineString", coordinates } }));
+}
+
+/** Wellenringe ohne Insel darin weglassen: Sie sähen aus wie eine vergessene Insel. */
+export function wavesWithLand(features, wet) {
+  return features.map((f) => {
+    if (!/^wave/.test(f.properties.kind)) return f;
+    return { ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.filter((line) => {
+      const [a, b] = [line[0], line.at(-1)];
+      if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1e-6) return true;
+      const pts = line.map((q) => lngLatToData(...q)), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (Math.hypot(x1 - x0, y1 - y0) > 160) return true;
+      for (let y = Math.floor(y0) + 0.5; y < y1; y++) for (let x = Math.floor(x0) + 0.5; x < x1; x++) if (!wet(x, y)) return true;
+      return false;
+    }) } };
+  });
+}
+
+const TURNS = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
+
+/** Kleinster Versatz [dx, dy] bis reach, mit dem ok(dx, dy) gilt. null: kein Platz in der Nähe. */
+export function nearest(ok, reach) {
+  if (ok(0, 0)) return [0, 0];
+  for (let d = 1.5; d <= reach; d += 1.5) for (const a of TURNS) { const dx = Math.cos(a) * d, dy = Math.sin(a) * d; if (ok(dx, dy)) return [dx, dy]; }
   return null;
 }

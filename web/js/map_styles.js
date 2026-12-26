@@ -524,10 +524,10 @@ const worldWidth = (w) => ["interpolate", ["exponential", 2], ["zoom"], 0, (w * 
 /** Ufer des Núrnen-Meers: Salzkruste an Land (i = 0), im Wasser zwei feine Tiefenlinien. */
 function saltShore(pal, i) {
   return {
-    id: `bitter-shore-${i}`, type: "line", source: "water", filter: ["==", ["get", "kind"], "bitter"], layout: { "line-join": "round" },
+    id: `bitter-shore-${i}`, type: "line", source: "water", filter: ["==", ["get", "kind"], i ? "tide" : "salt"], layout: { "line-join": "round", "line-cap": "round" },
     paint: {
-      "line-color": i ? pal.bitterDeep : pal.bitterSalt, "line-width": worldWidth([4.6, 0.5, 0.34][i]), "line-blur": worldWidth([2, 0.1, 0.1][i]),
-      "line-offset": worldWidth([-0.8, 2, 4.4][i]), "line-opacity": [0.5, 0.42, 0.26][i],
+      "line-color": i ? pal.bitterDeep : pal.bitterSalt, "line-width": worldWidth([6.2, 0.5, 0.34][i]), "line-blur": worldWidth([2, 0.1, 0.1][i]),
+      "line-offset": worldWidth([0, 2, 4.4][i]), "line-opacity": [0.5, 0.42, 0.26][i],
     },
   };
 }

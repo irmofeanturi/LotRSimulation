@@ -31,8 +31,8 @@ import { growForest } from "./hires_forest.js";
 import { chooseLooks, paintLooks } from "./hires_stamps.js";
 import { rangeAt } from "./ranges.js";
 import { shoreShift } from "./shore.js";
-import { BEACH, QUAY, wantsQuay } from "./areas/gondor/villages.js";
-import { ashore, moorAt, openMouths, waterMask } from "./hires_coast.js";
+import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
+import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
@@ -85,6 +85,7 @@ const VERTEX_BYTES = 16; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem 
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
+let brook = () => false; // oder ein Bach?
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let looks = [];         // Vertreter für die Übersichts-Bilder
@@ -113,8 +114,9 @@ async function init(origin, peaks, names) {
   ]);
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water) {
+    brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
-    postMessage({ type: "water", url: toBlobUrl(openMouths(water.features, wet).features) });
+    postMessage({ type: "water", url: toBlobUrl([...openMouths(water.features, wet).features, ...tideLines(water.features, wet)]) });
   }
   const mordor = [];
   const dunes = [];
@@ -159,10 +161,15 @@ async function init(origin, peaks, names) {
     });
   }
   if (water) {
-    for (const o of objects.filter(wantsQuay)) { // Kaimauer an die Uferlinie, sonst Bootsstrand
-      const to = moorAt(wet, o.x, o.y, 8.8, 2.6, 6.6);
-      o.coast = to ? QUAY : BEACH;
-      if (to) { o.sort += Math.round(to[1]); o.x += to[0]; o.y += to[1]; o.moved = true; }
+    const sites = objects.filter((o) => /^(village|marsh_|ruin|vineyard|field)/.test(o.sprite)).concat(places);
+    for (const o of objects) { // Fischerorte ans Ufer: Kaimauer, sonst Bootsstrand. Ohne Wasser in der Nähe ein Dorf wie im Binnenland
+      const kind = coastVillage(o), free = (x, y) => !sites.some((s) => s !== o && Math.abs(s.x - x) < 20 && Math.abs(s.y - y) < 11);
+      if (kind === null) continue;
+      let to = kind === QUAY ? moorAt(wet, brook, free, o.x, o.y, 8.8, 2.6, 6.6) : null;
+      o.coast = to ? QUAY : kind === QUAY ? BEACH : kind;
+      to ??= moorAt(wet, brook, free, o.x, o.y, 8.8, 7, 10.5, 3);
+      if (!to) { o.coast = INLAND; continue; }
+      settle(o, to); o.moored = true;
     }
     drain(objects);
   }
@@ -177,6 +184,7 @@ async function init(origin, peaks, names) {
   const extents = { ...placeExtents(places), ...heroes };
   postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(DETAILS)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
+  if (water) mountainsAshore(objects);
   const ways = readRoads(roads.features);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -227,24 +235,66 @@ async function init(origin, peaks, names) {
     return o ? { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties: { ...f.properties, sprite: o.look.lookId, scale: o.scale / o.look.scale, sort_key: o.sort } } : f;
   }));
   postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
+  if (water) {
+    const sea = await getJSON(`${origin}/data/coastline.geojson`).catch(() => null);
+    if (sea) postMessage({ type: "coastline", url: toBlobUrl(wavesWithLand(sea.features, wet)) });
+  }
 }
 
-const ON_LAND = /^(tree_|dead_tree|bush|grass|rock|village|ruin|barrow|field|vineyard|marsh_|detail_standing|orc_camp|elven_spire)/;
-/** Was im Wasser stünde, rückt ans Ufer. Findet sich in der Nähe kein trockener Platz, entfällt es. Benannte Orte bleiben. */
+const ON_LAND = /^(tree_|dead_tree|bush|grass|rock|village|ruin|barrow|field|vineyard|marsh_|detail_standing|detail_tall_pine|detail_gnarled|detail_mallorn|orc_camp|elven_spire|mordor_|oasis|dune|ice_floe)/;
+/** Halbe Breite und Reihen [von, bis] unter der Mitte, auf denen ein Bauwerk oder Tümpel steht. */
+const BASE = [[/^village/, 11, 0, 7], [/^(marsh_|mordor_|oasis|dune)/, 11, -4, 4.5], [/^(field|vineyard)/, 10, -4, 5], [/^(ruin|barrow|orc_camp|elven_spire|detail_standing)/, 6.5, 0, 4.5]];
+
+function settle(o, [dx, dy]) {
+  if (dx || dy) { o.x += dx; o.y += dy; o.sort += Math.round(dy); o.moved = true; }
+}
+
+const moved = []; // gerückte Dörfer: Dort fällt der Wald, auch der später gewachsene
+
+/** Was im Wasser oder auf einem Bach stünde, rückt daneben. Findet sich kein Platz, entfällt es. Benannte Orte bleiben. */
 function drain(list) {
+  const soggy = (x, y) => wet(x, y) || brook(x, y);
+  const sites = [];
+  for (const o of list) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) sites.push([o, b[1] * 0.85]); }
   let n = 0;
   for (const o of list) {
-    const strewn = o.sprite === "streu";
-    if (o.coast === QUAY) { list[n++] = o; continue; } // steht schon am Kai
+    const strewn = o.sprite === "streu", tree = /tree|pine|oak|mallorn/.test(o.sprite), base = BASE.find(([k]) => k.test(o.sprite));
+    if (o.moored) { if (!moved.includes(o)) moved.push(o); list[n++] = o; continue; } // liegt schon am Ufer
     if (strewn ? o.d.on === "water" || o.d.under : !ON_LAND.test(o.sprite) || o.f?.properties.name_de) { list[n++] = o; continue; }
-    const tree = /tree/.test(o.sprite), foot = tree ? o.h * 0.45 : strewn || /^(field|vineyard|marsh)/.test(o.sprite) ? 0 : 2.5, half = tree ? o.w * 0.12 : strewn ? (o.d.half ?? 2) * o.scale * 0.75 : o.w * 0.34;
-    const shift = ashore(wet, o.x, o.y + foot, half);
-    if (!shift) continue;
-    if (shift[0] || shift[1]) { o.x += shift[0]; o.y += shift[1]; o.sort += Math.round(shift[1]); o.moved = true; }
+    let to;
+    if (o.sprite.startsWith("ice_floe")) { // Eis treibt im Wasser, nicht auf dem Strand
+      const r = Math.max(6, o.w * 0.62);
+      to = nearest((dx, dy) => [0.55, 1.1].every((k) => TURN8.every(([a, b]) => wet(o.x + dx + a * r * k, o.y + dy + b * r * k * 0.7))), 21);
+    } else if (base) {
+      const [, half, y0, y1] = base, stand = (test) => (dx, dy) => {
+        for (let k = -4; k <= 4; k++) for (let j = 0; j <= 3; j++) if (test(o.x + dx + (k / 4) * half, o.y + dy + y0 + ((y1 - y0) * j) / 3)) return false;
+        return true;
+      };
+      if (stand(soggy)(0, 0)) to = [0, 0];
+      else {
+        const near = sites.filter(([s]) => Math.abs(s.x - o.x) < 45 && Math.abs(s.y - o.y) < 32), alone = (dx, dy) => !near.some(([s, r]) => s !== o && Math.abs(s.x - o.x - dx) < half + r && Math.abs(s.y - o.y - dy) < 9);
+        const [dry, onland] = [stand(soggy), stand(wet)];
+        to = nearest((dx, dy) => dry(dx, dy) && alone(dx, dy), 22) ?? nearest((dx, dy) => onland(dx, dy) && alone(dx, dy), 22);
+      }
+      if (to && (to[0] || to[1]) && /^village/.test(o.sprite)) moved.push(o);
+    } else {
+      const foot = o.y + (tree ? o.h * 0.45 : strewn ? 0 : 2.5), half = tree ? o.w * 0.1 : strewn ? (o.d.half ?? 2) * o.scale * 0.8 : o.w * 0.34;
+      const dry = (dx, dy) => [-1, -0.5, 0, 0.5, 1].every((k) => !soggy(o.x + dx + k * half, foot + dy)) && !soggy(o.x + dx, foot + dy + 0.8) && !soggy(o.x + dx, foot + dy - 0.8);
+      const crown = (dx, dy) => TURN8.filter(([a, b]) => wet(o.x + dx + a * o.w * 0.42, o.y + dy + b * o.h * 0.4)).length < 3; // auch die Krone hängt nicht über dem Wasser
+      const beach = (dx, dy) => [1.5, 3, 4.5].some((d) => wet(o.x + dx, foot + dy + d) || wet(o.x + dx - d, foot + dy) || wet(o.x + dx + d, foot + dy)); // Strandgut liegt am Spülsaum
+      to = nearest(tree ? (dx, dy) => dry(dx, dy) && crown(dx, dy) : strewn && o.d.shore ? (dx, dy) => dry(dx, dy) && beach(dx, dy) : dry, strewn && o.d.shore ? 24 : 15);
+    }
+    if (!to) continue;
+    settle(o, to);
     list[n++] = o;
   }
   list.length = n;
+  if (!moved.length) return;
+  n = 0; // wohin ein Dorf gerückt ist, fällt der Wald
+  for (const o of list) if (!/tree|^bush|^rock/.test(o.sprite) || !moved.some((v) => Math.abs(o.x - v.x) < 11 && o.y + o.h * 0.45 > v.y - 3 && o.y + o.h * 0.45 < v.y + 12)) list[n++] = o;
+  list.length = n;
 }
+const TURN8 = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
 
 /** Drängt sich ein Symbol so dicht hinter oder neben einen benannten Ort, dass man ihn schlechter erkennt? */
 function crowding(features) {
@@ -306,6 +356,28 @@ function settleMountains(mountains, places) {
       Object.assign(o, { scale: o.scale * k, w: o.w * k, h: o.h * k, y: foot - o.h * k * MTN_FOOT, moved: true });
     }
   }
+}
+
+/** Berge stehen auf dem Land: Auf einer kleinen Insel wird der Berg kleiner, bis sein Fuß darauf passt. Sonst entfällt er. */
+function mountainsAshore(objects) {
+  let n = 0;
+  for (const o of objects) {
+    if (!/^(mtn_|detail_alpine|hill|desert_mesa)/.test(o.sprite) || o.big || !o.w || o.f?.properties.name_de) { objects[n++] = o; continue; }
+    const at = footDy(o.sprite, o.h) / o.h, foot = o.y + o.h * at;
+    const stands = (k) => (dx, dy) => {
+      let sea = 0;
+      for (const a of [-0.46, -0.3, -0.15, 0, 0.15, 0.3, 0.46]) for (const b of [0, 0.14]) if (wet(o.x + dx + a * o.w * k, foot + dy - b * o.h * k)) sea++;
+      return sea < 2;
+    };
+    let k = 1, to = null;
+    for (; k > 0.3 && !to; k -= 0.15) to = nearest(stands(k), 9);
+    if (!to) continue;
+    k += 0.15;
+    if (k < 0.99) { const y = foot - o.h * k * at; Object.assign(o, { scale: (o.scale ?? 1) * k, w: o.w * k, h: o.h * k, y, moved: true }); }
+    settle(o, to);
+    objects[n++] = o;
+  }
+  objects.length = n;
 }
 
 /** Steht an einer Stelle schon ein Berg, ein Haus, ein Baum, ein Ort oder eine Entdeckung? */

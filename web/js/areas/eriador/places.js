@@ -220,18 +220,21 @@ function rivendell(p) {
 function weathertop(p) {
   const y0 = -15.2, hill = chaikin([[-23, 3.4], [-18, 0.8], [-14.2, -3], [-11, -7], [-8.8, -10.8], [-7.2, -13.6], [-5.6, y0], [-1, y0 - 0.5], [4, y0 - 0.3], [6.6, -14.2], [8.4, -11.2], [10.8, -7.4], [14.4, -3.2], [18.6, 0.6], [23, 3.4], [12, 5.2], [0, 5.8], [-12, 5.2]], 2);
   const foot = fx({ foot: { y: 5.8, len: 11 } }), dim = fx({ a: 0.55, foot: { y: 5.8, len: 11 } }), dry = fx({ soft: true, a: 0.42 }), thin = fx({ a: 0.6 });
+  // Dunklerer Saum in der Ebene, damit sich der Berg vom hellen Grasland löst
+  for (const [k, a] of [[1.16, 0.16], [1.08, 0.2]]) p.add(0, T.SHADOW, oval(1.4, 3.6, 21 * k, 3.6 * k, 40), fx({ soft: true, a }));
   p.group();
   p.add(0, T.INK, hill.map(([x, y]) => [x * 1.008, y - 0.12]), foot);
-  p.add(1, T.HILL_M, hill, foot);
-  for (const [x, y, rx, ry] of [[-9, -3, 6, 4], [-4.4, -9, 3.4, 4], [2, -4, 6, 4.6], [9, -2.4, 5, 3]]) for (const k of [1, 0.8]) p.add(2, T.THATCH, blob(x, y, rx * k, ry * k, 12, p.rng, 0.2), dry); // trockenes Gras wie in der Ebene
+  p.add(1, T.CAIRN, hill, foot);
+  for (const [x, a] of [[-13, 0.16], [-8, 0.16], [-4, 0.14]]) p.add(1, T.ROCK_L, clip(hill, x + 6, 6, x, -17), fx({ a, foot: { y: 5.8, len: 11 } })); // Licht von links
+  for (const [x, y, rx, ry] of [[-9, -1.6, 6, 2.6], [1, -1.4, 7, 2.6], [10, -0.8, 5, 2.2]]) for (const k of [1, 0.8]) p.add(2, T.MOSS, blob(x, y, rx * k, ry * k, 12, p.rng, 0.2), dry); // nur am Fuß trockenes Gras
   // Schattenseite in drei Lagen, damit der Hang rund wirkt
-  for (const [a, b] of [[1.6, 5.4], [4.2, 10], [6.2, 14.6]]) p.add(3, T.HILL_D, clip(hill, a, -17, b, 6), fx({ a: 0.3, foot: { y: 5.8, len: 11 } }));
+  for (const [a, b] of [[1.6, 5.4], [4.2, 10], [6.2, 14.6]]) p.add(3, T.ROCK_D, clip(hill, a, -17, b, 6), fx({ a: 0.3, foot: { y: 5.8, len: 11 } }));
   // Rippen und Gras folgen dem Gefälle
   const half = (y) => lerp(6, 21, Math.max(0, (y - y0) / 18.4) ** 1.25);
   p.group();
-  for (let i = 0; i < 90; i++) {
-    const y = lerp(-13, 3, p.rng() ** 0.8), u = p.rng() * 1.8 - 0.9, x = u * half(y), l = 0.6 + p.rng() * 1.5;
-    line(p, 0, u > 0.1 ? T.HILL_D : p.rng() < 0.5 ? T.HILL_D : T.GRASS, [[x, y], [x + u * l * 0.75, y + l]], 0.14, 0.03, thin);
+  for (let i = 0; i < 34; i++) {
+    const y = lerp(-8, 3, p.rng() ** 0.6), u = p.rng() * 1.8 - 0.9, x = u * half(y), l = 0.6 + p.rng() * 1.5;
+    line(p, 0, u > 0.1 ? T.ROCK_D : T.MOSS, [[x, y], [x + u * l * 0.75, y + l]], 0.14, 0.03, thin);
   }
   // Fels bricht rings um den Gipfel und an einzelnen Stellen am Hang durch
   for (const [x, y, w, h] of [[-4.2, -12.2, 4.6, 3], [0.6, -12.4, 5.6, 2.9], [4.8, -12, 5, 3.2], [-6.6, -9.6, 5.4, 3.6], [-1.8, -9.4, 5, 2.8], [2.6, -8.8, 4.4, 2.4], [6.8, -9, 5, 3.4], [-9.8, -5.4, 4, 1.8], [-3.6, -5, 3, 1.2], [9.8, -4.4, 4.2, 1.7], [3.6, -4, 2.4, 1], [-13.4, -0.8, 3, 1.1]]) outcrop(p, x, y, w, h);
@@ -836,7 +839,7 @@ export const PLACES = {
   landmark_hobbiton: { draw: hobbiton, scale: 1.1, up: 18, down: 9 },
   landmark_bree: { draw: bree, scale: 0.95, up: 14, down: 9 },
   landmark_rivendell: { draw: rivendell, scale: 1.05, up: 26, down: 9 },
-  landmark_weathertop: { draw: weathertop, scale: 0.85, up: 23, down: 6 },
+  landmark_weathertop: { draw: weathertop, scale: 0.98, up: 23, down: 6 },
   landmark_annuminas: { draw: annuminas, scale: 0.75, up: 15, down: 9 },
   landmark_fornost: { draw: (p) => ruinedCity(p, { keep: true }), scale: 0.75, up: 15, down: 7 },
   landmark_tharbad: { draw: tharbad, scale: 0.75, up: 16, down: 16 },

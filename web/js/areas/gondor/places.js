@@ -195,14 +195,13 @@ function dolAmroth(p) {
   shape(p, 1, T.ROOF_BD, [[1.8, -29.8], [8, -29.2], [7.2, -27.6], [8.2, -26], [1.8, -25.6]], 0.12);
   line(p, 3, T.WHITE, chaikin([[3.2, -27], [4.6, -26.6], [5.6, -27.2], [5.3, -28.4], [6.1, -28.6]], 2, false), 0.42, 0.14);
   p.add(3, T.WHITE, [[3.2, -27.1], [4.2, -28.4], [4.8, -26.9]]);
-  // Landseite: der Fels läuft in Geröll und Wiese aus, ein Fahrweg führt an seinen Fuß
+  // Landseite: der Fels läuft in Geröll und Wiese aus
   tufts(p, 16, 4.4, 8, 2.2); rubble(p, 15, 4.6, 6, 9, MAT.stone);
-  path(p, [[28, 6.6], [23, 6.4], [18, 5]], 1.7, 1, T.SAND_D);
   nature(p, "bush_1", 20.6, 4.6, 3.4, 2.8); nature(p, "rock_1", 11.4, 6, 3, 2.4);
   // Kai unter der Klippe, vom Land her zugänglich, davor das Schwanenschiff
   bank(p, [[5.9, 5], [6.8, 8], [6.9, 10.6], [5.7, 13.6]], { side: -1, reeds: 0, stones: 8 });
   quay(p, [[-9, 5.4], [-3, 6], [2, 6.4], [6, 7.6]], { face: 1.8, back: [0, -1.5] });
-  const ship = (pts) => pts.map(([x, y]) => [x + 9.6, y + 2.4]);
+  const ship = (pts) => pts.map(([x, y]) => [x + 7.6, y + 5]);
   p.group();
   shape(p, 0, T.WHITE, ship([[-24.6, 7], [-22.6, 9.6], [-16, 9.8], [-12.6, 7], [-13.8, 6.6], [-16, 7.8], [-22, 7.8]]), 0.16);
   p.add(2, T.WHITE_D, ship([[-23.4, 8.6], [-22.6, 9.6], [-16, 9.8], [-14.6, 8.6]]));

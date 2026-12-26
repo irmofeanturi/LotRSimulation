@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.6.1 (2026-12-26) Ganze Küste aufgeräumt, Wetterspitze hebt sich ab
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die gesamte Küste noch einmal prüfen, weil weiter einzelne Elemente deplatziert sind. Die Wetterspitze soll sich vom Grün der Umgebung abheben und selbst weniger grün sein.
+- **Warum:** v3.6.0 prüfte nur einen Punkt am Fuß, nicht die ganze Grundfläche, und keine Bäche. Berge, Eisschollen und die Gruben in Mordor wurden gar nicht geprüft.
+- **Änderung:**
+  - Grundfläche (`hires_worker.js`, `hires_coast.js`): Dörfer, Ruinen, Felder, Sümpfe, Oasen, Dünen und Gruben brauchen für ihre ganze Grundfläche trockenen Boden, möglichst auch abseits der Bäche. Baumkronen hängen kaum noch über Wasser. Was keinen Platz findet, entfällt.
+  - Fischerdörfer in Gondor (`areas/gondor/villages.js`, `pakete/stimmung/doerfer.js`): Kaimauer oder Bootsstrand direkt am Ufer. Ohne Wasser in der Nähe stehen dort Dörfer wie im Binnenland, ohne Boote. Gerückte Dörfer überdecken sich nicht, der Wald macht ihnen Platz.
+  - Berge auf kleinen Inseln werden kleiner, bis sie darauf passen. Eisschollen treiben nur noch im Wasser. Strandgut liegt am Spülsaum.
+  - Wellenringe ohne Insel darin entfallen. Im Núrnen-Meer keine hellen Zacken mehr an den Flussenden, Tiefenlinien nur noch, wo es breit ist (`map_styles.js`).
+  - Einzelne Stellen: Netzfischer und Küstenfeuer in Belfalas versetzt, Ufersteine in Dol Amroth angepasst.
+  - Wetterspitze (`areas/eriador/places.js`): graubrauner Fels statt grünem Hang, Moos und Gras nur am Fuß, dunkler Saum in der Ebene, etwas größer.
+- **Entfernt oder reduziert:** der orange Fahrweg in Dol Amroth, lose Wellenringe, Symbole ohne trockenen Platz.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `pruefen` bestanden. `leistung.py` allein: Schieben 7,09 ms, Zoomen 10,49 ms im Mittel. Alle neun Schaukästen melden 0 Fehler. Küsten im eingebauten Browser in Farbe abgefahren, Lindon bis Umbar meist bei 7- bis 10-fach, der Rest bei 4- bis 7-fach. In Papier und Nacht nur die Wetterspitze und die Anduin-Mündung. Karte bereit nach 1,7 s. Eine Zwischenfassung brauchte 3,3 s, die Ursache ist behoben.
+- **Offen:** Safari, echtes iPhone und iPad sowie große Fenster nicht geprüft. Die fernen Küsten nicht aus der Nähe angesehen, dort können einzelne Kleinigkeiten bleiben.
+
 ## v3.6.0 (2026-12-26) Saubere Küsten, ruhigere Berge
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
