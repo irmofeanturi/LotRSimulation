@@ -351,11 +351,15 @@ function stream(p, banks) {
 }
 export function pond(p, x, y, rx, ry) { water(p, chaikin(blob(x, y, rx, ry, 18, p.rng, 0.05), 1), x, y, rx, ry); }
 
+const FALL = fx({ a: 0.82, feather: 0.12 }), FALL_INK = fx({ a: 0.4 });
 /** Wasserfall von (x, y0) bis y1. */
 export function waterfall(p, x, y0, y1, w) {
   p.group();
-  p.add(0, T.INK, [[x - w / 2 - 0.2, y0], [x + w / 2 + 0.2, y0], [x + w * 0.62 + 0.2, y1], [x - w * 0.62 - 0.2, y1]]);
-  p.add(1, T.WATER_L, [[x - w / 2, y0], [x + w / 2, y0], [x + w * 0.62, y1], [x - w * 0.62, y1]]);
+  // Kante oben rund über den Fels gelegt, Seiten ungleich, unten in Gischt aufgelöst
+  const N = 7, edge = (s, d) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [x + s * (w * (0.34 + 0.28 * Math.min(1, t * 1.6)) + d + (i && i < N ? (p.rng() - 0.5) * w * 0.12 : 0)), lerp(y0, y1, t)]; });
+  const fall = (d) => [[x, y0 - w * 0.12 - d], ...edge(1, d), ...edge(-1, d).reverse()];
+  p.add(0, T.INK, fall(0.14), FALL_INK);
+  p.add(1, T.WATER_L, fall(0), FALL);
   const n = Math.max(3, Math.round(w * 2.6));
   for (let i = 0; i < n; i++) {
     const f = (i + 0.5) / n - 0.5, len = 0.3 + p.rng() * 0.6, s = p.rng() * (1 - len);
@@ -457,10 +461,18 @@ export function rubble(p, x, y, rx, n, m = MAT.stone) {
 
 export function path(p, pts, w0, w1, tone = T.EARTH) {
   p.group();
-  const c = chaikin(pts, 2, false);
-  p.add(0, tone, ribbon(c, w0, w1), PATH_FX);
+  const c = chaikin(pts, 2, false), n = c.length - 1, ph = p.rng() * TAU; // Enden laufen aus, der Rand ist ungleich ausgetreten
+  const long = n < 8 ? Array.from({ length: 13 }, (_, i) => { const f = (i / 12) * n, k = Math.min(n - 1, Math.floor(f)); return [lerp(c[k][0], c[k + 1][0], f - k), lerp(c[k][1], c[k + 1][1], f - k)]; }) : c;
+  const m = long.length - 1, l = [], r = [];
+  long.forEach(([x, y], i) => {
+    const [ax, ay] = long[Math.max(0, i - 1)], [bx, by] = long[Math.min(m, i + 1)], d = Math.hypot(bx - ax, by - ay) || 1, t = i / m;
+    const end = Math.min(1, Math.min(t, 1 - t) * 6 + 0.35), w = lerp(w0, w1, t) * 0.5 * end, nx = -(by - ay) / d, ny = (bx - ax) / d;
+    const a = w * (1 + 0.2 * Math.sin(t * 17 + ph)), b = w * (1 + 0.2 * Math.sin(t * 13 + ph * 2));
+    l.push([x + nx * a, y + ny * a]); r.push([x - nx * b, y - ny * b]);
+  });
+  p.add(0, tone, l.concat(r.reverse()), PATH_FX);
 }
-const PATH_FX = fx({ a: 0.75, feather: 0.4 });
+const PATH_FX = fx({ a: 0.62, feather: 0.7 });
 
 export function fence(p, x0, x1, y, h = 1.2) {
   p.group();

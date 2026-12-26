@@ -34,9 +34,11 @@ import { shoreShift } from "./shore.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
+import { belongs, buildSpring, footpaths, groundingOf, isBuilt, springsOf } from "./hires_grounding.js";
 
 const CELL = 96;
 const BRIDGE_SORT = 7000; // Brücken liegen über den Wegen (hires_roads.js), beides über Feldern
+const BURNT_RADIUS = 24; // so nah steht ein Bauwerk selbst auf Asche
 const WASTE_RADIUS = 60; // Umkreis um Mordor-Symbole, in dem nichts Grünes wächst
 /** Der Dunkle Turm braucht freien Himmel: Kasten, in dem keine Berge stehen. */
 const TOWER_SKY = [BARAD_DUR_POS[0] - 24, BARAD_DUR_POS[1] - 48, BARAD_DUR_POS[0] + 24, BARAD_DUR_POS[1] + 16];
@@ -79,6 +81,7 @@ const SOFT = { soft: true };
 const VERTEX_BYTES = 16; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
+let wet = () => false;  // liegt hier Wasser?
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let looks = [];         // Vertreter für die Übersichts-Bilder
@@ -96,14 +99,16 @@ function toBlobUrl(features) {
 }
 
 async function init(origin, peaks, names) {
-  const [, ground, dims, roads, ...files] = await Promise.all([
+  const [, ground, dims, roads, water, ...files] = await Promise.all([
     loadRegions(),
     loadGround(`${origin}/data/ground.bin`),
     getJSON(`${origin}/sprites/papier/sprite@2x.json`), // Maße sind in allen Stilen gleich
     getJSON(`${origin}/data/roads.geojson`),
+    getJSON(`${origin}/data/water.geojson`).catch(() => null), // fehlt in alten Kartendaten, dann ohne Quellen
     getJSON(`${origin}/data/symbols.geojson`),
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
+  if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   const mordor = [];
   const dunes = [];
   const objects = [];
@@ -157,17 +162,22 @@ async function init(origin, peaks, names) {
   const extents = { ...placeExtents(places), ...heroes };
   postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(DETAILS)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
+  const ways = readRoads(roads.features);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
-    const taken = occupied(objects, places), streu = scatterObjects(SCATTER, ground, taken, occupied(objects.filter((o) => !/tree/.test(o.sprite)), places));
+    const taken = occupied(objects, places), strewn = scatterObjects(SCATTER, ground, taken, occupied(objects.filter((o) => !/tree/.test(o.sprite)), places));
+    const streu = strewn.filter(belongs([...objects, ...strewn], ways));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
     const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0) && !taken(x, y, r) && !crowded(x, y, r);
     for (const t of growForest(objects, free)) objects.push({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage });
     objects.push(...streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
-  const ways = readRoads(roads.features);
   objects.push(...detailObjects(DETAILS), ...roadObjects(ways, ground), ...shipObjects());
+  if (water) {
+    const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => Object.assign(l.map((c) => lngLatToData(...c)), { bitter: Boolean(f.properties.bitter) })));
+    for (const s of springsOf(lines, (x, y) => ground?.(Math.round(x), Math.round(y)) === 1)) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
+  }
   if (ground && names.labels) postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
   for (const { x, y, props } of places) { // Orte werfen Schatten nach rechts
     const [x0, y0, x1, y1] = placeBox(props, x, y), hw = (x1 - x0) / 2, up = y1 - y0;
@@ -179,12 +189,20 @@ async function init(origin, peaks, names) {
       o.wasteland = !o.f?.properties.green && close(mordor, o, WASTE_RADIUS); // Emyn Arnen bleibt grün
       o.arid = !o.wasteland && /^(hill|bush|grass)/.test(o.sprite) && close(dunes, o, WASTE_RADIUS);
     }
+    if (/^(quelle|mordor_|entdeckung|streu)/.test(o.sprite) || isBuilt(o)) o.burnt = close(mordor, o, BURNT_RADIUS);
     if (/^marsh_\d/.test(o.sprite) && close(mordor, o, WASTE_RADIUS * 0.6)) continue; // keine Seerosen in Mordor
     const k = cellKey(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(o);
   }
   for (const o of objects) o.row = rowAt(o.x, o.y);
+  const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
+  for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5)), ground)) {
+    o.row = rowAt(o.x, o.y);
+    const k = cellKey(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(o);
+  }
   const overview = files[0].features.filter((f) => !gone.has(f));
   const inOverview = new Set(overview);
   looks = chooseLooks(objects.filter((o) => o.f && inOverview.has(o.f)), lookGroup);
@@ -389,9 +407,12 @@ function coarser(p, size) {
 }
 
 /** Flächen eines einzelnen Objekts in Zeichenreihenfolge. */
-function collectParts(o) {
+function collectParts(o) { // in Mordor wird aus Lehm Asche, sonst leuchtet er auf dem dunklen Boden
   const parts = [];
-  drawInto(o, { raw: (sk, tone, polys, f = SOFT_TONES.has(tone) ? SOFT : null) => { for (const ring of polys) parts.push(makePart(sk, tone, ring, f)); } });
+  drawInto(o, { raw: (sk, t, polys, f = SOFT_TONES.has(t) ? SOFT : null) => { const tone = o.burnt && t === TONE.EARTH ? TONE.ASH : t; for (const ring of polys) parts.push(makePart(sk, tone, ring, f)); } });
+  parts.sort((a, b) => a.sk - b.sk);
+  if (!parts.length || !isBuilt(o)) return parts;
+  for (const p of groundingOf(o, parts, wet)) parts.push(makePart(...p));
   return parts.sort((a, b) => a.sk - b.sk);
 }
 

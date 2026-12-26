@@ -50,7 +50,7 @@ Seit v2.28.0 läuft neue Arbeit in Paketen, siehe `web/js/pakete/README.md`. Die
 
 Viele kleine Dinge in einer Gegend, ohne Info-Karte. Sie weichen Wasser, Straßen, Bergen, Häusern und Orten selbst aus.
 Felder: `id`, `stage`, `scale`, `up`, `half`, `flat`, `draw(p, v)`, dazu `shapes` (Ellipsen `[x, y, rx, ry]`), `every` (Abstand, mindestens 36, 22, 13, 8 und 5 in Stufe 1 bis 5), `variants` (Zahl der Zeichnungen, sonst 6), `on: "water"` und `under: true` für weichen Boden, der unter allem liegt, nichts verdrängt und über seinen Kasten hinauslaufen darf.
-`apart: true` hält Abstand zu anderen Streu-Elementen und verteilt sich in lockeren Gruppen statt gleichmäßig. `wood: true` darf zwischen Bäumen stehen, ohne die Angabe weicht ein Element dem Wald aus.
+`apart: true` hält Abstand zu anderen Streu-Elementen und verteilt sich in lockeren Gruppen statt gleichmäßig. `by: ["hof", 15]` oder `["weg", 4]` lässt ein Element nur in diesem Abstand (Daten-Pixel, unter 20) zu Höfen und Feldern oder zu einem Weg stehen. `wood: true` darf zwischen Bäumen stehen, ohne die Angabe weicht ein Element dem Wald aus.
 
 ## Benannte Orte (`places.js`)
 

@@ -230,7 +230,7 @@ function summitsOf(pts) {
 /** Zeichnet einen Berg. style: { form, tones, slim, tall, bare (ohne Schnee und Wald) }, o: { px, baseY, hw, H, rough } */
 export function buildMassif(sink, sub, style, o, rng) {
   const form = FORMS[style.form], { px, baseY } = o, hw = o.hw * (style.slim ?? 1), H = o.H * (style.tall ?? 1);
-  const acc = footed(sink, baseY + hw * 0.16, hw * 0.16 + H * 0.2);
+  const acc = footed(sink, baseY + hw * 0.11, hw * 0.11 + H * 0.27); // Rippenenden sind schon fast durchsichtig, sonst sähe man Zacken
   const [light, dark, bright] = TONES[style.tones ?? "rock"].map((n) => TONE[n]);
   const { pts, flip } = crestLine(form, rng, o.rough ?? 1), lean = (form.lean ?? 0) * (flip ? -1 : 1);
   const top = (u) => along(pts, u);

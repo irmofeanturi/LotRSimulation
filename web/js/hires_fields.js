@@ -4,12 +4,12 @@
  * Hier entstehen Farbe, Furchen, Bewuchs und Rand. Koordinaten relativ zur Mitte, in Daten-Pixeln.
  */
 
-import { TONE as T, fx, blob, lerp, ribbon, stroke } from "./hires_art.js";
+import { TONE as T, chaikin, fx, blob, lerp, ribbon, stroke } from "./hires_art.js";
 import { clump } from "./hires_fine.js";
 import { rect, oval, shape, line, nature, domeRing, clip } from "./hires_kit.js";
 
 const span = (p, a, b) => a + p.rng() * (b - a);
-const WASH = [0.42, 0.52, 0.62].map((a) => fx({ a, feather: 0.7 })); // Lasuren verschiedener Dichte
+const WASH = [0.42, 0.52, 0.62].map((a) => fx({ a: a * 0.92, feather: 1.5 })); // Lasuren verschiedener Dichte
 const FAINT = fx({ a: 0.6 });
 
 /** Reihen quer durch die Parzelle: Linien im Abstand gap, auf den Umriss gekürzt, leicht geschwungen. */
@@ -176,5 +176,5 @@ function border(p, ring) {
 export function drawField(p, _, { ring: flat, crop, dir }) {
   const ring = [];
   for (let i = 0; i < flat.length; i += 2) ring.push([flat[i], flat[i + 1]]);
-  p.group(); CROPS[crop](p, ring, dir); border(p, ring);
+  p.group(); CROPS[crop](p, chaikin(ring, 1), dir); border(p, ring); // Ecken rund gepflügt
 }

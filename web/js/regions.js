@@ -13,7 +13,7 @@ const BLEND = 0.24; // so nah beieinander mischen sich zwei Gegenden
 const MAX_ROWS = 252; // die Zeile steht in einem Byte
 /** Anteil der Regionsfarbe je Stil. */
 const STRENGTH = { papier: 0.4, farbe: 0.6, nacht: 0.36 };
-const PART = { rock: 1, leaf: 0.85, pine: 0.6, grass: 1, sand: 0.45, snow: 0.14, mord: 0.25 };
+const PART = { rock: 1, leaf: 0.85, pine: 0.6, grass: 1, sand: 0.45, snow: 0.14, mord: 0.25, wall: 0.3, roof: 0.24 };
 const SHADE = [[0.93, -5], [1, 0], [1.06, 4], [0.98, 9]]; // Helligkeit, Wärme
 
 const KIND = {};
@@ -25,6 +25,9 @@ put("pine", "leaf", ["PINE_D", "PINE_M", "PINE_L", "MIRK_D", "MIRK_M"]);
 put("grass", "grass", ["HILL_D", "HILL_M", "HILL_L", "GRASS", "GRASS_L", "MOSS"]);
 put("sand", "grass", ["SAND", "SAND_D"]);
 put("mord", "rock", ["MORD_D", "MORD_M", "ASH"]);
+// Bauwerke nehmen einen Hauch der Gegend an, sonst leuchten sie überall gleich grell
+put("wall", "grass", ["WHITE", "WHITE_D", "STONE", "STONE_L", "BARK_L", "BARK", "THATCH", "THATCH_D", "EARTH"]);
+put("roof", "grass", ["ROOF_R", "ROOF_RD", "ROOF_B", "ROOF_BD"]);
 
 let regions = [];
 let placed = []; // Gegenden mit Umriss, ohne Mischungen
@@ -64,6 +67,14 @@ export function setRegions(list) {
 export const rowCount = () => rows.length;
 /** Gegend einer Farbzeile, ohne Abstufung. */
 export const regionOf = (row) => rows[row]?.[0] ?? 0;
+
+/** Wächst hier kein Gras? "dark" heißt Asche und Schlacke, "dry" Sand, sonst null. */
+export function isBarren(row) {
+  const g = regions[regionOf(row)]?.grass;
+  if (!g) return null;
+  if (lum(g) < 100 && g[1] <= g[0] + 4) return "dark";
+  return g[0] - g[1] > 19 ? "dry" : null;
+}
 
 /** Farbzeile eines Objekts: Gegend und Abstufung, fest an den Ort gebunden. */
 export function rowAt(x, y) {

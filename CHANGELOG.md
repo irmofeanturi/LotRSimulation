@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.4.0 (2026-12-26) Alles sitzt im Gelände
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Alle Elemente sollen sich noch besser in die Karte einfügen.
+- **Warum:** Häuser und Ruinen standen mit gerader Unterkante ohne Schatten auf dem Boden. Weiß und Rot leuchteten in jeder Gegend gleich grell, Berge, Felder und Dünen endeten mit harten Kanten, Bäche begannen abrupt, und Zäune oder Tränken standen mitten im Nirgendwo.
+- **Änderung:**
+  - Neu `web/js/hires_grounding.js`: Zu jeder fertigen Zeichnung eines Bauwerks kommen Schlagschatten je Grundmauer, Erde und Gras am Sockel und ausgetretener Boden ringsum. In Wüste und Asche sind es Sand und Schlacke statt Gras, über Wasser entfällt es. Die Zeichnungen der Pakete bleiben unverändert.
+  - Fußpfade führen von Dörfern und Höfen zur nächsten Straße, wenn weder Wasser noch Berge dazwischenliegen.
+  - Bäche beginnen als dünne Rinnsale in feuchtem Grund, manche mit Tümpel. Bittere Bäche in Mordor bleiben ohne Quelle.
+  - `regions.js`: Mauern, Stroh, Holz und Dächer nehmen einen Hauch der Farbe ihrer Gegend an.
+  - Bergfüße laufen länger aus, Felder haben runde Ecken und einen weichen Saum, Dünen sind zarter, Oasen haben einen grünen Saum, Wasserfälle und Dorfwege weiche, ungleiche Ränder.
+  - In Mordor wird heller Lehm zu Asche. Bei Nacht sind Wiesen und Hügel dunkler.
+  - Neues Feld `by` für Streu-Elemente: Zäune, Mauern, Tränken, Körbe, Bienenstöcke und Hackklötze stehen bei Höfen und Feldern, Wegsteine, Pfützen und Feuerstellen am Weg.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, feste Karte und `tools/pruefen.py` bestanden. Der Tempo-Test der Pygame-Version fiel unter Volllast einmal durch und bestand allein gemessen (7,3 ms Schieben, 10,8 ms Zoomen). Alle neun Schaukästen ohne Fehler, die Sichtbarkeitsprüfung wurde nicht abgewartet. Im Browser angesehen: Bree, Auenland, Eregion, Bruchtal, Düsterwald, Erebor, Rohan, Lebennin, Minas Tirith, Mordor und Harad in Farbe, einzelne davon in Papier und Nacht, dazu Handy-Größe und der Anfang des Film-Modus. Start 3,7 s, Bildzeit an drei Stellen 16,7 ms, Düsterwald in Handy-Größe 0,67 Mio. Dreiecke. Nicht geprüft: Safari, echtes iPhone und iPad, sehr große Fenster.
+- **Offen:** Der Schaukasten zeigt die Zeichnungen noch ohne die neue Erdung.
+
 ## v3.3.0 (2026-12-26) Stimmung je Gegend, mehr Abwechslung, Nahbereich bis 16×
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

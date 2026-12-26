@@ -132,8 +132,8 @@ function vineyard(p, f) {
 function street(p, f) {
   const row = [[-8.6, 4.2], [-3.4, 4.6], [2.2, 4], [7.6, 4.4]];
   row.forEach(([x, w], i) => (i % 2 ? house(p, x, -1.6, w, 2.2, MAT.white, SLATE, { rh: 1.7, win: 1, gable: false }) : stoneHouse(p, x, -1.6, w, 2.6)));
-  path(p, [[-14.4, 0.9], [-9, 0.8], [0, 0.8], [9, 0.8], [14.4, 0.7]], 3, 3, T.SAND);
-  p.group(); line(p, 0, T.EARTH, [[-12, 0.3], [12, 0.3]], 0.26, 0.26); line(p, 0, T.EARTH, [[-12, 1.4], [12, 1.4]], 0.26, 0.26); // Karrenspuren
+  path(p, [[-15, 1.7], [-9, 0.7], [0, 0.9], [9, 0.6], [15, 1.5]], 2.4, 2.4, T.EARTH);
+  p.group(); for (const y of [-0.4, 0.5]) line(p, 0, T.BARK_L, chaikin([[-12, 1.2 + y], [-8, 0.7 + y], [0, 0.9 + y], [8, 0.6 + y], [12, 1 + y]], 2, false), 0.2, 0.14); // Karrenspuren
   stoneHouse(p, f * -6.8, 5.2, 4.4, 2.2);
   house(p, f * 6, 5.4, 4.6, 2, MAT.stone, ROOF.thatch, { rh: 1.6, win: 1, door: true, gable: true });
   p.group(); shape(p, 0, T.STONE_L, oval(f * -0.6, 3.6, 1.1, 0.55, 12), 0.16); p.add(2, T.WATER, oval(f * -0.6, 3.55, 0.7, 0.3, 10));
