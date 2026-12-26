@@ -10,7 +10,7 @@
  *        | { type: "labels", cities, rivers, spots } (fester Platz jeder Schrift, hires_labels.js)
  *        | { type: "stamps", style, url, images } (Übersichts-Bilder, siehe hires_stamps.js)
  *        | { type: "cover", rows: [{ id, seen, by, place, mountain }] } (mountain = Abstand zum nächsten Berg)
- *        | { type: "built", id, box, verts, index, features, ms } | { type: "error", message }
+ *        | { type: "built", id, tower, day, box, verts, index, features, ms } | { type: "error", message }
  */
 
 import { dataToLngLat, lngLatToData } from "./proj.js";
@@ -452,7 +452,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k) {
   }
   const used = index.slice(0, n);
   postMessage({
-    type: "built", id, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
+    type: "built", id, tower, day, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
     ms: Math.round(performance.now() - t0),
   }, [buf, used.buffer]);
   forgetParts();

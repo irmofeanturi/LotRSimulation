@@ -82,6 +82,13 @@ function getContainerWidth() {
   return Math.max(240, el?.clientWidth || window.innerWidth || 1126);
 }
 
+const MAX_PIXELS = 5.5e6; // mehr Bildpunkte schafft die Zeichnung nicht flüssig, etwa ein 5K-Bildschirm
+/** Bildpunkte je CSS-Pixel. Sehr große Fenster rechnen etwas gröber, übliche in voller Schärfe. */
+function pixelRatio() {
+  const el = document.getElementById("map-container"), area = (el?.clientWidth || 1) * (el?.clientHeight || 1);
+  return Math.min(window.devicePixelRatio || 1, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
+}
+
 function setLayerVisibility(layerId, visible) {
   if (!mapInstance || !mapInstance.getLayer(layerId)) return;
   mapInstance.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
@@ -820,6 +827,7 @@ export function initMapEngine() {
     pitchWithRotate: false,
     touchPitch: false,
     attributionControl: false,
+    pixelRatio: pixelRatio(),
     fadeDuration: 180,
     doubleClickZoom: true,
     cooperativeGestures: false,
@@ -839,8 +847,12 @@ export function initMapEngine() {
     emitCameraMove();
   });
   map.on("resize", () => {
-    map.setMaxZoom(karteZoomToMapZoom(MAX_KARTE_ZOOM, getContainerWidth())); // 10× hängt an der Kartenbreite
+    const width = getContainerWidth(), max = karteZoomToMapZoom(MAX_KARTE_ZOOM, width); // 10× hängt an der Kartenbreite
+    const atMax = map.getMaxZoom() - map.getZoom() < 0.01;
+    map.setMaxZoom(max);
+    if (atMax && !map.isMoving()) map.jumpTo({ zoom: max }); // sonst fielen beim Breiterwerden die feinsten Motive weg
     applyMoriaZoom(map);
+    if (Math.abs(map.getPixelRatio() - pixelRatio()) > 0.01) map.setPixelRatio(pixelRatio()); // löst selbst noch einmal "resize" aus
     emitCameraMove();
   });
   // Ändert sich das Fenster während des Ladens, verpasst MapLibre das. Die Leinwand hätte dann die alte Größe.

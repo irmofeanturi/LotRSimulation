@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.1.1 (2026-12-26) Große Fenster laufen flüssiger, Zoom bleibt bei 10×
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Karte soll flüssiger laufen, und man soll sich stabiler darauf bewegen können. Das ist der erste Punkt der vereinbarten Reihenfolge, danach folgen Zeichenstil, Suche und die Geschichte des Hobbits.
+- **Warum:** In 2200 Pixel breiten Fenstern hing die Karte beim Schieben und Zoomen immer wieder für gut 0,1 Sekunden, weil ein neuer Ausschnitt mit bis zu 40 MB am Stück in die Grafikkarte ging. Blendete man dort die Leiste aus, sprang der Zoom von 10× auf 8,49×, und die feinsten Motive verschwanden.
+- **Änderung:**
+  - `web/js/hires_layer.js`: Neue Ausschnitte laden in kleinen Stücken in einen zweiten Puffer. Solange der alte alles Sichtbare zeigt, bleibt er stehen.
+  - `web/js/paper_grain.js`: Das Papierkorn der Zeichnungen kommt aus einem kleinen Bild und wird nicht mehr für jeden Bildpunkt neu berechnet.
+  - `web/js/map_engine.js`: Wer ganz hineingezoomt ist, bleibt bei 10×, wenn die Karte breiter oder schmaler wird. Über 5,5 Millionen Bildpunkten rechnet die Karte etwas gröber.
+  - `web/js/hires_worker.js`: Fertige Ausschnitte nennen den Tag, für den sie gelten.
+- **Geprüft:** Gemessen im Browser der Claude-App am Mac bei 2200 × 1200: beim Schieben 18 statt 26 ms je Bild, längste Pause 35 statt 126 ms. Im normalen Fenster weiter 60 Bilder pro Sekunde. Zoom bleibt beim Aus- und Einblenden der Leiste bei 10×. Angesehen in Papier, Farbe und Nacht, auch in iPhone-Größe hoch. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `tools/pruefen.py` bestanden. `leistung` misst nur die Pygame-Version und wurde nicht ausgeführt. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Auf sehr großen Bildschirmen sind Linien dadurch minimal weicher. Einmal standen nach mehreren Wechseln von Stil und Fenstergröße Warnungen über fehlende Übersichts-Bilder in der Konsole. In zwei gezielten Versuchen kamen sie nicht wieder, auf der Karte fehlte nichts.
+
 ## v3.1.0 (2026-12-24) Paket Feinschliff: 18 Motive in Rhovanion neu gezeichnet
 
 - **Gebaut von:** Grok 4.7 (Grok Build) die Schritte 1 und 2, Claude Opus 5.6 (Claude Code) die Schritte 3 bis 6 und die verborgene Tür. Zusammengeführt von Claude Opus 5.6 (Claude Code).

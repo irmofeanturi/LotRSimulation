@@ -1,7 +1,8 @@
 /**
  * Bindet die Vektor-Kunst in die Karte ein: fragt beim Hintergrund-Prozess (hires_worker.js) den
  * sichtbaren Ausschnitt plus Rand an und zeichnet die fertigen Dreiecke in einer eigenen WebGL-Ebene.
- * Ein Wechsel des Ausschnitts kostet so nur das Hochladen eines Puffers, die Karte ruckelt nicht.
+ * Ein neuer Ausschnitt geht in kleinen Stücken in einen zweiten Puffer und löst den alten erst ab, wenn er
+ * vollständig ist. In großen Fenstern sind das bis zu 40 MB, am Stück würde die Karte dabei ruckeln.
  * Berge, Wälder, Dörfer und benannte Orte laufen durch denselben Shader und sehen deshalb gleich
  * gezeichnet aus. Die Quelle "hires-landmarks" enthält nur die unsichtbaren Klickflächen der Orte.
  */
@@ -11,7 +12,7 @@ import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from
 import { TONES, beaconPeaks } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
-import { initPaperGrain, NOISE } from "./paper_grain.js";
+import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const LAYER_ID = "hires-gl";
@@ -22,6 +23,7 @@ const EDGE = 0.12;         // ab hier wird schon während der Bewegung nachbeste
 const PRELOAD_ZOOM = 1;    // vor dem Einblenden rechnen
 const MORE_ZOOM = [6.5, 7.1]; // Einzelbäume, Hügel und Felder zwischen den Objekten der Übersicht
 const LATE_ZOOM = [7.1, 7.7]; // Steine, Büsche und Gras kommen zuletzt dazu
+const UPLOAD_BYTES = 2.5e6; // je Bild, solange der alte Ausschnitt noch alles Sichtbare zeigt
 
 const VS = `#version 300 es
 layout(location=0) in vec2 a_pos;
@@ -46,7 +48,7 @@ in vec4 v_col;
 in vec3 v_pos;
 flat in float v_ink;
 out vec4 o_col;
-${NOISE}
+${NOISE_TEX}
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
   float pen = mix(1.0, 0.45 + 0.7 * smoothstep(0.25, 0.75, noise(v_pos.xy * 0.9)), v_ink);        // Feder drückt ungleich
@@ -141,6 +143,46 @@ function crossFade(gl) {
       gl.bindVertexArray(null);
     },
     remove() { drop(); gl.deleteProgram(prog); gl.deleteVertexArray(empty); },
+  };
+}
+
+/** Ein Satz Puffer für einen Ausschnitt. load() lädt ab Byte `from` höchstens `limit` Bytes und sagt, wie weit es ist. */
+function meshBuffers(gl) {
+  const vao = gl.createVertexArray(), vbo = gl.createBuffer(), ibo = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 16, 12);
+  gl.bindVertexArray(null);
+  return {
+    vao,
+    mesh: null,
+    load(m, from, limit) {
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      if (from === 0) {
+        gl.bufferData(gl.ARRAY_BUFFER, m.verts.byteLength, gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index.byteLength, gl.STATIC_DRAW);
+      }
+      let at = from, left = limit, base = 0;
+      for (const [target, bytes] of [[gl.ARRAY_BUFFER, new Uint8Array(m.verts)], [gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(m.index.buffer)]]) {
+        const start = at - base, n = Math.min(left, bytes.length - start);
+        if (n > 0) {
+          gl.bufferSubData(target, start, bytes, start, n);
+          at += n;
+          left -= n;
+        }
+        base += bytes.length;
+      }
+      gl.bindVertexArray(null);
+      return at;
+    },
+    remove() { gl.deleteBuffer(vbo); gl.deleteBuffer(ibo); gl.deleteVertexArray(vao); },
   };
 }
 
@@ -248,54 +290,44 @@ export function initHiresLayer(map) {
     onAdd(_map, gl) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
-      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
-      this.vao = gl.createVertexArray();
-      this.vbo = gl.createBuffer();
-      this.ibo = gl.createBuffer();
-      gl.bindVertexArray(this.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
-      gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8);
-      gl.enableVertexAttribArray(2);
-      gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 16, 12);
-      gl.bindVertexArray(null);
-      this.uploaded = null;
+      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.front = meshBuffers(gl); // wird gezeichnet
+      this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
+      this.noise = noiseTexture(gl);
+      this.loading = null; // { mesh, done } im hinteren Puffer
       this.palette = null;
     },
     onRemove(_map, gl) {
       this.fade.remove();
       gl.deleteTexture(this.palette);
-      gl.deleteBuffer(this.vbo);
-      gl.deleteBuffer(this.ibo);
-      gl.deleteVertexArray(this.vao);
+      gl.deleteTexture(this.noise);
+      this.front.remove();
+      this.back.remove();
       gl.deleteProgram(this.prog);
     },
     render(gl) {
       const zoom = map.getZoom();
       if (!mesh || zoom <= HIRES_MIN_ZOOM || appState.layers?.symbols === false) return;
+      gl.bindVertexArray(null);
+      this.upload();
+      const shown = this.front.mesh;
       const alpha = ramp(zoom, HIRES_MIN_ZOOM, HIRES_FULL_ZOOM);
       if (alpha < 1) this.fade.begin(); else this.fade.drop();
       gl.useProgram(this.prog);
-      gl.bindVertexArray(this.vao);
-      if (this.uploaded !== mesh) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.STATIC_DRAW);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
-        this.uploaded = mesh;
-      }
+      gl.bindVertexArray(this.front.vao);
       const c = map.getCanvas(); // nicht der Rahmen: map.project() rechnet mit der Größe der Leinwand
       const w = c.clientWidth, h = c.clientHeight;
       const s = cssPxPerDataUnit(zoom);
-      const o = map.project(dataToLngLat(mesh.box[0], mesh.box[1]));
+      const o = map.project(dataToLngLat(shown.box[0], shown.box[1]));
       gl.uniform4f(this.u.u_view, (2 * o.x) / w - 1, 1 - (2 * o.y) / h, (2 * s) / w, (-2 * s) / h);
-      gl.uniform2f(this.u.u_origin, mesh.box[0], mesh.box[1]);
+      gl.uniform2f(this.u.u_origin, shown.box[0], shown.box[1]);
       this.palette ??= paletteTexture(gl, appState.style);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.palette);
       gl.uniform1i(this.u.u_pal, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.noise);
+      gl.uniform1i(this.u.u_noise, 1);
       const k = mapZoomToKarteZoom(zoom, w);
       gl.uniform1fv(this.u.u_alpha, [1, ramp(zoom, ...MORE_ZOOM), ramp(zoom, ...LATE_ZOOM), ...STAGE_ZOOM.map((t) => ramp(k, t, t * STAGE_FADE))]);
       gl.disable(gl.DEPTH_TEST);
@@ -303,9 +335,28 @@ export function initHiresLayer(map) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.drawElements(gl.TRIANGLES, mesh.index.length, gl.UNSIGNED_INT, 0);
+      gl.drawElements(gl.TRIANGLES, shown.index.length, gl.UNSIGNED_INT, 0);
       gl.bindVertexArray(null);
       if (alpha < 1) this.fade.end(alpha);
+    },
+    /** Bringt den neuesten Ausschnitt in den hinteren Puffer und tauscht, sobald alles da ist. */
+    upload() {
+      if (this.front.mesh === mesh) return;
+      const old = this.front.mesh;
+      const covered = old && old.tower === mesh.tower && old.phase === mesh.phase && inside(viewBox(0), old.box);
+      if (this.loading?.mesh !== mesh) {
+        // Ein halb geladener Ausschnitt wird erst fertig, sonst käme beim Schieben nie einer an
+        if (!this.loading || !covered) this.loading = { mesh, done: 0 };
+      }
+      const job = this.loading;
+      job.done = this.back.load(job.mesh, job.done, covered ? UPLOAD_BYTES : Infinity);
+      if (job.done >= job.mesh.verts.byteLength + job.mesh.index.byteLength) {
+        this.back.mesh = job.mesh;
+        [this.front, this.back] = [this.back, this.front];
+        this.back.mesh = null; // gibt den alten Ausschnitt frei
+        this.loading = null;
+      }
+      if (this.front.mesh !== mesh) map.triggerRepaint();
     },
   };
 
@@ -347,7 +398,7 @@ export function initHiresLayer(map) {
     } else if (data.type === "built") {
       // Auch ein schon überholter Ausschnitt zeigt beim Schieben mehr als der alte
       if (mesh && data.id < mesh.id) return;
-      mesh = { id: data.id, box: data.box, verts: data.verts, index: new Uint32Array(data.index) };
+      mesh = { id: data.id, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
       stats.features = data.features;
       stats.triangles = mesh.index.length / 3;
       stats.ms = data.ms;
