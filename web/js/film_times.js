@@ -11,11 +11,28 @@
 /** Das letzte Leuchtfeuer brennt (siehe CHAIN_MINUTES in overlay_fx.js). Erst dann bricht Rohan auf. */
 export const MUSTER = 170.82;
 
+/** Verteilt die Punkte einer Straße nach ihrer Länge auf die Zeit von..bis: [[Tag, x, y], …] für rides. */
+function ride(from, to, road) {
+  const s = [0];
+  for (let i = 1; i < road.length; i++) s.push(s[i - 1] + Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]));
+  return road.map(([x, y], i) => [from + ((to - from) * s[i]) / s[s.length - 1], x, y]);
+}
+// Dammstraße von Osgiliath durch den Rammas zum Tor der Stadt, und die Straße durch Ithilien nach Osgiliath
+const TO_FIELD = [[4131.9, 1879.3], [4126.3, 1880.1], [4121.6, 1883], [4117.6, 1888.1], [4112.5, 1891.8], [4110, 1892.6]];
+const TO_CITY = [...TO_FIELD, [4107.7, 1893], [4103.4, 1892.5], [4101.9, 1889.5]];
+const ITHILIEN = [[4168.3, 1801], [4170.9, 1808.9], [4170.6, 1820.1], [4173.2, 1831], [4174.4, 1842.2], [4178, 1853.1], [4172.4, 1863.1], [4163.7, 1869.9], [4152.5, 1872.3], [4147.6, 1875], [4143, 1878.4], [4131.9, 1879.3]];
+const back = (road) => [...road].reverse();
+
 // Helms Klamm bis nach der Schlacht, Wiedersehen in Isengart, Siegesfeier in Edoras
 const VICTORY = [[164, 165.2], [165, 167.6], [165, 168], [166.5, 168.3]];
 const TO_DUNHARROW = [[169.2, MUSTER], [169.6, 171.5]];
 const ROHAN = [...VICTORY, ...TO_DUNHARROW, [169.9, 172.4], [170, 172.45], [174.66, 173.66], [174.999, 174.999]];
-const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4120, 1849], [174.15, 4129, 1886], [174.74, 4129, 1886]] };
+// Bei Sonnenaufgang über das Westfold in den Talgrund vor dem Klammwall, dann zum Tor der Hornburg
+const DAWN = { cut: [163.79, 164.31], way: [[163.9, 3626, 1657], [164.08, 3588, 1656], [164.3, 3567, 1656]] };
+// Fangorn – Edoras: östlich um den Burgberg von Helms Klamm herum durch das Westfold zur Rohanstraße. from: Aufbruch, days: Dauer
+const WESTFOLD = [[3628, 1549], [3630.5, 1572], [3629, 1594], [3624, 1614], [3622, 1636], [3618.5, 1658], [3617, 1677]];
+const fromFangorn = (from, days) => ({ cut: [from + days * 0.073, from + days * 0.717], way: ride(from + days * 0.074, from + days * 0.716, WESTFOLD) });
+const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4111, 1848], [174.15, 4118, 1873], [174.74, 4118, 1873]] };
 // Der Marsch zum Schwarzen Tor endet zur Schlachtszene, das Heer steht auf dem Hügel, bis der Ring vergeht
 const TO_GATE = [[178, 178], [185, 181.6]];
 // Nach dem Fall des Rings: Cormallen, dann rechtzeitig zur Krönungsszene in Minas Tirith
@@ -25,7 +42,7 @@ const GATE = { cut: [181.61, 185.02], way: [[181.8, 4200, 1684], [185.02, 4200, 
 const SOUTHWARD = [[156, 156], [159.5, 159.5], [163, 160.75], [165, 161.2], [165, 161.5], [167, 162.95], [167, 163.65]];
 const CAPTIVE = {
   cut: [163.66, 167.19],
-  way: [[163.71, 4168, 1801], [163.76, 4173, 1830], [163.83, 4160, 1871], [163.86, 4149, 1874], [163.9, 4133, 1877], [165.1, 4133, 1877], [165.7, 4149, 1874], [166.2, 4160, 1871]],
+  way: [...ride(163.71, 163.9, ITHILIEN), ...ride(165.1, 166.2, back(ITHILIEN.slice(7)))],
 };
 // Das Heer verlässt Minas Morgul, nimmt Osgiliath und hält es, bis die Belagerung beginnt
 const MORGUL = [[170, 170], [171.99, 170.5], [171.99, 171.85], [172.84, 172.55], [175, 175]];
@@ -37,30 +54,31 @@ const TIMES = {
   "Aragorn, Legolas & Gimli": {
     knots: [[156, 156], [159, 159.4], [159, 159.7], [161, 160.5], [161, 160.87], [162, 161.6], [162, 162.93], [163, 163.5], ...VICTORY, ...TO_DUNHARROW,
       [169.9, 172.26], [170.5, 172.66], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
-    rides: [{ cut: [174.45, 174.998], way: [[174.48, 4111, 1930], [174.7, 4126, 1888], [174.78, 4126, 1888]] }, GATE],
+    rides: [fromFangorn(160.87, 0.73), { cut: [174.45, 174.998], way: [[174.45, 4103, 1902], [174.48, 4110, 1898.5], [174.5, 4112, 1894], [174.7, 4125, 1884], [174.78, 4125, 1884]] }, GATE],
   },
   Pippin: { knots: [[161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [GATE] },
   Merry: { knots: [[165, 165], ...VICTORY.slice(2), ...ROHAN.slice(VICTORY.length)], rides: [PELENNOR] },
   "Gandalf the White": {
     knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING],
-    rides: [GATE],
+    rides: [fromFangorn(161.01, 0.59), DAWN, GATE],
   },
   theoden_eowyn: { knots: [[162, 162], [162, 162.93], [163, 163.35], ...ROHAN], rides: [PELENNOR] },
   eomer: {
     knots: [[157, 157], [159, 159.4], [159, 159.7], [163, 163], [163.98, 163.98], ...ROHAN, ...TO_GATE, ...CROWNING],
-    rides: [{ cut: [163.85, 164.14], way: [[163.9, 3606, 1650], [164.08, 3558, 1632], [164.3, 3569, 1651]] }, PELENNOR, GATE],
+    rides: [DAWN, PELENNOR, GATE],
   },
   faramir: { // Henneth Annûn, Osgiliath, Rückzug, der Ritt aus der Stadt und verwundet zurück
     knots: [[156, 156], [167, 163.2], [168, 163.65], [168.71, 163.85], [174, 174]],
     rides: [{
       cut: [163.86, 173.99],
-      way: [[163.92, 4131, 1877], [165.3, 4131, 1877], [165.9, 4110, 1892], [169.2, 4110, 1892], [169.9, 4131, 1877], [170.94, 4131, 1877], [171, 4106, 1883], [171.5, 4106, 1883], [171.75, 4127, 1878], [171.8, 4127, 1878], [172.1, 4106, 1883]],
+      way: [[163.92, 4131.9, 1879.3], ...ride(165.3, 165.9, TO_FIELD), ...ride(169.2, 169.9, back(TO_FIELD)), ...ride(170.94, 171, TO_CITY),
+        ...ride(171.5, 171.75, back(TO_CITY).slice(0, -1)), ...ride(171.8, 172.1, TO_CITY.slice(1))],
     }],
   },
   morgul_host: { knots: MORGUL },
   witch_king: { knots: MORGUL },
   black_riders: { knots: [...MORGUL, [184, 181.4], [185, 182.2], [185, 185]] },
-  corsair_fleet: { knots: [[173.2, 173.2], [174.77, 174.44]], rides: [{ cut: [174.45, 176], way: [[175, 4101, 1911]] }] },
+  corsair_fleet: { knots: [[173.2, 173.2], [174.77, 174.44]], rides: [{ cut: [174.45, 176], way: [[174.45, 4103, 1902], [174.48, 4110, 1898.5], [175, 4110, 1898.5]] }] },
 };
 
 /** kfs: [Tag, x, y] nach Tagen sortiert. */

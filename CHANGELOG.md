@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.6.0 (2026-12-26) Rückzüge auf Wegen, Heere meiden Berge, Totenheer am Westufer
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Rückzüge und Anmärsche sollen Wege nehmen, die man wirklich wählen würde, und nicht durch Berge führen. Die Toten sollen am Westufer des Anduin an Land gehen. Dazu noch mehr Abwechslung in den Einheiten.
+- **Warum:** Geschlagene Heere liefen sternförmig auseinander. Die Toten griffen vom Ostufer aus an und querten den Strom. Mordors Heere kürzten neben der Straße ab, eines über einen Berg. An der Hornburg stand Isengarts Heer auf dem Burgberg, und Éomers Reiter stürmten über den Fels.
+- **Änderung:**
+  - `web/js/armies.js`, Rückzug: Vom Pelennor geht es über Osgiliath auf die Morgulstraße, am Schwarzen Tor durch das Tor nach Udûn. Isengarts Reste fliehen aus dem Tal nach Norden in den Wald, wie in der erweiterten Filmfassung. Mûmakil fliehen nicht, sie fallen.
+  - Mordors drei Heerzüge folgen den gezeichneten Straßen, die Besatzung von Durthang geht durch den Talgrund von Udûn.
+  - Helms Klamm: Belagerung und Sturm liegen im offenen Tal vor dem Klammwall. Niemand steht auf dem Fels oder im Bach.
+  - Pelennor: Schiffe und Tote landen am Harlond auf der Stadtseite. Im Strom und auf der Stadt steht niemand.
+  - `web/js/film_times.js`: Faramirs Rückzug und der Weg der Gefangenen Frodo und Sam folgen den Straßen. Der Ritt von Fangorn nach Edoras führt östlich um den Burgberg. Gandalf reitet beim Angriff mit Éomer.
+  - Mehr Krieger je Volk: 15 Uruk-hai, 19 Orks, 15 Krieger Gondors zu Fuß und 5 zu Pferd, 15 Reiter Rohans, 15 Tote, 4 Trolle, neu 4 Haradrim und Mûmakil auf dem Pelennor. Je Volk drei Bannerträger.
+- **Geprüft:** rauchtest, befunde, daten, karte_fest, film_szenen und bilder bestanden. leistung fiel einmal knapp durch (Schieben 9,06 statt unter 9,0 ms), danach bestanden zwei Läufe allein. Der Test misst nur die unveränderte Pygame-Version. Die Wege aller Reisenden wurden gegen die Gebirgszeichen gemessen: Abseits der Straßen durch dichtes Gebirge führen nur noch Frodo und Gollum in den Emyn Muil und wenige Schritte am Tor von Moria. Die Burgberge gehören zu den Ortsbildern und fehlen in dieser Messung, Helms Klamm wurde deshalb im Bild geprüft. Alle drei Rückzüge und der Anmarsch durch Mordor sind im Browser angesehen. Die Heere brauchen etwa 1 ms je Bild. Nicht geprüft: der Film in ganzer Länge, echtes iPad und iPhone.
+- **Offen:** Beim Angriff verdecken die dichten Reihen einander und Teile der Landschaft. Der Ritt von Fangorn nach Edoras steht nur in `film_times.js`, die Etappe in `wege.json` führt noch über den Burgberg.
+
 ## v3.5.0 (2026-12-26) Verschiedene Krieger je Heer, HUD für iPad Air 13 Zoll und iPhone
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

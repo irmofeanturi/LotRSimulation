@@ -19,27 +19,29 @@ import { ringRadius, sizeAt as tokenSize } from "./map_groups.js";
 import { MUSTER } from "./film_times.js";
 
 // Schwarzes Tor: Straße von Carach Angren durch Udûn, danach schließt sich der Ring um das Heer des Westens
-const THROUGH_UDUN = [[4247, 1758.4], [4238.4, 1754.3], [4237, 1743], [4227.3, 1733.4], [4216.4, 1725], [4215.6, 1710]];
-const RING = { at: [4200, 1684], turn: 1.2, arc: 3.14, south: 1701, press: 0.12, from: 181.85, to: 182.5, rout: [185.02, 185.45] };
+const RING = { at: [4200, 1684], turn: 1.2, arc: 3.14, south: 1701, press: 0.12, from: 181.85, to: 182.5, rout: [185.02, 185.6], exit: [4215.6, 1710], run: 62, share: 1 };
 /**
  * kind: Truppe, ranks/files: längste Kolonne und Reihen nebeneinander, after: so viele Tage steht das Heer noch in der Schlacht.
  * lead: Name der Reisegruppe oder id des Weges, dem das Heer folgt, from/to: in welchen Tagen, heads: so viele Zeichen reiten vorn.
  * points: eigener Weg [x, y] statt eines Weges aus den Daten.
  * camp: Das Heer belagert den Ort at in Bögen, Halbmesser r (Karteneinheiten), turn = Richtung der Mitte. from..to: Aufmarsch.
  *   arc: halber Bogen in Bogenmaß, out: Blick nach außen, south: weiter südlich steht niemand, press: So weit rücken die Bögen
- *   bis zum Ende zusammen, rout: In dieser Zeit fliehen sie, quiet: ohne Namen.
+ *   bis zum Ende zusammen, quiet: ohne Namen.
+ *   flight: eigener Fluchtweg ab exit statt des Anmarschwegs.
+ *   rout: In dieser Zeit fliehen sie auf dem Weg zurück, den das Heer gekommen ist. exit: Dort erreichen sie ihn, run: so weit
+ *   kommen sie, share: dieser Anteil entkommt einem Angriff.
  */
 const ARMIES = {
-  isengard_to_hornburg: { kind: "isengard", ranks: 24, files: 5, from: 163.28, to: 163.72, after: 0.45, battle: "hornburg", camp: { at: [3571, 1649], r: [9, 27], turn: -1.05, from: 163.67, to: 163.8 } },
+  isengard_to_hornburg: { kind: "isengard", ranks: 24, files: 5, from: 163.28, to: 163.72, after: 0.75, battle: "hornburg", camp: { at: [3576, 1653], r: [7, 38], turn: 0.1, arc: 0.75, from: 163.67, to: 163.8, rout: [163.95, 164.5], exit: [3598, 1646], flight: [[3598, 1646], [3604, 1634], [3606, 1620], [3604, 1607], [3603, 1594], [3604, 1584]], run: 60, share: 0.4 } },
   rohirrim_to_pelennor: { kind: "rohan", ranks: 18, files: 4, after: 1.2, battle: "pelennor", lead: "theoden_eowyn", from: MUSTER, to: 173.72, heads: 3 },
   riders_of_eomer: { kind: "rohan", ranks: 6, files: 3, after: 0, battle: "hornburg", lead: "eomer", from: 157.3, to: 168.25, heads: 1, name: { de: "Éomers Reiter", en: "Éomer's riders" } },
   host_of_the_west: { kind: "gondor", ranks: 20, files: 5, after: 3.6, battle: "morannon", lead: "Aragorn, Legolas & Gimli", from: 178, to: 181.8, heads: 4, camp: { at: [4200, 1684], r: [4, 12], turn: -1.57, arc: 3.14, out: true, south: 1701, from: 181.6, to: 182 } },
-  morgul_host: { kind: "morgul", ranks: 24, files: 5, after: 0, battle: "osgiliath_rammas", lead: "morgul_host", from: 170, to: 174.72, heads: 2, camp: { at: [4107, 1884], r: [10, 45], turn: 0.05, from: 172, to: 172.6, battle: "pelennor" }, name: { de: "Heer von Minas Morgul", en: "Host of Minas Morgul" } },
+  morgul_host: { kind: "morgul", ranks: 24, files: 5, after: 0.4, battle: "osgiliath_rammas", lead: "morgul_host", from: 170, to: 174.72, heads: 2, camp: { at: [4104, 1881], r: [10, 40], turn: -0.12, arc: 1.3, from: 172, to: 172.6, battle: "pelennor", rout: [174.48, 174.98], exit: [4126.3, 1880.1], run: 76, share: 0.4 }, name: { de: "Heer von Minas Morgul", en: "Host of Minas Morgul" } },
   uruk_hai: { kind: "isengard", ranks: 7, files: 3, after: 0, battle: "amon_hen", lead: "uruk_hai", heads: 1, name: { de: "Uruk-hai Isengarts", en: "Uruk-hai of Isengard" } },
   // Sauron zieht seine Heere aus Gorgoroth und Udûn am Tor zusammen. Die Ebene ist leer, wenn Frodo zum Schicksalsberg geht
-  host_of_barad_dur: { kind: "mordor", ranks: 15, files: 7, from: 178, to: 180.6, after: 4.7, battle: "morannon", points: [[4380, 1802], [4367.5, 1812], [4363, 1807.6], [4352, 1796], [4342.5, 1782], [4330, 1773.7], [4313, 1769.5], [4294, 1764], [4283, 1760.4], [4266, 1762], ...THROUGH_UDUN], camp: { ...RING, r: [16, 23] }, name: { de: "Heere Mordors", en: "Armies of Mordor" } },
-  host_of_gorgoroth: { kind: "mordor", ranks: 15, files: 7, from: 176.9, to: 179.3, after: 6, battle: "morannon", points: [[4352, 1886], [4338, 1858], [4322, 1836], [4300, 1829], [4274.5, 1820], [4269, 1799], [4258, 1776.5], ...THROUGH_UDUN], camp: { ...RING, turn: 2.5, r: [23.5, 30], quiet: true }, name: { de: "Heer aus Gorgoroth", en: "Host of Gorgoroth" } },
-  garrison_of_udun: { kind: "mordor", ranks: 12, files: 4, from: 179.6, to: 180.9, after: 4.4, battle: "morannon", points: [[4194, 1756], [4203, 1750], [4212, 1741], [4216, 1727], [4215.6, 1710]], camp: { ...RING, turn: 3.7, r: [30.5, 36], quiet: true }, name: { de: "Besatzung von Udûn", en: "Garrison of Udûn" } },
+  host_of_barad_dur: { kind: "mordor", ranks: 15, files: 7, from: 178, to: 180.6, after: 5, battle: "morannon", points: [[4380.0, 1808.0], [4380.3, 1813.6], [4379.7, 1816.3], [4377.4, 1817.8], [4373.2, 1818.9], [4370.1, 1818.8], [4368.8, 1818.1], [4364.8, 1813.8], [4362.1, 1806.8], [4355.4, 1801.7], [4348.6, 1798.4], [4346.3, 1794.9], [4342.2, 1791.2], [4339.7, 1787.7], [4335.0, 1784.7], [4331.4, 1780.2], [4328.1, 1777.5], [4325.3, 1773.9], [4324.0, 1773.3], [4315.0, 1772.2], [4310.4, 1772.7], [4303.1, 1768.4], [4298.5, 1764.5], [4292.9, 1763.6], [4288.9, 1762.1], [4284.7, 1761.8], [4280.7, 1760.1], [4277.8, 1760.1], [4265.3, 1763.6], [4263.9, 1763.5], [4256.7, 1760.2], [4251.3, 1759.9], [4245.6, 1760.3], [4240.3, 1758.7], [4238.1, 1755.2], [4237.6, 1746.9], [4236.0, 1743.1], [4234.3, 1741.2], [4230.0, 1737.8], [4227.5, 1733.7], [4223.1, 1731.5], [4217.6, 1726.9], [4216.8, 1725.6], [4216.6, 1715.6], [4215.6, 1710.1]], camp: { ...RING, r: [16, 23] }, name: { de: "Heere Mordors", en: "Armies of Mordor" } },
+  host_of_gorgoroth: { kind: "mordor", ranks: 15, files: 7, from: 176.9, to: 179.3, after: 6.3, battle: "morannon", points: [[4352, 1886], [4340, 1860], [4322.0, 1828.8], [4314.8, 1828.0], [4302.2, 1827.7], [4292.6, 1825.3], [4289.8, 1825.8], [4283.7, 1828.1], [4282.2, 1827.8], [4278.5, 1825.2], [4272.9, 1822.9], [4271.7, 1821.7], [4270.6, 1818.6], [4270.2, 1815.7], [4272.9, 1808.0], [4272.6, 1806.6], [4270.1, 1802.9], [4267.9, 1796.2], [4267.2, 1790.6], [4266.5, 1789.3], [4261.8, 1785.4], [4259.2, 1779.1], [4258.1, 1772.9], [4253.7, 1769.2], [4249.9, 1765.0], [4243.9, 1761.3], [4239.3, 1757.7], [4238.1, 1755.2], [4237.3, 1745.5], [4236.0, 1743.1], [4234.3, 1741.2], [4230.0, 1737.8], [4227.5, 1733.7], [4223.1, 1731.5], [4217.6, 1726.9], [4216.6, 1724.1], [4216.6, 1715.6], [4215.6, 1710.1]], camp: { ...RING, turn: 2.5, r: [23.5, 30], quiet: true }, name: { de: "Heer aus Gorgoroth", en: "Host of Gorgoroth" } },
+  garrison_of_udun: { kind: "mordor", ranks: 12, files: 4, from: 179.6, to: 180.9, after: 4.7, battle: "morannon", points: [[4194, 1756], [4208, 1747], [4216, 1744.5], [4223, 1739.5], [4227.1, 1733.4], [4223.1, 1731.5], [4217.6, 1726.9], [4216.8, 1725.6], [4216.6, 1715.6], [4215.6, 1710.1]], camp: { ...RING, turn: 3.7, r: [30.5, 36], quiet: true }, name: { de: "Besatzung von Udûn", en: "Garrison of Udûn" } },
   // Auf den Schiffen von Pelargir an ist das Geisterheer nicht zu sehen
   army_of_the_dead: { kind: "dead", ranks: 16, files: 4, after: 0, battle: "pelargir", lead: "Aragorn, Legolas & Gimli", from: 172.66, to: 172.95, heads: 1, name: { de: "Heer der Toten", en: "Army of the Dead" } },
 };
@@ -48,10 +50,38 @@ const ARMIES = {
  * gone: die Linie löst sich auf. of: Kolonne, die sich dafür auffächert. Die Anführer reiten denselben Weg (film_times.js).
  */
 const CHARGES = [
-  { kind: "rohan", over: "morgul_host", of: "rohirrim_to_pelennor", way: [[4120, 1849], [4129, 1886]], from: 173.72, to: 174.15, gone: [174.72, 174.95], width: 44, deep: 17, battle: "pelennor" },
-  { kind: "dead", over: "morgul_host", way: [[4111, 1930], [4126, 1888]], from: 174.48, to: 174.7, gone: [174.74, 174.95], width: 44, deep: 15, battle: "pelennor", name: { de: "Heer der Toten", en: "Army of the Dead" } },
-  { kind: "rohan", over: "isengard_to_hornburg", of: "riders_of_eomer", way: [[3606, 1650], [3558, 1632]], from: 163.9, to: 164.08, gone: [164.14, 164.3], width: 30, deep: 9, battle: "hornburg" },
+  { kind: "rohan", over: "morgul_host", of: "rohirrim_to_pelennor", way: [[4111, 1848], [4118, 1873]], from: 173.72, to: 174.15, gone: [174.72, 174.95], width: 40, deep: 17, battle: "pelennor" },
+  { kind: "dead", over: "morgul_host", way: [[4112, 1894], [4125, 1884]], from: 174.48, to: 174.7, gone: [174.74, 174.95], width: 28, deep: 13, battle: "pelennor", name: { de: "Heer der Toten", en: "Army of the Dead" } },
+  { kind: "rohan", over: "isengard_to_hornburg", of: "riders_of_eomer", way: [[3626, 1657], [3588, 1656]], from: 163.9, to: 164.08, gone: [164.14, 164.3], width: 30, deep: 9, battle: "hornburg" },
 ];
+/** Westufer des Anduin vor Minas Tirith, von Norden nach Süden. Auf den Pelennor-Feldern steht niemand im Strom oder dahinter. */
+const WEST_BANK = [[4124, 1820], [4130.5, 1834], [4131, 1842], [4130, 1860], [4131, 1873], [4130.5, 1884], [4129, 1890], [4123.5, 1894], [4112, 1894.6], [4104, 1897.5], [4098, 1903], [4094, 1915], [4096, 1932], [4103, 1948]];
+function onPelennor(x, y) {
+  if (Math.hypot(x - 4102, (y - 1880) / 0.9) < 9) return false; // die Stadt selbst bleibt frei
+  return within([...WEST_BANK, [3900, 1948], [3900, 1820]], x, y);
+}
+// Helms Klamm: offener Talgrund vor dem Klammwall, zwischen Burgberg, Straße und Westfold. Auf dem Fels steht niemand
+const VALE = [[3576, 1656], [3583, 1652.5], [3590.5, 1652], [3595, 1642], [3594, 1632], [3606, 1630], [3650, 1636], [3650, 1674], [3608, 1671], [3597, 1667.5], [3590, 1665.5], [3580, 1661]];
+const BROOK = [[3606, 1637], [3598, 1650], [3596, 1660], [3595.5, 1667]];
+function inVale(x, y) {
+  const wet = BROOK.some(([x1, y1], i) => {
+    if (!i) return false;
+    const [x0, y0] = BROOK[i - 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x0 + dx * t - x, y0 + dy * t - y) < 1;
+  });
+  return !wet && within(VALE, x, y);
+}
+/** Darf an diesem Platz jemand stehen? Schlachten ohne Eintrag haben keine Grenze. */
+const FIELDS = { pelennor: onPelennor, hornburg: inVale };
+const onFields = (battle, x, y) => !FIELDS[battle] || FIELDS[battle](x, y);
+function within(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[j];
+    if (y0 > y !== y1 > y && x < x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)) inside = !inside;
+  }
+  return inside;
+}
 /** Ausschnitt [x0, y0, x1, y1] einer solchen Schlacht: das ganze Feld, während eines Angriffs nur dieser. Sonst null. */
 export function battleFrame(id, day) {
   const around = (points, r) => [Math.min(...points.map((p) => p[0])) - r, Math.min(...points.map((p) => p[1])) - r, Math.max(...points.map((p) => p[0])) + r, Math.max(...points.map((p) => p[1])) + r];
@@ -185,15 +215,8 @@ const banner = (kind) => [
   flat("M17 -8C10 -9 4 -5.500 -3.600 -6.500L-5 -2.500C4 -1 10 -4.500 17 -3Z", CLOTH[kind][1]),
   ...DEVICE[kind],
 ];
-const FOOT = { isengard: uruk, morgul: orc, gondor: guard };
 
 const IMAGES = {};
-for (const step of [0, 1]) {
-  for (const kind of ["isengard", "morgul", "mordor", "gondor"]) IMAGES[`${kind}_banner_${step}`] = [...(FOOT[kind] || FOOT.morgul)(step).filter((p) => !p.edge && p.fill !== "#c4cac6"), ...banner(kind)];
-  IMAGES[`dead_banner_${step}`] = [...pale(guard(step).filter((p) => !p.edge && p.fill !== "#c4cac6")), ...banner("dead")];
-  IMAGES[`rohan_banner_${step}`] = [...banner("rohan"), ...rider(step).filter((p) => p.d !== "M9.500 15.500L31 -2" && !p.d.startsWith("M33.500"))];
-}
-
 /* ---------------------------------------------------------------- Verschiedene Krieger je Volk
  * Jede Zeile einer Liste ist ein eigener Krieger: Waffe, Schild, Helm, Farbe, dazu Haltung (lean, Grad) und Größe (tall).
  * Wer an welchem Platz steht, hängt nur vom Platz ab (someone), damit niemand beim Zoomen die Gestalt wechselt. */
@@ -302,8 +325,136 @@ const TROLLS = [
   { parts: troll },
   { tall: 1.08, lean: 4, parts: (s) => [line("M18 15L24 -5", "#4d3a2c", 2.2, true), f("M20 -10.500L29 -8L27.500 -2.500L18.700 -5Z", "#77736c"), ...troll(s).slice(2)] },
 ];
-const deadMen = GUARDS.map((g) => ({ ...g, parts: (s) => pale(g.parts(s)) }));
-const CREW = { isengard: URUKS, morgul: ORCS, mordor: [...ORCS, EASTERLING, EASTERLING], gondor: GUARDS, rohan: RIDERS, knight: KNIGHTS, troll: TROLLS, dead: deadMen };
+/* Weitere Krieger aus Bausteinen: Körper, Waffe und Schild. back liegt hinter dem Körper, front davor. */
+const WEAPON = {
+  none: () => ({}),
+  spear: (c) => ({ back: spear(18.4, -5), front: [arm("M10 12.500L17.600 15", c)] }),
+  pike: (c) => ({ back: spear(18, -14, -0.4), front: [arm("M10 12.500L17.600 15", c)] }),
+  low: (c) => ({ front: [line("M4 18L29 9", WOOD, 1.1, true), f("M33 7.500L29.600 10.800L28.400 7.600Z", STEEL), arm("M10 12.500L17 14", c)] }),
+  sword: (c) => ({ back: [arm("M13.500 11.500L18 9", c), ...sword(18, 9, 21.500, -2)] }),
+  falchion: (c) => ({ back: [arm("M13.500 12L18 11", c), line("M18 11L19 8.500", "#4a382b", 1.6, true), f("M18.200 8.500L20.500 -1.500L24 1.500L20.500 9.300Z", "#a5aca4")] }),
+  twin: (c) => ({ back: [arm("M13 12L18 9.500", c), ...sword(18, 9.500, 23.500, 2.500)], front: [arm("M9 13L16.500 17", c), ...sword(16.500, 17, 23.500, 13.500)] }),
+  great: (c) => ({ back: [line("M14 13L23.500 -4", "#b3b9b4", 2.3, true), line("M12.200 11.200L16.200 13.700", "#5a4630", 1.2)], front: [arm("M9 12L14 14", c)] }),
+  axe: (c) => ({ back: axe(18.500, 0.500), front: [arm("M9.500 13L18 15.500", c)] }),
+  halberd: (c) => ({ back: halberd(18.500, -5), front: [arm("M9.500 13L18 15.500", c)] }),
+  mace: (c) => ({ back: [arm("M13 12.500L17 12", c), line("M17 13.500L20.500 2.500", WOOD, 1.4, true), f(disc(21, 1.500, 2.500), "#77716a"), line("M18.300 0L17 -1M21.200 -1.300V-3M23.700 0.500L25.300 -0.500", STEEL, 1)] }),
+  bow: (c) => ({ back: quiver("#5b4431"), front: [...bow(17.500, "#5a4230"), arm("M9 13L18 12.800", c)] }),
+  javelins: (c) => ({ back: [line("M5 24L10.500 -3M7.500 24L13 -2", WOOD, 1, true), f("M10.800 -5.500L12 -2.200L10 -2.500Z", STEEL), f("M13.300 -4.500L14.500 -1.200L12.500 -1.500Z", STEEL), line("M15 11L23 1", WOOD, 1.1, true), f("M25 -1.500L24.200 2L22 0.200Z", STEEL)], front: [arm("M12.500 12.500L18 7.500", c)] }),
+  torch: (c) => ({ back: [arm("M13 12.500L17.500 11", c), line("M17 14L19 3", WOOD, 1.6, true), f("M19 3.500C15.500 1.500 18 -1.500 18.500 -4.500C21 -2.500 23.500 0.500 19 3.500Z", "#e08a2e"), flat("M19 2.800C17.500 1.500 18.800 0 19 -1.800C20.500 -0.300 21 1.500 19 2.800Z", "#f6d56a")] }),
+  horn: (c) => ({ front: [f("M14.500 7C17.500 6.800 20 5 21.500 0.500L25.500 2.500C23.500 7 19 9.300 14.500 8.500Z", "#dccda4"), line("M18 5.500L19 8", "#8a6424", 0.9), arm("M9.500 13L17.500 8.500", c)] }),
+  drum: (c) => ({ front: [f("M10 13.500L20 12V20.500L10 22.500Z", "#6d3f2c"), f("M20 12C22 12 22.500 20 20 20.500C18.500 20 18.500 12.500 20 12Z", "#dccda4"), line("M10 13.500L20 20.500M10 22.500L20 12", "#c9b48c", 0.6), line("M15 9.500L22.500 13.500", WOOD, 1.1, true), arm("M9 12.500L15 9.500", c)] }),
+};
+const SHIELD = {
+  none: () => [],
+  round: (c, m) => [f(disc(6.800, 17, 4.300), c), line("M6.800 13.500V20.500M3.300 17H10.300", m, 0.7), flat(disc(6.800, 17, 1.300), m)],
+  boss: (c, m) => [f(disc(6.800, 17, 4), c), flat(disc(6.800, 17, 2.700), m), flat(disc(6.800, 17, 1.300), c)],
+  kite: (c, m) => [f("M3 11.500C5.500 10 9 10 11.500 11.500C11.500 17.500 10 22 7.200 25C4.500 22 3 17.500 3 11.500Z", c), line("M7.200 11.500V23M4 15H10.500", m, 0.8)],
+  tower: (c, m) => [f("M2.800 10.500H11.300V24L7 25.500L2.800 24Z", c), line("M4.300 12.300H9.800V22.800H4.300Z", m, 0.7), flat(disc(7, 17.500, 1.200), m)],
+  hide: (c, m) => [f("M2.500 13L6 10.500L10.500 11.500L11.500 17L9.500 22.500L5 24L3.500 20Z", c), line("M4 14L9.500 20M9.500 13L5 21", m, 0.8)],
+  spiked: (c, m) => [f("M7 9.500L9 13L12.500 15L10.500 18L10 22.500L7 21.500L3.500 23L3.800 18.500L1.500 15L5 13Z", c), flat(disc(7, 17, 1.500), m)],
+};
+/** Ein Krieger: body(step) und dazu [Waffe, Schild, Schildfarbe, Zeichen]. */
+const fighter = (body, skin, weapon, shield = "none", color = "#4a3a2e", mark = "#c9b48c", more = {}) => ({
+  ...more,
+  parts: (step) => { const w = WEAPON[weapon](skin); return [...(w.back || []), ...body(step), ...(w.front || []), ...SHIELD[shield](color, mark)]; },
+});
+
+const HAND = flat("M12.600 5.200H14.800V7C14.800 8.200 12.600 8.200 12.600 7Z", "#e9e2cf"); // Weiße Hand im Gesicht
+const FIN = f("M8.500 4.500C8.500 0 11 -2 15 -1C13 0 12.500 1.500 13 2.500Z", "#2a2220"), FACE = line("M12.300 4.500V8M9.500 3.500L15 3.300", "#8d8682", 1.1);
+const URUK_LOOKS = [
+  (s) => urukBody(s, "#6a5a50", "#4d413b"), (s) => [...urukBody(s, "#57504c", "#403a37"), FIN], (s) => [...urukBody(s, "#7a5f48", "#5a4635", true), HAND],
+  (s) => [...urukBody(s, "#4a4342", "#363130"), FACE], (s) => [...urukBody(s, "#6b6460", "#4e4845"), HAND],
+];
+const MORE_URUKS = [
+  ["pike", "tower", "#2d2624", "#e9e2cf", 1.04], ["falchion", "kite", "#3a2d28", "#e9e2cf", 1], ["bow", "none", "", "", 0.95], ["axe", "round", "#4a2f28", "#8d8682", 1.02], ["mace", "hide", "#54402f", "#2a2220", 1.06],
+  ["torch", "none", "", "", 1.02, 6], ["horn", "none", "", "", 0.98], ["low", "kite", "#2d2624", "#e9e2cf", 1, 5], ["twin", "none", "", "", 1.05, 7], ["drum", "none", "", "", 1],
+].map(([w, sh, c, m, tall, lean = 0], i) => fighter(URUK_LOOKS[(i * 2 + 1) % 5], "#7b5c48", w, sh, c || undefined, m || undefined, { tall, lean }));
+
+Object.assign(CAP, {
+  horns: [f("M9.800 8.500C10 5 12 3.500 14 3.800C16.200 4.200 17.300 5.800 17.200 7.500Z", "#6b635a"), f("M10.500 5C8 4.500 7 2.500 7.500 0C8.800 2 10.500 2.500 12 3.800Z", "#d6cba9"), f("M15.500 4.200C17.500 3.500 18.500 1.500 17.800 -0.800C16.500 1 15.200 1.800 14.200 3.300Z", "#d6cba9")],
+  mane: [f("M9.500 12C7 9 7.500 4.500 11 3.500C10.500 2 12.500 1.800 14.500 3.800L12 5.800L10.800 10Z", "#2c2620")],
+  bone: [f("M9.600 9.500C9 5.500 11 3 14 3.200C16.800 3.500 17.800 5.800 17.300 8L14 7.300L13 10.300Z", "#cfc4a4"), flat(disc(15, 6, 0.9), "#2c2620")],
+  wrap: [f("M9.500 9C9 5 11 3.200 13.800 3.400C16.500 3.600 17.500 5 17.300 6.500L10.500 7.500L8 13L6.500 12Z", "#7a3b2c")],
+});
+const ORC_CLOTH = [["#6b4a38", "#513628"], ["#5a5b4a", "#434437"], ["#4a4a4f", "#36363a"], ["#76663f", "#5a4d2f"], ["#3f4a45", "#2e3733"]], ORC_SKIN = ["#6d7458", "#8a7a5a", "#5a6350", "#7b6a58"];
+const MORE_ORCS = [
+  ["spear", "spiked", "#4a4442", "#a9b0a6", "horns", 1.04], ["falchion", "none", "", "", "mane", 0.95, 6], ["pike", "none", "", "", "bone", 1], ["mace", "tower", "#4d3b2c", "#a49a86", "pot", 1.08], ["bow", "none", "", "", "wrap", 0.93],
+  ["torch", "none", "", "", "spike", 0.96, 5], ["twin", "none", "", "", "bald", 0.98, 8], ["drum", "none", "", "", "hood", 1], ["axe", "round", "#33423b", "#c3d2ae", "bone", 1.05], ["horn", "none", "", "", "horns", 1.02],
+  ["low", "hide", "#5d4634", "#37291f", "wrap", 0.92, 7], ["javelins", "none", "", "", "mane", 0.9], ["sword", "boss", "#7a3b2c", "#a49a86", "pot", 1.02],
+].map(([w, sh, c, m, cap, tall, lean = 0], i) => {
+  const [cloth, dark] = ORC_CLOTH[i % 5], skin = ORC_SKIN[(i * 3) % 4];
+  return fighter((s) => orcBody(s, cloth, dark, skin, CAP[cap]), skin, w, sh, c || undefined, m || undefined, { tall, lean });
+});
+
+/** Ostlinge und Haradrim. */
+const eastBody = (robe, dark, helm) => (s) => EASTERLING.parts(s).slice(2, -2).map((p) => (p.fill === "#8f6f35" ? { ...p, fill: robe } : p.fill === "#6d5227" ? { ...p, fill: dark } : p.fill === "#b08b45" ? { ...p, fill: helm } : p));
+const EAST = [
+  EASTERLING,
+  fighter(eastBody("#7a2f26", "#5a211b", "#b08b45"), "#8f6f35", "pike", "tower", "#8f6f35", "#5a211b", { tall: 1.06 }),
+  fighter(eastBody("#6d5227", "#523d1c", "#8a7a52"), "#6d5227", "sword", "boss", "#7a2f26", "#d0ab58", { tall: 1.03, lean: 3 }),
+];
+const haradBody = (robe, dark, wrap) => (s) => [
+  f(LEGS[s], "#6b4b33"), f("M7 10C9.500 8.600 13 8.600 14.800 10.200L15.800 23L11 21.700L5.200 23.500Z", robe), flat("M12 9C13.300 9.200 14.200 9.600 14.800 10.200L15.800 23L12.200 22Z", dark),
+  line("M7 17H15.300", "#d0ab58", 1.2), flat("M10 3.500H15V8.300L12.500 9.600L10.300 8.300Z", "#7a5236"), f("M8.700 6.500C8 2.500 10 0.500 12.300 0.500C14.800 0.500 16 2.500 15.500 4.500L10.800 5L9.800 11L7.300 12.500Z", wrap), line("M10.500 7L15 6.800", wrap, 1.8),
+];
+const HARAD = [
+  ["javelins", "boss", "#d0ab58", "#7a2f26", "#8a2f25", "#66211a", "#d9c79a"], ["bow", "none", "", "", "#a0522d", "#7a3d20", "#5a2f29"], ["falchion", "round", "#7a2f26", "#d0ab58", "#4a3540", "#35262e", "#a03a2a"], ["spear", "kite", "#d0ab58", "#4a2a1c", "#b0672f", "#874c20", "#3a2c2a"],
+].map(([w, sh, c, m, robe, dark, wrap], i) => fighter(haradBody(robe, dark, wrap), "#7a5236", w, sh, c || undefined, m || undefined, { tall: 0.98 + 0.03 * i }));
+
+Object.assign(HELM, {
+  winged: [...HELM.high, f("M10 3.500L6 -1.500L6.800 2L5.500 2L9 6Z", "#ece8da")],
+  open: [f("M8.800 6C8.600 2.500 10 0.800 12.200 0.800C14.300 0.800 15.400 2.500 15.200 4.500L10.500 4.800L10 8.500L8.800 8.500Z", "#7f888c"), line("M12.200 0.800V-1.500", "#c0c7c8", 1)],
+  grey: [f("M8.700 8.500C8 4 9.600 1.600 12.200 1.700C14.300 1.800 15.200 3.300 15 5L11.700 4.600L10.600 9.200Z", "#a9a39a"), f("M12 7.500H14.800L13.500 11.500Z", "#a9a39a")],
+});
+const MORE_GUARDS = [
+  ["sword", "kite", "#23282f", "#ece8da", "#343c47", "#262d36", "winged", "#1f262e", 1.05], ["bow", "none", "", "", "#4a5a68", "#374551", "open", "", 0.96], ["pike", "none", "", "", "#6f777b", "#545c60", "high", "", 1], ["axe", "round", "#6b5236", "#c9b48c", "#6b5236", "#523e28", "hair", "", 1.03],
+  ["spear", "tower", "#35506f", "#ece8da", "#8a9396", "#6b7478", "open", "#35506f", 1.02], ["horn", "none", "", "", "#3f5673", "#2f425a", "round", "#5a2f2c", 0.98], ["great", "none", "", "", "#7f888c", "#626b70", "grey", "#46553c", 1.04], ["low", "kite", "#23282f", "#ece8da", "#59616a", "#444b53", "round", "", 1, 5],
+  ["twin", "none", "", "", "#56684a", "#415038", "hood", "#3a4632", 0.97, 5], ["halberd", "none", "", "", "#7a3b34", "#5a2b26", "open", "", 1.01],
+].map(([w, sh, c, m, coat, dark, helm, cape, tall, lean = 0]) => fighter((s) => guardBody(s, coat, dark, HELM[helm], cape), coat, w, sh, c || undefined, m || undefined, { tall, lean }));
+
+const COATS = [DUN, CHESTNUT, GREY, BAY, DARK, WHITE, ["#a8743f", "#80552c", "#3a2a20"], ["#8d8780", "#6c6761", "#3b3734"]];
+const MORE_RIDERS = [
+  ["#5a3a2c", "#8b8d86", "helm", "sword", "#c2a25a", "#3f5f38"], ["#4f7340", "#6d5a3d", "hair", "upright", "#4f7340", "#dcc07a", "#efe6cc"], ["#2f4a36", "#7a6a4a", "helm", "lance", "#8a3d2c", "#efe6cc"], ["#7a6a3b", "#5d4c33", "hair", "axe", "#5b4326", "#c2a25a"],
+  ["#3f5f38", "#9a9a90", "helm", "bow", "", ""], ["#6b5236", "#8b8d86", "helm", "upright", "#36543a", "#efe6cc", "#8a3d2c"], ["#4f7340", "#7d7f79", "helm", "sword", "#efe6cc", "#4f7340"], ["#5d6b3b", "#6d5a3d", "hair", "lance", "#36543a", "#c2a25a"], ["#36543a", "#a8a07c", "helm", "axe", "#4f7340", "#efe6cc"],
+].map(([cloak, mail, top, weapon, shield, boss, tail], i) => ({
+  tall: 0.95 + 0.02 * ((i * 4) % 6), lean: ((i * 2) % 5) - 2,
+  parts: (s) => mounted(s, { coat: COATS[(i * 3 + 6) % 8], cloak, mail, weapon, shield, boss, tail, ...(top === "helm" ? { helm: ["#b8a05e", "#9d9a8f", "#8a7a52"][i % 3] } : { hair: ["#c79f55", "#9a6b38", "#d8c08a", "#6b4a2c"][i % 4] }) }),
+}));
+KNIGHTS.push(
+  { tall: 0.98, parts: (s) => mounted(s, { coat: WHITE, cloak: "#23282f", mail: "#c0c7c8", helm: "#c0c7c8", weapon: "lance", shield: "#23282f", boss: "#ece8da" }) },
+  { tall: 1.02, parts: (s) => mounted(s, { coat: DARK, cloak: "#4f6f8a", mail: "#8a9396", hair: "#3a2a20", weapon: "axe", shield: "#4f6f8a", boss: "#ece8da" }) },
+);
+TROLLS.push(
+  { tall: 1.04, lean: -3, parts: (s) => [line("M19 17L27 -1", "#77736c", 2, true), f("M24 -8L31 -4L28.500 3L22.500 0.500Z", "#8d8a83"), ...troll(s).slice(2), f("M5.500 8C8 4 17 3.500 20 8.500L19 13L7 13.500Z", "#55504c"), line("M7 10.500L19.500 10", "#8d8682", 1), f("M14 2.500C14 -1.500 17 -3 19.500 -2.300C22 -1.800 23 0.300 22.300 2.300Z", "#55504c")] },
+  { tall: 0.96, lean: 5, parts: (s) => [...troll(s).slice(2).map((p) => (p.fill === "#737968" ? { ...p, fill: "#82765f" } : p.fill === "#575d50" ? { ...p, fill: "#655b49" } : p.fill === "#6b715f" ? { ...p, fill: "#786c56" } : p)), line("M12 12L24 17", "#82765f", 3.6, true), line("M24 17V24", "#3c3835", 1.2), f(disc(24, 26, 3), "#5d5a57")] },
+);
+
+/** Mûmak der Haradrim mit Kriegsturm. */
+const mumak = (s) => [
+  f(s ? "M9 18L8 30H12.500L14 20Z M23 18L22 30H26.500L27 19Z" : "M10 18L6.500 30H11L15 20Z M23 18L24.500 30H29L27 19Z", "#5d5248"),
+  f("M5 14C5 6 12 3.500 19 4C25 3.500 30 5 32 9C35 9 37.500 12 37 16C36.800 20 38.500 23 41 24.500L39.500 26.500C35.500 25.500 33.800 21.500 33.500 18C31.500 18.500 30 18 29 16.500L28 20H8C5.500 18.500 5 16.500 5 14Z", "#83766a"),
+  f(s ? "M7 17L9.500 30H14.500L14 19Z M20 18L23.500 30H28.500L27.500 17Z" : "M7 17L3.500 30H8.500L13.500 19Z M20 18L18 30H23L27.500 17Z", "#75695e"),
+  flat("M7 17C14 20 22 20 28 18L28 20H8C7 19 7 18 7 17Z", "#665b51"), line("M5 13C3 15 3 18 3.500 20.500", "#665b51", 1.2, true),
+  f("M34 17.500C38 20 42 18 43 12.500C43.500 18.500 39 23 33.500 20.500Z", "#eee3c4"), f("M29 7C25.500 7.500 24.500 13 27 17C30 16.500 32 11 29 7Z", "#6d6157"), flat(disc(34, 12, 0.7), "#1c1512"),
+  f("M9 5H24L25 13L22 15.500L11 15.500L8 13Z", "#8a2f25"), line("M9 12.500H24.500", "#d0ab58", 1.2),
+  f("M9 5V-6H23.500V5Z", "#7a5a3a"), line("M12.500 5V-6M16.200 5V-6M20 5V-6M9 -0.500H23.500", "#523a24", 0.8), f("M7.500 -6H25L22 -12H10.500Z", "#a0522d"), line("M16.200 -12V-20", WOOD, 1, true), f("M16.200 -20L25 -17.500L16.200 -14.500Z", "#8a2f25"),
+];
+const deadMen = [...GUARDS, ...MORE_GUARDS].map((g) => ({ ...g, parts: (s) => pale(g.parts(s)) }));
+const CREW = {
+  isengard: [...URUKS, ...MORE_URUKS], morgul: [...ORCS, ...MORE_ORCS], mordor: [...ORCS, ...MORE_ORCS, ...EAST, ...EAST, ...EAST], harad: HARAD, gondor: [...GUARDS, ...MORE_GUARDS],
+  rohan: [...RIDERS, ...MORE_RIDERS], knight: KNIGHTS, troll: TROLLS, dead: deadMen, mumak: [{ parts: mumak }],
+};
+/** Bannerträger: je Volk mehrere, zu Fuß ohne eigene Waffe. */
+const bearer = (kind, body) => ({ parts: (s) => [...body(s), ...banner(kind)] });
+const horseman = (look) => ({ parts: (s) => [...banner("rohan"), ...mounted(s, { weapon: "none", ...look })] });
+Object.assign(CREW, {
+  isengard_banner: [0, 1, 3].map((i) => bearer("isengard", URUK_LOOKS[i])),
+  morgul_banner: ["pot", "horns", "bone"].map((cap, i) => bearer("morgul", (s) => orcBody(s, ...ORC_CLOTH[i + 1], ORC_SKIN[i], CAP[cap]))),
+  mordor_banner: [bearer("mordor", (s) => orcBody(s, ...ORC_CLOTH[2], ORC_SKIN[0], CAP.horns)), bearer("mordor", eastBody("#7a2f26", "#5a211b", "#b08b45")), bearer("mordor", (s) => orcBody(s, ...ORC_CLOTH[0], ORC_SKIN[2], CAP.pot))],
+  gondor_banner: [["#343c47", "#262d36", "high", "#1f262e"], ["#8a9396", "#6b7478", "winged", "#35506f"], ["#3f5673", "#2f425a", "round", ""]].map(([c, d, h, cape]) => bearer("gondor", (s) => guardBody(s, c, d, HELM[h], cape))),
+  dead_banner: ["high", "open", "grey"].map((h) => ({ parts: (s) => [...pale(guardBody(s, "#6b7478", "#4c5559", HELM[h], "#46553c")), ...banner("dead")] })),
+  rohan_banner: [{ coat: WHITE, cloak: "#4f7340", mail: "#8b8d86", helm: "#b8a05e" }, { coat: CHESTNUT, cloak: "#36543a", mail: "#6d5a3d", hair: "#c79f55" }, { coat: DARK, cloak: "#6b5236", mail: "#9a9a90", helm: "#9d9a8f", shield: "#4f7340" }].map(horseman),
+});
 const POSE = {};
 for (const [kind, men] of Object.entries(CREW)) men.forEach(({ parts, lean = 0, tall = 1 }, i) => {
   for (const step of [0, 1]) {
@@ -311,19 +462,23 @@ for (const [kind, men] of Object.entries(CREW)) men.forEach(({ parts, lean = 0, 
     POSE[`${kind}~${i}_${step}`] = { lean: (lean * Math.PI) / 180, tall };
   }
 });
+/** Kleiner Unterschied im Wuchs. */
+const growth = (seed) => 0.93 + 0.14 * noise(seed + 61);
 /** Der Krieger an einem festen Platz. */
 const someone = (kind, seed) => `${kind}~${Math.floor(noise(seed * 1.37 + 0.71) * CREW[kind].length)}`;
 
 const TOP = 32, W = 54, H = 68, FOOT_Y = 30; // Kasten: x von -10 bis 44, y von -32 bis 36, Fuß bei (11, 30)
 
 /** Fertige Bilder je Größe: scharf in jeder Zoomstufe, weil sie nicht verkleinert werden. */
-let stamps = new Map(), stampStyle = "";
+let stamps = new Map(), stampStyle = "", latest = new Map(), fresh = 0; // latest: letzte Größe je Bild, fresh: neue Bilder in diesem Durchgang
 function stamp(name, side, size, ratio) {
   const scale = Math.pow(1.1, Math.round(Math.log(size * ratio) / Math.log(1.1)));
-  if (stampStyle !== appState.style || stamps.size > 900) { stamps = new Map(); stampStyle = appState.style; }
+  if (stampStyle !== appState.style || stamps.size > 1500) { stamps = new Map(); latest = new Map(); stampStyle = appState.style; }
   const key = `${name}|${side}|${scale.toFixed(3)}`;
   let canvas = stamps.get(key);
+  if (!canvas && fresh > 24 && latest.has(`${name}|${side}`)) return latest.get(`${name}|${side}`); // beim Zoomen nicht alle Größen auf einmal malen
   if (!canvas) {
+    fresh++;
     canvas = document.createElement("canvas");
     canvas.width = Math.ceil(W * scale); canvas.height = Math.ceil(H * scale);
     const ctx = canvas.getContext("2d");
@@ -333,7 +488,7 @@ function stamp(name, side, size, ratio) {
       ctx.translate(11, FOOT_Y); ctx.rotate(pose.lean); ctx.scale(pose.tall, pose.tall); ctx.translate(-11, -FOOT_Y);
     }
     paintParts(ctx, IMAGES[name], appState.style, size < 0.45 ? { seam: 4.6, ink: 0.5, dim: false } : { seam: 3.4, ink: 1.3, dim: false });
-    stamps.set(key, canvas);
+    stamps.set(key, canvas); latest.set(`${name}|${side}`, canvas);
   }
   return canvas;
 }
@@ -388,6 +543,30 @@ function along(a, s, span) {
   return { x: m[0] * 0.5 + (p[0] + q[0]) * 0.25, y: m[1] * 0.5 + (p[1] + q[1]) * 0.25, ux: (q[0] - p[0]) / l, uy: (q[1] - p[1]) / l };
 }
 
+/**
+ * Rückzug eines Kriegers: um den belagerten Ort herum zum Ausgang (exit), dann auf dem Anmarschweg des Heeres zurück, also auf
+ * Straßen, Brücken und durch Tore. t: 0 bis 1, width: halbe Breite des Zuges. Rückgabe: Ort und Richtung nach rechts oder links.
+ */
+function retreat(a, x, y, t, seed, width) {
+  const { at, exit, run } = a.camp, polar = (px, py) => [Math.hypot(px - at[0], (py - at[1]) / 0.85), Math.atan2((py - at[1]) / 0.85, px - at[0])];
+  const [r0, a0] = polar(x, y), [r1, a1] = polar(...exit), turn = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+  const near = Math.abs(r1 - r0) + (Math.abs(turn) * (r0 + r1)) / 2, gone = t * (near + run * (0.65 + 0.35 * noise(seed + 31)));
+  const lane = (noise(seed + 41) - 0.5) * 2 * Math.min(1.6, width);
+  if (gone < near) {
+    const k = gone / near, r = r0 + (r1 - r0) * k, w = a0 + turn * k;
+    const nx = at[0] + Math.cos(w) * r, ny = at[1] + Math.sin(w) * r * 0.85;
+    return [nx, ny + lane * k, Math.cos(a1) * r1 - Math.cos(w) * r];
+  }
+  if (a.camp.flight) { // eigener Fluchtweg
+    if (!a.flight) a.flight = { points: a.camp.flight, s: a.camp.flight.reduce((sum, p, i, all) => [...sum, i ? sum[i - 1] + Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) : 0], []) };
+    const q = along(a.flight, gone - near, 1);
+    return [q.x - q.uy * lane, q.y + q.ux * lane, q.ux];
+  }
+  if (a.exitAt == null) a.exitAt = a.s[a.points.reduce((best, p, i) => (Math.hypot(p[0] - exit[0], p[1] - exit[1]) < Math.hypot(a.points[best][0] - exit[0], a.points[best][1] - exit[1]) ? i : best), 0)];
+  const q = along(a, Math.max(0, a.exitAt - (gone - near)), 1);
+  return [q.x - q.uy * lane, q.y + q.ux * lane, -q.ux];
+}
+
 const sizeAt = (zoom) => {
   const i = SIZE.findIndex(([z]) => zoom <= z);
   if (i === 0) return SIZE[0][1];
@@ -433,7 +612,7 @@ export function hitArmy(point, pad = 0) {
 export function drawArmies(map, ctx, ratio, wide, high) {
   const day = Number(appState.day) || 0, boxes = [];
   const now = appState.layers.battles ? armies.filter((a) => day >= a.from - FADE && day <= a.to + a.after + FADE) : [];
-  drawn = [];
+  drawn = []; fresh = 0;
   appState.armyBoxes = boxes; // Ortsnamen weichen aus (overlay_fx.js)
   if (!now.length) return;
   // Die Karte ist weder gedreht noch geneigt: ein Bezugspunkt genügt
@@ -447,7 +626,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
   for (const [x, y, r] of spots) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2, true); }
   ctx.clip();
   const names = [], time = performance.now(), units = [];
-  const put = (x, y, kind, o) => units.push({ x: sx(x), y: sy(y), kind, tall: size * (o.flag ? BANNER : 1), pace: 0, facing: 1, lie: 0, uy: 0, ...o });
+  const put = (x, y, kind, o) => units.push({ x: sx(x), y: sy(y), kind, tall: size * (o.flag ? BANNER : o.grow), pace: 0, facing: 1, lie: 0, uy: 0, ...o });
   const walk = (a, s) => { // Schrittwechsel nach zurückgelegtem Weg, aber nie schneller als STEP_MS
     if (a.walked == null || (Math.abs(s - a.walked) * px > 9 * size && time - a.at > STEP_MS)) { a.stride = (a.stride || 0) + 1; a.walked = s; a.at = time; }
     return a.stride;
@@ -486,38 +665,43 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const side = flag ? 0 : (((j - (a.files - 1) / 2) * (riders ? 15 : 13) + (noise(who + 9) - 0.5) * 6) * size) / px;
         const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 2 ? "troll" : a.kind;
         // Quer zum Weg, in der Senkrechten gestaucht, weil die Karte schräg von oben gezeichnet ist
-        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, flag ? kind : someone(kind, who), { flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
+        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, someone(kind, who), { grow: growth(who), flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
       }
       return units[units.length - 1];
     };
     for (let k = 0; k * GRID <= long; k += grid.every) row(k * GRID + (noise(k) - 0.5) * 0.3, k, shown(grid, k) * Math.min(1, (long - k * GRID) / grid.gap), false);
     let banner = null;
-    for (let d = head; d < long; d += COMPANY * step) {
-      const bearer = row(d, 0, 1, true);
+    for (let d = head, n = 0; d < long; d += COMPANY * step, n++) {
+      const bearer = row(d, n, 1, true);
       banner = banner || bearer;
     }
     if (banner && spread < 0.6) names.push([a, banner, alpha * (1 - spread)]);
 
     // Lager: Bögen um die Stadt. Wer von einem Angriff erreicht wird, fällt
     if (camp > 0) {
-      const { at, r: [r0, r1], turn, arc = 1.05, out, south = Infinity, press = 0, rout } = a.camp, rings = lattice((17 * size) / px), top = { y: Infinity };
+      const { at, r: [r0, r1], turn, arc = 1.05, out, south = Infinity, press = 0, rout, exit, run, share } = a.camp, rings = lattice((17 * size) / px), top = { y: Infinity };
       const waves = charges.concat(CHARGES.filter((c) => day >= c.gone[1]).map((c) => ({ c, done: true }))).filter(({ c }) => c.over === a.id);
-      const place = (r, angle, seed, seen, flag) => {
-        const flee = rout ? smooth((day - rout[0]) / (rout[1] - rout[0]) - noise(seed + 11) * 0.25) : 0, closed = 1 + press * (0.5 - smooth((day - a.camp.to) / (a.to + a.after - a.camp.to)));
-        const far = r * closed * (1 + flee * (0.6 + noise(seed + 7) * 0.8));
-        const x = at[0] + Math.cos(turn + angle) * far, y = at[1] + Math.sin(turn + angle) * far * 0.85;
-        if (y > south && !flee) return;
+      const place = (r, angle, seed, seen, flag, beast) => {
+        // Haradrim und Mûmakil kommen erst dazu, wenn Rohan schon auf dem Feld ist
+        const southron = a.id === "morgul_host" && !flag && (beast || noise(seed + 71) > 0.84);
+        if (southron) seen *= smooth((day - 173.95) / 0.12);
+        const lucky = rout && !beast && noise(seed + 21) < share, flee = lucky ? Math.max(0, Math.min(1, ((day - rout[0]) / (rout[1] - rout[0])) * 1.35 - noise(seed + 11) * 0.35)) : 0;
+        const closed = 1 + press * (0.5 - smooth((day - a.camp.to) / (a.to + a.after - a.camp.to)));
+        let x = at[0] + Math.cos(turn + angle) * r * closed, y = at[1] + Math.sin(turn + angle) * r * closed * 0.85, dx = 0;
+        if (y > south || !onFields(a.camp.battle || a.battle, x, y)) return;
+        if (flee) [x, y, dx] = retreat(a, x, y, flee, seed, 9 * size / px);
         const come = Math.min(1, Math.max(0, camp * 1.25 - noise(seed + 3)) * 4);
         let hit = 0;
         for (const w of waves) {
+          if (lucky) break;
           if (w.done) { hit = 1; break; }
           const past = (w.x - x) * w.ux + (w.y - y) * w.uy - Math.abs((x - w.x) * w.uy - (y - w.y) * w.ux) * 0.18;
           hit = Math.max(hit, smooth((past + 2) / 9));
         }
-        const see = alpha * seen * come * (1 - smooth((hit - 0.35) / 0.65)) * (1 - smooth((flee - 0.45) / 0.55));
+        const see = alpha * seen * come * (1 - smooth((hit - 0.35) / 0.65)) * (1 - smooth((flee - 0.82) / 0.18));
         if (see <= 0.02) return;
-        const kind = flag ? `${a.kind}_banner` : (a.kind === "morgul" || a.kind === "mordor") && noise(seed + 5) > 0.97 ? "troll" : a.kind;
-        put(x, y, flag ? kind : someone(kind, seed), { flag, facing: (Math.cos(turn + angle) > 0) === Boolean(out || flee) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 12 + seed) & 1 : hit > 0 ? 1 : 0, battle });
+        const kind = flag ? `${a.kind}_banner` : beast || southron ? beast || "harad" : (a.kind === "morgul" || a.kind === "mordor") && noise(seed + 5) > 0.97 ? "troll" : a.kind;
+        put(x, y, someone(kind, seed), { grow: growth(seed) * (beast ? 1.7 : 1), flag, facing: flee ? (dx < 0 ? -1 : 1) : (Math.cos(turn + angle) > 0) === Boolean(out) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 40 + seed) & 1 : hit > 0 ? 1 : 0, battle });
         const u = units[units.length - 1];
         if (flag && u.y < top.y) Object.assign(top, u);
       };
@@ -525,6 +709,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const r = r0 + i * GRID, slots = lattice((12 * size) / px), half = Math.floor((r * arc) / GRID / slots.every) * slots.every;
         for (let j = -half; j <= half; j += slots.every) place(r + (noise(i * 3 + j) - 0.5) * 1.4, (j * GRID + (noise(i * 5 + j * 2 + 1) - 0.5) * 0.8) / r, i * 31 + j * 17 + 900, shown(rings, i) * shown(slots, j), false);
       }
+      if (a.id === "morgul_host") for (const [r, angle] of [[23, -0.3], [21, 0.3], [27, -0.02]]) place(r, angle, 1500 + r, 1, false, "mumak");
       const flags = [[0.55, -0.72], [0.8, 0.7], [0.9, -0.2], [0.35, 0.25]].map(([share, angle]) => [share, angle * (arc > 2 ? 2.6 : 1)]);
       for (const [share, angle] of flags.slice(0, r1 > 30 ? 4 : 2)) place(r0 + (r1 - r0) * share, angle, 40 + share * 100, 1, true);
       if (camp > 0.6 && top.alpha > 0.3 && !a.camp.quiet) names.push([a, top, top.alpha * (1 - smooth(Math.max(0, ...waves.map((w) => (w.done ? 1 : (w.run || 0) / 12)))))]);
@@ -538,15 +723,16 @@ export function drawArmies(map, ctx, ratio, wide, high) {
     let first = null;
     const place = (side, back, seed, seen, flag) => {
       const depth = back + Math.abs(side) * 0.18;
-      if (seen <= 0.02) return;
-      put(fx - uy * side - ux * depth, fy + ux * side - uy * depth, flag ? `${c.kind}_banner` : someone(c.kind, seed), { flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy });
+      const x = fx - uy * side - ux * depth, y = fy + ux * side - uy * depth;
+      if (seen <= 0.02 || !onFields(c.battle, x, y)) return;
+      put(x, y, someone(flag ? `${c.kind}_banner` : c.kind, seed), { grow: growth(seed), flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy });
       if (flag && !first) first = units[units.length - 1];
     };
     for (let i = 0; i * GRID <= c.deep; i += rows.every) for (let j = -half; j <= half; j += cols.every) {
       const seed = i * 13 + j * 7 + 500;
       place((j * GRID + (noise(seed) - 0.5) * 0.9) * open, i * GRID + (noise(seed + 1) - 0.5) * 1.1, seed, shown(rows, i) * shown(cols, j), false);
     }
-    for (const share of [-0.62, 0.62]) place((c.width / 2) * share * open, c.deep * 0.35, 77, 1, true);
+    for (const share of [-0.62, 0.62]) place((c.width / 2) * share * open, c.deep * 0.35, 77 + share * 10, 1, true);
     if (first && !names.some(([a]) => a.id === c.of && c.of)) names.push([{ ...c, name: c.name || armies.find((a) => a.id === c.of)?.name, tag: c }, first, alpha * in_]);
   }
 
