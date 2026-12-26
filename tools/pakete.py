@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Arbeit an den Paketen der Web-Karte (siehe pakete/).
+"""Arbeit an den Paketen (siehe pakete/) und am Nahbereich (siehe nah/) der Web-Karte.
 
-  pakete.py start <paket|alle>   eigener Ordner und Branch je Paket, neben diesem Repo
-  pakete.py pruefen <paket>      nur eigene Dateien geändert? Protokoll ausgefüllt?
+  pakete.py start <name>     eigener Ordner und Branch, neben diesem Repo
+  pakete.py pruefen <name>   nur eigene Dateien geändert? Protokoll ausgefüllt?
+
+Namen: szenen, bauwerke, landschaft, feinschliff, nah-eriador, nah-rhovanion, nah-gondor, nah-mordor.
+"alle" steht für die vier Pakete, "nah" für die vier Nahbereiche.
 """
 
 import argparse
@@ -14,7 +17,10 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "high-res-karte"
 PACKS = {"szenen": 1, "bauwerke": 2, "landschaft": 3, "feinschliff": 4}
-PORT = 8780
+# Name: Branch, Ordner im Code, Unterlagen, Port, Schaukasten
+UNITS = {n: (f"paket/{n}", f"web/js/pakete/{n}/", f"pakete/{n}/", 8780 + nr, n) for n, nr in PACKS.items()}
+NEAR = {"eriador": 1, "rhovanion": 2, "gondor": 3, "mordor": 4}
+UNITS |= {f"nah-{n}": (f"nah/{n}", f"web/js/areas/{n}/", f"nah/{n}/", 8790 + nr, n) for n, nr in NEAR.items()}
 FORBIDDEN = re.compile(r"#[0-9a-fA-F]{6}\b|rgba?\(|Math\.random")
 
 
@@ -28,18 +34,18 @@ def git(*args, cwd=REPO, check=True):
 def start(pack):
     main_repo = os.path.dirname(os.path.realpath(os.path.join(REPO, git("rev-parse", "--git-common-dir"))))
     target = os.path.join(os.path.dirname(main_repo), f"LotRSimulation-{pack}")
-    branch = f"paket/{pack}"
+    branch, _, _, port, _ = UNITS[pack]
     if os.path.exists(target):
         print(f"{pack}: Ordner gibt es schon, nichts geändert: {target}")
         return
     exists = git("branch", "--list", branch)
     git("worktree", "add", *([target, branch] if exists else ["-b", branch, target, BASE]))
     os.symlink(os.path.realpath(os.path.join(main_repo, ".mapcache")), os.path.join(target, ".mapcache"))
-    print(f"{pack}: {target}\n  Branch {branch}, Karte: ../.venv/bin/python web/server.py --port {PORT + PACKS[pack]} --no-open")
+    print(f"{pack}: {target}\n  Branch {branch}, Karte: ../.venv/bin/python web/server.py --port {port} --no-open")
 
 
 def check(pack):
-    code, docs = f"web/js/pakete/{pack}/", f"pakete/{pack}/"
+    _, code, docs, port, area = UNITS[pack]
     base = git("merge-base", BASE, "HEAD")
     changed = set(git("diff", "--name-only", base).splitlines()) | set(git("ls-files", "--others", "--exclude-standard").splitlines())
     changed = {c for c in changed if c and not c.endswith(".DS_Store")}
@@ -64,16 +70,16 @@ def check(pack):
     print(f"Paket {pack}: {len(changed)} geänderte Dateien, {len(problems)} Probleme")
     for p in problems:
         print(f"  {p}")
-    print(f"Dazu im Browser prüfen: http://127.0.0.1:{PORT + PACKS[pack]}/bereich.html?area={pack}")
+    print(f"Dazu im Browser prüfen: http://127.0.0.1:{port}/bereich.html?area={area}")
     return 1 if problems else 0
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("befehl", choices=["start", "pruefen"])
-    ap.add_argument("paket", choices=[*PACKS, "alle"])
+    ap.add_argument("paket", choices=[*UNITS, "alle", "nah"])
     a = ap.parse_args()
-    todo = list(PACKS) if a.paket == "alle" else [a.paket]
+    todo = list(PACKS) if a.paket == "alle" else [f"nah-{n}" for n in NEAR] if a.paket == "nah" else [a.paket]
     if a.befehl == "start":
         for pack in todo:
             start(pack)

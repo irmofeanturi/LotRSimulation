@@ -35,7 +35,7 @@ layout(location=1) in vec4 a_tone; // Ton, Stufe, Deckkraft, Abstand über dem F
 uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
-uniform float u_alpha[8]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen Stufe 1 bis 5
+uniform float u_alpha[${3 + STAGE_ZOOM.length}]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen je Stufe
 uniform vec2 u_origin;
 uniform float u_mat[128];
 flat out float v_mat;

@@ -60,6 +60,16 @@ float grass(vec2 p, float cell, float need) {
   float g = max(blade(q, vec2(0.0), vec2(lean, -1.0) * h, w), max(blade(q, vec2(0.08, 0.0) * h, vec2(0.36 + lean, -0.7 - 0.2 * r) * h, w), blade(q, vec2(-0.1, 0.0) * h, vec2(-0.42 + lean, -0.6 - 0.2 * t) * h, w)));
   return g * smoothstep(8.0, 22.0, cell * u_px) * (0.35 + 0.65 * r);
 }
+// Kiesel und Erdkrumen, erst ganz nah zu sehen: ein Korn je Feld, oben hell, unten dunkel
+float pebble(vec2 p, float cell) {
+  p.x += noise(vec2(floor(p.y / cell), 29.0)) * cell * 7.0;
+  vec2 c = floor(p / cell);
+  float r = noise(c + vec2(19.0, 83.0)), s = noise(c + vec2(71.0, 7.0));
+  if (noise(p / 9.0 + 23.0) * 0.7 + s * 0.5 < 0.72) return 0.0;
+  vec2 q = (p - (c + vec2(0.3 + 0.4 * r, 0.3 + 0.4 * s)) * cell) / (cell * (0.09 + 0.1 * r));
+  q.y *= 1.5;
+  return (1.0 - smoothstep(0.75, 1.15, length(q))) * (-0.25 - q.y) * smoothstep(9.0, 18.0, cell * u_px);
+}
 void main() {
   vec3 col = texture(u_land, (v_pos - vec2(${LAND_AT.map((v) => v.toFixed(1)).join(", ")})) / ${LAND_SPAN.toFixed(1)}).rgb;
   float lum = dot(col, vec3(0.3, 0.59, 0.11)), dg = col.g - col.r;
@@ -69,11 +79,13 @@ void main() {
   float shade = clamp(slope * 1.3, -0.15, 0.11);
   float strokes = smoothstep(0.035, 0.12, -slope) * hatch(v_pos, 0.62, 0.9, 0.07) * 0.13;
   float tufts = meadow < 0.05 ? 0.0 : max(grass(v_pos, 1.5, 1.06 - 0.26 * meadow), grass(v_pos + 40.3, 2.4, 1.12 - 0.24 * meadow)) * 0.3;
+  tufts = max(tufts, meadow < 0.05 ? 0.0 : grass(v_pos + 11.7, 0.8, 1.02 - 0.3 * meadow) * 0.2);                 // kurzer Rasen, nur ganz nah
+  float grit = pebble(v_pos, 1.1) * mix(0.16, 0.09, meadow);
   float fleck = (noise(v_pos * 1.7) - 0.5) * 0.05 + (noise(v_pos * 0.31 + 11.0) - 0.5) * 0.06;
   vec3 warm = (vec3(0.03, 0.004, -0.03) * (noise(v_pos / 17.0 + 5.0) - 0.45) * 2.0 - vec3(0.004, 0.026, 0.012) * lush) * meadow; // trockene und saftige Stellen
   // Bei Nacht ist der Boden fast schwarz: Wellen kräftiger, Gras fängt Mondlicht statt Schatten zu werfen
   float calm = mix(0.42, 1.0, meadow);                                                    // Sand, Schnee und Asche liegen glatter
-  float relief = calm * mix(shade + fleck - strokes - tufts, (shade + fleck) * 2.6 - strokes + tufts * 0.8, u_night);
+  float relief = calm * mix(shade + fleck - strokes - tufts + grit, (shade + fleck) * 2.6 - strokes + tufts * 0.8 + grit, u_night);
   o_col = vec4(clamp(vec3(0.5) + (vec3(relief) * 0.5 + warm) * u_fade, 0.0, 1.0), 0.5);
 }`;
 

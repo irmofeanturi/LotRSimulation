@@ -93,6 +93,7 @@ export const UI = {
     zoom_tier_2: "Regionen",
     zoom_tier_3: "Landschaften",
     zoom_tier_4: "Nah-Detail",
+    zoom_tier_5: "Nahaufnahme",
     zoom_in: "Vergrößern (+)",
     zoom_out: "Verkleinern (−)",
     zoom_reset: "1.0×",
@@ -239,6 +240,7 @@ export const UI = {
     zoom_tier_2: "Regions",
     zoom_tier_3: "Landscapes",
     zoom_tier_4: "Close-Up",
+    zoom_tier_5: "Fine Detail",
     zoom_in: "Zoom in (+)",
     zoom_out: "Zoom out (−)",
     zoom_reset: "1.0×",
@@ -371,7 +373,8 @@ export function getZoomTier(kZoom, lang = "de") {
   else if (k < 1.4) level = 1;
   else if (k < 2.5) level = 2;
   else if (k < 5.0) level = 3;
-  else level = 4;
+  else if (k < 14) level = 4;
+  else level = 5;
   return {
     level,
     key: `zoom_tier_${level}`,

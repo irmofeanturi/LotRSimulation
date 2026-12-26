@@ -127,7 +127,11 @@ export function posy(p, tones) {
   }
 }
 /** Pfeile im Boden und ein zersplitterter Bogen. */
-export function arrows(p) { p.group(); for (let i = 0; i < 4; i++) { const x = r(p, -2.6, 2.6), y = r(p, -0.4, 0.6), a = r(p, -0.7, 0.7), h = r(p, 1.6, 2.4); line(p, i, T.BARK_L, [[x, y], [x + a, y - h]], 0.14); p.add(i, any(p, [T.WHITE_D, T.TOWER_D, T.ROOF_RD]), [[x + a - 0.2, y - h - 0.1], [x + a * 0.8 - 0.16, y - h * 0.76], [x + a * 0.8 + 0.18, y - h * 0.76], [x + a + 0.22, y - h - 0.1]]); } line(p, 5, T.BARK, chaikin([[-1.8, 0.9], [-0.4, 0.4], [0.6, 0.7]], 1, false), 0.24, 0.1); }
+export function arrows(p) { p.group(); for (let i = 0; i < 4; i++) { const x = r(p, -2.6, 2.6), y = r(p, -0.4, 0.6), a = r(p, -0.7, 0.7), h = r(p, 1.6, 2.4); line(p, i, T.BARK_L, [[x, y], [x + a, y - h]], 0.14); p.add(i, any(p, [T.WHITE_D, T.TOWER_D, T.ROOF_RD]), [[x + a - 0.2, y - h - 0.1], [x + a * 0.8 - 0.16, y - h * 0.76], [x + a * 0.8 + 0.18, y - h * 0.76], [x + a + 0.22, y - h - 0.1]]); } 
+  const s = side(p), at = placed(r(p, -0.6, 0.6), 1.1, 1, s); // zwei Hälften, die nur noch die Sehne hält
+  line(p, 5, T.BARK, at(chaikin([[-2.6, 0.1], [-1.7, -0.5], [-0.5, -0.35]], 1, false)), 0.08, 0.26); line(p, 5, T.BARK, at(chaikin([[0, 0.1], [0.9, 0.35], [2.1, -0.15]], 1, false)), 0.26, 0.08); line(p, 6, T.WHITE_D, at([[-2.6, 0.1], [-0.9, 0.35], [2.1, -0.15]]), 0.05, 0.05);
+  for (let i = 0; i < 9; i++) blade(p, 6, r(p, -2.8, 2.8), r(p, 0.4, 1.2), r(p, -0.25, 0.25), r(p, 0.4, 0.9), T.LEAF_D);
+}
 /** Schädel im Gras oder in der Asche. */
 export function skull(p, grass = T.THATCH_D) { const s = side(p), at = placed(0, 0, 1, s); p.group(); p.add(0, T.SHADOW, oval(0.3, 0.1, 1.3, 0.25, 9)); shape(p, 1, T.WHITE_D, at(chaikin([[-0.9, -0.3], [-0.9, -1.1], [-0.2, -1.6], [0.6, -1.4], [0.9, -0.8], [0.75, -0.3], [0.7, 0.1], [-0.1, 0.1], [-0.2, -0.2]], 1)), 0.11); p.add(3, T.INK, at(oval(0.35, -0.8, 0.22, 0.24, 8))); p.add(3, T.INK, at([[0.72, -0.62], [0.86, -0.4], [0.64, -0.4]])); for (const x of [0.05, 0.28, 0.5]) line(p, 3, T.INK, at([[x, -0.2], [x, 0.08]]), 0.08); for (let i = 0; i < 9; i++) blade(p, 4, r(p, -1.9, 1.9), 0.3, r(p, -0.3, 0.3), r(p, 0.5, 1.3), grass); }
 /** Netz im Unterholz, nah genug, um die Fäden zu sehen. */

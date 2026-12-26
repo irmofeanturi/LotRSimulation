@@ -126,7 +126,7 @@ defaults automatically.
 ## High-res map in the browser (version 3)
 
 The high-res map is a separate vector map for the browser (MapLibre GL JS, bundled). It has three styles, zooms up to
-16×, shows armies, battles and beacons, and has a film mode in which the camera follows the scenes. It runs with the
+24×, shows armies, battles and beacons, and has a film mode in which the camera follows the scenes. It runs with the
 Python standard library alone, no packages needed.
 
 ```bash

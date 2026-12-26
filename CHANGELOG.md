@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.7.0 (2026-12-26) Zoom bis 24-fach, Stufe für Nahaufnahmen
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Weiter hineinzoomen können und dort noch kleinere Elemente zeigen. Dafür die Karte wie früher in vier Bereiche teilen: Je eine Opus-Sitzung sucht Fehler in ihrem Gebiet, bindet Vorhandenes besser ein und zeichnet Neues, treu nach Tolkien und mit eigener Kreativität.
+- **Warum:** Der Zoom endete bei 16-fach, die feinste Stufe begann bei 11-fach. Noch näher wirkten Boden und Bäche glatt.
+- **Änderung:**
+  - Zoom bis 24-fach (`proj.js`), neue Detailstufe 6 ab 16-fach (`hires_details.js`, `hires_layer.js`, `areas/check.js`), Anzeige „Nahaufnahme“ ab 14-fach (`i18n.js`).
+  - Boden (`ground_layer.js`): kurzer Rasen und Kiesel, die erst nah dran erscheinen. Bäche (`map_styles.js`): Uferkante und Lichtstreifen ab etwa 14-fach.
+  - Grundlage für die vier Bereiche: `areas/<bereich>/nah.js` nimmt Neues auf und kann Vorhandenes ändern oder streichen, auch aus Paketen (`areas/index.js`). Neue Streu-Elemente verschieben die vorhandenen nicht. Schaukasten mit `&neu` zeigt nur das Neue (`bereich.html`).
+  - Regeln, Aufträge und Protokolle in `nah/`, eigene Ordner und Prüfung über `tools/pakete.py`, Übersicht in `tools/modelle.py`.
+  - Pfeile mit zerbrochenem Bogen (`pakete/stimmung/nah.js`) neu gezeichnet, sie sahen aus der Nähe wie Gesichter aus.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `pruefen` bestanden. `leistung.py` allein: Schieben 6,58 ms, Zoomen 9,83 ms im Mittel. Alle neun Schaukästen melden 0 Fehler. Stufe 6, Ändern und Streichen mit Testeinträgen ausprobiert und wieder entfernt. Bei 20- bis 24-fach angesehen: Auenland, Rohan, Anfalas, Emyn Muil, Schicksalsberg, Rand von Mordor, Nebelgebirge, je in einem oder zwei Stilen. Handyformat nur im eingebauten Browser. Karte bereit nach rund 1,9 s.
+- **Offen:** Stufe 6 ist noch leer, die vier Sitzungen füllen sie. Viele ältere Zeichnungen wirken bei 24-fach noch glatt, auch das ist Teil der Aufträge. Safari, echtes iPhone und iPad sowie große Fenster nicht geprüft.
+
 ## v3.6.1 (2026-12-26) Ganze Küste aufgeräumt, Wetterspitze hebt sich ab
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

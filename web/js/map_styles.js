@@ -650,6 +650,10 @@ const springLayer = (id, paint, mal, plus) => ({
 
 /** Linie am Ufer der verschmolzenen Wasserflächen. Das Wasser liegt rechts, ein positiver Versatz führt hinein. */
 const shoreLayer = (id, paint, minzoom = 0) => ({ id, type: "line", source: "water", minzoom, filter: ofKind("shore"), layout: { "line-cap": "round", "line-join": "round" }, paint });
+/** Ganz nah (ab etwa 14x): Kante am Ufer, Lichtstreifen und dunklere Rinnen auf Bächen und Flüssen. */
+const nearStream = (id, paint, opacity) => ({ id: `stream-near-${id}`, type: "line", source: "water", minzoom: 8.4, filter: ofKind("stream"), layout: { "line-cap": "round", "line-join": "round" }, paint: { ...paint, "line-opacity": ["interpolate", ["linear"], ["zoom"], 8.4, 0, 9.1, opacity] } });
+const nearGlints = (pal) => [[pal.ripple, 0.21, [7, 13, 2, 19], 0.6], [pal.bankLight, -0.2, [11, 17, 3, 9], 0.34], [pal.ripple, -0.06, [3, 23, 5, 31], 0.45]].map(([color, at, dash, opacity], i) =>
+  nearStream(`glint-${i + 1}`, { "line-color": color, "line-width": ["interpolate", ["linear"], ["zoom"], 8.4, 0.6, 10, 1.2], "line-offset": streamWidth(at, 0), "line-dasharray": dash }, opacity));
 const RIVER = ["-", 1, ["get", "t"]]; // 1 am Fluss, 0 an der Meeresküste
 
 /** Alles Wasser von unten nach oben: feuchter Boden, Bäche, Flächen, flaches Wasser, Strömung, Uferlinie. */
@@ -660,8 +664,10 @@ function waterLayers(pal) {
     springLayer("damp", { "line-color": pal.damp, "line-blur": ["interpolate", ["linear"], ["zoom"], 5, 1, 8.5, 5] }, 1.7, 5),
     ...streamLayers("bank", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, mixHex(pal.bankShade, pal.bankLight, 0.45)], "line-width": streamWidth(1, 1.1), "line-blur": 0.35 }),
     springLayer("bank", { "line-color": mixHex(pal.bankShade, pal.bankLight, 0.45), "line-blur": 0.35 }, 1, 1.1),
+    nearStream("edge", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, pal.bankShade], "line-width": streamWidth(1, 1.3) }, 0.7),
     ...streamLayers("core", { "line-color": ["case", ["has", "bitter"], pal.bitterStream, ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill]], "line-width": streamWidth(1, 0) }).reverse(),
     springLayer("core", { "line-color": ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill] }, 1, 0),
+    ...nearGlints(pal),
     {
       id: "sea-fill", type: "fill", source: "water", filter: ofKind("sea"),
       paint: { "fill-color": pal.lakeFill, "fill-opacity": ["interpolate", ["linear"], ["zoom"], ...pal.seaOpacity], "fill-antialias": false },

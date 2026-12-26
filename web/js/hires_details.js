@@ -9,11 +9,11 @@ import { hashXY, placeFx } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
 import { shoreOf } from "./shore.js";
 
-/** Kartenzoom, ab dem Stufe 1 bis 5 eingeblendet wird. */
-export const STAGE_ZOOM = Object.freeze([3, 4.5, 6.5, 8.5, 11]);
+/** Kartenzoom, ab dem Stufe 1 bis 6 eingeblendet wird. */
+export const STAGE_ZOOM = Object.freeze([3, 4.5, 6.5, 8.5, 11, 16]);
 export const STAGE_FADE = 1.12; // voll sichtbar ab Schwelle mal diesem Wert
 /** Mindestabstand der Streu-Elemente je Stufe in Daten-Pixeln, sonst wird der Ausschnitt zu voll. */
-export const MIN_EVERY = Object.freeze([36, 22, 13, 8, 5]);
+export const MIN_EVERY = Object.freeze([36, 22, 13, 8, 5, 4]);
 const LATE = 2; // die ersten drei Einblend-Stufen im Shader gehören den Symbolen aus dem Export
 const COVERING = /^(tree|dead_tree|bush|grass|rock|hill|detail_)/; // weicht vor einer Entdeckung mit `clear`
 const LONELY = /^(mtn|village)_/; // weicht nur bei `clear: "all"`, benannte Orte bleiben immer
@@ -81,7 +81,8 @@ export function scatterObjects(entries, ground, taken, takenInWood = taken) {
       for (const [qx, qy, qw, up] of cells.get(i * 100000 + j) ?? []) if (Math.abs(qx - x) < qw + w && y > qy - up && y < qy + up) return true;
     return false;
   };
-  entries.forEach((d, n) => {
+  entries.forEach((d, i) => {
+    const n = d.n ?? i;
     const every = Math.max(d.every * (d.apart ? 0.78 : 1), MIN_EVERY[d.stage - 1]), scale = d.scale ?? 1, want = d.on === "water" ? 1 : 0;
     const looks = Array.from({ length: d.variants ?? VARIANTS }, (_, v) => ({ d, x: 0, y: 0, seed: hashXY(v + 1, n + 1, 0x77a3), v, scale: 1, sort: 0, draw: buildDetail }));
     const seen = new Set(); // sich überschneidende Ellipsen zählen einmal
