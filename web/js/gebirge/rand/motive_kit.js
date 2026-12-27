@@ -32,9 +32,19 @@ export const curve = (pts, n = 2) => chaikin(pts, n, false);
 export function shade(p, x, y, rx, ry) { p.group(); p.add(0, T.SHADOW, oval(x + rx * 0.14, y + ry * 0.2, rx, ry), SOFT); }
 export function ground(p, x, y, rx, ry, tone = T.EARTH, faint = false) { p.group(); p.add(0, tone, smooth(blob(x, y, rx, ry, 14, p.rng, 0.2), 1), faint ? FAINT : SOFT); }
 export function gleam(p, x, y, rx, ry) { p.group(); p.add(0, T.GLOW, oval(x, y, rx, ry), GLEAM); }
+/** Farbe des Hangs unter dem Motiv, außerhalb der Gebirge die eigene Palette. */
+export const hang = (p, m = GREY) => p.stone ?? m;
+/** Derselbe Stift, versetzt und skaliert um den Nullpunkt: Teile eines Motivs rücken an ihren Hang. */
+export const versetzt = (p, dx, dy, k = 1) => ({ rng: () => p.rng(), stone: p.stone, range: p.range, shore: p.shore, group() { p.group(); return this; }, add: (l, tone, ring, f) => p.add(l, tone, ring?.map(([x, y]) => [x * k + dx, y * k + dy]), f) });
+/** Schuttfuß in Hangfarbe: weicher Boden und lose Steine, damit ein Motiv im Hang sitzt. */
+export function schutt(p, x, y, rx, n = 7, m = GREY, r = 0.9) {
+  const s = hang(p, m);
+  p.group(); p.add(0, s.d, smooth(blob(x + rx * 0.06, y, rx, rx * 0.16, 14, p.rng, 0.24), 1), FAINT);
+  steine(p, x, y, rx * 0.95, n, r, s);
+}
 /** Felswand aus grobem Umriss, dazu Bänder im Gestein: strata = Neigung der Schichten oder null. */
 export function wand(p, outline, split, m = GREY, strata = null) {
-  cliff(p, outline, split, m);
+  cliff(p, outline, split, hang(p, m));
   if (strata === null) return;
   const xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const edge = (y) => { const c = []; outline.forEach(([ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length]; if (ay > y !== by > y) c.push(ax + ((y - ay) / (by - ay)) * (bx - ax)); }); c.sort((a, b) => a - b); let w = [0, 0]; for (let i = 0; i + 1 < c.length; i += 2) if (c[i + 1] - c[i] > w[1] - w[0]) w = [c[i], c[i + 1]]; return w; }; // breitestes Stück, Lücken bleiben frei
@@ -46,6 +56,7 @@ export function wand(p, outline, split, m = GREY, strata = null) {
 }
 /** Kantiger Stein, r = halbe Breite. */
 export function stein(p, x, y, r, h = 0.8, m = GREY) {
+  m = hang(p, m);
   const j = () => (p.rng() - 0.5) * 0.18 * r, q = (a, b) => [x + a * r + j(), y + b * r * h + j() * 0.6];
   const [a, b, c, d, e, f] = [q(-1, 0.06), q(-0.8, -0.6), q(-0.18, -1), q(0.52, -0.8), q(0.96, -0.12), q(0.6, 0.18)], g = q(-0.55, 0.2), n = q(0.1, -0.34);
   p.group();
