@@ -47,6 +47,7 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  { kind: "ruecken", at: [3805, 995], h: 21 }, // Höhlen des Goblinkönigs
   // Bruchtal liegt unter zwei Bergen, vom linken fällt das Wasser
   { kind: "spitze", at: [3630, 1045], r: 21, h: 18, e: 1.1 }, { kind: "spitze", at: [3670, 1039], r: 25, h: 21, e: 1.05 },
   // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs

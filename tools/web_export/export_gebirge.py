@@ -16,12 +16,14 @@ Cache. web/server.py nimmt diese Datei, wenn es sie gibt. So sieht jede Sitzung 
   python tools/web_export/export_gebirge.py                         ganze Karte, etwa 50 Sekunden
   python tools/web_export/export_gebirge.py teil x0,y0,x1,y1        nur dieser Ausschnitt, der Rest bleibt
   python tools/web_export/export_gebirge.py probe x0,y0,x1,y1 a.png Testbild ohne Export
+  python tools/web_export/export_gebirge.py rundblick x0,y0,x1,y1 a.png  der fertige Ausschnitt aus vier Richtungen
   python tools/web_export/export_gebirge.py quellen x0,y0,x1,y1     Bachanfänge im Gebirge mit Richtung und Umgebung
 
 Braucht .mapcache/import und die Dateien aus export_vectors.py und export_world_data.py.
 """
 
 import fcntl
+import heapq
 import glob
 import json
 import multiprocessing
@@ -141,7 +143,7 @@ def feste_linien(d, W, H, gipfel, terrain):
     dr = ImageDraw.Draw(im)
     lade = lambda f: json.load(open(os.path.join(VEC, f + ".geojson"), encoding="utf-8"))["features"]
     P = lambda l: [tuple(v / d for v in lnglat_to_data(*c)) for c in l]
-    for f in lade("symbols"):
+    for f in lade("symbols") + lade("symbols_detail"):
         p = f["properties"]
         if p.get("name_de") and p["cat"] in ("landmark", "village", "ruin", "vignette"):
             x, y = lnglat_to_data(*f["geometry"]["coordinates"])
@@ -362,14 +364,125 @@ def boden(d):
     return vergroessern(weich(rel, 1.2) / VOLL, form).copy(), np.clip(vergroessern(mask, form), 0, 1).copy()
 
 
-def sichtgrenze(fest):
-    """Höchste erlaubte Höhe je Stelle: Südlich von Flüssen, Wegen und Orten verdeckt kein Berg etwas davon."""
-    offen = np.where(fest > 0, 0.3, 1e3).astype(np.float32)
-    for j in range(1, len(offen)):
-        o = offen[j - 1]
-        seite = np.minimum(np.concatenate([o[1:], o[-1:]]), np.concatenate([o[:1], o[:-1]])) + np.float32(2.6)
-        np.minimum(offen[j], np.minimum(o + 1, seite), out=offen[j])
-    return offen
+def flussbetten(gebirge, fest):
+    """Höhe des Wassers je Stützpunkt [(x, y, Höhe)], dicht gesetzt. Bergauf steigt jeder Bach, nie fällt er wieder.
+
+    Vom Fluss oder See aus wird der Lauf stromauf verfolgt. Unterhalb der letzten Straße, des letzten Orts und außerhalb
+    der Gebirge liegt das Wasser auf Höhe 0. Darüber steigt das Bett, nach oben hin steiler, in Stufen: Das sind Wasserfälle.
+    """
+    st, flaechen, _ = baeche()
+    im = Image.new("L", (DATA_W, DATA_H), 0)
+    dr = ImageDraw.Draw(im)
+    for l in flaechen:
+        dr.polygon([tuple(p) for p in l], fill=1, outline=1)
+    tief = np.asarray(im.filter(ImageFilter.MaxFilter(5)))
+    sperre = np.asarray(Image.fromarray(((fest > 1) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+    nr, ort, nachbar, breite = {}, [], [], []
+
+    def knoten(x, y, w):
+        k = (round(x, 1), round(y, 1))
+        if k not in nr:
+            nr[k] = len(ort)
+            ort.append((x, y))
+            nachbar.append([])
+            breite.append(w)
+        breite[nr[k]] = max(breite[nr[k]], w)
+        return nr[k]
+
+    for l, w in st:
+        a = knoten(*l[0], w)
+        for (x0, y0), (x1, y1) in zip(l, l[1:]):
+            n = max(1, int(np.hypot(x1 - x0, y1 - y0) / 1.5))
+            for k in range(1, n + 1):
+                b = knoten(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, w)
+                if b != a:
+                    d = float(np.hypot(ort[a][0] - ort[b][0], ort[a][1] - ort[b][1]))
+                    nachbar[a].append((b, d))
+                    nachbar[b].append((a, d))
+                a = b
+    an = lambda feld, n: feld[min(DATA_H - 1, max(0, int(ort[n][1]))), min(DATA_W - 1, max(0, int(ort[n][0])))]
+    weg, vor, folge = [1e9] * len(ort), [-1] * len(ort), []
+
+    def laufen(start):
+        q = [(0.0, n) for n in start]
+        for n in start:
+            weg[n] = 0.0
+        while q:
+            d, a = heapq.heappop(q)
+            if d > weg[a]:
+                continue
+            folge.append(a)
+            for b, l in nachbar[a]:
+                if d + l < weg[b] - 1e-6:
+                    weg[b], vor[b] = d + l, a
+                    heapq.heappush(q, (d + l, b))
+
+    laufen([n for n in range(len(ort)) if an(tief, n)])
+    for n in sorted(range(len(ort)), key=lambda n: -breite[n]):  # Läufe ohne Anschluss: die breiteste Stelle ist die Mündung
+        if weg[n] > 1e8:
+            laufen([n])
+    flach = [bool(an(sperre, n)) or gebirge[min(DATA_H // 2 - 1, max(0, int(ort[n][1] / 2))), min(DATA_W // 2 - 1, max(0, int(ort[n][0] / 2)))] < 1.6 for n in range(len(ort))]
+    for n in reversed(folge):
+        if flach[n] and vor[n] >= 0:
+            flach[vor[n]] = True
+    hoch, steigt = [0.0] * len(ort), [0.0] * len(ort)
+    for n in folge:
+        v = vor[n]
+        if v < 0 or flach[n]:
+            continue
+        l = weg[n] - weg[v]
+        steigt[n] = steigt[v] + l
+        berg = gebirge[min(DATA_H // 2 - 1, max(0, int(ort[n][1] / 2))), min(DATA_W // 2 - 1, max(0, int(ort[n][0] / 2)))]
+        hoch[n] = max(hoch[v], min(hoch[v] + l * min(0.5, 0.08 + 0.022 * steigt[n]), max(0, berg - 2.5) * 0.75, 12))
+    z = [0.0] * len(ort)
+    for n in folge:  # Stufen, je Gegend verschieden hoch und an anderer Stelle
+        if hoch[n] > 0:
+            zufall = np.random.default_rng([int(ort[n][0]) // 45, int(ort[n][1]) // 45, 3])
+            stufe, lage = zufall.uniform(2.4, 5.2), zufall.uniform(0.2, 0.75)
+            t = hoch[n] / stufe
+            r = min(1, max(0, (t % 1 - lage) / 0.14))
+            z[n] = max(z[vor[n]], (t // 1 + 0.35 * (t % 1) + 0.65 * r * r * (3 - 2 * r)) * stufe)
+    return [(x, y, float(h)) for (x, y), h in zip(ort, z)]
+
+
+def einbetten(h, betten, fest, gebirge):
+    """Hebt den Talboden mit dem Bach an und legt das Bett hinein: Zu beiden Seiten steigt das Land, das Wasser liegt am tiefsten."""
+    P = np.array(betten, np.float32)
+    x, y = np.clip(P[:, 0].astype(int), 0, h.shape[1] - 1), np.clip(P[:, 1].astype(int), 0, h.shape[0] - 1)
+    m, z = np.zeros((h.shape[0] // 4, h.shape[1] // 4), np.float32), np.zeros((h.shape[0] // 4, h.shape[1] // 4), np.float32)
+    np.add.at(m, (y // 4, x // 4), 1)
+    np.add.at(z, (y // 4, x // 4), P[:, 2])
+    s = np.add.reduceat(np.add.reduceat((fest > 1).astype(np.float32), np.arange(0, h.shape[0], 4), 0), np.arange(0, h.shape[1], 4), 1)
+    m += np.minimum(s, 3)  # Wege und Orte halten den Boden unten
+    mw, zw = weich(m, 3.5), weich(z, 3.5)
+    boden_ = vergroessern((zw / np.maximum(mw, 1e-3) * np.clip(mw * 7, 0, 1) ** 1.5).astype(np.float32), h.shape)
+    boden_ = boden_ * vergroessern(np.clip(weich(gebirge, 5) / 5 - 0.25, 0, 1).astype(np.float32), h.shape)
+    h = h + np.clip(boden_, 0, 12) * np.clip(1 - h / 40, 0.2, 1)
+    R, NAH = 16, 7
+    nah, wert = np.full(h.shape, 99, np.float32), np.zeros(h.shape, np.float32)
+    auf = P[:, 2] > 0.05
+    xa, ya, za = x[auf], y[auf], P[auf, 2]
+    for d, dx, dy in sorted(((np.hypot(a, b), a, b) for a in range(-R, R + 1) for b in range(-R, R + 1) if np.hypot(a, b) <= R), reverse=True):
+        jj, ii = np.clip(ya + dy, 0, h.shape[0] - 1), np.clip(xa + dx, 0, h.shape[1] - 1)
+        nah[jj, ii], wert[jj, ii] = d, za
+    a = np.clip((nah - 1.6) / (NAH - 1.6), 0, 1)
+    a = a * a * (3 - 2 * a)
+    b = np.clip((nah - 4) / (R - 4), 0, 1)
+    ufer = np.maximum(h, (wert + 0.1 * np.minimum(nah, 4)) * (1 - b * b * (3 - 2 * b)))  # kein Bach läuft auf einem Damm, das Land läuft sanft aus
+    return np.where(nah < 90, wert * (1 - a) + ufer * a, h).astype(np.float32), np.where(nah < 1.7, wert, 0).astype(np.float32)
+
+
+def sichtgrenze(fest, bett=0.0):
+    """Höchste erlaubte Höhe je Stelle: Südlich von Flüssen, Wegen und Orten verdeckt kein Berg etwas davon. Vor Orten steigt
+    das Gelände langsamer an, sonst stünde der nächste Gipfel genau unter dem Tor und der Ort sähe aus, als läge er obenauf."""
+    offen = np.where(fest > 0, 0.3 + bett, 1e3).astype(np.float32)
+    ort = np.where(fest == 3, 0.3, 1e3).astype(np.float32)
+    for feld, vorn, neben in ((offen, 1.0, 2.6), (ort, 0.5, 1.5)):
+        for j in range(1, len(feld)):
+            o = feld[j - 1]
+            seite = np.minimum(np.concatenate([o[1:], o[-1:]]), np.concatenate([o[:1], o[:-1]])) + np.float32(neben)
+            np.minimum(feld[j], np.minimum(o + np.float32(vorn), seite), out=feld[j])
+    return np.minimum(offen, ort)
 
 
 def kerngebiet(ziel):
@@ -432,9 +545,16 @@ def rechnen(kasten=None, log=print):
     F2 = felder(terrain, ganz(2), 2)
     ziel = np.where(ziel > 0.5, ziel * F2["hoch"], ziel).astype(np.float32)
     kern = kerngebiet(ziel)
+    gebirge = weich(np.minimum(ziel, 14), 2)
     # im Kern des Gebirges sind Täler Schluchten, erst draußen werden sie weit und grün
     ziel = np.minimum(ziel, 18) * np.maximum(talform(2, DATA_W // 2, DATA_H // 2, *baeche(), talbreite(terrain)), 0.8 * kern)
-    frei = sichtgrenze(fest)
+    betten = flussbetten(gebirge, fest)
+    P = np.array(betten)
+    bett = np.zeros(fest.shape, np.float32)
+    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        np.maximum.at(bett, (np.clip(P[:, 1].astype(int) + dy, 0, DATA_H - 1), np.clip(P[:, 0].astype(int) + dx, 0, DATA_W - 1)), P[:, 2])
+    frei = sichtgrenze(fest, bett)
+    log(f"{int((P[:, 2] > 0.05).sum())} von {len(P)} Bachpunkten liegen über dem Tal, höchster {P[:, 2].max():.1f}")
     gestalt = [t for t in terrain if t["kind"] == "gestalt"]
 
     def stil_an(x, y):
@@ -455,8 +575,11 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         sockel[s] *= np.clip(np.hypot(ii - x, (jj - y + h_ * 0.2) * 1.3) / (r * 1.9), 0.3, 1)
     h = np.maximum(h, 0) + np.clip(sockel, 0, None) * np.clip(1 - h / 26, 0.25, 1)
+    # Vor Wegen und Flüssen enden die Kämme unregelmäßig, sonst liefe ihre Oberkante genau am Weg entlang
+    wuerfel = np.random.default_rng(3018)
+    grenze = frei * np.clip(0.74 + 0.22 * rauschen(frei.shape, 7, wuerfel) + 0.14 * rauschen(frei.shape, 3, wuerfel), 0.35, 1).astype(np.float32)
     gebaut = h
-    h = verwittern(h, k1, fest, frei, log)
+    h = verwittern(np.minimum(h, grenze), k1, fest, frei, log)
     h = np.where(h > 24, 24 + (h - 24) * 0.5, h)
     log(f"Abtrag fertig, {time.time() - t0:.1f} s")
     # Im Kamm: Der benannte Berg behält seine Gestalt und ragt heraus, sein Umkreis liegt niedriger
@@ -470,14 +593,14 @@ def rechnen(kasten=None, log=print):
         leib[s] = np.maximum(leib[s], np.interp(q, [0, 0.7, 1.15], [1, 0.8, 0]))
         ring[s] = np.minimum(ring[s], np.interp(q, [1.0, 1.4, 2.2], [0.74, 0.74, 1]))
     h = (h * (0.25 * leib + (1 - leib) * ring) + gebaut * 0.88 * leib).astype(np.float32)
-    # Vor Wegen und Flüssen enden die Kämme unregelmäßig, sonst liefe ihre Oberkante genau am Weg entlang
-    frei = frei * np.clip(0.74 + 0.26 * rauschen(frei.shape, 7, np.random.default_rng(3018)), 0.4, 1).astype(np.float32)
+    h, rinne = einbetten(h, betten, fest, gebirge)
+    frei = np.maximum(grenze, np.minimum(frei, 1))
     for x, y, r, h_, _ in gipfel:  # benannte Berge sind von Hand gesetzt, ihr Gipfel bleibt ganz
         i, j, q = int(x), int(y), int(r * 0.9)
         s = (slice(max(0, j - q), j + q + 1), slice(max(0, i - q), i + q + 1))
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
-    h = np.minimum(np.minimum(h, frei), 31.5)
+    h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 
@@ -511,6 +634,44 @@ def probebild(h, mask, pfad, d, mal=3):
             ok = (z[y] - dz > vor[y]) | (dz == 0)
             bild[t[ok], xs[ok]] = c[y][ok]
     Image.fromarray(np.clip(bild, 0, 255).astype(np.uint8)).save(pfad)
+
+
+def rundblick(k, pfad):
+    """Vier Ansichten des Ausschnitts, von Süden, Westen, Norden und Osten, schräg von oben. Prüft, ob das Gelände mit
+    den Bächen auch dann stimmt, wenn die Karte einmal gedreht wird."""
+    ganz = lesen()
+    P = np.array([p for p in flussbetten(weich(ganz[::2, ::2], 3), np.zeros(ganz.shape, np.uint8)) if k[0] <= p[0] < k[2] and k[1] <= p[1] < k[3]])
+    h = ganz[k[1]:k[3], k[0]:k[2]]
+    bach = np.zeros(h.shape, bool)
+    bach[(P[:, 1] - k[1]).astype(int), (P[:, 0] - k[0]).astype(int)] = True
+    mal, bilder = 2, []
+    for dreh, name in ((0, "von Sueden"), (3, "von Westen"), (2, "von Norden"), (1, "von Osten")):
+        a = np.rot90(h, dreh)
+        w = np.asarray(Image.fromarray(np.rot90(bach, dreh).astype(np.uint8) * 255).resize((a.shape[1] * mal, a.shape[0] * mal), Image.NEAREST)) > 0
+        g = vergroessern(np.ascontiguousarray(a), (a.shape[0] * mal, a.shape[1] * mal))
+        gy, gx = np.gradient(g, 1 / mal)
+        licht = np.clip((gx * 0.8 + gy * 0.3 + 0.6) / np.sqrt(1 + gx ** 2 + gy ** 2), 0, 1.1)[..., None]
+        t = np.clip(g / 4, 0, 1)[..., None]
+        c = np.array([132, 146, 96]) * (1 - t) + np.array([146, 136, 126]) * t
+        c = np.where((g > 17)[..., None], [238, 238, 236], c) * (0.35 + 0.8 * licht)
+        c[w] = [70, 150, 190]
+        hoch, breit = g.shape
+        tief = 0.62  # Blick etwa 38 Grad über dem Boden
+        bild = np.full((int(hoch * tief) + 70, breit, 3), 236, np.float32)
+        oben = np.full(breit, bild.shape[0], int)
+        zeile = np.clip((np.arange(hoch)[:, None] * tief + 64 - g * mal * 0.78).astype(int), 0, bild.shape[0] - 1)
+        for y in range(hoch - 1, -1, -1):  # von vorn nach hinten, jede Spalte füllt nur, was noch frei ist
+            for x in np.nonzero(zeile[y] < oben)[0]:
+                bild[zeile[y, x]:oben[x], x] = c[y, x]
+                oben[x] = zeile[y, x]
+        im = Image.fromarray(np.clip(bild, 0, 255).astype(np.uint8))
+        ImageDraw.Draw(im).text((8, 6), name, fill=(30, 30, 30))
+        bilder.append(im)
+    b, a = max(i.width for i in bilder), max(i.height for i in bilder)
+    blatt = Image.new("RGB", (b * 2, a * 2), (236, 236, 236))
+    for n, i in enumerate(bilder):
+        blatt.paste(i, (n % 2 * b, n // 2 * a))
+    blatt.save(pfad)
 
 
 def schreiben(h):
@@ -578,8 +739,11 @@ def quellen(k):
 if __name__ == "__main__":
     was = sys.argv[1] if len(sys.argv) > 1 else "alles"
     k = [int(float(v)) for v in sys.argv[2].split(",")] if len(sys.argv) > 2 else None
-    if was not in ("alles", "teil", "probe", "quellen") or (was != "alles" and not k):
+    if was not in ("alles", "teil", "probe", "quellen", "rundblick") or (was != "alles" and not k):
         sys.exit(__doc__)
+    if was == "rundblick":
+        rundblick(k, sys.argv[3])
+        sys.exit()
     if was == "quellen":
         quellen(k)
         sys.exit()

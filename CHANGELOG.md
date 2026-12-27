@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.12.0 (2026-12-27) Bäche kommen aus den Bergen herunter
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Elemente wie die Höhle des Goblinkönigs nicht mehr über Gipfeln platzieren, Flüsse und Quellen besser in das Gelände einbinden und dabei schon an eine Ansicht aus verschiedenen Richtungen denken.
+- **Warum:** Alle Bäche lagen auf Höhe 0 und waren nur obenauf gezeichnet. Vor Toren und Höhlen wuchs das Gelände so schnell, dass der nächste Gipfel genau unter ihnen stand. Die Höhle des Goblinkönigs fehlte ganz in der Liste der Orte, die das Gelände freihält.
+- **Änderung:**
+  - `export_gebirge.py`: Jeder Bach wird von der Mündung stromauf verfolgt und steigt zur Quelle hin an, zum Ursprung steiler und in Stufen. Der Talboden steigt mit. Unterhalb der letzten Straße oder des letzten Orts bleibt das Wasser auf Höhe 0, dort ändert sich für Wege, Orte und Film nichts.
+  - `hires_flow.js` (neu): Bäche, Quellen und Rinnsale folgen im Browser dieser Höhe. Wo das Bett eine Stufe hat und zum Betrachter läuft, steht ein Wasserfall. Wie Höhe zu Bild wird, steht dafür nur in `onSheet`.
+  - Vor Orten steigt das Gelände sanfter an, Orte aus der Detailebene zählen jetzt mit. Die Höhle des Goblinkönigs hat eine Felswand im Rücken.
+  - `hires_worker.js`: Zeichnungen suchen sich einen Platz, der weder auf einem Grat noch genau über einem vorderen Gipfel liegt. Nur wenn es keinen gibt, gilt die alte, lockere Regel.
+  - Entdeckungen, die ausweichen, setzen sich nicht mehr auf Orte oder andere Entdeckungen.
+  - Der Abtrag durch Wasser gliedert jetzt auch die Hänge an Wegen und Flüssen, die vorher von der Seite glatt aussahen.
+  - `export_gebirge.py rundblick`: Testbild eines Ausschnitts aus Süden, Westen, Norden und Osten.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 6,85 ms, Zoomen 10,19 ms). Von 19 749 Bachpunkten im Gebirge liegen 35 hinter einem Berg und einer in einer Senke. Alle 16 Schaukästen am Ende mit 0 Fehlern. Der erste Durchgang fand zwei verdeckte Entdeckungen bei Dunharg und Durthang, seitdem suchen ausweichende Zeichnungen einen freien Platz. Web-Karte beim Schieben 59, 60, 60 und 60 Bilder pro Sekunde bei 2-, 5-, 12- und 20-fach (Mac), gemessen vor dieser letzten Änderung, Zeichnungen fertig nach etwa 3,7 s. Angesehen in Farbe: Nebelgebirge, Moria, Weißes Gebirge, Dunharg, Helms Klamm, Mordor, Eisenberge, Blaue Berge, dazu Weißes Gebirge in Papier und Nebelgebirge in Nacht. Rundblick aus vier Richtungen für das Nebelgebirge angesehen. Nicht geprüft: der Film im Ablauf, iPad, iPhone, Safari und die Karte ohne `gebirge.bin`.
+- **Offen:** Die Karte selbst lässt sich noch nicht drehen: Zeichnungen und Beschriftung sind für den Blick von Süden gemacht. Von Norden zeigen einzelne Hänge an Flüssen noch senkrechte Riefen. Die Orocarni wirken von Weitem noch gleichmäßig.
+
 ## v3.11.0 (2026-12-27) Hohe Ketten im Kern, einzelne Berge am Rand
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

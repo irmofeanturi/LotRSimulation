@@ -56,7 +56,9 @@ Im Kern eines Gebirges stehen die Berge dicht, höher und durch Grate verbunden,
 `grat`, `gipfel`, `tal`, `kar` und `hoch` sagen, wo Berge stehen und wie hoch sie werden, nicht mehr ihre genaue Form. Von `art` wirkt nur noch `tal`.
 `spitze`: Der Gipfel erscheint auf der Karte `h` weiter oben, bei `y - h`. `e` ist die Schärfe: 0.8 Kuppe, 1.15 normal, 1.6 Horn. Zum Vergleich: Kämme des Nebelgebirges sind 10 bis 16 hoch.
 
-**Täler:** Jeder Bach der Karte gräbt sich sein Tal von selbst, an der Quelle eng, flussab weit. `tal` in `TERRAIN` ist nur für Täler ohne Bach. `export_gebirge.py quellen x0,y0,x1,y1` zeigt Bachanfänge, über denen kein Hang ansteigt.
+**Täler:** Jeder Bach der Karte gräbt sich sein Tal von selbst, an der Quelle eng, flussab weit. Im Gebirge steigt das Bett zur Quelle hin an, in Stufen: Das sind die Wasserfälle (`flussbetten` in `export_gebirge.py`, gezeichnet in `hires_flow.js`). Unterhalb der letzten Straße oder des letzten Orts bleibt es auf Höhe 0. `tal` in `TERRAIN` ist nur für Täler ohne Bach. `export_gebirge.py quellen x0,y0,x1,y1` zeigt Bachanfänge, über denen kein Hang ansteigt.
+
+**Andere Blickrichtungen:** `export_gebirge.py rundblick x0,y0,x1,y1 a.png` zeigt den Ausschnitt mit Bächen von allen vier Seiten. Im Browser legt für die Bäche und Quellen allein `onSheet` in `hires_flow.js` fest, wie Höhe zu Bild wird.
 
 Nach jeder Änderung an `TERRAIN` den Ausschnitt neu rechnen: `export_gebirge.py teil x0,y0,x1,y1`, dann die Seite neu laden. In einem Arbeitsordner landet das in `.gelaende/`, nur dessen Kartenserver zeigt es. Ein Ausschnitt als Bild: `export_gebirge.py probe x0,y0,x1,y1 bild.png`.
 

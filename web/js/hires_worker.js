@@ -38,6 +38,7 @@ import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
+import { buildFall, flowing, raiseSprings } from "./hires_flow.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -94,6 +95,7 @@ const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächst
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
+let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
 let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
 let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten-Pixeln
 const scratch = new Uint32Array(4096);
@@ -128,17 +130,20 @@ async function init(origin, peaks, names) {
   if (water) {
     brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
-    postMessage({ type: "water", url: toBlobUrl([...openMouths(water.features, wet).features, ...tideLines(water.features, wet)]) });
+    const flow = rockHeight ? flowing(openMouths(water.features, wet).features, lift) : { features: openMouths(water.features, wet).features, falls: [] };
+    falls = flow.falls;
+    postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tideLines(water.features, wet)]) });
   }
   const mordor = [];
   const dunes = [];
   const objects = [];
   const places = [];
   const heroes = {}; // Platz für die Schrift über und unter den großen Bergen
-  const cleared = clearedBy(DETAILS), details = rockHeight ? DETAILS.map(onSlope) : DETAILS;
+  const cleared = clearedBy(DETAILS);
   const gone = new Set();
   files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature));
   const all = files.flatMap((gj) => gj.features);
+  const details = rockHeight ? placeFinds(DETAILS, all) : DETAILS;
   const crowds = crowding(all);
   const settled = movedPlaces(all); // Orte, die ans Ufer gerückt sind
   for (const f of all) {
@@ -217,6 +222,8 @@ async function init(origin, peaks, names) {
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet);
+    if (rockHeight) raiseSprings(springs, lift);
+    for (const f of falls) objects.push({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
     for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
     postMessage({ type: "springs", url: toBlobUrl(springFeatures(springs)) });
   }
@@ -366,8 +373,20 @@ const cliffy = (x, y) => Math.max(Math.abs(lift(x + 2, y) - lift(x - 2, y)), Mat
 const RINGS = Array.from({ length: 13 }, (_, i) => 2 + i * 2);
 
 /** Nächste Stelle am Fuß eines Bergs oder in einem Tal, von vorn zu sehen und trocken. Lieber vor dem Berg als daneben. */
-function standing(x0, y0, reach, side = 2) {
-  const good = (x, y) => !cliffy(x, y) && !cliffy(x - side, y) && !cliffy(x + side, y) && !hidden(x, y) && !wet(x, y) && !brook(x, y);
+function standing(x0, y0, reach, side = 2, free = () => true) {
+  return place(x0, y0, reach, side, true, free) ?? place(x0, y0, reach, side, false, free);
+}
+
+/** Steht (x, y) auf einem Grat oder genau über dem Gipfel eines vorderen Bergs? Dann sähe es aus wie obenauf gesetzt. */
+function perched(x, y) {
+  const h = lift(x, y);
+  if (h > 2 && lift(x, y - 4) < h - 1 && lift(x, y + 4) < h - 1) return true;
+  for (let t = 6; t <= 30; t += 3) if (lift(x, y + t) > 5 && lift(x, y + t) - t > h - 5) return true;
+  return false;
+}
+
+function place(x0, y0, reach, side, strict, free) {
+  const good = (x, y) => !(strict && perched(x, y)) && !cliffy(x, y) && !cliffy(x - side, y) && !cliffy(x + side, y) && !hidden(x, y) && !wet(x, y) && !brook(x, y) && free(x, y);
   if (good(x0, y0)) return [x0, y0];
   for (const r of RINGS) {
     if (r > reach) break;
@@ -379,10 +398,30 @@ function standing(x0, y0, reach, side = 2) {
   return null;
 }
 
-/** Eine Entdeckung steht am Berg, nicht auf ihm: Sie rückt an die nächste Stelle, an der man wirklich stehen kann. */
-function onSlope(d) {
-  const [x, y] = standing(d.x, d.y, 26, Math.min(6, (d.half ?? 4) * (d.scale ?? 1) * 0.6)) ?? [d.x, d.y], h = lift(x, y);
-  return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
+/**
+ * Entdeckungen stehen am Berg, nicht auf ihm: Jede rückt an die nächste Stelle, an der man wirklich stehen kann. Was
+ * bleiben darf, bleibt. Wer ausweicht, setzt sich nicht auf einen Ort oder eine andere Entdeckung.
+ */
+function placeFinds(list, features) {
+  const taken = [], out = [];
+  const box = (d, x, y) => { const k = d.scale ?? 1, w = (d.half ?? 4) * k; return [x - w, y - lift(x, y) - (d.up ?? 6) * k, x + w, y - lift(x, y) + (d.down ?? 1) * k]; };
+  const area = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+  const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  for (const f of features) if (isPlace(f.properties)) { const b = placeBox(f.properties, ...lngLatToData(...f.geometry.coordinates)); if (b) taken.push(b); }
+  const side = (d) => Math.min(6, (d.half ?? 4) * (d.scale ?? 1) * 0.6), movers = [];
+  list.forEach((d, i) => {
+    const to = standing(d.x, d.y, 26, side(d));
+    if (to && (to[0] !== d.x || to[1] !== d.y)) movers.push([d, i]); else { out[i] = [d.x, d.y]; taken.push(box(d, d.x, d.y)); }
+  });
+  for (const [d, i] of movers) {
+    const free = (x, y) => { const b = box(d, x, y), a = area(b); return !taken.some((t) => over(b, t) > 0.25 * Math.min(a, area(t))); };
+    out[i] = standing(d.x, d.y, 26, side(d), free) ?? standing(d.x, d.y, 26, side(d));
+    taken.push(box(d, ...out[i]));
+  }
+  return list.map((d, i) => {
+    const [x, y] = out[i], h = lift(x, y);
+    return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
+  });
 }
 
 /** Streu, die am Hang fremd wirkt: Reihen roter Halden, Birken über der Waldgrenze. */

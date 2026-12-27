@@ -1,0 +1,72 @@
+/**
+ * Wasser im Gelände (hires_flow.js): Die Karte kennt Bäche nur als Linien am Boden. Hier bekommen sie ihre Höhe aus
+ * gebirge.bin und rücken mit dem Gelände nach oben. Wo das Bett eine Stufe hat, steht ein Wasserfall.
+ *
+ * Alles rechnet mit (x, y, Höhe) und legt die Ansicht erst in `onSheet` fest. Für eine andere Blickrichtung muss nur
+ * diese Funktion anders rechnen, die Bäche selbst bleiben gleich.
+ */
+
+import { TONE as T, blob, fx, hashXY, mulberry32 } from "./hires_art.js";
+import { dataToLngLat, lngLatToData } from "./proj.js";
+
+/** Ansicht von Süden: Ein Punkt rückt um seine Höhe nach oben. */
+export const onSheet = (x, y, h) => [x, y - h];
+
+const STEP = 1.2, DROP = 1.1; // Abstand der Stützpunkte, ab dieser Höhe zählt eine Stufe als Wasserfall
+const HAZE = fx({ soft: true, a: 0.5 }), VEIL = fx({ a: 0.85 });
+
+/** Dicht gesetzte Punkte [x, y, Höhe] eines Laufs, ohne das Zittern des groben Höhenrasters. */
+function profile(line, lift) {
+  const out = [];
+  let [ax, ay] = lngLatToData(...line[0]);
+  out.push([ax, ay, lift(ax, ay)]);
+  for (let i = 1; i < line.length; i++) {
+    const [bx, by] = lngLatToData(...line[i]), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / STEP));
+    for (let k = 1; k <= n; k++) { const x = ax + ((bx - ax) * k) / n, y = ay + ((by - ay) * k) / n; out.push([x, y, lift(x, y)]); }
+    ax = bx; ay = by;
+  }
+  return out.map((p, i) => [p[0], p[1], i && i < out.length - 1 ? (out[i - 1][2] + 2 * p[2] + out[i + 1][2]) / 4 : p[2]]);
+}
+
+/** Bäche im Gebirge auf ihre Höhe gebracht, dazu die Wasserfälle [{ x, y, up, dx, w }], (x, y) am Fuß. */
+export function flowing(features, lift) {
+  const falls = [];
+  const lifted = features.map((f) => {
+    if (f.properties.kind !== "stream") return f;
+    const coordinates = f.geometry.coordinates.map((line) => {
+      if (!line.some((c) => lift(...lngLatToData(...c)) > 0.1)) return line;
+      const pts = profile(line, lift);
+      for (let i = 0; i + 3 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 3], [top, foot] = a[2] > b[2] ? [a, b] : [b, a], up = top[2] - foot[2];
+        if (up < DROP || falls.some((q) => Math.hypot(q.x - foot[0], q.y - foot[1]) < 7)) continue;
+        if (foot[1] - top[1] > -1.2) falls.push({ x: foot[0], y: foot[1], h: foot[2], up: up + foot[1] - top[1], dx: top[0] - foot[0], w: f.properties.w ?? 0 }); // läuft vom Betrachter weg: verdeckt
+      }
+      return pts.map((p) => dataToLngLat(...onSheet(...p)));
+    });
+    return { ...f, geometry: { ...f.geometry, coordinates } };
+  });
+  return { features: lifted, falls };
+}
+
+/** Rinnsale steigen von der Quelle den Hang hinauf, nie steiler als das Wasser noch laufen kann. */
+export function raiseSprings(springs, lift) {
+  for (const s of springs) {
+    const base = lift(s.x, s.y);
+    s.ground = s.y;
+    for (const r of s.rills) {
+      const [x0, y0] = [s.x, s.y];
+      r.pts = r.pts.map(([x, y]) => onSheet(x, y, Math.max(base, Math.min(lift(x, y), base + Math.hypot(x - x0, y - y0) * 0.7))));
+    }
+    [s.x, s.y] = onSheet(s.x, s.y, base);
+  }
+}
+
+/** Schleier, helle Fäden und Gischt am Fuß. Fels zeigt das Gelände selbst. */
+export function buildFall(o, out) {
+  const rng = mulberry32(hashXY(o.x, o.y, 0x7a11)), base = o.sort * 1024, add = (l, tone, ring, f) => out.raw(base + l, tone, [ring], f);
+  const w = 0.3 + o.w * 0.26, up = Math.max(1.4, o.up), side = (t) => o.dx * t;
+  const veil = (l, tone, a, b, f) => add(l, tone, [[side(1) + a * w, -up], [side(1) + b * w, -up], [side(0.4) + b * w * 1.15, -up * 0.45], [b * w * 1.3, 0], [a * w * 1.3, 0], [side(0.4) + a * w * 1.15, -up * 0.45]].map(([x, y]) => [o.x + x, o.y + y]), f);
+  veil(0, T.WATER, -1, 1, null);
+  for (let i = 0; i < 3; i++) { const a = -0.75 + i * 0.52 + rng() * 0.15; veil(1 + i, i === 1 ? T.WHITE : T.WATER_L, a, a + 0.24, VEIL); }
+  add(6, T.WHITE, blob(o.x, o.y + 0.1, w * 2.3, w * 0.9, 12, rng, 0.2), HAZE);
+}
