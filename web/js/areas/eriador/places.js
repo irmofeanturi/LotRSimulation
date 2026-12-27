@@ -12,6 +12,7 @@ import { MOTHER_OF_PEARL, elfDome, elfGate, elfHall, elfSpire } from "../../hire
 import { bank, drowned, jetty, pavement, quay } from "../../hires_harbour.js";
 import { drum, fallenBlocks, oldColumn, oldWall, outcrop, turf } from "../../hires_masonry.js";
 import { stoneBridge } from "../../hires_small.js";
+import { carnDum, harlond, rivendell, weathertop } from "./nah_tal.js";
 
 /** Unregelmäßiger organischer Moosfleck (vermeidet gleichmäßige Sechsecke/Ovale). */
 function mossPatch(p, l, cx, cy, rx, ry, tone = T.MOSS) {
@@ -141,146 +142,6 @@ function bree(p) {
   for (let i = 0; i <= 26; i++) { const a = Math.PI * (0.06 + (0.88 * i) / 26), x = -Math.cos(a) * 19.4; if (Math.abs(x) < 2) continue; shape(p, 0, i % 3 ? T.LEAF_D : T.LEAF_M, blob(x, 3 + Math.sin(a) * 3.6, 1.05, 0.95, 8, p.rng, 0.14), 0.16); }
   path(p, [[0.2, 1.4], [0.6, 4], [-0.6, 6.2], [0, 9]], 1.6, 2.2);
   p.group(); for (const s of [-1, 1]) shape(p, 0, T.BARK, rect(s * 2 - 0.3, 3.8, s * 2 + 0.3, 7.2), 0.16); shape(p, 0, T.BARK_L, rect(-2.6, 3.4, 2.6, 4), 0.16);
-}
-
-function rivendell(p) {
-  cliff(p, [[-21, 4], [-21, -13], [-18, -18], [-13, -16], [-9.6, -9], [-9.4, -2], [-11, 4]], -15);
-  cliff(p, [[21, 4], [21, -14], [17, -19], [12.6, -16], [9.4, -9], [9.6, -2], [11, 4]], 14);
-  waterfall(p, -11.6, -13, 3, 1.8); waterfall(p, 11.6, -13, 3, 2);
-  waterfall(p, -15.8, -15.6, -6, 1); waterfall(p, 16, -16, -5, 1.1);
-  cliff(p, [[-10, 3], [-9.6, -5], [-6, -7], [6, -7], [9.8, -5], [10, 3]], 3);
-  nature(p, "tree_pine_1", -8.4, -5, 2.6, 6); nature(p, "tree_pine_2", 8.6, -5, 2.6, 6);
-  // Letztes Heimeliges Haus: langes, offenes Talhaus mit Terrassen, Galerien & flachen Schiefer-/Kupferdächern (keine Burg!)
-  const openHall = (x, y, w, h, n, roofTone, roofDark, o = {}) => {
-    p.group();
-    shape(p, 0, T.WHITE, rect(x - w / 2, y - h, x + w / 2, y), 0.14);
-    p.add(2, T.WHITE_D, rect(x + w * 0.28, y - h, x + w / 2, y));
-    // Offene Säulengalerie / weite Veranda-Bögen mit warmem Herdschimmer
-    for (let i = 0; i < n; i++) {
-      const ax = x - w / 2 + ((i + 0.5) * w) / n;
-      opening(p, 2, ax, y - 0.12, (w / n) * 0.64, h * 0.78, i % 2 === 0 ? T.WINDOW : T.BARK_D, true, T.WHITE_D);
-      if (i % 2 === 0) p.add(3, T.GLOW, oval(ax, y - h * 0.36, 0.55, 0.55, 7));
-    }
-    // Weit auskragendes, ruhiges Satteldach statt steiler Burgtürme
-    const e = w / 2 + 1.0, rh = o.rh ?? 1.9;
-    shape(p, 3, roofTone, chaikin([[x - e, y - h + 0.22], [x - w * 0.38, y - h - rh * 0.76], [x, y - h - rh], [x + w * 0.38, y - h - rh * 0.76], [x + e, y - h + 0.22]], 1), 0.14);
-    p.add(5, roofDark, [[x, y - h - rh], [x + w * 0.38, y - h - rh * 0.76], [x + e, y - h + 0.22], [x + 0.3, y - h + 0.16]]);
-    line(p, 5, T.GOLD_D, [[x - e * 0.96, y - h + 0.2], [x, y - h - rh + 0.12], [x + e * 0.96, y - h + 0.2]], 0.12, 0.12);
-    if (o.balcony) {
-      shape(p, 4, T.WHITE_D, rect(x - w * 0.54, y - 0.15, x + w * 0.54, y + 0.55), 0.1);
-      for (let i = 0; i < Math.floor(w / 1.4); i++) {
-        const bx = x - w * 0.48 + i * 1.4;
-        line(p, 5, T.WHITE, [[bx, y - 0.15], [bx, y + 0.5]], 0.1, 0.1);
-      }
-    }
-  };
-  // Obere ruhige Wohngalerie an den Hang gelehnt (lang und horizontal, keine Zinnen/Türme)
-  p.group();
-  shape(p, 0, T.STONE_L, rect(-11.4, -7.4, 11.4, -6.1), 0.12); // lange obere Felsterrasse
-  openHall(-6.8, -7.2, 8.2, 2.5, 6, T.STONE, T.ROCK_D, { rh: 1.45 });
-  openHall(6.8, -7.2, 8.2, 2.5, 6, T.STONE, T.ROCK_D, { rh: 1.45 });
-  openHall(0.0, -7.6, 10.6, 3.6, 7, T.ROOF_RD, T.BARK_D, { rh: 2.3, balcony: true });
-  // Mittlere Terrasse & offene Seitenhallen ins Tal gestuft
-  p.group();
-  shape(p, 0, T.WHITE_D, rect(-12.6, -2.5, 12.6, -1.3), 0.12);
-  openHall(-6.2, -2.4, 7.6, 2.8, 5, T.STONE, T.ROCK_D, { rh: 1.65 });
-  openHall(6.2, -2.4, 7.6, 2.8, 5, T.STONE, T.ROCK_D, { rh: 1.65 });
-  openHall(0.0, -1.8, 8.4, 3.1, 5, T.GOLD_D, T.THATCH_D, { rh: 1.9, balcony: true });
-  // Untere Terrasse mit Ratsrund exakt an (0, -0.4) — Klickfläche eriador-ratsrund-bruchtal (3649, 1063)
-  p.group();
-  shape(p, 0, T.WHITE_D, chaikin([[-6.4, -1.4], [6.4, -1.4], [5, 0.8], [-5, 0.8]], 1));
-  p.add(2, T.WHITE, oval(0, -0.4, 3.6, 0.7));
-  for (let i = 0; i < 9; i++) p.add(3, T.BARK, oval(-Math.cos((i / 8) * Math.PI) * 3, -0.6 + Math.sin((i / 8) * Math.PI) * 0.7, 0.2, 0.2, 6));
-  // Westlaternen-Bogen exakt an (-7.2, -1.6) — Klickfläche eriador-elbenlaternen-bruchtal (3641, 1062)
-  line(p, 2, T.WHITE, [[-8.6, 0.6], [-8.2, -2.5], [-7.2, -3.5], [-6.2, -2.5], [-5.8, 0.6]], 0.34, 0.26);
-  line(p, 3, T.GOLD, [[-8.2, -2.5], [-7.2, -3.5], [-6.2, -2.5]], 0.12, 0.12);
-  for (const [lx, ly] of [[-7.2, -1.6], [7.2, -1.6], [-2.8, 0.9], [2.8, 0.9]]) { p.add(3, T.GLOW, oval(lx, ly, 0.75, 0.75, 8)); p.add(4, T.WINDOW, oval(lx, ly, 0.28, 0.34, 8)); }
-  // Goldene & kupferfarbene Herbstkronen in den Schluchten von Imladris
-  p.group();
-  for (const [tx, ty, rx, ry, body, hi] of [
-    [-14.5, -1.8, 3.4, 2.3, T.GOLD_D, T.GOLD],
-    [14.2, -1.4, 3.2, 2.2, T.ROOF_R, T.MALL_L],
-    [-10.6, 0.8, 2.6, 1.8, T.ROOF_RD, T.GOLD],
-    [10.8, 1.0, 2.8, 1.9, T.GOLD_D, T.MALL_L],
-    [-18.6, 1.6, 2.4, 1.8, T.LEAF_Y, T.GOLD],
-    [18.8, 1.8, 2.5, 1.8, T.ROOF_R, T.GOLD],
-  ]) {
-    foliage(p, 0, [[tx, ty, rx, ry]], [body, T.BARK, hi, T.BARK_D], p.rng);
-  }
-  // Feiner Wasserfallnebel über dem Bruinen
-  p.group();
-  for (const [mx, my, rx] of [[-11.2, 3.0, 3.2], [11.4, 3.2, 3.4], [0.2, 5.4, 5.0]]) p.add(0, T.MIST, chaikin(blob(mx, my, rx, 1.1, 10, p.rng, 0.16), 1));
-  water(p, chaikin([[-14, 2.4], [-6, 2], [6, 2], [14, 2.4], [16, 5.4], [6, 7.8], [-7, 7.6], [-16, 5.2]], 2), 0, 4.8, 12, 2.2);
-  bridge(p, -7, 7, 3.4, 2.4, 3, MAT.white, { rise: 1.6 });
-  for (const [x, y, w] of [[-8.4, 0.6, 3.6], [8.6, 0.8, 3.6], [-17.6, 4.6, 4.6], [17.8, 4.8, 4.6], [-13.8, 6.8, 3.6], [14.4, 7, 3.6]]) nature(p, Math.abs(x) > 15 ? "tree_pine_1" : "tree_leaf_1", x, y, w, w * 1.45);
-}
-
-/** Wetterspitze: breiter Kegel über dem Heideland, oben Fels und der niedrige, geborstene Ring von Amon Sûl. */
-function weathertop(p) {
-  const y0 = -15.2, hill = chaikin([[-23, 3.4], [-18, 0.8], [-14.2, -3], [-11, -7], [-8.8, -10.8], [-7.2, -13.6], [-5.6, y0], [-1, y0 - 0.5], [4, y0 - 0.3], [6.6, -14.2], [8.4, -11.2], [10.8, -7.4], [14.4, -3.2], [18.6, 0.6], [23, 3.4], [12, 5.2], [0, 5.8], [-12, 5.2]], 2);
-  const foot = fx({ foot: { y: 5.8, len: 11 } }), dim = fx({ a: 0.55, foot: { y: 5.8, len: 11 } }), dry = fx({ soft: true, a: 0.42 }), thin = fx({ a: 0.6 });
-  // Dunklerer Saum in der Ebene, damit sich der Berg vom hellen Grasland löst
-  for (const [k, a] of [[1.16, 0.16], [1.08, 0.2]]) p.add(0, T.SHADOW, oval(1.4, 3.6, 21 * k, 3.6 * k, 40), fx({ soft: true, a }));
-  p.group();
-  p.add(0, T.INK, hill.map(([x, y]) => [x * 1.008, y - 0.12]), foot);
-  p.add(1, T.CAIRN, hill, foot);
-  for (const [x, a] of [[-13, 0.16], [-8, 0.16], [-4, 0.14]]) p.add(1, T.ROCK_L, clip(hill, x + 6, 6, x, -17), fx({ a, foot: { y: 5.8, len: 11 } })); // Licht von links
-  for (const [x, y, rx, ry] of [[-9, -1.6, 6, 2.6], [1, -1.4, 7, 2.6], [10, -0.8, 5, 2.2]]) for (const k of [1, 0.8]) p.add(2, T.MOSS, blob(x, y, rx * k, ry * k, 12, p.rng, 0.2), dry); // nur am Fuß trockenes Gras
-  // Schattenseite in drei Lagen, damit der Hang rund wirkt
-  for (const [a, b] of [[1.6, 5.4], [4.2, 10], [6.2, 14.6]]) p.add(3, T.ROCK_D, clip(hill, a, -17, b, 6), fx({ a: 0.3, foot: { y: 5.8, len: 11 } }));
-  // Rippen und Gras folgen dem Gefälle
-  const half = (y) => lerp(6, 21, Math.max(0, (y - y0) / 18.4) ** 1.25);
-  p.group();
-  for (let i = 0; i < 34; i++) {
-    const y = lerp(-8, 3, p.rng() ** 0.6), u = p.rng() * 1.8 - 0.9, x = u * half(y), l = 0.6 + p.rng() * 1.5;
-    line(p, 0, u > 0.1 ? T.ROCK_D : T.MOSS, [[x, y], [x + u * l * 0.75, y + l]], 0.14, 0.03, thin);
-  }
-  // Fels bricht rings um den Gipfel und an einzelnen Stellen am Hang durch
-  for (const [x, y, w, h] of [[-4.2, -12.2, 4.6, 3], [0.6, -12.4, 5.6, 2.9], [4.8, -12, 5, 3.2], [-6.6, -9.6, 5.4, 3.6], [-1.8, -9.4, 5, 2.8], [2.6, -8.8, 4.4, 2.4], [6.8, -9, 5, 3.4], [-9.8, -5.4, 4, 1.8], [-3.6, -5, 3, 1.2], [9.8, -4.4, 4.2, 1.7], [3.6, -4, 2.4, 1], [-13.4, -0.8, 3, 1.1]]) outcrop(p, x, y, w, h);
-  path(p, [[-12, 4.6], [-6, 2.6], [2, 0.6], [7, -2.4], [4, -4.8], [-1.4, -6.6], [-5.4, -8.6], [-4.6, -11], [-1.6, -13], [-0.6, y0]], 0.9, 0.4);
-  // Gipfel: gepflasterter Kreis, hinten der höhere Rest des Rings, vorn nur Grundsteine
-  p.group(); p.add(0, T.STONE, blob(0.2, y0 - 0.2, 5.6, 1, 22, p.rng, 0.05), fx({ a: 0.75, feather: 0.4 }));
-  oldWall(p, -5.8, -2.4, y0 - 0.7, [[0, 2.2], [0.3, 4.6], [0.7, 3.8], [1, 1.6]], { course: 0.42, arches: [[-4.2, 1, 2.1]] });
-  oldWall(p, -1.5, 1.6, y0 - 1, [[0, 0.8], [0.4, 1.5], [0.7, 0.9], [1, 1.3]], { course: 0.4 });
-  oldWall(p, 2.4, 6, y0 - 0.7, [[0, 1.2], [0.35, 3], [0.62, 3.9], [1, 2.4]], { course: 0.42, arches: [[4.3, 1, 2]] });
-  oldColumn(p, -1.7, y0 - 0.2, 0.55, 2); oldColumn(p, 2.2, y0 - 0.3, 0.55, 1.2);
-  p.group(); p.add(0, T.GLOW, oval(0.4, y0 - 0.1, 1.5, 0.9, 14)); p.add(1, T.ASH, blob(0.4, y0 + 0.1, 0.8, 0.25, 9, p.rng, 0.2)); // die Glut des Lagers
-  p.add(2, T.LAVA, chaikin([[0, y0 + 0.1], [0.06, y0 - 0.4], [0.32, y0 - 0.95], [0.5, y0 - 0.5], [0.72, y0 - 0.72], [0.8, y0 + 0.1]], 1)); p.add(3, T.LAVA_H, chaikin([[0.2, y0 + 0.08], [0.36, y0 - 0.5], [0.6, y0 + 0.08]], 1));
-  oldWall(p, -6.2, -3, y0 + 0.7, [[0, 1.4], [0.4, 0.9], [0.7, 1.2], [1, 0.5]], { course: 0.4 }); oldWall(p, 3.4, 6.4, y0 + 0.7, [[0, 0.5], [0.4, 1.1], [1, 1.5]], { course: 0.4 });
-  fallenBlocks(p, 0.4, y0 + 0.9, 3.4, 6); fallenBlocks(p, -8.4, -7.4, 1.6, 3); fallenBlocks(p, 8.6, -5.4, 1.6, 3);
-  turf(p, -17, 17, 3.4, 0.9); turf(p, -11, 12, 1.2, 0.8);
-  rubble(p, -13.4, 3.2, 2.2, 4, MAT.grey); rubble(p, 12.6, 3.6, 2.4, 5, MAT.grey); nature(p, "bush_1", 16.4, 3.4, 2.6, 2.1); nature(p, "bush_2", -17.6, 3, 2.2, 1.8);
-}
-
-function carnDum(p) {
-  // Schroffe dunkle Felszacken statt blauer Schlossdächer
-  crag(p, -11, 2, 11, 24, "sharp"); crag(p, 12, 2, 11, 22, "sharp"); crag(p, 1, 0, 11, 19, "sharp");
-  // Eingewachsene dunkle Bastionsmauer aus Eisenstein
-  p.group();
-  shape(p, 0, T.TOWER_M, [[-12.2, 2.6], [-11.6, -4.4], [-8.4, -5.2], [-5.2, -3.6], [5.4, -3.8], [8.6, -5.0], [11.8, -4.0], [12.2, 2.6]], 0.2);
-  p.add(2, T.TOWER_D, [[1.4, -3.7], [8.6, -5.0], [11.8, -4.0], [12.2, 2.6], [1.4, 2.6]]);
-  // Zentrale dunkle Felsfeste mit gezackten Steinzinnen (keine spitzen blauen Dächer!)
-  shape(p, 1, T.TOWER_M, [[-5.0, 1.4], [-4.2, -11.4], [-3.2, -14.6], [-1.8, -12.8], [-0.4, -18.8], [0.9, -15.6], [2.4, -19.6], [3.6, -12.4], [4.6, -11.0], [5.0, 1.4]], 0.22);
-  p.add(3, T.TOWER_D, [[0.3, -17.6], [2.4, -19.6], [3.6, -12.4], [4.6, -11.0], [5.0, 1.4], [0.4, 1.4]]);
-  for (const [sy, x0, x1] of [[-12.8, -3.4, -0.8], [-9.2, -3.8, 3.6], [-5.8, -4.4, 4.2]]) {
-    line(p, 3, T.INK, [[x0, sy], [x1, sy + 0.35]], 0.14, 0.08);
-  }
-  // Dunkle Fels-Flankentürme mit abgebrochenen/gezackten Kronen
-  for (const [tx, w, h, s] of [[-10.2, 2.7, 9.6, -1], [-5.6, 2.4, 11.2, -1], [5.8, 2.4, 10.6, 1], [10.4, 2.7, 8.8, 1]]) {
-    shape(p, 1, T.TOWER_M, [[tx - w, 2.4], [tx - w * 0.78, -h], [tx - w * 0.25, -h - 2.1], [tx + w * 0.35, -h - 0.7], [tx + w * 0.78, -h - 1.6], [tx + w, 2.4]], 0.18);
-    p.add(3, T.TOWER_D, [[tx + s * 0.1, -h - 1.2], [tx + w * 0.78, -h - 1.6], [tx + w, 2.4], [tx + s * 0.1, 2.4]]);
-    p.add(4, T.WINDOW, rect(tx - 0.16, -h * 0.56, tx + 0.16, -h * 0.42));
-  }
-  // Tiefes Torhaus mit spitzbogigem dunklem Tor
-  p.group();
-  opening(p, 0, 0, 2.4, 3.0, 4.4, T.INK, true, T.ROCK_D);
-  for (const wy of [-7.8, -11.2]) p.add(2, T.WINDOW, rect(-0.2, wy - 0.55, 0.2, wy));
-  // Sparsame kalte Schneebänder auf dunklen Felssimsen
-  p.group();
-  p.add(0, T.SNOW_S, chaikin(blob(0, 3.1, 13, 0.9, 18, p.rng, 0.3), 1), { a: 0.4, feather: 1.4 });
-  for (const [sx, sy, sw] of [[-9.6, -3.6, 1.8], [-6.2, -4.1, 1.6], [5.6, -4.2, 1.6], [9.4, -3.4, 1.9], [-1.8, -13.4, 1.1]]) {
-    p.add(1, T.SNOW, [[sx - sw, sy], [sx + sw, sy - 0.15], [sx + sw * 0.7, sy + 0.55], [sx - sw * 0.6, sy + 0.45]]);
-  }
 }
 
 /** Mithlond an der Mündung des Lhûn, in Daten-Pixeln gezeichnet: beide Ufer folgen der Uferlinie der Karte. */
@@ -492,34 +353,6 @@ function forlond(p) {
   jetty(p, -3, 1.2, 3.2, 1.3);
   nature(p, "tree_pine_1", -16.6, -3.4, 3.6, 5.8);
   nature(p, "tree_pine_2", 16.2, 3.4, 3.6, 5.6);
-}
-
-/** Harlond (Südhafen von Lindon, Runde 4): eigenständiger gestufter Terrassenhafen an schmaler Mole (klar anders als Forlond!). */
-function harlondLindon(p) {
-  // Die Zeichnung legt sich um das Ende der kleinen Bucht, der Bach aus dem Süden mündet zwischen den Hallen
-  const inlet = [[-8.6, -12.4], [-8.8, -9], [-8.6, -5], [-7.7, -2.1], [-6.2, 1], [-3.4, 2.6], [1.6, 2.4], [3, -0.4], [4.5, -3.6], [7.1, -7.8], [9.8, -15]];
-  pavement(p, [[-17, 3], [-14, -7], [-6.4, -9], [-6, 3.4], [4, 3.6], [8, -5], [16, -6], [19, 4], [10, 9], [-10, 9]]);
-  tufts(p, -11, 3, 7, 4, T.LEAF_D); tufts(p, 12, 2, 6, 5, T.LEAF_D);
-  // Felssporn am Westufer
-  p.group();
-  const cliff = [[-18.4, 2.2], [-17.8, -4.6], [-14.6, -7.8], [-11, -7.4], [-9.8, -3.2], [-9.6, 1.6]];
-  shape(p, 0, T.STONE, cliff, 0.2);
-  p.add(2, T.ROCK_D, [[-12, -7.4], [-11, -7.4], [-9.8, -3.2], [-9.6, 1.6], [-11.8, 2]]);
-  p.add(2, T.STONE_L, [[-17.6, -4.4], [-14.6, -7.8], [-12, -7.4], [-13.4, -2.6]]);
-  elfSpire(p, -13.4, -5.2, 1.6, 10.6); // Leuchtturm auf dem Felssporn
-  // Hallen am Ostufer und zu beiden Seiten des Bachs
-  elvenPortHall(p, 13.4, -4.4, 7.6, 2.4, 4, T.STONE_L, T.STONE);
-  elvenPortHall(p, 11.4, 1.6, 9.4, 3, 5, T.STONE, T.STONE);
-  p.group(); // Kaiplatten rund um das Ende der Bucht, nach außen versetzt
-  const edge = chaikin(inlet, 2, false), out = edge.map(([x, y]) => { const dx = x + 1.6, dy = (y + 6) * 0.45, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 1.5, y + (dy / l) * 1.5]; });
-  shape(p, 0, T.STONE_L, [...edge, ...out.slice().reverse()], 0.16);
-  for (let i = 1; i < edge.length - 1; i += 2) line(p, 2, T.STONE, [edge[i], out[i]], 0.1, 0.06);
-  line(p, 3, T.WHITE, edge, 0.3, 0.3); line(p, 3, T.TOWER_D, edge.map(([x, y]) => [x - (x + 1.6) * 0.05, y - 0.25]), 0.16, 0.16);
-  bridge(p, -3.6, 0.6, 3, 1.6, 1, MAT.white, { rise: 0.6 }); // Steg über die Bachmündung
-  elvenPortHall(p, -8.4, 7.4, 8.8, 2.8, 5, T.STONE_L, T.STONE);
-  elvenPortHall(p, 6.4, 7.6, 7.4, 2.5, 4, T.STONE, T.ROCK_D);
-  // Küstenbäume
-  for (const [k, x, y, h] of [[2, -17.6, -5.4, 6.4], [5, 17.4, 3.2, 6.6], [3, -14, 8.6, 6]]) nature(p, `tree_leaf_${k}`, x, y, h * 0.7, h);
 }
 
 /** Annúminas am Südostufer des Nenuial: Kuppelhalle über dem Wasser, Kai halb versunken, Säulen stehen im See. */
@@ -849,7 +682,7 @@ export const PLACES = {
   landmark_stone_trolls: { draw: stoneTrolls, scale: 0.55, up: 14, down: 7 },
   // Eigene Zeichnungen für bisherige Standard-Orte:
   Forlond: { draw: forlond, scale: 0.7, up: 17, down: 8 },
-  "Harlond (Lindon)": { draw: harlondLindon, scale: 0.7, up: 17, down: 8 },
+  "Harlond (Lindon)": { draw: harlond, scale: 0.7, up: 17, down: 8 },
   "Michel Delving": { draw: michelDelving, scale: 0.62, up: 11, down: 6 },
   Bywater: { draw: bywater, scale: 0.6, up: 10, down: 7 },
   Bucklebury: { draw: bucklebury, scale: 0.62, up: 11, down: 6 },

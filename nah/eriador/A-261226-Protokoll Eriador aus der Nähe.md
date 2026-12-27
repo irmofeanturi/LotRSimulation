@@ -6,7 +6,7 @@ Während der Arbeit führen, nicht am Ende.
 
 | Modell und Werkzeug | von | bis | Anteil |
 |---|---|---|---|
-| Claude Opus 5.6 (Claude Code) | 26.12.2026 | 27.12.2026 | alles, Runde 1 bis 3 |
+| Claude Opus 5.6 (Claude Code) | 26.12.2026 | 27.12.2026 | alles, Runde 1 bis 3 und Runde 2 der Gebirge |
 
 ## Befunde aus Schritt A
 
@@ -323,3 +323,73 @@ Die Liste nach Runde 2 gilt weiter, dazu:
 
 - **Straßen liegen über Entdeckungen**: Wege schneiden durch Häuser und Boote. Bei neuen Motiven Abstand halten oder die Reihenfolge ändern.
 - **Winter**: Die Landschaft bleibt auch im Januar grün. Der Schneefleck beim Grausamen Winter wirkt deshalb wie eine Insel.
+
+# Runde 2 der Gebirge (27.12.2026)
+
+Auftrag: Orte und Motive in das neue Gelände einbinden, Täler beleben, Ufer bewachsen. Das Gelände selbst formen die Gebirgs-Sitzungen. Neue Datei: `nah_tal.js`.
+
+## Befunde der Gebirgsrunde
+
+| Ort (x, y) | Zoom | Befund | Lösung |
+| --- | --- | --- | --- |
+| Bruchtal 3649, 1056 | 16× bis 24× | zwei Felsplatten mit Wasserfällen als Kulisse, grelle Fenster | Platten entfernt; Haus auf Terrassen im Talgrund, Wasserfall in Stufen am wirklichen Westhang, Rinne bis zum Bruinen, Flussbett aus `shore.js` mit weichem Ufer |
+| Wetterspitze 3329, 1050 | 16× | hartes Dreieck mit Tuschekante | Rippen, Licht links, Schatten rechts, Fuß läuft ins Gras aus |
+| Carn Dûm 3492, 662 | 18× bis 20× | eigene Zacken, schwebendes Schneeoval | Zacken entfernt, Türme und Mauer im Ton des Felsens, Schutt am Fuß |
+| Harlond 2585, 1140 | 16× | grauer Felsblock am Westufer | zwei niedrige Terrassen, Hallen und Leuchtturm neu |
+| Fornost 3153, 918 | 14× | knallgrüner Hügel | gedämpfter Rasen, der ausläuft |
+| Elostirion 2794, 1060 | 16× | Hügel mit harter Unterkante | flache Kuppen mit weichem Fuß |
+| Zwergentor 2655, 1044 | 20× | zwei eigene Berge mit Schnee | behauene Stirn im gewachsenen Hang, kleiner |
+| Wasserfall der Blauen Berge 2648, 1229 | 20× | zwei eigene Berge | fällt in Stufen am Talschluss in den Bach der Karte |
+| Gram 3543, 829 | 18× | violette Kuppel auf dem Kamm | drei Höhlen am Hangfuß |
+| Arveduis Höhle 2820, 560 | 20× | sah aus wie eine Hütte | Stollenmund mit Zimmerung im Schnee |
+| Verschüttetes Zwergentor 2721, 1201 | 20× | zwei eigene Berge, stand im Flachen | Berge entfernt, an den Hang versetzt (vorher 2745, 1210) |
+| Kohlengrube 2677, 1047 und andere Felsstufen | 20× | fester Grauton | nehmen den Fels der Gegend an, weicher Rand |
+
+Die alten Fassungen von Bruchtal, Wetterspitze, Carn Dûm und Harlond sind aus `places.js` entfernt.
+
+Graue Anfurten: angesehen, nicht geändert. Die Häfen liegen im Flachen am Wasser.
+
+## Neu
+
+- Ufer in vier Formen: Kiesbank, Wacholder, Erle, Weide. Mitheithel und Bruinen vom Kies der Quelltäler bis zu Erlen, Lhûn mit Erlen, Baranduin und Gwathló mit Weiden und Schilf.
+- Vier Entdeckungen in Talböden: Rotwild an der Furt (3564, 908), Sommerweide der Dunländer (3507, 1470), Zwerge auf dem Talweg (2664, 1059), Talwiese über Bruchtal (3674, 1058). Belegt sind nur die Zwerge in den Blauen Bergen, das Übrige ist als frei gekennzeichnet.
+
+## Fünf schwächste Stellen nach dem ersten Durchgang
+
+Nachgebessert: Fenster und Wasser in Bruchtal, Wasserfälle zu dünn, Mauer von Carn Dûm, Rippen der Wetterspitze in Papier, Weiden wie Schirme.
+
+## Geprüft und nicht geprüft in der Gebirgsrunde
+
+Geprüft:
+
+- Alle Neufassungen, die Ufer und die vier neuen Entdeckungen in Farbe bei 8× bis 24×. Bruchtal, Wetterspitze, Carn Dûm, Zwergentor, Wasserfall und Ettenöden auch in Papier und Nacht, Elostirion und Harlond bei Nacht.
+- Schaukasten: 0 Fehler, Sichtbarkeit geprüft. Die sieben bekannten Klickpunkte im Ort selbst gelten dort weiter als verdeckt. Die Prüfung dauerte mehrere Minuten.
+- `tools/pakete.py`: 0 Probleme.
+- Menge: rund 86.000 Objekte statt 85.305 am Anfang dieser Runde, also etwa 700 mehr bei erlaubten 1500.
+
+Fehlgeschlagen:
+
+- `tools/pruefen.py`: 5 von 6. Der Pygame-Zeittest verfehlt das Ziel (Schieben im Mittel 12,96 statt 9 ms, Zoomen 24,43 statt 16 ms). An Pygame wurde nichts geändert, andere Sitzungen und der eigene Browser liefen gleichzeitig. In Ruhe wiederholen.
+
+Nicht geprüft:
+
+- Harlond, Fornost, Gram und Arveduis Höhle in Papier, Fornost, Gram und Arveduis Höhle auch nicht bei Nacht.
+- Die Info-Karten der vier neuen Entdeckungen wurden nicht angeklickt.
+- Das ganze Gebiet wurde nicht lückenlos abgefahren, nur Ausschnitte an Bergen, Tälern und Flüssen.
+- Andere Tage der Zeitleiste, Handy, andere Browser, Startzeit.
+
+Noch nicht gut:
+
+- Carn Dûm wirkt in Papier als dunkler Fleck, die Mauer liegt wie eine Platte am Hang.
+- Die Wetterspitze ist flacher gemalt als das echte Gelände dahinter.
+- Der Uferbewuchs ist bei 8× bis 12× noch licht, am Mitheithel zwischen 3486, 1096 und 3469, 1196 stehen die Bäume in einer Reihe.
+- Offen aus Runde 3: Boot auf dem Abendrotsee, Keule des Bullenrassler.
+
+## Wünsche an das Gemeinsame nach der Gebirgsrunde
+
+- **Wetterspitze**, 3329, 1050, ab 4×: ein echter Gipfel im Gelände statt des gezeichneten Hügels. Der Ort könnte dann nur Ring und Pfad zeichnen.
+- **Bruinenfall**, 3712, 1040, 12×: steht mit eigenem Fels im flachen Tal (Motiv der Sitzung Nebelgebirge). An den Hang bei 3692, 1026 setzen.
+- **Gezeichnete Hügel** (`hill`) neben echtem Gelände: 3560, 980 und Umgebung, dazu 3483, 626; 3584, 659; 3489, 823; 3490, 851; 2682, 919; 3472, 1545; 3481, 1582. Weglassen oder als Gelände formen.
+- **Lila Exportfelsen** in Angmar und den Ettenöden, etwa 3480, 770 und 3545, 900: Farbe an den Fels angleichen.
+- **Dörfer und Steinkreise auf Hängen** aus dem Export: 3481, 1455; 2650, 806; 2746, 1166; 3135, 900; 3634, 1027. Ins Tal versetzen.
+- **Streu entlang eines Flusses**: ein Feld wie `by: ["fluss", n]`. Die Ufer bestehen jetzt aus vielen kleinen Ellipsen.

@@ -9,8 +9,10 @@ import { WEST } from "./nah_west.js";
 import { OST } from "./nah_ost.js";
 import { NEU } from "./nah_neu.js";
 import { NEU3 } from "./nah_neu3.js";
-import { SCATTER } from "./nah_streu.js";
+import { SCATTER as STREU } from "./nah_streu.js";
+import { TAL, UFER } from "./nah_tal.js";
 
-export const DETAILS = [...WEST, ...OST, ...NEU, ...NEU3];
+export const DETAILS = [...WEST, ...OST, ...NEU, ...NEU3, ...TAL];
 /** Vorhandenes Motiv dieses Bereichs ändern: { "id": { x, y, scale, draw … } }, streichen: { "id": { gone: true } }. */
-export { PLACES, REDRAW, SCATTER, SMALL };
+export const SCATTER = [...STREU, ...UFER];
+export { PLACES, REDRAW, SMALL };

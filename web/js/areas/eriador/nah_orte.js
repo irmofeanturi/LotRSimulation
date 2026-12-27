@@ -193,7 +193,7 @@ function bree(p) {
 /** Fornost Erain: Königsburg auf drei Terrassen am Fuß der Höhen, seit tausend Jahren verlassen. */
 function fornost(p) {
   tufts(p, 0, 1.6, 19, 5.6); const f = fx({ foot: { y: 3, len: 7 } });
-  p.group(); const hill = chaikin([[-19, 3], [-14, -1.6], [-7, -5.4], [2, -6.4], [9, -4.4], [15, -0.8], [19, 3]], 2); p.add(0, T.HILL_D, hill, fx({ a: 0.55, foot: f.foot })); p.add(1, T.HILL_M, hill.map(([x, y]) => [x - 0.6, y + 0.5]), fx({ a: 0.5, foot: f.foot })); for (let i = 0; i < 60; i++) { const x = r(p, -13, 13), y = r(p, -4, 1.6); line(p, 2, T.LEAF_D, [[x, y], [x + 0.2, y - 0.7]], 0.1, 0.02, THIN); }
+  p.group(); const hill = chaikin([[-19, 3], [-14, -1.6], [-7, -5.4], [2, -6.4], [9, -4.4], [15, -0.8], [19, 3]], 2); p.add(0, T.HILL_D, hill, fx({ soft: true, a: 0.5, foot: f.foot })); p.add(1, T.MOSS, hill.map(([x, y]) => [x * 0.86, y + 0.7]), fx({ a: 0.32, feather: 1.6, foot: f.foot })); for (let i = 0; i < 60; i++) { const x = r(p, -13, 13), y = r(p, -4, 1.6); line(p, 2, T.LEAF_D, [[x, y], [x + 0.2, y - 0.7]], 0.1, 0.02, THIN); }
   // Oberburg: gespaltener Bergfried und Halle ohne Dach
   oldWall(p, -3.2, 3.4, -4.6, [[0, 5.2], [0.12, 8.6], [0.26, 9.2], [0.38, 6.4], [0.5, 4.2], [0.62, 5.4], [0.8, 7.4], [0.92, 6.6], [1, 3]], { arches: [[0.1, 1.7, 3]], round: true });
   oldWall(p, 4.4, 10, -3.4, [[0, 1.4], [0.2, 3.6], [0.5, 3.2], [0.76, 2], [1, 0.6]], { arches: [[6.4, 1.1, 2]] }); oldWall(p, -9.4, -4.2, -3.6, [[0, 0.8], [0.3, 2.4], [0.7, 3.8], [1, 2.2]], { arches: [[-6, 1.1, 2.2]] });
@@ -268,19 +268,6 @@ function stoneTrolls(p) {
 /** Zeichnet einen Ort unverändert und ergänzt, was man erst von nahem sieht. */
 const plus = (id, more, before = null) => ({ ...OLD[id], draw: (p, v, props) => { before?.(p); OLD[id].draw(p, v, props); more(p); } });
 
-function rivendellNear(p) {
-  // Ranken und Simse nehmen den Felsen die glatte Kante
-  for (const [x, y, w, h] of [[-20.4, 3.6, 2.6, 2.2], [-19.8, -6.4, 1.6, 1.3], [20.6, 3.4, 2.8, 2.2], [19.6, -8, 1.7, 1.3], [-13.4, -15.4, 1.6, 1.1], [15.6, -17.4, 1.8, 1.2]]) shrub(p, x, y, w, h, [T.PINE_M, T.PINE_D, T.LEAF_M, T.PINE_D]);
-  p.group(); for (const [x, y, n, s] of [[-9.8, -1.6, 5, 1], [9.9, -1.6, 5, -1], [-11, -6, 4, 1], [11, -6, 4, -1]]) { const q = Array.from({ length: n + 1 }, (_, i) => [x + Math.sin(i * 1.4) * 0.35 * s, y - i * 0.8]); line(p, 0, T.BARK, q, 0.13, 0.05); for (const [a, b] of q) for (const d of [-0.28, 0.24]) p.add(1, any(p, [T.LEAF_D, T.ROOF_RD, T.LEAF_M]), oval(a + d, b + r(p, -0.2, 0.2), 0.2, 0.13, 6)); }
-  // Terrasse: Bänke, Lesepult, Schalen mit Stauden, Stufen zum Wasser
-  board(p, -5.4, -3.8, 0.4, 0.4, T.STONE_L); board(p, 3.8, 5.4, 0.4, 0.4, T.STONE_L); p.group(); line(p, 0, T.BARK_D, [[2.6, 0.5], [2.6, -0.5]], 0.14); shape(p, 1, T.BARK_L, [[2.1, -0.4], [3, -0.72], [3.1, -0.56], [2.2, -0.22]], 0.06); p.add(3, T.WHITE, [[2.16, -0.44], [2.56, -0.62], [2.6, -0.5], [2.22, -0.32]]); p.add(3, T.WHITE_D, [[2.6, -0.62], [2.98, -0.76], [3.02, -0.64], [2.64, -0.48]]);
-  for (const x of [-6.1, 6.1, -2.4]) { p.group(); shape(p, 0, T.STONE, [[x - 0.34, -0.1], [x + 0.34, -0.1], [x + 0.2, 0.36], [x - 0.2, 0.36]], 0.06); border(p, x - 0.35, x + 0.35, -0.1, 5, [T.GOLD, T.WHITE, T.ROOF_B]); }
-  p.group(); for (let i = 0; i < 4; i++) shape(p, i, i % 2 ? T.STONE_L : T.WHITE_D, rect(-9.6 - i * 0.24, 1.2 + i * 0.42, -8 - i * 0.24, 1.6 + i * 0.42), 0.06);
-  p.group(); for (let i = 0; i < 26; i++) p.add(0, any(p, [T.GOLD_D, T.ROOF_R, T.GOLD, T.ROOF_RD]), oval(r(p, -16, 16), r(p, 1, 3), 0.17, 0.09, 6), THIN); // Herbstlaub
-}
-function weathertopNear(p) { // Asche und kleine Reste im Ring, Gras in den Fugen am Fuß
-  blades(p, -14, -4, 3.4, 26, 1); blades(p, 4, 15, 3.6, 26, 1); for (const [x, y, w] of [[-11, 3.2, 1.4], [-6.4, 3.8, 0.9], [9.6, 3.6, 1.2], [12.6, 3, 0.9]]) stone(p, x, y, w, w * 0.6, { moss: true });
-}
 function annuminasNear(p) { // Mosaikboden des Königshauses, geborsten und vom Gras angehoben
   p.group(); const T2 = [T.WHITE_D, T.STONE_L, T.ROOF_B, T.STONE, T.WHITE]; for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) { if (p.rng() < 0.24) continue; const x = 1.2 + i * 0.92 + k * 0.34, y = 4.2 + k * 0.52, d = r(p, -0.06, 0.06); p.add(0, T.INK, [[x - 0.03, y - 0.03], [x + 0.83, y + d - 0.03], [x + 1.1, y + 0.47 + d], [x + 0.27, y + 0.47]], PALE); p.add(1, (i + k) % 3 === 0 ? T.ROOF_B : any(p, T2), [[x, y], [x + 0.8, y + d], [x + 1.04, y + 0.43 + d], [x + 0.25, y + 0.43]]); }
   for (let i = 0; i < 4; i++) line(p, 2, T.INK, [[r(p, 2, 9), 4.2], [r(p, 2, 9), 5], [r(p, 3, 10), 5.7]], 0.08, 0.03, THIN); blades(p, 1, 11, 5.9, 20, 0.8); blades(p, 2, 9, 4.8, 9, 0.6);
@@ -298,8 +285,6 @@ export const PLACES = {
   landmark_bree: { ...OLD.landmark_bree, draw: bree },
   landmark_fornost: { ...OLD.landmark_fornost, draw: fornost },
   landmark_stone_trolls: { ...OLD.landmark_stone_trolls, up: 16, draw: stoneTrolls },
-  landmark_rivendell: plus("landmark_rivendell", rivendellNear),
-  landmark_weathertop: plus("landmark_weathertop", weathertopNear),
   landmark_annuminas: plus("landmark_annuminas", annuminasNear),
   "Michel Delving": plus("Michel Delving", michelDelvingNear),
   Bucklebury: plus("Bucklebury", bucklandNear),

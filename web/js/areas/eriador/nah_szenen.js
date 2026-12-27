@@ -2,41 +2,17 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 
-import { clip, crag, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
+import { clip, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { fallenBlocks, mossy, oldWall, outcrop } from "../../hires_masonry.js";
 import { HAZE, PALE, THIN, any, blades, fire, ground, person, r, shade, side, stone, wisp } from "./nah_kit.js";
 import { dryingShed, dunlandHamlet, eregionForge, fenHut, ferry, flock, gulls, iceWreck, maggotFarm, pilgrims, rangerCamp, swanShip } from "./nah_drei.js";
-import { beryl, dwarfMine, himling, hillTower, kingsGrave, londDaer, mountGram, outworks, trollClub, trollDen, vornCliffs } from "./nah_zwei.js";
+import { beryl, himling, hillTower, kingsGrave, londDaer, outworks, trollClub, trollDen, vornCliffs } from "./nah_zwei.js";
+import { blueFall, dwarfGate, dwarfMine, mountGram } from "./nah_tal.js";
 
-const BLUE = { form: "old", slim: 1, tall: 1 }; // Bergform der Blauen Berge, siehe ranges.js
 /** Zeigt nur, wo man klicken kann. Die Sache selbst steht in der Zeichnung des Ortes (nah_orte.js). */
 export const anchor = (p) => p.add(0, T.STONE_L, oval(0, 0, 0.3, 0.2, 6));
 
-/** Wasserfall zwischen zwei Rücken der Blauen Berge, unten ein Kolk mit Blockwerk. */
-function blueFall(p) {
-  p.range = BLUE; crag(p, 5.4, 0.6, 7.6, 11.5); crag(p, -5.8, 1, 6.6, 9);
-  const w = [[0.2, -8.4], [0.6, -6.4], [0, -4.4], [0.5, -2.2], [0.2, 0.8]]; p.group(); // Kluft, in der das Wasser fällt
-  p.add(0, T.ROCK_D, chaikin([[-0.9, -8.8], [1.2, -9], [1.9, -6], [1.7, -2.6], [2.3, 0.8], [-1.9, 0.8], [-1.3, -3], [-1.1, -6]], 1), fx({ a: 0.75, foot: { y: 1, len: 1.6 } }));
-  line(p, 1, T.WATER_L, w, 0.7, 1.7, THIN); line(p, 2, T.FOAM, w, 0.34, 0.9, THIN); for (const d of [-0.36, 0.1, 0.42]) line(p, 3, T.WHITE, w.map(([x, y], i) => [x + d * (0.6 + i * 0.22) + r(p, -0.06, 0.06), y]), 0.08, 0.13, THIN);
-  for (const [x, y, k] of [[0.5, -6.3, 0.7], [0.3, -2.3, 0.9]]) for (let i = 0; i < 4; i++) p.add(4, T.FOAM, oval(x + r(p, -k, k), y + r(p, -0.12, 0.2), r(p, 0.15, 0.35), 0.12, 8), THIN); // Stufen
-  p.group(); p.add(0, T.WATER, chaikin([[-2.8, 1.1], [0, 0.5], [3, 0.9], [3.2, 1.8], [0.6, 2.4], [-2.6, 2]], 2), fx({ feather: 0.4 })); for (let i = 0; i < 12; i++) p.add(1, T.FOAM, oval(r(p, -1.6, 2), r(p, 0.6, 1.4), r(p, 0.2, 0.6), 0.14, 8), THIN);
-  p.add(2, T.FOAM, chaikin(blob(0.2, 0.2, 2.6, 1, 10, p.rng, 0.2), 1), fx({ soft: true, a: 0.5 }));
-  for (const [x, y, s] of [[-3.2, 1.4, 1.5], [-2.2, 2.1, 0.9], [3.4, 1.6, 1.6], [2.4, 2.4, 0.8], [4.8, 2.1, 1]]) stone(p, x, y, s, s * 0.6, { m: T.ROCK_M, l: T.SNOW_S, moss: true });
-  for (const [x, y, h] of [[-5.6, 1.2, 3.6], [-7.4, 1.6, 2.8], [6.6, 1.4, 3.8], [8.2, 1.8, 2.8]]) nature(p, "tree_pine_1", x, y, h * 0.5, h); blades(p, -9, 9, 2.2, 28, 0.9);
-}
 
-/** Tor der Zwergenhallen: in den Fuß eines blauen Berges geschlagen, der Stein ist derselbe wie ringsum. */
-function dwarfGate(p) {
-  p.range = BLUE; crag(p, 1, -0.6, 12, 16); crag(p, -8.4, 0.6, 5, 7.4);
-  const f = fx({ foot: { y: 1.4, len: 1.2 } }), front = [[-5, 1.2], [-4.6, -7.2], [-3.4, -8.6], [3.4, -8.6], [4.6, -7.2], [5, 1.2]];
-  p.group(); p.add(0, T.INK, offset(front, 0.13), f); p.add(1, T.ROCK_M, front, f); p.add(2, T.ROCK_D, clip(front, 2, -9, 1.6, 2), f); p.add(2, T.SNOW_S, [[-4.5, -6.6], [-3.4, -8.4], [-1, -8.5], [-2.4, -5.4], [-3.8, -2]], PALE);
-  for (let i = 0; i < 4; i++) { const w = 3.5 - i * 0.55, h = 6.8 - i * 0.7, c = w * 0.34, q = [[-w, 1.2], [-w, -h + c], [-w + c, -h], [w - c, -h], [w, -h + c], [w, 1.2]]; p.add(3 + i * 2, T.INK, offset(q, 0.07)); p.add(4 + i * 2, [T.STONE, T.ROCK_M, T.ROCK_D, T.TOWER_D][i], q); } // Stufenrahmen
-  p.group(); p.add(0, T.INK, [[-1.5, 1.2], [-1.5, -3.6], [-0.9, -4.3], [0.9, -4.3], [1.5, -3.6], [1.5, 1.2]]); p.add(1, T.GLOW, oval(0.2, -0.4, 1.1, 1.6, 12), HAZE);
-  line(p, 1, T.GOLD_D, Array.from({ length: 15 }, (_, i) => [-3 + i * 0.43, -7.6 + (i % 2) * 0.5]), 0.12, 0.12); for (const s of [-1, 1]) { line(p, 1, T.INK, [[s * 3, -6], [s * 3, -4.4], [s * 2.8, -4], [s * 3.2, -3.4], [s * 3, -2.8]], 0.1, 0.05, THIN); for (let i = 0; i < 5; i++) p.add(1, T.HATCH, rect(s * 4 - 0.4, -5.6 + i * 1.4, s * 4 + 0.4, -5.52 + i * 1.4)); }
-  for (let i = 0; i < 4; i++) shape(p, 2 + i, i % 2 ? T.STONE : T.ROCK_M, [[-3 - i * 0.4, 0.8 + i * 0.36], [3 + i * 0.4, 0.8 + i * 0.36], [3.1 + i * 0.4, 1.18 + i * 0.36], [-3.1 - i * 0.4, 1.18 + i * 0.36]], 0.07);
-  outcrop(p, -6.4, 1.6, 3.6, 2.6, [T.ROCK_M, T.SNOW_S, T.ROCK_D]); outcrop(p, 7, 1.6, 4, 3, [T.ROCK_M, T.SNOW_S, T.ROCK_D]);
-  for (const [x, y, h] of [[-9.6, 1.4, 4], [-8, 2, 3], [9.4, 1.6, 4.4], [11, 1.8, 3.2]]) nature(p, "tree_pine_1", x, y, h * 0.5, h); blades(p, -11, -3.8, 2.2, 22, 0.9); blades(p, 4, 12, 2.2, 22, 0.9);
-}
 
 
 /** Lichtung des Freudenfeuers: weite Narbe im Wald, verkohlte Stümpfe, dazwischen Nesseln, Disteln und hohes Gras. */
@@ -102,8 +78,8 @@ function rutPuddle(p) {
 }
 
 export const REDRAW = {
-  "eriador-blaue-berge-wasserfall": { draw: blueFall, up: 13, down: 3, half: 13.5 },
-  "eriador-zwergenhallen-blaue-berge": { draw: dwarfGate, up: 18, down: 3, half: 14 },
+  "eriador-blaue-berge-wasserfall": { draw: blueFall, x: 2648, y: 1229, scale: 0.62, up: 16.5, down: 2.8, half: 9, on: "any" },
+  "eriador-zwergenhallen-blaue-berge": { draw: dwarfGate, x: 2655, y: 1044, scale: 0.62, up: 10.6, down: 3, half: 12.4 },
   "eriador-eryn-vorn-steilkueste": { draw: vornCliffs, x: 2826.4, up: 11.5, down: 3.6, half: 13 },
   "eriador-lichtung-freudenfeuer": { draw: bonfireScar, x: 3112, y: 1067, up: 5, down: 2.5, half: 10 },
   "eriador-lossoth-lager": { draw: lossothCamp, up: 7.5, down: 3, half: 12 },
@@ -116,10 +92,10 @@ export const REDRAW = {
   // Runde 2
   "eriador-himling": { draw: himling, up: 12.4, down: 3.2, half: 14, source: "Nachrichten aus Mittelerde, Einleitung und Karte (belegt: Himling als Gipfel des Himring; ergänzt: Zustand der Mauern)" },
   "eriador-lond-daer": { draw: londDaer, up: 9, down: 3.6, half: 14.2 },
-  "eriador-arveduis-eishoehle": { draw: dwarfMine, up: 6.4, down: 2.6, half: 7.8 },
+  "eriador-arveduis-eishoehle": { draw: dwarfMine, up: 5, down: 2.8, half: 6 },
   "eriador-koenigsgruft-fornost": { draw: kingsGrave, up: 8, down: 2.4, half: 7.8 },
   "eriador-wachturm-amon-sul-vorposten": { draw: hillTower, up: 10, down: 2.6, half: 7.8 },
-  "eriador-gram-berg": { draw: mountGram, up: 14, down: 3.2, half: 12.4 },
+  "eriador-gram-berg": { draw: mountGram, x: 3543, y: 829, scale: 0.85, up: 8.4, down: 4, half: 9 },
   "eriador-ettentoeden-keule": { draw: trollClub, x: 3578, y: 911, up: 4.6, down: 3.8, half: 9.6 },
   "eriador-zerbrochene-bruecke-tharbad": { draw: anchor, up: 3, down: 2, half: 4 }, // steht jetzt in der Zeichnung von Tharbad
   "eriador-glorfindels-beryll": {
