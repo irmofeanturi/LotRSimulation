@@ -168,3 +168,64 @@ Nicht geprüft:
 1. **Höhe außerhalb der Umrisse:** Dort ist die Geländehöhe 0. Endet ein Grat am Rand, fällt er als dunkler Block ab (Beispiele 4377/870 und 4078/1543, 10×). Vorschlag: `relief_shape.js` blendet Grate zum Rand des Umrisses hin aus, oder der Export liefert die Höhe der Umgebung.
 2. **Kap Andrast** (etwa 2900–3200/1800–2200) liegt in keinem Umriss, auch nicht in einem dieses Auftrags. Vorschlag: dem Weißen Gebirge zuschlagen.
 3. **Papier:** Schlagschatten für diesen Stil etwas schwächer, sichtbar an den Orocarni 6120/1330 bei 10×.
+
+# Runde 2
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Datum: 27.12.2026
+- Branch: `runde2/gebirge-rand`
+
+## R2.1 Befundliste
+
+| Ort | Zoom | Was störte | Lösung |
+|---|---|---|---|
+| Erebor 4334/869 | 8–14× | dünner Nordfinger, Ausläufer als Klötze | einzelner Gipfel mit Schulter, sechs Ausläufer, die flach enden, Tal vor dem Haupttor |
+| Emyn Muil 4050/1600 | 4–8× | ein Block ohne Tal | zwei Ketten, Ostwand, Hochtal, Querriegel, Amon Hen und Amon Lhaw als eigene Kuppen |
+| Höhen Eriadors | 4–8× | alle gleich, Krater vor der Wetterspitze | Nordhöhen und Höhen von Evendim grün, Wetterberge kahl, Krater beseitigt |
+| Rhûn, Orocarni, Süden, Westrand, Norden | 1,7× | gleiche Form überall | je Kette eigene Form mit `art` |
+| Orocarni, Khand | 1,7× | harte Farbkanten | Farbtöne, die über Gegendgrenzen gleich bleiben |
+| Bachanfänge | 8× | 92 von 1502 Bächen ohne Talschluss | 92 kleine Grate, danach noch 32 |
+| 23 Motive | 14× | eigene Kegel, Kuppeln, Felsplatten, Schneekappen | entfernt. Es bleiben zwei Felsen, siehe R2.5 |
+| Steine und Portale | 14× | feste Farbe, passte nicht zum Hang | Farbe des Hangs (`p.stone`), Schuttfuß |
+
+## R2.2 Fünf schwächste Stellen nach dem ersten Durchgang
+
+1. Cuiviénen: Fall stand als Springbrunnen in der Ebene. Jetzt am Fuß der Wand, 5567/1004.
+2. Fall im Nebelwald: stand mitten im Talboden. Jetzt im Talschluss, aus dem der Bach kommt, 5421/4064, kleiner.
+3. Tor von Utumno: stand frei im Schnee. Jetzt am Hangfuß 4968/327, kleiner, mit Schutt.
+4. Schmiede der Eisenfäuste: ragte über ihren Hügel. Jetzt in der Wand 5683/1021, kleiner.
+5. Hängebrücke: hing an zwei eigenen Felsklötzen auf einem Kamm. Jetzt über einem Bach zwischen zwei Graten, 6280/3289.
+
+Dazu entfernt: **die Nordtreppe**. Am Rauros steht schon eine Treppe eines anderen Bereichs, meine schwebte daneben am Hang. Verschoben: Felsboote, Avari, Steinböcke, Felsgräber, Kormorane, Quelle des schwarzen Flusses. Neue Motive: keine.
+
+## R2.3 Geprüft
+
+- Alle Entdeckungen einzeln und auf der Karte bei 14× in Farbe, zwölf davon bei 24×.
+- Erebor (14×), Emyn Muil (8×), Orocarni (4×), Cuiviénen (16×), Schmiede und Hängebrücke (20×) in Farbe, Papier und Nacht. Alle Ketten bei 1,7× in Farbe und Papier.
+- Nach der letzten vollständigen Rechnung des Geländes noch einmal in allen drei Stilen: Emyn Muil (8×), Orocarni, Tafelland, Gelbe Berge, Westrand (1,7×), Höhen Eriadors (3×).
+- `tools/pruefen.py`: 6 von 6. `tools/pakete.py pruefen gebirge-rand`: 0 Probleme. Schaukasten: 0 Fehler, 0 Hinweise, „Sichtbarkeit auf der Karte: geprüft“.
+- Objekte: rund 85 400, Ausgang 85 305.
+
+## R2.4 Nicht geprüft
+
+- Bedienung von Hand (Info-Karten, Filme, Zeitleiste) und Leistung im Browser.
+- Nachtansicht der übrigen Ketten und der meisten Motive.
+- Vorlage in Runde 2 nicht noch einmal danebengelegt.
+- Zusammenspiel mit den anderen Zweigen der Runde 2.
+- Die Karte brauchte beim Laden mehrmals über eine Minute, während andere Sitzungen rechneten. Die Ursache ist nicht untersucht.
+
+## R2.5 Offen
+
+- Zwei Motive haben noch eigenen Fels: der Überhang (er ist das Motiv) und die Kormorane (Klippe am Ufer).
+- 32 Bachanfänge haben noch keinen klaren Talschluss.
+- Gollum und die Quelle des schwarzen Flusses sind klein und heben sich schwach vom Hang ab.
+- Der Weiher von Cuiviénen hat keinen Abfluss.
+
+## R2.6 Wünsche an das Gemeinsame
+
+1. Gezeichnete Hügel (`hill`) ragen vor den Emyn Muil in den Fels, etwa 4108/1553.
+2. Farbtafeln der Gegenden schalten im Gelände hart um, ein weicher Übergang fehlt.
+3. Dunkler Finger bei 4915/1640 südlich von Rhûn liegt außerhalb meines Gebiets.
+4. Haupttor und Haustor am Erebor (`nah-rhovanion`) leuchten sehr orange gegen den Hang.
+5. Rauros und Tol Brandir sowie die Wetterspitze bringen noch eigene Felsen mit.
+6. Nachts zeigt die Wüste westlich des Tafellands (5000/3100, 1,7×) breite braune Streifen, die Dünen wirken dort zu grob.

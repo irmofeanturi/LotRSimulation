@@ -1,14 +1,13 @@
 /** Emyn Muil, Erebor und Düsterwald: Motive an der Handlung. Zeichnungen, Lage und Texte stehen in motive.js. */
 import { TONE as T, blob, lerp } from "../../hires_art.js";
 import { line, oval, shape, waterfall } from "../../hires_kit.js";
-import { BLACK, GREY, SOFT, THIN, VEIL, WARM, curve, feuer, gleam, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, stein, steine, tier, vogel, wand } from "./motive_kit.js";
+import { BLACK, GREY, SOFT, THIN, WARM, curve, feuer, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, steine, vogel, hang, schutt, wand } from "./motive_kit.js";
 
 /** Gollum klettert kopfüber die Wand hinab, die Finger in den Rissen. */
 export function gollum(p) {
-  wand(p, [[-13, 1], [-12.4, -13], [-10, -22], [-6, -27], [0, -28], [5, -25.6], [9.6, -26.4], [12, -17], [12.6, -8], [14, 1]], 4, GREY, 0.6);
-  p.group(); // Risse, in denen er sich hält
-  for (const c of [[[-7, -25], [-5.6, -19], [-6.6, -13], [-4.4, -7], [-5, -2]], [[2, -26], [0.8, -20], [2.6, -14], [1.4, -8], [3, -3]], [[8, -24], [6.8, -17], [8.2, -10]]]) line(p, 0, T.INK, c, 0.5, 0.14);
-  const at = place(-1.2, -14, 1.12, 1, 0.16), skin = T.STONE_L, dark = T.STONE;
+  p.group(); // Risse im Hang, in denen er sich hält
+  for (const c of [[[-6, -16], [-5, -11], [-6, -6], [-4.4, -1]], [[1.4, -18], [0.4, -12], [2.2, -6], [1.2, -1]], [[5.6, -15], [4.8, -9], [6, -4]]]) line(p, 0, hang(p).d, c, 0.6, 0.14);
+  const at = place(-1.2, -9.4, 1.12, 1, 0.16), skin = T.STONE_L, dark = T.STONE;
   p.group(); p.add(0, T.SHADOW, at(smooth([[-1.2, -4], [2.6, -4], [3.2, 2.4], [1.6, 5], [-0.6, 4]], 1)), THIN);
   p.group(); // Beine oben, gespreizt wie bei einer Spinne
   for (const l of [[[0.7, -3.4, 1], [3.6, -4.6, 0.75], [3.2, -8, 0.55], [4, -9.2, 0.7]], [[-0.8, -3.4, 1], [-3.7, -4, 0.75], [-3.4, -7.2, 0.55], [-4.3, -8.3, 0.7]]]) shape(p, 0, dark, at(limb(l)), 0.2);
@@ -21,7 +20,7 @@ export function gollum(p) {
   p.group(); shape(p, 0, skin, at(oval(0, 4.1, 1.5, 1.7, 14)), 0.2);
   for (const s of [-1, 1]) { p.add(2, T.INK, at(oval(s * 0.62, 4.6, 0.5, 0.42, 9))); p.add(3, T.GLOW, at(oval(s * 0.62, 4.6, 0.36, 0.3, 9))); p.add(4, T.WINDOW, at(oval(s * 0.62, 4.62, 0.17, 0.17, 7))); }
   for (const k of [-0.9, -0.3, 0.4, 1]) line(p, 2, T.BARK_D, at([[k, 3], [k * 1.5, 1.7], [k * 1.9, 0.9]]), 0.14, 0.05);
-  steine(p, 0, 1.2, 11, 6, 1.1);
+  schutt(p, 0, 1.4, 9, 6, GREY, 1);
 }
 
 /** Smaugs Einöde: verkohlte Stümpfe, dazwischen das erste Grün. */
@@ -49,7 +48,7 @@ export function stuempfe(p) {
 /** Sitz des Hörens: Stufen, Pfeiler und ein hoher Steinsitz, halb verfallen. */
 export function amonlhaw(p) {
   shade(p, 1, 1, 17, 2.6);
-  wand(p, [[-17, 1.6], [-16, -3], [-12, -5.4], [-4, -6.2], [6, -6], [12.6, -4.6], [16.4, -1.6], [17, 1.6]], 9, GREY, 0.2);
+  schutt(p, 0, 0.8, 17, 9);
   for (let i = 0; i < 5; i++) { p.group(); const w = 5.4 - i * 0.3, y = 0.6 - i * 1.36; shape(p, 0, T.STONE_L, [[-w, y], [-w + 0.3, y - 1.3], [w - 0.3, y - 1.3], [w - (i === 2 ? 0.9 : 0), y]], 0.16); p.add(2, T.STONE, [[-w, y], [-w + 0.1, y - 0.6], [w - 0.1, y - 0.6], [w - (i === 2 ? 0.9 : 0), y]]); }
   p.group(); // Lehne und Wangen des Sitzes
   shape(p, 0, T.STONE, [[-4.4, -6.2], [-4.2, -16.6], [-3, -18.6], [-1.2, -19.4], [0.4, -18.4], [1.6, -19], [2.4, -16.4], [4, -15.6], [4.4, -6.2]], 0.24);
@@ -62,21 +61,6 @@ export function amonlhaw(p) {
   steine(p, 11, -0.4, 5, 6, 1.1); steine(p, -11, 0.4, 5, 5, 0.9);
   p.group(); for (const [x, y, r] of [[-3.6, -17.4, 1], [-4.2, -8, 0.9], [4.6, -11.6, 0.8], [-13, -10.6, 0.8]]) p.add(0, T.MOSS, blob(x, y, r * 1.2, r * 0.6, 9, p.rng, 0.3));
   halme(p, -6, 0.9, 6, 0.9, 9, 1.6); halme(p, 8, 0.8, 6, 0.8, 8, 1.6);
-}
-
-/** Nordtreppe: eine gehauene Stiege in Kehren, ausgetreten und feucht vom Fall. */
-export function nordtreppe(p) {
-  wand(p, [[-15, 1.4], [-15.4, -7], [-13.6, -17], [-10, -27], [-3, -29.6], [4, -28], [9, -30], [12.6, -22], [13.8, -10], [15.4, 1.4]], 8, GREY, 0.25);
-  const lauf = (x0, y0, x1, y1, n, w) => {
-    p.group();
-    const s = Math.sign(x1 - x0); p.add(0, T.INK, [[x0 - s * 0.4, y0 + 0.4], [x1 + s * 0.4, y1 + 0.5], [x1 + s * 0.4, y1 - w - 1], [x0 - s * 0.4, y0 - w - 0.6]], THIN); // Kerbe im Fels
-    for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n), y = lerp(y0, y1, i / n), d = (y0 - y1) / n, wear = (p.rng() - 0.5) * 0.3; p.add(1, i % 2 ? T.STONE_L : T.WHITE_D, [[a, y - d], [b, y - d + wear * 0.3], [b, y - d - w], [a, y - d - w + wear]]); p.add(1, T.ROCK_D, [[a, y], [b, y], [b, y - d], [a, y - d]]); line(p, 2, T.INK, [[a, y], [a, y - d - w]], 0.18, 0.1); }
-  };
-  lauf(-9, 0.6, 7.6, -8.4, 13, 1.5); lauf(8, -9, -7.6, -18, 12, 1.3); lauf(-7.4, -18.6, 5, -27.4, 10, 1.1);
-  for (const [x, y] of [[9.2, -8.8], [-8.6, -18.2]]) { p.group(); shape(p, 0, T.STONE_L, [[x - 2.2, y + 0.7], [x - 2, y - 1], [x + 2, y - 1.2], [x + 2.2, y + 0.6]], 0.18); } // Absätze
-  p.group(); for (const [x, y] of [[9.9, -9.8], [-9.4, -19.4]]) { shape(p, 0, T.STONE, [[x - 0.6, y], [x - 0.55, y - 4], [x, y - 4.8], [x + 0.55, y - 4], [x + 0.6, y]], 0.16); line(p, 2, T.HATCH, [[x - 0.2, y - 3.4], [x + 0.2, y - 2.8]], 0.2); }
-  p.group(); for (const [x, y, r] of [[-12, -9, 1.6], [3, -11, 1.4], [-3, -20.6, 1.3], [11.4, -16, 1.4], [-11.4, -3, 1.7]]) p.add(0, T.MOSS, blob(x, y, r, r * 0.5, 10, p.rng, 0.3), THIN);
-  steine(p, 5, 1.4, 9, 7, 1.1); halme(p, -8, 1.8, 6, 0.8, 9, 1.6);
 }
 
 /** Tragstelle: Bootsrutsche aus Rundhölzern, daneben die alte Mauer, ein Boot wird getragen. */
@@ -110,8 +94,7 @@ export function orks(p) {
 
 /** Der Ostwall fällt nach Rohan ab, hoch darüber kreist ein Adler. */
 export function adler(p) {
-  wand(p, [[-15, 1.4], [-14.4, -4], [-11, -8.6], [-6, -10.6], [-2, -14.4], [3, -14], [6.4, -9.4], [11, -8], [14.4, -3], [15, 1.4]], 4.6, WARM, 0.5);
-  halme(p, -8, -9.4, 3, 0.5, 6, 1.2, T.LEAF_M); halme(p, 9, -8.2, 3, 0.4, 5, 1.2, T.LEAF_M); halme(p, 0, 1.6, 12, 0.8, 14, 1.6, T.LEAF_M);
+  shade(p, 4, 0, 7, 1); // sein Schatten zieht über den Hang
   vogel(p, 0.5, -24, 10.5, 1, T.BARK_L, T.BARK);
   p.group(); const at = place(0.5, -24, 10.5); // Handschwingen, heller Kopf, gelber Schnabel
   for (const [x, y, s] of [[1, -0.8, 1], [-1.05, -0.56, -1]]) for (let i = 0; i < 4; i++) line(p, 0, T.BARK_D, at([[x - s * i * 0.09, y + i * 0.05], [x + s * (0.17 - i * 0.05), y - 0.06 + i * 0.09]]), 0.6, 0.12);
@@ -121,7 +104,7 @@ export function adler(p) {
 
 /** Verdrehte Birken in einer Kluft, die meisten tot. */
 export function birken(p) {
-  wand(p, [[-16, 1], [-16, -12], [-13, -19], [-9, -17.6], [-7, -9], [-5, -1.6], [-6, 1]], -9.6, GREY, 0.5); wand(p, [[5, 1], [5.6, -4], [8, -13], [11, -20.6], [15, -17], [16.4, -8], [16, 1]], 9, GREY, 0.5);
+  schutt(p, 1, 0.8, 11, 6);
   ground(p, 0, 0.6, 7, 2, T.EARTH);
   const birke = (x, y, k, s, green) => {
     const at = (q) => q.map(([a, b, w]) => [x + a * k * s, y + b * k, w * k]);
@@ -143,22 +126,19 @@ export function ueberhang(p) {
   p.group(); shape(p, 0, T.LEAF_M, [[-0.5, -1.8], [0.5, -2.5], [1.6, -2], [0.6, -1.2]], 0.12); p.add(2, T.THATCH, [[0, -1.9], [0.6, -2.2], [1.1, -1.9], [0.5, -1.6]]); // Wegbrot im Blatt
   shape(p, 0, T.BARK, smooth([[7, 0.8], [6.8, -2], [8, -2.8], [9.6, -2.2], [9.8, 0.8]], 1), 0.16); line(p, 2, T.BARK_D, [[7, -1.2], [9.7, -1.2]], 0.3); // Rucksack
   wand(p, [[-15, 1.4], [-15.4, -9], [-12, -17], [-4, -20.6], [5, -19], [12.6, -15.6], [16, -11.6], [14.6, -10], [8, -11.6], [2, -10.4], [-4.6, -11.2], [-9, -7.4], [-9.8, 1.4]], 6, GREY, 0.4);
-  wand(p, [[10.6, 1.4], [11, -5], [13.6, -9.4], [16, -7], [16.6, 1.4]], 12.4, GREY);
   p.group(); for (let i = 0; i < 9; i++) { const x = -8 + i * 2.4, y = -8.4 + p.rng() * 4; line(p, 0, T.WATER_L, [[x, y - 1.6], [x - 0.3, y]], 0.16, 0.1); } // Regen tropft von der Kante
-  steine(p, 0, 1.8, 13, 7, 0.9);
+  schutt(p, 0, 1.8, 14, 9);
 }
 
 /** Thorins Lager am Westhang: Seil und Winde ziehen Vorräte auf ein Felsband. */
 export function lager(p) {
-  wand(p, [[1, 1], [2.4, -9], [4, -19], [8, -25], [13, -24], [16, -14], [17, 1]], 11.6, WARM, 0.4);
-  wand(p, [[-17, 1], [-16.4, -5], [-13, -8.6], [-9, -6.4], [-7.4, 1]], -11, WARM, 0.4);
-  p.group(); shape(p, 0, T.ROCK_L, [[-1.6, -15.2], [-1, -16.4], [6.4, -16.8], [6.8, -14.6], [2, -13.6]], 0.2); // Felsband
+  p.group(); p.add(0, hang(p, WARM).d, smooth([[-1.8, -15], [7.6, -14.8], [6, -11.4], [1, -12.4]], 1), SOFT); shape(p, 1, hang(p, WARM).l, [[-1.6, -15.2], [-1, -16.4], [6.4, -16.8], [6.8, -14.6], [2, -13.6]], 0.2); // Felsband
   mensch(p, 2.6, -16.4, 0.62, -1, { pose: "bow", coat: T.ROOF_BD, dark: T.TOWER_M, hood: T.ROOF_B, beard: T.WHITE_D, stout: 1.45 });
   p.group(); line(p, 0, T.THATCH_D, [[0.8, -18.4], [-1.3, -16.2], [-1.6, -7.8]], 0.3, 0.26); shape(p, 1, T.THATCH, smooth([[-3.4, -4], [-3.2, -7], [-1.6, -7.9], [0.1, -7], [0.3, -4], [-1.6, -3.4]], 1), 0.18); line(p, 3, T.THATCH_D, [[-3.4, -5.6], [0.2, -5.6]], 0.3); // Ballen am Seil
   mensch(p, -4.6, 0.4, 0.64, 1, { pose: "lift", coat: T.HILL_D, hood: T.LEAF_D, beard: T.BARK, stout: 1.45 });
   p.group(); shape(p, 0, T.THATCH, [[-15.4, 0.8], [-11.8, -6.6], [-10.8, -6.8], [-6.6, 0.8]], 0.2); p.add(2, T.THATCH_D, [[-11.2, -6.6], [-10.8, -6.8], [-6.6, 0.8], [-9.6, 0.8]]); p.add(3, T.BARK_D, [[-12.6, 0.8], [-11.3, -4.4], [-10.2, 0.8]]); line(p, 3, T.BARK_D, [[-11, -8], [-11.3, -6.4]], 0.3); // Zelt
   feuer(p, 6.6, 1.4, 0.8); rauch(p, 7, -0.8, 9, 0.6); mensch(p, 10.6, 1.4, 0.64, -1, { pose: "sit", coat: T.ROOF_RD, hood: T.ROOF_R, beard: T.GOLD_D, stout: 1.45 });
-  steine(p, 0, 2.2, 13, 6, 0.8, WARM); halme(p, -4, 2, 8, 0.7, 8, 1.3, T.HILL_D);
+  schutt(p, 0, 2.2, 14, 7, WARM, 0.8); halme(p, -4, 2, 8, 0.7, 8, 1.3, T.HILL_D);
 }
 
 /** Dáins Volk aus den Eisenbergen: Zug mit schweren Hauen, Schilden und Vorräten. */
@@ -178,20 +158,19 @@ export function dainzug(p) {
 
 /** Der verzauberte Fluss tritt schwarz aus dem Berg. */
 export function quelle(p) {
-  wand(p, [[-16, 1], [-16, -8], [-12, -16], [-5, -20.6], [3, -21.6], [10, -17.6], [15, -9], [16, 1]], 6, BLACK, 0.4);
-  p.group(); p.add(0, T.INK, smooth([[-3.6, -3], [-3, -11], [-0.4, -14.6], [2.6, -11.6], [3.4, -3]], 1)); p.add(1, T.MORD_D, smooth([[-2.8, -3], [-2.2, -10.4], [-0.2, -13.4], [2, -10.8], [2.6, -3]], 1)); // Spalt
+  schutt(p, 0, 0.6, 13, 6, BLACK);
+  p.group(); p.add(0, T.INK, smooth([[-3.6, -3], [-3, -11], [-0.4, -14.6], [2.6, -11.6], [3.4, -3]], 1)); for (const q of [[[-3.6, -2], [-5, -7], [-3.6, -12], [-0.6, -15.6], [-0.4, -14], [-2.8, -11], [-3.4, -6]], [[3.2, -2], [3.6, -8], [2.6, -12], [-0.2, -15.4], [1.4, -16], [4.8, -11], [5, -5]]]) p.add(2, q[1][0] < 0 ? hang(p, BLACK).hi : hang(p, BLACK).d, smooth(q, 1), SOFT); p.add(1, T.MORD_D, smooth([[-2.8, -3], [-2.2, -10.4], [-0.2, -13.4], [2, -10.8], [2.6, -3]], 1)); // Spalt
   p.group(); shape(p, 0, T.TOWER_D, smooth([[-2.6, -4], [2.4, -4], [3, -1.4], [6.4, 0.2], [9.6, 2.6], [-8.8, 2.8], [-6, 0], [-3, -1.4]], 2), 0.2);
   for (const c of [[[-1.6, -3.6], [-2, -1.6], [-4, 0.4], [-6.4, 2.2]], [[0, -3.6], [0.2, -1.2], [-0.4, 2.2]], [[1.6, -3.6], [2.2, -1.2], [5, 0.8], [7, 2.3]]]) line(p, 2, T.TOWER_M, curve(c), 0.42, 0.12);
   for (const [x, y] of [[-3, 1.4], [2.6, 1], [4.6, 2]]) line(p, 3, T.WATER, [[x - 1, y], [x + 0.8, y - 0.12]], 0.18, 0.06);
   p.group(); for (const [x, y, rx, ry] of [[0, -1, 8, 1.8], [-4, 0.6, 6, 1.4], [6, 0.4, 6, 1.4]]) p.add(0, T.MIST, blob(x, y, rx, ry, 14, p.rng, 0.16), SOFT);
-  polster(p, [[-12.6, -13.6, 3.6, 3], [11.4, -15, 3.4, 2.8]], [T.MIRK_D, T.MIRK_M, T.PINE_D]);
-  stamm(p, [[-12.4, -8, 1.1], [-13, -11, 0.7], [-12.6, -13.6, 0.4]], [], T.BARK_D, T.MORD_D); steine(p, -10, 1.4, 5, 5, 1.1, BLACK); steine(p, 12, 1.4, 4, 4, 1.1, BLACK);
+  polster(p, [[-12.6, -5.6, 3.6, 3], [11.6, -5, 3.2, 2.6]], [T.MIRK_D, T.MIRK_M, T.PINE_D]);
+  stamm(p, [[11.8, 0.6, 1], [11.3, -2.4, 0.7], [11.6, -5, 0.4]], [], T.BARK_D, T.MORD_D); stamm(p, [[-12.4, 0.4, 1.1], [-13, -3, 0.7], [-12.6, -5.6, 0.4]], [], T.BARK_D, T.MORD_D); steine(p, -10, 1.4, 5, 5, 1.1, BLACK); steine(p, 12, 1.4, 4, 4, 1.1, BLACK);
   halme(p, -11, 2, 4, 0.7, 6, 1.4, T.MIRK_M); halme(p, 12, 2, 3, 0.6, 5, 1.4, T.MIRK_M);
 }
 
 /** Orophers verlassene Halle: Säulen wie Bäume in den Hang gehauen, überwachsen. */
 export function halle(p) {
-  wand(p, [[-18, 1], [-17.6, -8], [-13, -17], [-6, -21.6], [3, -22.6], [11, -18.6], [16.6, -10], [18, 1]], 10, GREY, 0.2);
   p.group(); shape(p, 0, T.MORD_D, smooth([[-9.4, 0.6], [-9.2, -8.4], [-6, -13.4], [0, -15.8], [6, -13.4], [9.2, -8.4], [9.4, 0.6]], 1), 0.3);
   p.add(2, T.MORD_M, [[-4, 0.6], [-3.6, -6.4], [0, -9.4], [3.6, -6.4], [4, 0.6]], THIN);
   for (const [x, broken] of [[-9.4, 0], [-3.7, 0], [3.7, 1], [9.4, 0]]) { // Baumsäulen, die sich oben verzweigen
@@ -201,21 +180,22 @@ export function halle(p) {
   }
   p.group(); shape(p, 0, T.STONE, limb([[1.6, 1.6, 1.5], [5.4, 1.9, 1.3]]), 0.18); // Trümmer der Säule
   for (const [x, y, n] of [[-6, -13.8, 5], [-1, -16, 4], [6.6, -13.2, 6], [10.6, -10, 5], [-11.4, -9.6, 5]]) { p.group(); line(p, 0, T.MIRK_M, curve([[x, y], [x + 0.5, y + n * 0.5], [x - 0.3, y + n]]), 0.3, 0.12); for (let i = 0; i < n; i++) p.add(1, i % 2 ? T.LEAF_D : T.MIRK_M, blob(x + (i % 2 ? 0.6 : -0.5), y + i * 0.95, 0.75, 0.5, 8, p.rng, 0.25)); } // Efeu
-  p.group(); for (const [x, y, r] of [[-9, -18.4, 2.4], [-1, -21.4, 3], [8, -19, 2.4]]) p.add(0, T.MOSS, blob(x, y, r, 0.9, 12, p.rng, 0.3));
-  polster(p, [[-13.6, -13.4, 3.4, 3.4], [12.6, -13.4, 3.2, 3]], [T.MIRK_D, T.PINE_D, T.PINE_M]); steine(p, 0, 2, 14, 6, 0.8); halme(p, 0, 2, 15, 0.8, 16, 1.6, T.MIRK_M);
+  p.group(); for (const [x, y, r] of [[-6, -14.4, 2], [0.6, -16.4, 2.6], [6.6, -14, 1.8]]) p.add(0, T.MOSS, blob(x, y, r, 0.9, 12, p.rng, 0.3));
+  polster(p, [[-13.8, -2, 3.2, 3.4], [13.4, -1.6, 3, 3]], [T.MIRK_D, T.PINE_D, T.PINE_M]); schutt(p, 0, 2, 15, 9); halme(p, 0, 2, 15, 0.8, 16, 1.6, T.MIRK_M);
 }
 
 /** Schlucht voller Netze, darin ein eingesponnener Hirsch und wartende Beine. */
 export function netze(p) {
-  p.group(); p.add(0, T.INK, smooth([[-9, 1], [-8.6, -12], [-4, -18], [4, -18], [9, -12], [9, 1]], 1));
-  wand(p, [[-17, 1.2], [-17, -12], [-14, -21], [-9.6, -20], [-6, -12.6], [-7.4, -5], [-6, 1.2]], -11, BLACK, 0.5); wand(p, [[6.6, 1.2], [5.6, -6], [7.6, -13], [10, -21.6], [14.4, -19], [17, -10], [17, 1.2]], 10, BLACK, 0.5);
+  p.group(); p.add(0, T.MORD_D, smooth([[-8, 1], [-7.6, -10], [-3, -16], [4, -16], [8, -10], [8, 1]], 2), SOFT); // Schatten der Schlucht
+  stamm(p, [[-10, 1, 2.6], [-9.2, -5, 1.9], [-10.4, -12, 1.4], [-8.8, -20, 0.5]], [[[-9.6, -9, 1.1], [-14, -12.4, 0.7], [-16, -13, 0.2]], [[-10, -13, 0.9], [-5, -17, 0.5], [-2, -17.6, 0.2]]], T.BARK_D, T.MORD_D);
+  stamm(p, [[10.6, 1, 2.4], [9.8, -5, 1.8], [11, -13, 1.2], [9.8, -20.6, 0.4]], [[[10.4, -9, 1], [14, -12, 0.6], [16, -14.6, 0.2]], [[10.8, -14, 0.8], [6, -17.4, 0.5], [3, -17.8, 0.2]]], T.BARK_D, T.MORD_D);
   const web = (cx, cy, r, n, a0) => { p.group(); const e = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * TAU2, k = r * (0.85 + p.rng() * 0.35); return [cx + Math.cos(a) * k, cy + Math.sin(a) * k * 0.9]; }); for (const q of e) line(p, 0, T.FOAM, [[cx, cy], q], 0.16, 0.2, THIN); for (let k = 1; k < 6; k++) for (let i = 0; i < n; i++) { const a = e[i], b = e[(i + 1) % n], t = k / 5.4, u = [lerp(cx, a[0], t), lerp(cy, a[1], t)], v = [lerp(cx, b[0], t), lerp(cy, b[1], t)]; line(p, 0, T.FOAM, [u, [lerp((u[0] + v[0]) / 2, cx, 0.12), lerp((u[1] + v[1]) / 2, cy, 0.12) + 0.2], v], 0.14, 0.14, THIN); } };
   web(0.4, -10.6, 9, 11, 0.2); web(-10.6, -4, 4.4, 8, 0.5); web(11, -5.6, 4.6, 9, 0.1);
   p.group(); line(p, 0, T.FOAM, [[1.8, -17.6], [2, -8]], 0.24, 0.3); shape(p, 1, T.WHITE_D, smooth([[0.4, -7.6], [2, -8.6], [3.8, -7.4], [4.2, -3.4], [2.8, -0.8], [0.8, -1.2], [-0.2, -4]], 2), 0.2); for (let i = 0; i < 6; i++) line(p, 3, i % 2 ? T.FOAM : T.STONE, [[0.1, -6.6 + i], [2, -7.1 + i], [4, -6.4 + i * 0.95]], 0.24, 0.12); // Bündel
   for (const l of [[[1.4, -8, 0.4], [0.2, -10.6, 0.3], [0.6, -12.4, 0.1]], [[0.5, -10, 0.3], [-1, -11.4, 0.1]], [[2.8, -8, 0.4], [4.2, -10.4, 0.3], [4, -12.4, 0.1]], [[4, -10, 0.3], [5.4, -11, 0.1]]]) shape(p, 3, T.WHITE_D, limb(l), 0.1); // Geweih ragt heraus
   p.group(); for (const l of [[[-6, -3, 0.9], [-4.4, -8.4, 0.7], [-1.8, -2.4, 0.2]], [[-6.6, -4.4, 0.9], [-6, -10.8, 0.65], [-2.8, -7.4, 0.2]], [[-6, -2, 0.9], [-5, -5.4, 0.6], [-3.4, 0.4, 0.2]]]) shape(p, 0, T.MORD_D, limb(l), 0.18); for (const [x, y] of [[-6.7, -4], [-6.1, -4.5], [-6.9, -3.2], [-6, -3.5]]) p.add(2, T.WINDOW, oval(x, y, 0.24, 0.24, 7));
   p.group(); for (const [x, y] of [[-2, 1.4], [6, 1.8]]) { shape(p, 0, T.WHITE, blob(x, y - 0.5, 1, 0.75, 9, p.rng, 0.1), 0.12); p.add(2, T.INK, oval(x + 0.3, y - 0.5, 0.24, 0.24, 6)); line(p, 0, T.WHITE, [[x + 1.4, y], [x + 3.6, y + 0.3]], 0.36, 0.3); } // Knochen
-  steine(p, 1, 2, 11, 6, 0.8, BLACK);
+  schutt(p, 1, 2, 13, 7, BLACK, 0.8);
 }
 const TAU2 = Math.PI * 2;
 
