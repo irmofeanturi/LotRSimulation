@@ -83,7 +83,7 @@ function textBoxes(x, y, w, h, angle) {
 const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /** Namen, deren Seite feststeht, weil ringsum überall Gebirge ist. */
-const FIXED_SIDE = { "Cirith Ungol": "bottom" };
+const FIXED_SIDE = { "Cirith Ungol": "bottom", Caradhras: "top" };
 
 export function placeLabels({ labels, cities, objects, places, frames, ways, ground }) {
   const all = new Cover(), hard = new Cover(), land = new Cover();

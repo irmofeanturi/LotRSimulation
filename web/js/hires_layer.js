@@ -15,7 +15,7 @@ import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { FINE_GLSL, materials } from "./hires_fine.js";
 import { initGroundLayer } from "./ground_layer.js";
-import { initReliefLayer } from "./relief_layer.js";
+import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
@@ -35,6 +35,8 @@ layout(location=0) in vec2 a_pos;
 layout(location=1) in vec4 a_tone; // Ton, Stufe, Deckkraft, Abstand über dem Fuß
 uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
+layout(location=3) in float a_ground;
+flat out float v_ground;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
 uniform float u_alpha[${3 + STAGE_ZOOM.length}]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen je Stufe
 uniform vec2 u_origin;
@@ -48,6 +50,7 @@ void main() {
   v_pos = vec3(a_pos + u_origin, a_tone.w / 40.0);
   v_ink = a_tone.x < 0.5 || abs(a_tone.x - 40.0) < 0.5 ? 1.0 : 0.0; // Kontur und Schraffur
   v_mat = u_mat[int(a_tone.x)];
+  v_ground = a_ground < 0.5 ? -1.0 : a_ground / 4.0 - 64.0 + u_origin.y;
   gl_Position = vec4(a_pos * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -56,8 +59,12 @@ in vec4 v_col;
 in vec3 v_pos;
 flat in float v_ink;
 flat in float v_mat;
+flat in float v_ground;
+uniform sampler2D u_image;
+uniform float u_terrain;
 out vec4 o_col;
 ${NOISE_TEX}
+${GROUND_AT}
 ${FINE_GLSL}
 /** Stoff der Flächen (materials() in hires_fine.js): gebrochene Farben, Flecken im Stoff und Federstriche, im Schatten dichter. */
 vec3 fine(vec3 c, vec2 p, float spot, float speck) {
@@ -82,6 +89,14 @@ vec3 fine(vec3 c, vec2 p, float spot, float speck) {
 }
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
+  vec4 rock = vec4(0.0);
+  if (u_terrain > 0.5 && v_ground > 0.0) { // Der Berg davor verdeckt, der Boden darunter färbt ab
+    vec2 g = groundAt(ivec2(gl_FragCoord.xy));
+    float front = smoothstep(2.0, 4.5, g.x - v_ground) * smoothstep(0.4, 1.4, g.y);
+    if (front > 0.98) discard;
+    foot *= 1.0 - front;
+    if (g.y > 0.3 && abs(g.x - v_ground) < 6.0) rock = texelFetch(u_image, ivec2(gl_FragCoord.xy), 0) * smoothstep(0.3, 1.5, g.y);
+  }
   if (v_ink > 0.5) { // Feder drückt ungleich
     o_col = min(v_col, v_col.aaaa) * foot * min(0.45 + 0.7 * smoothstep(0.25, 0.75, noise(v_pos.xy * 0.9)), 1.0);
     return;
@@ -89,6 +104,7 @@ void main() {
   float spot = noise(v_pos.xy * 0.16) - 0.5, speck = noise(v_pos.xy * 0.7) - 0.5; // Pigment
   vec3 c = v_col.rgb * (1.0 + 0.20 * spot + 0.12 * speck);
   if (v_mat > 0.5) c = fine(c, v_pos.xy, spot, speck);
+  c = mix(c, rock.rgb * v_col.a, rock.a * (0.16 + 0.5 * smoothstep(1.6, 0.0, v_pos.z)));
   o_col = min(vec4(c, v_col.a), v_col.aaaa) * foot;
 }`;
 
@@ -194,6 +210,8 @@ function meshBuffers(gl) {
   gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8);
   gl.enableVertexAttribArray(2);
   gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 16, 12);
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.UNSIGNED_SHORT, false, 16, 14);
   gl.bindVertexArray(null);
   return {
     vao,
@@ -326,7 +344,7 @@ export function initHiresLayer(map) {
     onAdd(_map, gl) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
-      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
@@ -365,6 +383,11 @@ export function initHiresLayer(map) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, this.noise);
       gl.uniform1i(this.u.u_noise, 1);
+      gl.uniform1i(this.u.u_geo, 2);
+      gl.uniform1i(this.u.u_image, 3);
+      gl.uniform1f(this.u.u_terrain, terrain.ready ? 1 : 0);
+      gl.uniform4f(this.u.u_span, ...terrain.span, 0, 0);
+      [[2, terrain.geo], [3, terrain.image]].forEach(([unit, tex]) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, terrain.ready ? tex : this.noise); });
       gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / w));
       gl.uniform1fv(this.u.u_mat, this.materials);
       const k = mapZoomToKarteZoom(zoom, w);

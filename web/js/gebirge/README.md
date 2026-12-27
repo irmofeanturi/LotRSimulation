@@ -2,8 +2,8 @@
 
 Die Gebirge bestehen aus zwei Schichten:
 
-1. **Gelände** (`relief_layer.js`): `export_gebirge.py` lässt Regen und Flüsse das Höhenmodell abtragen, daraus entstehen Kämme, Seitengrate und Täler. Die Karte zeigt sie schräg von vorn: Jeder Punkt rückt um seine Höhe nach oben, vordere Kämme verdecken hintere. Flüsse, Wege und Orte liegen im Talgrund und bleiben genau an ihrer Stelle.
-2. **Zeichnungen** darauf: benannte Berge, Entdeckungen und Streu-Elemente. `hires_worker.js` setzt sie auf den Hang, und was hinter einem Kamm läge, rückt an die nächste sichtbare Stelle. Zeichnungen bringen deshalb **keinen eigenen Berg** mit. Felsen aus `cliff()` nehmen die Farbe des Hangs an.
+1. **Gelände** (`relief_layer.js`): `export_gebirge.py` setzt einzelne Berge, jeder mit Gipfel, Graten, Rippen und eigener Gestalt (`tools/web_export/berge.py`). Die Karte zeigt sie schräg von vorn: Jeder Punkt rückt um seine Höhe nach oben, vordere Berge verdecken hintere. Flüsse, Wege und Orte bleiben frei. Die Ebene zeichnet zuerst in ein Zwischenbild, das zu jedem Bildpunkt die Lage am Boden kennt. Daraus kommen Umrisse, Dunst und Schlagschatten.
+2. **Zeichnungen** darin: `hires_worker.js` stellt alles auf Boden, auf dem man stehen kann, und merkt sich die Lage. `hires_layer.js` lässt weg, was hinter einem Berg steht, und färbt den Fuß im Ton des Bodens. Zeichnungen bringen deshalb **keinen eigenen Berg** mit. Braucht ein Tor, eine Höhle oder ein Wasserfall Fels im Rücken, gehört ein `ruecken` in `TERRAIN`.
 
 Jedes Gebirge hat einen Ordner. `gebirge.js` enthält nur Daten und hat **keine Importe**, weil die Grundlage der Zeichnungen sie lädt. `motive.js` darf alles importieren, was auch die Bereiche benutzen.
 
@@ -33,7 +33,7 @@ Jedes Gebirge hat einen Ordner. `gebirge.js` enthält nur Daten und hat **keine 
 | `facet` | 0 weich verwittert, 1 kantige Platten | 0.6 |
 | `ember` | Glut in den Rinnen | 0 |
 
-Alle Werte mischen sich am Rand mit den Nachbarn. `relief`, `grain` und `strata` stehen noch in den Dateien, wirken seit dem abgetragenen Gelände aber nicht mehr.
+Alle Werte mischen sich am Rand mit den Nachbarn. `relief`, `grain` und `strata` stehen noch in den Dateien, wirken seit dem neuen Gelände aber nicht mehr.
 
 ### TERRAIN: Form des Geländes
 
@@ -50,8 +50,11 @@ Maße in Daten-Pixeln, `h` in Tausend Höheneinheiten: Ein hoher Gipfel des Nebe
 { kind: "art",    at: [x, y], r: [200, 90], steil: 1.2, dicht: 0.8, rau: 1.3, tal: 0.8 } // Eigenart, fehlende Felder bleiben normal (1)
 ```
 
+`gestalt`: Wie die Berge hier aussehen, `{ kind: "gestalt", at, r, form: "zahn", neig: 0.4 }`. Formen: `horn`, `alp`, `alt`, `zahn`, `tafel`, `eis`, `pult`, `wand`, `huegel`. Jedes Feld aus `STIL` in `berge.py` lässt sich überschreiben. Spätere Einträge liegen über früheren.
+Im Kern eines Gebirges stehen die Berge dicht, höher und durch Grate verbunden, dort sind Täler nur Schluchten. Nach außen rücken sie auseinander, davor stehen Vorposten. Das folgt aus der Fläche (`kerngebiet`) und muss nirgends eingetragen werden. Danach schneidet Wasser Rinnen und Seitengrate ein (`verwittern`).
+`ruecken`: Berg hinter einem Tor oder einer Höhle, `at` ist der Fuß des Motivs, `h` die Höhe.
+`grat`, `gipfel`, `tal`, `kar` und `hoch` sagen, wo Berge stehen und wie hoch sie werden, nicht mehr ihre genaue Form. Von `art` wirkt nur noch `tal`.
 `spitze`: Der Gipfel erscheint auf der Karte `h` weiter oben, bei `y - h`. `e` ist die Schärfe: 0.8 Kuppe, 1.15 normal, 1.6 Horn. Zum Vergleich: Kämme des Nebelgebirges sind 10 bis 16 hoch.
-`art`: `steil` 0.6 sanfte Hänge, 1.5 Wände. `dicht` 0.6 wenige, breite Rücken, 1.6 viele enge Täler. `rau` 0.5 ruhig, 1.8 zerrissen. `tal` Breite der Flusstäler. Spätere Einträge überdecken frühere.
 
 **Täler:** Jeder Bach der Karte gräbt sich sein Tal von selbst, an der Quelle eng, flussab weit. `tal` in `TERRAIN` ist nur für Täler ohne Bach. `export_gebirge.py quellen x0,y0,x1,y1` zeigt Bachanfänge, über denen kein Hang ansteigt.
 
@@ -63,4 +66,4 @@ Nach jeder Änderung an `TERRAIN` den Ausschnitt neu rechnen: `export_gebirge.py
 
 ## Daten
 
-`tools/web_export/export_gebirge.py` schreibt `gebirge.bin` nach `.mapcache/web_vectors/`, das dauert etwa eine Minute. Fehlt die Datei, warnt die Konsole, und die Karte zeigt die gezeichneten Berge wie bis v3.7.0.
+`tools/web_export/export_gebirge.py` schreibt `gebirge.bin` nach `.mapcache/web_vectors/`, das dauert etwa 50 Sekunden. Fehlt die Datei, warnt die Konsole, und die Karte zeigt die gezeichneten Berge wie bis v3.7.0.

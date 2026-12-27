@@ -47,7 +47,23 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Bruchtal liegt unter zwei Bergen, vom linken fällt das Wasser
+  { kind: "spitze", at: [3630, 1045], r: 21, h: 18, e: 1.1 }, { kind: "spitze", at: [3670, 1039], r: 25, h: 21, e: 1.05 },
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [3558, 1022], h: 9 }, // Trollhöhle
+  { kind: "ruecken", at: [3873, 1032], h: 12 }, // Höhle am Pass
+  { kind: "ruecken", at: [3832, 1014], h: 14 }, // Orkpforte
+  { kind: "ruecken", at: [3599, 1311], h: 11 }, // Sirannon-Fall
+  { kind: "ruecken", at: [3747, 1036], h: 15 }, // Bruinenfall
+  { kind: "ruecken", at: [3524, 1190], h: 9 }, // Starrenhöhlen
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [3745, 900], r: [170, 330], form: "horn" },
+  { kind: "gestalt", at: [3690, 1265], r: [160, 130], form: "horn", breit: 0.84, e: 1.5, max: 16 },
+  { kind: "gestalt", at: [3590, 1470], r: [170, 130], form: "alp", max: 20 },
   // Benannte und hohe Berge: fester Gipfel, der auf der Karte bei y - h erscheint
+  // Berge, in denen die Tore von Moria sitzen und von denen das Wasser fällt
+  { kind: "spitze", at: [3626, 1298], r: 25, h: 24, e: 1.1 }, { kind: "spitze", at: [3698, 1289], r: 26, h: 25, e: 1.1 },
+  { kind: "spitze", at: [3718, 1270], r: 19, h: 17, e: 1.2 }, { kind: "spitze", at: [3687, 1327], r: 15, h: 12, e: 1.1 },
   { kind: "spitze", at: [3682, 1255], r: 31, h: 29, e: 1.6 }, // Caradhras: das Rothorn, steil und allein über dem Pass
   { kind: "spitze", at: [3667, 1323], r: 24, h: 25, e: 1.45 }, // Celebdil, die Silberzinne: schmales Horn zwischen den Toren von Moria
   { kind: "spitze", at: [3750, 1262], r: 27, h: 21, e: 0.85 }, // Fanuidhol, das Wolkenhaupt: breite Kuppe

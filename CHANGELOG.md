@@ -41,6 +41,23 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.11.0 (2026-12-27) Hohe Ketten im Kern, einzelne Berge am Rand
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Erst: zu viele zusammenhängende Ketten, zu plastisch, Elemente wie aufgedruckt, jede Bergkette soll ihren eigenen Stil haben. Nach einem Zwischenstand nur aus Einzelbergen: ein Mittelweg. Im Zentrum verbundene Ketten mit weniger grünen Tälern, nach außen immer mehr einzelne Berge, dazu die Höhe, die ein Gebirge ausmacht.
+- **Warum:** Die durchgehende Fläche aus v3.10.0 hatte keine erkennbaren Berge. Einzelberge allein standen wie Kegel auf einer Wiese.
+- **Änderung:**
+  - `tools/web_export/berge.py` (neu): rund 33 000 Berge und Vorberge mit Gipfel, Graten und Rippen. Im Kern stehen sie dicht, höher und durch Grate verbunden, nach außen rücken sie auseinander, vor dem Gebirge stehen Vorposten.
+  - `export_gebirge.py`: Zum Kern hin steigt der Boden an, Täler sind dort nur Schluchten. Danach schneidet Wasser Rinnen und Seitengrate ein, im Kern kräftig, am Rand kaum. Benannte Berge wie Caradhras behalten ihre Gestalt und überragen ihre Nachbarn, der Erebor steht allein.
+  - Neun Formen, je Gebirge eine eigene: Hörner im Nebelgebirge, breite Alpen im Weißen Gebirge, verwitterte Kuppen in den Blauen Bergen, schiefe Zähne in Angmar, Zacken in Mordor, rote Tafeln in den Eisenbergen, Pultberge in den Grauen Bergen, Wände in den Orocarni, Eisberge in der Nordöde.
+  - `relief_layer.js`: Umriss um jeden Berg, Dunst zwischen hinteren und vorderen Bergen, klare Töne, Federstriche die Flanken hinab, Schlagschatten auf den Boden. Schnee liegt höher und lässt steile Rippen frei.
+  - `hires_worker.js`, `hires_layer.js`: Berge verdecken, was hinter ihnen steht. Was auf steilem Fels stünde, rückt an den Fuß. Der Fuß jeder Zeichnung nimmt die Farbe des Bodens an.
+  - Tore, Höhlen und Wasserfälle haben einen eigenen Berg im Rücken (`ruecken`), etwa Moria, Belegost, Nogrod und Bruchtal.
+  - Die Hügel der Ebene sind Gelände statt Symbole.
+- **Entfernt:** gezeichnete Hügel und Tafelberge, die alte Berechnung einer durchgehenden Gebirgsfläche.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 6,85 ms, Zoomen 10,15 ms). Alle 16 Schaukästen mit 0 Fehlern, Sichtbarkeit für alle in einem Durchgang gerechnet. Web-Karte beim Schieben 54, 60, 60 und 60 Bilder pro Sekunde bei 2-, 5-, 12- und 20-fach (Mac), Zeichnungen fertig nach etwa 3,7 s. 98 von 5877 Wegpunkten lägen hinter einem Berg, Wege werden aber obenauf gezeichnet. Angesehen in Farbe: alle sieben Gebirge, Harad und die wichtigsten Orte an den Bergen, dazu Nebelgebirge in Papier, Weißes Gebirge in Nacht, die Gefährten am Caradhras und in Moria. Nicht geprüft: der Film im Ablauf, iPad, iPhone, Safari und die Karte ohne `gebirge.bin`.
+- **Offen:** Die Orocarni wirken von Weitem noch gleichmäßig. Einzelne Tore und Wasserfälle im Fels könnten enger sitzen, etwa am Hohen Pass. Rote Gesteinshaufen in den Eisenbergen wiederholen sich.
+
 ## v3.10.0 (2026-12-27) Runde 2: Berge mit Gestalt, Ketten, Täler, Flüsse
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), elf Sitzungen auf `runde2/*`, zusammengeführt von einer zwölften

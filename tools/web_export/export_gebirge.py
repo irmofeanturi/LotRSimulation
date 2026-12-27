@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Formt die Gebirge der Web-Karte: Höhenmodell und Grate aus web/js/gebirge/*/gebirge.js, durch Regen und Flüsse abgetragen.
+"""Formt die Gebirge der Web-Karte: aus Höhenmodell und TERRAIN in web/js/gebirge/*/gebirge.js wird, wo Berge stehen und
+wie hoch sie sind. berge.py baut dort einzelne Berge, je Gebirge in eigener Gestalt: im Kern dicht
+und durch Grate verbunden, außen einzeln. Danach schneidet Wasser Rinnen und Seitengrate ein. Auch die Hügel der Ebene stehen hier.
 
-Wasser läuft bergab, sammelt sich und schneidet Täler ein. So entstehen Kämme mit Seitengraten wie bei echten Bergen.
-Flüsse, Wege und Orte der Karte sind dabei fest: Sie liegen im Talgrund.
+Flüsse, Wege und Orte der Karte bleiben frei: Kein Berg verdeckt sie.
 
 Schreibt .mapcache/web_vectors/gebirge.bin (kleinste Stelle zuerst):
   32 x 22 int16         Nummer der Kachel zu je 256 Daten-Pixeln, -1 ohne Berge
@@ -12,7 +13,7 @@ Schreibt .mapcache/web_vectors/gebirge.bin (kleinste Stelle zuerst):
 Ein Arbeitsordner (.mapcache ist dort ein Verweis) schreibt nach .gelaende/ im eigenen Ordner, nie in den gemeinsamen
 Cache. web/server.py nimmt diese Datei, wenn es sie gibt. So sieht jede Sitzung ihr eigenes Gelände.
 
-  python tools/web_export/export_gebirge.py                         ganze Karte, etwa eine Minute
+  python tools/web_export/export_gebirge.py                         ganze Karte, etwa 50 Sekunden
   python tools/web_export/export_gebirge.py teil x0,y0,x1,y1        nur dieser Ausschnitt, der Rest bleibt
   python tools/web_export/export_gebirge.py probe x0,y0,x1,y1 a.png Testbild ohne Export
   python tools/web_export/export_gebirge.py quellen x0,y0,x1,y1     Bachanfänge im Gebirge mit Richtung und Umgebung
@@ -23,6 +24,7 @@ Braucht .mapcache/import und die Dateien aus export_vectors.py und export_world_
 import fcntl
 import glob
 import json
+import multiprocessing
 import os
 import re
 import sys
@@ -36,17 +38,18 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.join(REPO, ".mapcache")
 VEC = os.path.join(CACHE, "web_vectors")
 sys.path.insert(0, HERE)
+from berge import STIL, bauen  # noqa: E402
 from proj import lnglat_to_data  # noqa: E402
 
 EIGEN = os.path.join(REPO, ".gelaende")
 OUT = os.path.join(EIGEN if os.path.islink(CACHE) else VEC, "gebirge.bin")
 DATA_W, DATA_H = 8192, 5632
+NB = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 VOLL = 22000.0      # so viele Höheneinheiten über dem Talboden ist ein höchster Gipfel
 KLASSE = {"huegel": 8, "gebirge": 9, "vulkan": 11}
 TALBODEN = 40       # Umkreis in Daten-Pixeln, in dem der Talboden gesucht wird
 HUB = 13.0          # so viele Daten-Pixel ragt der höchste Gipfel nach oben
 FEUER = (12.5, 17)  # Höhe und halbe Breite eines Leuchtfeuer-Bergs, sein Gipfel liegt genau unter dem Holzstoß
-NB = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 
 
 def weich(a, sigma):
@@ -78,7 +81,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -87,7 +90,7 @@ def formen(hoehe, mask, d, terrain):
     H, W = hoehe.shape
     for t in terrain:
         k = t["kind"]
-        if k in ("spitze", "hoch", "art"):
+        if k in ("spitze", "ruecken", "hoch", "art", "gestalt"):
             continue  # wirken erst auf die fertige Ausgangsform, siehe rechnen()
         pts = t.get("pts") or [t["at"]]
         r = t.get("r", t.get("w"))
@@ -132,7 +135,7 @@ def formen(hoehe, mask, d, terrain):
     np.maximum(hoehe, 0, out=hoehe)
 
 
-def feste_linien(d, W, H, gipfel):
+def feste_linien(d, W, H, gipfel, terrain):
     """Raster der Flüsse (1), Wege (2) und Orte (3)."""
     im = Image.new("L", (W, H), 0)
     dr = ImageDraw.Draw(im)
@@ -144,8 +147,14 @@ def feste_linien(d, W, H, gipfel):
             x, y = lnglat_to_data(*f["geometry"]["coordinates"])
             r = 7
             if any(max(abs(a - x), abs(b - y)) < min(26, r0 + 9) for a, b, r0, *_ in gipfel):
-                continue  # der Ort lehnt sich an seinen Berg
+                if min(max(abs(a - x), abs(b - y)) for a, b, *_ in gipfel) > 3:  # der Ort lehnt sich an seinen Berg, nur davor bleibt es frei
+                    dr.ellipse([(x - 4) / d, (y - 0.5) / d, (x + 4) / d, (y + 2) / d], fill=3)
+                continue
             dr.ellipse([(x - r) / d, (y - r * 0.5) / d, (x + r) / d, (y + r * 0.8) / d], fill=3)
+    for t in terrain:  # vor Toren und Höhlen steht kein anderer Berg
+        if t["kind"] == "ruecken":
+            x, y = t["at"]
+            dr.ellipse([(x - 5) / d, y / d, (x + 5) / d, (y + 3) / d], fill=3)
     for f in lade("roads"):
         if f["properties"]["kind"] != "fort_wall":
             dr.line(P(f["geometry"]["coordinates"]), fill=2, width=max(1, round(3 / d)))
@@ -164,7 +173,20 @@ def spitzen(terrain):
     welt = json.load(open(os.path.join(VEC, "world_data.json"), encoding="utf-8"))
     h, r = FEUER
     eigene = [(*t["at"], t["r"], t["h"], t.get("e", 1.15)) for t in terrain if t["kind"] == "spitze"]
+    eigene += [(t["at"][0], t["at"][1] - 0.6 * t["h"], t["h"] * 1.2, t["h"], 1.05) for t in terrain if t["kind"] == "ruecken"]
     return eigene + [(p["pos_1x"][0], p["pos_1x"][1] + 2.5 + h, r, h, 1.15) for p in welt["atmosphere"]["beacons"]["peaks"]]
+
+
+def huegel():
+    """Hügel und Tafelberge der Ebene [(x, y, Größe, Stil)]: die Symbole der Karte und EXTRA_HILLS aus hires_worker.js."""
+    aus = []
+    for f in json.load(open(os.path.join(VEC, "symbols.geojson"), encoding="utf-8"))["features"]:
+        p = f["properties"]
+        if not p.get("name_de") and p["sprite"].startswith(("hill", "desert_mesa")):
+            aus.append((*lnglat_to_data(*f["geometry"]["coordinates"]), p["scale"], "tafel" if p["sprite"].startswith("desert") else "huegel"))
+    s = open(os.path.join(REPO, "web/js/hires_worker.js"), encoding="utf-8").read()
+    s = re.search(r"const EXTRA_HILLS = \[(.*?)\n\];", s, re.S).group(1)
+    return aus + [(float(x), float(y), float(k), "huegel") for x, y, k in re.findall(r"\[([\d.]+), ([\d.]+), ([\d.]+)\]", s)]
 
 
 def baeche():
@@ -340,114 +362,124 @@ def boden(d):
     return vergroessern(weich(rel, 1.2) / VOLL, form).copy(), np.clip(vergroessern(mask, form), 0, 1).copy()
 
 
-def ausschnitt(a, k):
-    return a[k[1]:k[3], k[0]:k[2]]
-
-
-def freie_sicht(h, fest, d):
-    """Südlich von Flüssen, Wegen und Orten steigen die Berge nur so steil an, dass sie nichts davon verdecken."""
-    offen = np.where(fest > 0, h + 0.4, 1e3).astype(np.float32)
-    s, q = np.float32(0.9 * d), np.float32(1.5 * d)
-    for j in range(1, h.shape[0]):
+def sichtgrenze(fest):
+    """Höchste erlaubte Höhe je Stelle: Südlich von Flüssen, Wegen und Orten verdeckt kein Berg etwas davon."""
+    offen = np.where(fest > 0, 0.3, 1e3).astype(np.float32)
+    for j in range(1, len(offen)):
         o = offen[j - 1]
-        seite = np.minimum(np.concatenate([o[1:], o[-1:]]), np.concatenate([o[:1], o[:-1]])) + q
-        np.minimum(offen[j], np.minimum(o + s, seite), out=offen[j])
-    return np.minimum(h, offen)
+        seite = np.minimum(np.concatenate([o[1:], o[-1:]]), np.concatenate([o[:1], o[:-1]])) + np.float32(2.6)
+        np.minimum(offen[j], np.minimum(o + 1, seite), out=offen[j])
+    return offen
 
 
-def form_geben(ziel, fest, start, d, runden, rausch, neu, F):
-    """Eine Stufe der Abtragung auf dem Raster mit d Daten-Pixeln."""
-    fl = (fest > 0) | (ziel < 0.12)
+def kerngebiet(ziel):
+    """0 am Rand eines Gebirges, 1 tief darin. Gemessen daran, wie viel Gebirge ringsum liegt."""
+    q = np.clip((weich(np.clip(ziel / 7, 0, 1), 13) - 0.42) / 0.40, 0, 1)
+    return (q * q * (3 - 2 * q)).astype(np.float32)
+
+
+KACHEL, SAUM = 512, 64
+
+
+def abtragskachel(ij):
+    """Wasser schneidet Rinnen, Seitengrate und Schluchten in eine Kachel, im Kern kräftig, am Rand nur leicht."""
+    h, kern, fest, unruhe = ABTRAG
+    j, i = ij
+    a = [max(0, j - SAUM), min(h.shape[0], j + KACHEL + SAUM), max(0, i - SAUM), min(h.shape[1], i + KACHEL + SAUM)]
+    sl = (slice(a[0], a[1]), slice(a[2], a[3]))
+    z, k = h[sl], kern[sl]
+    if z.max() < 1.5:
+        return ij, None
+    fl = (fest[sl] == 1) | (z < 0.12)
     fl[[0, -1]] = fl[:, [0, -1]] = True
-    tal = np.where(fest == 1, 0.02, np.where(fest == 2, 0.10, np.where(fest == 3, 0.06, 1))) * ziel
-    h = np.maximum(start + rausch * F["rau"] * ziel * neu, 0)
-    h[fl] = tal[fl]
-    rausch = rausch * F["rau"]
-    steil = (np.float32(1.0) + rausch * 1.6) * F["steil"]
-    return abtragen(h, ziel * 0.15, fl, d, runden, 0.6 * F["dicht"], np.maximum(steil, 0.3), None)
+    u = unruhe[sl]
+    start = np.maximum(z * (1 + u * (0.25 + 0.35 * k)), 0)
+    start[fl] = np.minimum(z, 0.4)[fl]
+    aus, _ = abtragen(start, z * (0.030 + 0.045 * k), fl, 1, 9, 0.045 + 0.085 * k, 2.6 + u * 3.0, None)
+    # auf die gewünschte Höhe zurück, ohne die Form zu verwischen
+    aus = aus * np.clip(weich(z, 6) / np.maximum(weich(aus, 6), 0.3), 0.5, 2.2)
+    m = 0.45 + 0.50 * k
+    aus = aus * m + z * (1 - m)
+    return ij, aus[j - a[0]:j - a[0] + KACHEL, i - a[2]:i - a[2] + KACHEL]
 
 
-def rauschbild(form, d, rng):
-    """Unruhe im Gestein, grob bis fein, etwa -0.3 bis 0.3."""
-    out = np.zeros(form, np.float32)
-    for zelle, a in ((26, 0.30), (9, 0.24), (3, 0.14)):
-        if zelle / d >= 1.5:
-            out += rauschen(form, max(2, round(zelle / d)), rng) * a
-    return out
-
-
-def verkleinern(a, st):
-    return np.asarray(Image.fromarray(a).resize((a.shape[1] // st, a.shape[0] // st), Image.BOX))
+def verwittern(h, kern, fest, frei, log):
+    global ABTRAG
+    rng = np.random.default_rng(1954)
+    unruhe = rauschen(h.shape, 11, rng) * 0.5 + rauschen(h.shape, 5, rng) * 0.35 + rauschen(h.shape, 2, rng) * 0.25
+    ABTRAG = (h.astype(np.float32), kern, fest, unruhe.astype(np.float32))
+    aus = h.copy()
+    felder_ = [(j, i) for j in range(0, h.shape[0], KACHEL) for i in range(0, h.shape[1], KACHEL)]
+    with multiprocessing.get_context("fork").Pool(6) as pool:
+        for (j, i), t in pool.imap_unordered(abtragskachel, felder_):
+            if t is not None:
+                aus[j:j + t.shape[0], i:i + t.shape[1]] = t
+    return aus
 
 
 def rechnen(kasten=None, log=print):
-    """Höhe in Daten-Pixeln je Daten-Pixel, dazu die Maske auf halbem Raster.
-
-    kasten rechnet nur einen Ausschnitt. Seine Ecken müssen durch 8 teilbar sein. Rauschen und Kacheln liegen überall
-    gleich wie bei der ganzen Karte, nur nahe am Rand des Ausschnitts läuft das Wasser anders.
-    """
+    """Höhe in Daten-Pixeln je Daten-Pixel, dazu die Maske auf halbem Raster und die festen Linien. kasten: nur dieser Ausschnitt."""
     t0 = time.time()
     x0, y0, x1, y1 = kasten or (0, 0, DATA_W, DATA_H)
     terrain = gelaende_daten()
     gipfel = spitzen(terrain)
     hoehe, mask = boden(2)
     formen(hoehe, mask, 2, terrain)
-    fest = feste_linien(1, DATA_W, DATA_H, gipfel)
+    fest = feste_linien(1, DATA_W, DATA_H, gipfel, terrain)
     ganz = lambda d: (DATA_H // d, DATA_W // d)
     eng = lambda a, d: a[y0 // d:y1 // d, x0 // d:x1 // d]
     ziel = np.clip(hoehe, 0, 1.3) ** 0.85 * HUB * np.clip(mask * 1.6, 0, 1)
     F2 = felder(terrain, ganz(2), 2)
     ziel = np.where(ziel > 0.5, ziel * F2["hoch"], ziel).astype(np.float32)
-    ziel = np.minimum(ziel, 18) * talform(2, DATA_W // 2, DATA_H // 2, *baeche(), talbreite(terrain))
-    ziel, mask, fest = eng(ziel, 2).astype(np.float32), eng(mask, 2), eng(fest, 1)
-    F2 = {k: eng(a, 2) for k, a in F2.items()}
-    jj, ii = np.ogrid[:ziel.shape[0], :ziel.shape[1]]
-    for x, y, r, h, e in gipfel:
-        q = np.hypot(ii * 2 + 1 + x0 - x, (jj * 2 + 1 + y0 - y) * 1.15) / r
-        if q.min() > 1.7:
+    kern = kerngebiet(ziel)
+    # im Kern des Gebirges sind Täler Schluchten, erst draußen werden sie weit und grün
+    ziel = np.minimum(ziel, 18) * np.maximum(talform(2, DATA_W // 2, DATA_H // 2, *baeche(), talbreite(terrain)), 0.8 * kern)
+    frei = sichtgrenze(fest)
+    gestalt = [t for t in terrain if t["kind"] == "gestalt"]
+
+    def stil_an(x, y):
+        st = STIL["alp"]
+        for t in gestalt:  # spätere Einträge liegen über früheren
+            if np.hypot((x - t["at"][0]) / t["r"][0], (y - t["at"][1]) / t["r"][1]) < 1:
+                st = {**(STIL[t["form"]] if "form" in t else st), **{k: v for k, v in t.items() if k in st}}
+        return st
+
+    h, berge = bauen(ziel, frei[::2, ::2], kern, stil_an, gipfel, huegel(), 2, 0, 0, (DATA_H, DATA_W))
+    log(f"{len(berge)} Berge, {time.time() - t0:.1f} s")
+    k1 = vergroessern(kern, h.shape)
+    z1 = np.clip(weich(vergroessern(ziel, h.shape), 3), 0, 14)
+    # Sockel: Zum Kern hin steigt der Boden an, dort wachsen die Berge zu Ketten zusammen
+    sockel = z1 * (0.04 + 0.46 * k1) - 0.3
+    for x, y, r, h_, _ in gipfel:  # ein benannter Berg überragt seine Umgebung, der Boden um ihn liegt tiefer
+        s = (slice(max(0, int(y - r * 2)), int(y + r * 1.5)), slice(max(0, int(x - r * 2)), int(x + r * 2)))
+        jj, ii = np.ogrid[s[0], s[1]]
+        sockel[s] *= np.clip(np.hypot(ii - x, (jj - y + h_ * 0.2) * 1.3) / (r * 1.9), 0.3, 1)
+    h = np.maximum(h, 0) + np.clip(sockel, 0, None) * np.clip(1 - h / 26, 0.25, 1)
+    gebaut = h
+    h = verwittern(h, k1, fest, frei, log)
+    h = np.where(h > 24, 24 + (h - 24) * 0.5, h)
+    log(f"Abtrag fertig, {time.time() - t0:.1f} s")
+    # Im Kamm: Der benannte Berg behält seine Gestalt und ragt heraus, sein Umkreis liegt niedriger
+    leib, ring = np.zeros(h.shape, np.float32), np.ones(h.shape, np.float32)
+    for x, y, r, h_, _ in gipfel:
+        if h_ < 16 or kern[int(y / 2), int(x / 2)] < 0.15:
             continue
-        kegel = h * 0.92 * np.maximum(0, 1 - q) ** e
-        ziel = np.maximum(np.minimum(ziel, np.where(q < 1.6, np.maximum(h * 0.55, kegel), 1e3)), kegel).astype(np.float32)
-    log(f"Ausgangsform {time.time() - t0:.1f} s")
-    H, W = fest.shape
-    grob = lambda st: fest[:H // st * st, :W // st * st].reshape(H // st, st, W // st, st).max(axis=(1, 3))
-    out = None
-    for d, runden in ((8, 45), (4, 22), (2, 10)):
-        z, F = (ziel, F2) if d == 2 else (verkleinern(ziel, d // 2), {k: verkleinern(a, d // 2) for k, a in F2.items()})
-        h = z * 0.45 if out is None else vergroessern(out, z.shape)
-        unruhe = eng(rauschbild(ganz(d), d, np.random.default_rng(1944 + d)), d)
-        out, _ = form_geben(z, grob(d), h, d, runden, unruhe, 0.5 if out is None else 0.25, F)
-        log(f"Raster {d}: {time.time() - t0:.1f} s, höchster {out.max():.1f}")
-    # zurück auf die gewünschte Höhe, ohne die Form zu verwischen
-    out = out * np.clip(weich(ziel, 7) / np.maximum(weich(out, 7), 0.3), 0.3, 2.2)
-    # letzte Stufe in Kacheln, nur wo Berge sind
-    fein = np.zeros((H, W), np.float32)
-    fleck = rauschen((DATA_H, DATA_W), 3, np.random.default_rng(1954))
-    K, R = 256, 48
-    for j in range(0, H, K):
-        for i in range(0, W, K):
-            a = [max(0, j - R), min(H, j + K + R), max(0, i - R), min(W, i + K + R)]
-            sl, hs = (slice(a[0], a[1]), slice(a[2], a[3])), (slice(a[0] // 2, a[1] // 2), slice(a[2] // 2, a[3] // 2))
-            if ziel[hs].max() < 0.12:
-                continue
-            form = fest[sl].shape
-            z, st = vergroessern(ziel[hs], form), vergroessern(out[hs], form)
-            F = {k: vergroessern(b[hs], form) for k, b in F2.items()}
-            h, _ = form_geben(z, fest[sl], st, 1, 5, fleck[y0 + a[0]:y0 + a[1], x0 + a[2]:x0 + a[3]] * 0.25, 0.16, F)
-            h = np.maximum(h * 0.8 + st * 0.2, 0)
-            u = (slice(j - a[0], j - a[0] + min(K, H - j)), slice(i - a[2], i - a[2] + min(K, W - i)))
-            fein[j:j + K, i:i + K] = h[u]
-    log(f"Raster 1: {time.time() - t0:.1f} s, höchster {fein.max():.1f}")
-    for x, y, r, h, _ in gipfel:  # die Spitze selbst genau auf ihre Höhe
-        x, y, r = int(x - x0), int(y - y0), int(r * 0.6)
-        if r < y < H - r and r < x < W - r:
-            v, u = np.ogrid[-r:r + 1, -r:r + 1]
-            t = fein[y - r:y + r + 1, x - r:x + r + 1]
-            t += (h - t[r, r]) * np.maximum(0, 1 - np.hypot(u, v) / r) ** 1.5
-            np.minimum(t, h, out=t)
-    fein = freie_sicht(fein, fest, 1)
-    log(f"freie Sicht: {time.time() - t0:.1f} s")
-    return fein, mask, fest
+        s = (slice(max(0, int(y - r * 2.2)), int(y + r * 2)), slice(max(0, int(x - r * 2.2)), int(x + r * 2.2)))
+        jj, ii = np.ogrid[s[0], s[1]]
+        q = np.hypot(ii - x, (jj - y) * 1.35) / r
+        leib[s] = np.maximum(leib[s], np.interp(q, [0, 0.7, 1.15], [1, 0.8, 0]))
+        ring[s] = np.minimum(ring[s], np.interp(q, [1.0, 1.4, 2.2], [0.74, 0.74, 1]))
+    h = (h * (0.25 * leib + (1 - leib) * ring) + gebaut * 0.88 * leib).astype(np.float32)
+    # Vor Wegen und Flüssen enden die Kämme unregelmäßig, sonst liefe ihre Oberkante genau am Weg entlang
+    frei = frei * np.clip(0.74 + 0.26 * rauschen(frei.shape, 7, np.random.default_rng(3018)), 0.4, 1).astype(np.float32)
+    for x, y, r, h_, _ in gipfel:  # benannte Berge sind von Hand gesetzt, ihr Gipfel bleibt ganz
+        i, j, q = int(x), int(y), int(r * 0.9)
+        s = (slice(max(0, j - q), j + q + 1), slice(max(0, i - q), i + q + 1))
+        jj, ii = np.ogrid[s[0], s[1]]
+        frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
+    h = np.minimum(np.minimum(h, frei), 31.5)
+    log(f"höchster {h.max():.1f}")
+    return eng(h, 1), eng(mask, 2), eng(fest, 1)
 
 
 def probebild(h, mask, pfad, d, mal=3):

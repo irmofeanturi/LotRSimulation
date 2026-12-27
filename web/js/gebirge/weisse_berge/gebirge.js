@@ -64,6 +64,11 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [3116, 2002], h: 11 }, // Höhle von Andrast
+  { kind: "ruecken", at: [3602, 1808], h: 14 }, // Quelle des Morthond
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [3700, 1800], r: [520, 220], form: "alp" },
   // Benannte Gipfel mit fester Höhe, zuerst der Hauptberg, dann seine Schultern
   { kind: "spitze", at: [4080, 1880], r: 26, h: 21, e: 1.05 }, { kind: "spitze", at: [4055, 1873], r: 12, h: 14 }, // Mindolluin: breite Schultern über Minas Tirith
   { kind: "spitze", at: [3635, 1751], r: 17, h: 22, e: 1.2 }, // Starkhorn: spitzes Horn am Ende des Hargtals

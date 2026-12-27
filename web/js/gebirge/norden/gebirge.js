@@ -46,6 +46,16 @@ export const PEAKS = [];
  * Ausläufer bestehen aus drei schmaler werdenden Stücken, sonst enden sie als runder Klotz.
  */
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [3603, 869], h: 11 }, // Trollhöhle
+  { kind: "ruecken", at: [4190, 758], h: 13 }, // grauer Stollen
+  { kind: "ruecken", at: [4126, 757], h: 13 }, // Zwergenhalle
+  { kind: "ruecken", at: [4306, 762], h: 14 }, // Drachenbau
+  { kind: "ruecken", at: [3889, 750], h: 13 }, // Quellfall
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [3560, 760], r: [260, 190], form: "zahn", neig: 0.45 },
+  { kind: "gestalt", at: [3726, 772], r: [70, 60], form: "horn" },
+  { kind: "gestalt", at: [4040, 710], r: [460, 150], form: "pult" },
   // Eigenart der Teilstücke
   { kind: "art", at: [3530, 680], r: [190, 80], steil: 1.25, dicht: 0.95, rau: 1.5, tal: 0.9 }, // Angmar: Wände und Klauen
   { kind: "art", at: [3560, 855], r: [120, 75], steil: 0.85, dicht: 1.4, rau: 1.1, tal: 1.15 }, // Ettenöden: altes, zerschnittenes Hochland

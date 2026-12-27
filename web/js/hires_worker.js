@@ -88,7 +88,8 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 /** Schatten, Nebel und Glut haben nie einen harten Rand. */
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
-const VERTEX_BYTES = 16; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile
+const VERTEX_BYTES = 16; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, frei, Lage am Boden (16 Bit)
+const GROUND_PAD = 64; // Lage am Boden: Viertel-Pixel ab Oberkante des Kastens, 0 heißt: steht nie hinter einem Berg
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
@@ -211,7 +212,7 @@ async function init(origin, peaks, names) {
     objects.push(...young, ...streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
-  if (rockHeight) liftObjects(objects, gone);
+  if (rockHeight) liftObjects(objects, gone, details);
   objects.push(...detailObjects(details), ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
@@ -353,44 +354,80 @@ async function loadLift(url) {
   return (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
 }
 
-/** Verdeckt ein Kamm weiter vorn diese Stelle? Dann sähe man hier nichts stehen. */
-function hidden(x, y) {
-  const top = lift(x, y) + 1.5;
-  for (let t = 2; t <= 24; t += 2) if (lift(x, y + t) - t > top) return true;
+/** Verdeckt ein Berg weiter vorn diese Stelle? up: so hoch ragt auf, was hier steht. Verdeckt heißt: auch davon ist nichts zu sehen. */
+function hidden(x, y, up = 1.5) {
+  const top = lift(x, y) + up;
+  for (let t = 2; t <= 30; t += 2) if (lift(x, y + t) - t > top) return true;
   return false;
 }
 
-/** Eine Entdeckung steht auf dem Hang, nicht darüber. Hinter einem Kamm rückt sie an die nächste sichtbare Stelle. */
-function onSlope(d) {
-  let x = d.x, y = d.y;
-  for (let r = 3; hidden(x, y) && r <= 15; r += 3) for (let a = 0; a < 8; a++) {
-    const u = d.x + Math.cos(a * 0.785) * r, v = d.y + Math.sin(a * 0.785) * r;
-    if (!hidden(u, v) && !wet(u, v)) { x = u; y = v; break; }
+/** Steiler Fels, auf dem nichts stehen kann. */
+const cliffy = (x, y) => Math.max(Math.abs(lift(x + 2, y) - lift(x - 2, y)), Math.abs(lift(x, y + 2) - lift(x, y - 2))) > 2.2;
+const RINGS = Array.from({ length: 13 }, (_, i) => 2 + i * 2);
+
+/** Nächste Stelle am Fuß eines Bergs oder in einem Tal, von vorn zu sehen und trocken. Lieber vor dem Berg als daneben. */
+function standing(x0, y0, reach, side = 2) {
+  const good = (x, y) => !cliffy(x, y) && !cliffy(x - side, y) && !cliffy(x + side, y) && !hidden(x, y) && !wet(x, y) && !brook(x, y);
+  if (good(x0, y0)) return [x0, y0];
+  for (const r of RINGS) {
+    if (r > reach) break;
+    for (const a of [1.57, 0.98, 2.16, 0.39, 2.75, -0.2, 3.34, -0.98, 4.12, -1.57]) {
+      const x = x0 + Math.cos(a) * r, y = y0 + Math.sin(a) * r;
+      if (good(x, y)) return [x, y];
+    }
   }
-  const h = lift(x, y);
-  return h < 0.3 && x === d.x && y === d.y ? d : { ...d, x, y: y - h, ground: y };
+  return null;
+}
+
+/** Eine Entdeckung steht am Berg, nicht auf ihm: Sie rückt an die nächste Stelle, an der man wirklich stehen kann. */
+function onSlope(d) {
+  const [x, y] = standing(d.x, d.y, 26, Math.min(6, (d.half ?? 4) * (d.scale ?? 1) * 0.6)) ?? [d.x, d.y], h = lift(x, y);
+  return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
 }
 
 /** Streu, die am Hang fremd wirkt: Reihen roter Halden, Birken über der Waldgrenze. */
 const NOT_ON_ROCK = /geroell|erzhalde|birken/;
-/** Bäume, Felsen, Dörfer und Streu rücken mit dem Gelände nach oben. Was hinter einem Kamm steht, fällt weg. */
-function liftObjects(objects, gone) {
+/**
+ * Alles steht im Gelände: Es rückt mit dem Boden nach oben und merkt sich, wo es steht (`ground`). Beim Zeichnen
+ * verdeckt dann jeder Berg, was hinter ihm liegt. Auf steilem Fels steht nichts, dort rückt es an den Fuß oder fällt weg.
+ */
+function liftObjects(objects, gone, details) {
   let n = 0;
+  // Bäume, die mit dem Hang nach oben rücken, dürfen keiner Entdeckung im Weg stehen
+  const finds = new Map(), near = (x, y) => `${Math.floor(x / 40)},${Math.floor(y / 40)}`;
+  for (const o of details) {
+    const k = o.scale ?? 1, w = (o.half ?? 4) * k, box = [o.x - w, o.y - (o.up ?? 6) * k, o.x + w, o.y];
+    for (const a of new Set([-40, 0, 40].flatMap((i) => [-40, 0, 40].map((j) => near(o.x + i, o.y + j))))) finds.set(a, [...(finds.get(a) ?? []), box]);
+  }
+  const blocks = (o) => (finds.get(near(o.x, o.y)) ?? []).some(([x0, y0, x1, y1]) => o.x + o.w * 0.35 > x0 && o.x - o.w * 0.35 < x1 && o.y + o.h * 0.5 > y1 && o.y - o.h * 0.5 < y1 && o.y + o.h * 0.5 > y0);
   for (const o of objects) {
-    const fixed = o.draw && o.sprite !== "streu", foot = o.y + (o.draw ? 0 : footDy(o.sprite, o.h ?? 0) * 0.8), h = fixed ? 0 : lift(o.x, foot);
-    if (h > 0.3 && !o.big && (hidden(o.x, foot) || o.d && h > 3 && NOT_ON_ROCK.test(o.d.id))) { if (o.f) gone.add(o.f); continue; }
-    if (h > 0.3) { o.y -= h; o.moved = true; }
+    const fixed = o.draw && o.sprite !== "streu", dy = o.draw ? 0 : footDy(o.sprite, o.h ?? 0) * 0.8;
+    if (!fixed && !o.big) {
+      const tree = /tree|pine|oak|mallorn/.test(o.sprite), named = o.f?.properties.name_de;
+      let foot = o.y + dy, keep = true;
+      if (!tree && !named && cliffy(o.x, foot)) {
+        const to = standing(o.x, foot, 12);
+        if (to && !(o.d && (NOT_ON_ROCK.test(o.d.id) || (hashXY(o.x, foot) & 7) > 2))) { o.x = to[0]; foot = to[1]; o.moved = true; } else keep = false;
+      }
+      const h = lift(o.x, foot);
+      if (keep && !named) keep = !hidden(o.x, foot, o.draw ? 2 : (o.h ?? 4) * 0.7) && !(tree && h > 5) && !(o.d && NOT_ON_ROCK.test(o.d.id) && (h > 3 || hashXY(o.x, foot) & 3));
+      if (!keep) { if (o.f) gone.add(o.f); continue; }
+      o.y = foot - dy - (h > 0.3 ? h : 0);
+      if (h > 0.3) o.moved = true;
+      o.ground = foot;
+      if (tree && !named && o.w && blocks(o)) { if (o.f) gone.add(o.f); continue; }
+    }
     objects[n++] = o;
   }
   objects.length = n;
 }
 
-/** Ragt ein gezeichneter Hügel oder Findling ins Gelände? Es zeigt dort selbst Fels, das Symbol sähe aufgesetzt aus. Hügel stehen auch nicht auf Bächen. */
+/** Ragt ein gezeichneter Findling ins Gelände? Es zeigt dort selbst Fels, das Symbol sähe aufgesetzt aus. */
 function onRidge(o) {
   const foot = o.y + footDy(o.sprite, o.h ?? 0), hw = (o.w ?? 6) * 0.45;
   for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [0, 0.5, 1]) {
     const x = o.x + a * hw, y = foot - b * (o.h ?? 6) * 0.6;
-    if (lift(x, y) > 0.8 || (/^hill/.test(o.sprite) && brook(x, y))) return true;
+    if (lift(x, y) > 0.8) return true;
   }
   return false;
 }
@@ -416,7 +453,7 @@ function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
-    const symbol = !o.draw && !o.f?.properties.name_de && /^(rock|hill|desert_mesa)/.test(o.sprite) && onRidge(o);
+    const symbol = !o.draw && !o.f?.properties.name_de && (/^(hill|desert_mesa)/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o))); // Hügel sind Gelände, siehe huegel() in export_gebirge.py
     const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }
@@ -683,19 +720,19 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   let px = 72 / Math.pow(2, zoom + 0.6);
   const parts = []; // [Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Stufe, Farbzeile]
   let nV = 0, nI = 0;
-  const place = (sk, whole, ox, oy, k, late, row, plant) => {
+  const place = (sk, whole, ox, oy, k, late, row, plant, ground) => {
     if (whole.size * k < (whole.f?.min ?? 0.8) * px) return;
     const p = plant ? coarser(whole, (whole.size * k) / px) : whole;
     finishPart(p);
     const m = p.ring.length;
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
-    parts.push([sk, p, ox, oy, k, late, row]);
+    parts.push([sk, p, ox, oy, k, late, row, ground]);
   };
   const collect = () => { for (const o of list) {
     const late = o.late ?? (o.tier >= 4 ? 2 : o.tier === 3 ? 1 : 0);
-    const plant = /^(tree_|bush)/.test(o.sprite);
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row, plant));
+    const plant = /^(tree_|bush)/.test(o.sprite), at = o.ground ?? o.d?.ground, ground = at === undefined ? 0 : Math.max(1, Math.min(65535, Math.round((at - y0 + GROUND_PAD) * 4)));
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row, plant, ground));
   } };
   collect();
   for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
@@ -705,10 +742,10 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   parts.sort((a, b) => a[0] - b[0]);
 
   const buf = new ArrayBuffer(nV * VERTEX_BYTES);
-  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf);
+  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf);
   const index = new Uint32Array(nI);
   let v = 0, n = 0;
-  for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row] of parts) {
+  for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row, ground] of parts) {
     const first = v, m = ring.length, a = Math.round((f?.a ?? 1) * 255), foot = f?.foot;
     const vertex = (q, alpha) => {
       const x = q[0], y = q[1], b = v * VERTEX_BYTES;
@@ -716,6 +753,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
       u8[b + 8] = tone; u8[b + 9] = late; u8[b + 10] = alpha;
       u8[b + 11] = foot ? Math.max(0, Math.min(254, ((foot.y - y) / foot.len) * FOOT_STEPS)) : 255;
       u8[b + 12] = row;
+      u16[v * 8 + 7] = ground;
       v++;
     };
     for (const q of rim ? rim.core : ring) vertex(q, a);

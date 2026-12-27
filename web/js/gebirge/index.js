@@ -43,7 +43,7 @@ export function landAt(x, y) {
     const d = Math.min(...r.shapes.map(([cx, cy, rx, ry]) => Math.hypot((x - cx) / rx, (y - cy) / ry)));
     if (d < REACH) near.push([(1 - d / REACH) ** 2 + 1e-6, r.land ?? {}]);
   }
-  let out = near.length ? blend(near) : { ...LAND };
+  let out = near.length ? blend(near) : { ...LAND, meadow: 0.55, forest: 0.1, rough: 0.5, snow: 1 }; // Hügel der Ebene sind grün
   for (const z of ZONES) { // Teilstücke mit eigenem Gesicht, spätere liegen über früheren
     const d = Math.min(...z.shapes.map(([cx, cy, rx, ry]) => Math.hypot((x - cx) / rx, (y - cy) / ry)));
     if (d < 1.25) out = blend([[Math.max(0.0001, 1 - w(d)), out], [w(d), { ...out, ...z.land }]]);

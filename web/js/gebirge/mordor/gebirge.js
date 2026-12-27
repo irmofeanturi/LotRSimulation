@@ -49,6 +49,12 @@ export const PEAKS = [];
 const grat = (w, ...pts) => ({ kind: "grat", pts, w }), tal = (w, ...pts) => ({ kind: "tal", pts, w });
 const gipfel = (x, y, r, h) => ({ kind: "gipfel", at: [x, y], r, h }), kar = (x, y, r, h) => ({ kind: "kar", at: [x, y], r, h });
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [4277, 2000], h: 14 }, // Orkstollen
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [4500, 1720], r: [500, 210], form: "zahn", neig: 0.0, breit: 0.8 },
+  { kind: "gestalt", at: [4235, 1980], r: [130, 430], form: "zahn", grate: 5, zack: 0.3 },
+  { kind: "gestalt", at: [4600, 2180], r: [400, 170], form: "zahn", breit: 0.9, max: 16 },
   // Die Wälle um Mordor sind höher als in den Kartendaten
   { kind: "hoch", at: [4235, 1980], r: [130, 430], k: 1.35 }, { kind: "hoch", at: [4308, 1808], r: [46, 40], k: 0.55 }, { kind: "hoch", at: [4560, 1690], r: [420, 100], k: 1.3 }, { kind: "hoch", at: [4560, 2200], r: [420, 130], k: 1.3 },
   // Eigenart: das Aschengebirge zerrissen und weit gegliedert, sein Osten müde und ausgewaschen

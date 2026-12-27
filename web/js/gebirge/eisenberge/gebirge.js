@@ -36,6 +36,13 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [4630, 904], h: 12 }, // großes Tor
+  { kind: "ruecken", at: [4667, 848], h: 10 }, // Stollen
+  { kind: "ruecken", at: [4527, 877], h: 10 }, // Rostfall
+  { kind: "ruecken", at: [4497, 891], h: 10 }, // Grórs Halle
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [4700, 880], r: [320, 220], form: "tafel" },
   // Eigenart: ein altes, abgetragenes Gebirge. Im Westen Weiderücken, in der Mitte zerrissen, im Osten Tafeln mit Wänden, dann Auslaufen in die Steppe
   { kind: "art", at: [4700, 905], r: [260, 150], steil: 0.88, dicht: 0.8, rau: 1.05, tal: 1 },
   { kind: "art", at: [4476, 884], r: [58, 48], steil: 0.85, dicht: 0.85, rau: 1.05, tal: 1.1 },

@@ -41,6 +41,16 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [2655, 1044], h: 13 }, // Zwergenhallen
+  { kind: "ruecken", at: [2648, 1229], h: 13 }, // Wasserfall
+  { kind: "ruecken", at: [2721, 1201], h: 11 }, // verschüttetes Zwergentor
+  { kind: "ruecken", at: [2657, 904], h: 13 }, // Kohlenstollen
+  { kind: "ruecken", at: [2666, 1006], h: 15 }, // Nogrod
+  { kind: "ruecken", at: [2654, 843], h: 15 }, // Belegost
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [2610, 760], r: [230, 300], form: "alt" },
+  { kind: "gestalt", at: [2650, 1190], r: [240, 260], form: "alt", breit: 1.45 },
   // ---- Eigenart: alt, breit und ruhig. Der Norden ist vom Frost zerrissen, der Südkamm aus Granit steiler
   { kind: "art", at: [2640, 900], r: [150, 330], steil: 0.82, dicht: 0.72, rau: 1.25, tal: 1.15 },
   { kind: "art", at: [2715, 610], r: [150, 60], steil: 1.05, dicht: 0.9, rau: 1.5, tal: 1.2 },

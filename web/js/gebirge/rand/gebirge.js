@@ -77,6 +77,28 @@ export const PEAKS = [
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Berge, in denen Tore, Höhlen und Wasserfälle sitzen. at: Fuß des Motivs
+  { kind: "ruecken", at: [4166, 1051], h: 12 }, // Halle im Düsterwald
+  { kind: "ruecken", at: [5683, 1021], h: 14 }, // Schmiede
+  { kind: "ruecken", at: [5421, 4064], h: 15 }, // Nebelfall
+  { kind: "ruecken", at: [5874, 1247], h: 14 }, // Zwergenhalle
+  // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
+  { kind: "gestalt", at: [4075, 1590], r: [120, 160], form: "pult", max: 9, neig: 0.8 },
+  { kind: "gestalt", at: [4180, 1060], r: [230, 100], form: "alt", breit: 1.3 },
+  { kind: "gestalt", at: [4335, 868], r: [85, 75], form: "horn", max: 5, klein: 0.1, tief: 0.62 },
+  { kind: "gestalt", at: [4850, 1400], r: [420, 300], form: "alt" },
+  { kind: "gestalt", at: [5900, 1300], r: [1000, 1300], form: "wand" },
+  { kind: "gestalt", at: [5450, 2450], r: [420, 480], form: "zahn", breit: 0.95, max: 18 },
+  { kind: "gestalt", at: [6050, 3050], r: [560, 680], form: "horn", breit: 1.1 },
+  { kind: "gestalt", at: [5180, 3150], r: [480, 420], form: "tafel", stufe: 3.2 },
+  { kind: "gestalt", at: [3850, 3050], r: [620, 650], form: "alp", max: 16 },
+  { kind: "gestalt", at: [5250, 4300], r: [1150, 720], form: "alt", breit: 1.4, max: 19 },
+  { kind: "gestalt", at: [3800, 4760], r: [1050, 760], form: "horn", breit: 1.05, max: 20 },
+  { kind: "gestalt", at: [210, 3700], r: [420, 2150], form: "alp", max: 25 },
+  { kind: "gestalt", at: [7060, 2620], r: [450, 640], form: "wand" },
+  { kind: "gestalt", at: [4820, 260], r: [460, 340], form: "eis" },
+  { kind: "gestalt", at: [3150, 300], r: [560, 420], form: "eis" },
+  { kind: "gestalt", at: [300, 250], r: [560, 480], form: "eis" },
   // Eigenart der Ketten: jede hat ihre eigene Form, nicht nur ihre Farbe
   { kind: "art", at: [4770, 1420], r: [130, 170], steil: 0.95, dicht: 0.85, rau: 1.15, tal: 1.15 },   // Rhûn: alt, mit breiten Tälern zum Meer
   { kind: "art", at: [5350, 640], r: [330, 240], steil: 1.4, dicht: 0.85, rau: 1.5 },                 // Orocarni: Wände und wenige, tiefe Täler
@@ -98,7 +120,7 @@ export const TERRAIN = [
   // Zwischen den beiden südlichen liegt das Tal von Thal, dort entspringt der Eilend
   { kind: "art", at: [4335, 872], r: [46, 40], steil: 1.15, dicht: 1.35, rau: 1.7, tal: 0.9 },
   { kind: "spitze", at: [4348, 869], r: 17, h: 14, e: 1.1 },
-  { kind: "spitze", at: [4334, 869], r: 33, h: 25, e: 1.3 },
+  { kind: "spitze", at: [4334, 874], r: 34, h: 28, e: 1.3 },
   { kind: "grat", w: 8, pts: [[4330, 872, 20], [4322, 881, 18], [4317, 889, 14]] },                                  // Südwest, endet am Rabenberg
   { kind: "grat", w: 4, pts: [[4317, 889, 11], [4314, 895, 7], [4313, 901, 2]] },
   { kind: "grat", w: 8, pts: [[4342, 872, 20], [4352, 880, 18], [4358, 887, 13]] },                                  // Südost
