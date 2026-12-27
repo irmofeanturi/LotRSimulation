@@ -250,10 +250,14 @@ export function needles(p) {
 }
 
 // ---------------------------------------------------------------------------------------------- Süden
-/** Isenquelle: Mehrere Bäche fallen über die dunkle Wand von Nan Curunír. */
+/** Isenquelle: Bäche aus der dunklen Wand von Nan Curunír vereinen sich zu einem Stufenfall. */
 export function isenSprings(p) {
   wall(p, -6.4, 6, -7, -3); wall(p, -5.6, 5.4, -3.4, 0.4);
-  fall(p, [[-2.4, -6.6], [-2.2, -3.6], [-1.2, -1.4], [-0.4, 0]], 0.26, 0.5); fall(p, [[1.2, -6.6], [1.1, -3.6], [0.5, -1.4], [0.1, 0.1]], 0.36, 0.65); fall(p, [[3.2, -5.6], [2.8, -3], [1.4, -0.9], [0.5, 0.2]], 0.2, 0.36);
+  // Ein Bach in einem Zug über drei Stufen, zwei dünne Rinnsale laufen im Fels auf ihn zu
+  line(p, 2, T.WATER_L, chaikin([[-3.9, -5.6], [-3.3, -4.1], [-2, -3], [-0.7, -2.2]], 2, false), 0.08, 0.2, VEIL);
+  line(p, 2, T.WATER_L, chaikin([[3.1, -3.4], [2.5, -2.1], [1.2, -1], [0.2, -0.4]], 2, false), 0.06, 0.16, VEIL);
+  fall(p, [[1.3, -7], [1.1, -5.4], [0.3, -4.6], [0.2, -3.2], [-0.6, -2.4], [-0.5, -1], [0, 0.1]], 0.24, 0.62);
+  blocks(p, -1.6, -2, 0.8, 0.2, 3, null, 0.28); blocks(p, 1.5, -4.2, 0.8, 0.2, 3, null, 0.28);
   pool(p, 0, 0.3, 1.6);
   blocks(p, -2.8, 0.5, 1.4, 0.3, 6, null, 0.34); blocks(p, 2.8, 0.5, 1.4, 0.3, 5, null, 0.34);
 }
