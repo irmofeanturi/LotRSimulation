@@ -6,38 +6,52 @@
 /** Umrisse [x, y, rx, ry] und Aussehen. */
 export const RANGES = [
   { name: "Weißes Gebirge", shapes: [[3790, 1820, 360, 105], [3420, 1800, 110, 80], [3560, 1725, 175, 120]], style: { form: "chalk", slim: 1.06, tall: 1.06 },
-    land: { rough: 0.85, facet: 0.8, grain: 1.2, snow: 0.7, meadow: 0.27, forest: 0.45, relief: 0.54, strata: 0.12, rock: ["ROCK_L", "SNOW_S", 0.3], shade: ["ROCK_M", "ROCK_D", 0.35], scree: ["ROCK_L", "HILL_L", 0.4] } },
+    land: { rough: 0.85, facet: 0.8, snow: 0.7, meadow: 0.27, forest: 0.45, rock: ["ROCK_L", "SNOW_S", 0.3], shade: ["ROCK_M", "ROCK_D", 0.35], scree: ["ROCK_L", "HILL_L", 0.4] } },
 ];
 
 /** Teilstücke mit eigenem Gesicht: { shapes, land }, ändern nur, was darin steht. */
 export const ZONES = [
   // Andrast: alter, vom Seewind geschliffener Kamm, dürres Gras, kein Schnee
   { shapes: [[3185, 1850, 52, 62], [3125, 1935, 56, 58], [3095, 2030, 62, 70], [3040, 2110, 84, 56]],
-    land: { rock: ["ROCK_M", "STONE", 0.4], shade: ["ROCK_D", "ROCK_M", 0.4], grass: ["HILL_M", "THATCH", 0.22], snow: 1, meadow: 0.3, forest: 0.14, facet: 0.35, grain: 0.8, relief: 0.6, strata: 0.3 } },
+    land: { rock: ["ROCK_M", "STONE", 0.4], shade: ["ROCK_D", "ROCK_M", 0.4], grass: ["HILL_M", "THATCH", 0.22], snow: 1, meadow: 0.3, forest: 0.14, facet: 0.35 } },
   // Westarm: bleiche Kalkwände, oben kahl, Schnee nur auf den höchsten Stücken
   { shapes: [[3330, 1775, 125, 44], [3440, 1772, 70, 44]],
-    land: { rock: ["ROCK_L", "STONE_L", 0.5], snow: 0.8, meadow: 0.24, strata: 0.34, facet: 0.7, relief: 0.62 } },
+    land: { rock: ["ROCK_L", "STONE_L", 0.5], snow: 0.8, meadow: 0.24, facet: 0.7 } },
   // Pinnath Gelin und die Hügel von Anfalas: grüne Rücken, kein Fels
   { shapes: [[3400, 1910, 105, 62], [3330, 1985, 90, 60], [3500, 1965, 85, 50], [3250, 1965, 60, 50], [3230, 2080, 50, 50]],
-    land: { grass: ["HILL_L", "GRASS", 0.35], snow: 1, meadow: 0.9, forest: 0.16, relief: 0.34, rough: 0.3, facet: 0, strata: 0, grain: 1.3 } },
+    land: { grass: ["HILL_L", "GRASS", 0.35], snow: 1, meadow: 0.9, forest: 0.16, rough: 0.3, facet: 0 } },
   // Täler und Seitenkämme nach Süden: Lamedon, Lebennin, Lossarnach. Matten und Bergwald bis weit hinauf
   { shapes: [[3700, 1862, 70, 62], [3800, 1872, 70, 50], [3900, 1896, 80, 56], [4000, 1902, 70, 50], [4066, 1912, 44, 34]],
-    land: { grass: ["HILL_M", "GRASS_L", 0.4], wood: ["PINE_M", "LEAF_D", 0.4], snow: 0.94, meadow: 0.44, forest: 0.62, relief: 0.48, rough: 0.7, facet: 0.6 } },
+    land: { grass: ["HILL_M", "GRASS_L", 0.4], wood: ["PINE_M", "LEAF_D", 0.4], snow: 0.94, meadow: 0.44, forest: 0.62, rough: 0.7, facet: 0.6 } },
   // Hochlagen um Thrihyrne und Starkhorn: das Dach des Gebirges, kantig und weiß
   { shapes: [[3570, 1722, 78, 58], [3625, 1748, 44, 30]],
-    land: { rock: ["ROCK_L", "WHITE_D", 0.4], snow: 0.66, meadow: 0.22, facet: 1, grain: 1.4, relief: 0.64, rough: 1 } },
+    land: { rock: ["ROCK_L", "WHITE_D", 0.4], snow: 0.66, meadow: 0.22, facet: 1, rough: 1 } },
   // Vorberge der Leuchtfeuer über Anórien: erdiger Fels, Matten, dunkler Bergwald, kein Schnee
   { shapes: [[3860, 1772, 56, 22], [3930, 1784, 52, 24], [4000, 1804, 48, 26], [4056, 1832, 36, 22]],
-    land: { rock: ["ROCK_M", "ROCK_L", 0.45], shade: ["ROCK_D", "ROCK_M", 0.4], grass: ["HILL_M", "HILL_L", 0.4], snow: 1, meadow: 0.42, forest: 0.72, relief: 0.6, facet: 0.55, grain: 1 } },
+    land: { rock: ["ROCK_M", "ROCK_L", 0.45], shade: ["ROCK_D", "ROCK_M", 0.4], grass: ["HILL_M", "HILL_L", 0.4], snow: 1, meadow: 0.42, forest: 0.72, facet: 0.55 } },
+  // Halifirien: Eichen und Birken bis an die Kuppe
+  { shapes: [[3847, 1780, 22, 18]], land: { grass: ["HILL_M", "GRASS", 0.4], wood: ["LEAF_D", "LEAF_M", 0.45], meadow: 0.95, forest: 1, facet: 0.2, rough: 0.5 } },
+  // Calenhad: rund und oben von Rasen bedeckt
+  { shapes: [[3884, 1788, 17, 16]], land: { grass: ["GRASS_L", "HILL_L", 0.4], meadow: 1, forest: 0.1, facet: 0, rough: 0.35 } },
+  // Min-Rimmon: eine Gruppe von Felszacken
+  { shapes: [[3914, 1797, 19, 17]], land: { rock: ["ROCK_L", "STONE", 0.5], shade: ["ROCK_D", "ROCK_M", 0.2], meadow: 0.14, forest: 0.25, facet: 1, rough: 1.4 } },
+  // Erelas: baumloser grüner Hang
+  { shapes: [[3964, 1806, 20, 18]], land: { grass: ["HILL_L", "GRASS", 0.5], meadow: 0.95, forest: 0, facet: 0.1, rough: 0.45 } },
+  // Nardol: rostiger Fels, vom Steinbruch gezeichnet
+  { shapes: [[4007, 1812, 19, 17]], land: { rock: ["ROCK_L", "EARTH", 0.32], shade: ["ROCK_D", "BARK", 0.3], meadow: 0.26, forest: 0.5, facet: 0.9, rough: 1.1 } },
+  // Eilenach: ragt schmal aus dem Drúadan-Wald
+  { shapes: [[4040, 1834, 19, 17]], land: { grass: ["HILL_D", "PINE_M", 0.4], wood: ["PINE_D", "MIRK_M", 0.4], meadow: 0.55, forest: 1, facet: 0.9, rough: 1 } },
+  // Amon Dîn, der stille Berg: kahl, steinig, dürres Gras
+  { shapes: [[4072, 1856, 16, 14]], land: { rock: ["STONE", "THATCH", 0.2], shade: ["ROCK_D", "ROCK_M", 0.5], grass: ["THATCH", "HILL_M", 0.5], meadow: 0.5, forest: 0, facet: 0.5 } },
   // Steinkarrental: der vergessene Weg der Druedain liegt in Wiesen und Kiefern, nicht im Schnee
   { shapes: [[4036, 1842, 34, 15]],
-    land: { grass: ["HILL_M", "GRASS_L", 0.35], wood: ["PINE_M", "PINE_D", 0.3], snow: 1, meadow: 0.6, forest: 0.7, relief: 0.42, rough: 0.5, facet: 0.3 } },
+    land: { grass: ["HILL_M", "GRASS_L", 0.35], wood: ["PINE_M", "PINE_D", 0.3], snow: 1, meadow: 0.6, forest: 0.7, rough: 0.5, facet: 0.3 } },
   // Mindolluin: der blaue Berg über der Weißen Stadt mit Schnee auf dem Haupt
-  { shapes: [[4072, 1872, 30, 24]],
-    land: { rock: ["ROCK_L", "ROOF_B", 0.14], shade: ["ROCK_D", "ROOF_BD", 0.3], snow: 0.64, facet: 1, relief: 0.62 } },
+  { shapes: [[4080, 1882, 32, 20]],
+    land: { rock: ["ROCK_L", "ROOF_B", 0.14], shade: ["ROCK_D", "ROOF_BD", 0.3], snow: 0.8, meadow: 0.24, facet: 1 } },
   // Dwimorberg: das dunkle Herz, schwarzer Fels, auf dem kein Schnee bleibt
-  { shapes: [[3674, 1760, 32, 24], [3698, 1752, 16, 12]],
-    land: { rock: ["ROCK_D", "MORD_M", 0.6], shade: ["MORD_M", "MORD_D", 0.55], grass: ["HILL_D", "MOSS", 0.2], wood: ["MIRK_D", "PINE_D", 0.4], scree: ["ROCK_D", "ROCK_M", 0.3], snow: 1, meadow: 0.12, forest: 0.6, facet: 1, grain: 1.5, relief: 0.8, rough: 1.2 } },
+  { shapes: [[3698, 1755, 27, 19], [3673, 1746, 14, 12]],
+    land: { rock: ["ROCK_D", "MORD_M", 0.3], shade: ["MORD_M", "ROCK_D", 0.4], grass: ["HILL_D", "MOSS", 0.3], wood: ["MIRK_D", "PINE_D", 0.5], scree: ["ROCK_D", "ROCK_M", 0.5], snow: 1, meadow: 0.2, forest: 0.9, facet: 1, rough: 1.3 } },
 ];
 
 /** Berge mit eigenem Namen. */
@@ -50,10 +64,34 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
-  // Benannte Gipfel mit fester Höhe
-  { kind: "spitze", at: [4082, 1881], r: 25, h: 23 }, { kind: "spitze", at: [4064, 1880], r: 16, h: 14 }, // Mindolluin über Minas Tirith
+  // Benannte Gipfel mit fester Höhe, zuerst der Hauptberg, dann seine Schultern
+  { kind: "spitze", at: [4080, 1880], r: 26, h: 21, e: 1.05 }, { kind: "spitze", at: [4055, 1873], r: 12, h: 14 }, // Mindolluin: breite Schultern über Minas Tirith
+  { kind: "spitze", at: [3635, 1751], r: 17, h: 22, e: 1.2 }, // Starkhorn: spitzes Horn am Ende des Hargtals
+  { kind: "spitze", at: [3698, 1757], r: 18, h: 19, e: 0.9 }, // Dwimorberg: schwerer dunkler Klotz neben dem Tor. Näher am Tor verlöre es seinen ebenen Platz
+  { kind: "spitze", at: [3705, 1723], r: 9, h: 16.5, e: 1.3 }, { kind: "grat", w: 5, pts: [[3693, 1719, 4], [3698, 1725, 9], [3705, 1723, 8], [3712, 1729, 11], [3719, 1726, 7], [3726, 1731, 3]] }, // Írensaga: gezackt wie eine Säge
+  { kind: "spitze", at: [3543, 1683], r: 10, h: 17, e: 1.3 }, { kind: "spitze", at: [3557, 1688], r: 12, h: 20.5, e: 1.35 }, { kind: "spitze", at: [3571, 1692], r: 10, h: 16.5, e: 1.3 }, // Thrihyrne: drei Hörner südlich der Klamm
+  { kind: "spitze", at: [3573, 1649], r: 17, h: 14, e: 0.9 }, { kind: "spitze", at: [3560, 1650], r: 13, h: 10 }, { kind: "spitze", at: [3586, 1649], r: 12, h: 9 }, // Fels, an dem Helms Klamm lehnt
   { kind: "spitze", at: [3708, 1868], r: 12, h: 14 }, { kind: "spitze", at: [3738, 1868], r: 12, h: 12 }, // Sattel von Tarlangs Hals
-  { kind: "spitze", at: [3573, 1649], r: 17, h: 21 }, { kind: "spitze", at: [3560, 1650], r: 13, h: 14 }, { kind: "spitze", at: [3586, 1649], r: 13, h: 15 }, // über Helms Klamm
+  // Eigenart: Dach des Gebirges schroff, Süden breiter und ruhiger, Westen vom Seewind geschliffen
+  { kind: "art", at: [3820, 1850], r: [330, 90], steil: 0.9, dicht: 0.8, rau: 1.4, tal: 1.25 },
+  { kind: "art", at: [3590, 1735], r: [130, 50], steil: 1.25, dicht: 1, rau: 1.2 },
+  { kind: "art", at: [3420, 1930], r: [190, 110], steil: 0.55, dicht: 0.6, rau: 0.7, tal: 1.2 }, // Pinnath Gelin: runde Rücken
+  { kind: "art", at: [3260, 2080], r: [80, 70], steil: 0.55, dicht: 0.6, rau: 0.7 },
+  { kind: "art", at: [3115, 1970], r: [110, 190], steil: 0.8, dicht: 0.7, rau: 1.5, tal: 1.15 }, // Andrast
+  { kind: "art", at: [3696, 1755], r: [22, 17], steil: 1.5, dicht: 0.7, rau: 1.4 }, // Dwimorberg: Wände
+  { kind: "art", at: [3707, 1726], r: [18, 9], steil: 1.6, dicht: 1.2, rau: 1.6 }, // Írensaga
+  // Leuchtfeuer: Höhe und Gipfel setzt export_gebirge.py, hier bekommt jeder seine Gestalt
+  { kind: "art", at: [3847, 1783], r: [24, 18], steil: 0.7, dicht: 0.6, rau: 0.6 }, // Halifirien: runder Waldberg
+  { kind: "art", at: [3884, 1790], r: [18, 15], steil: 0.6, dicht: 0.5, rau: 0.4 }, // Calenhad: Rasenkuppe
+  { kind: "art", at: [3914, 1799], r: [20, 16], steil: 1.6, dicht: 1.5, rau: 1.9 }, // Min-Rimmon: Felszacken
+  { kind: "art", at: [3964, 1809], r: [20, 16], steil: 0.7, dicht: 0.7, rau: 0.5 }, // Erelas: glatter grüner Berg
+  { kind: "art", at: [4007, 1815], r: [20, 16], steil: 1.1, dicht: 1, rau: 1.3 }, // Nardol: gebrochener Fels
+  { kind: "art", at: [4040, 1838], r: [18, 15], steil: 1.7, dicht: 0.8, rau: 1.2 }, // Eilenach: schmal und steil
+  { kind: "art", at: [4072, 1859], r: [16, 13], steil: 0.9, dicht: 0.7, rau: 1 }, // Amon Dîn: kahler Buckel
+  // Ausläufer werden niedriger und verlieren sich im Vorland
+  { kind: "hoch", at: [4041, 1932], r: [20, 34], k: 0.5 }, { kind: "hoch", at: [4005, 1918], r: [18, 28], k: 0.6 }, { kind: "hoch", at: [3932, 1932], r: [30, 26], k: 0.62 },
+  { kind: "hoch", at: [3850, 1925], r: [34, 28], k: 0.7 }, { kind: "hoch", at: [3528, 1808], r: [20, 26], k: 0.7 }, { kind: "hoch", at: [3580, 1822], r: [22, 24], k: 0.65 },
+  { kind: "hoch", at: [3622, 1795], r: [18, 16], k: 0.7 }, { kind: "hoch", at: [3676, 1900], r: [26, 24], k: 0.7 },
   // Hauptkamm: eine Linie von der Lücke hinter Andrast bis über Minas Tirith, mit Knick am Dach des Gebirges
   { kind: "grat", w: 15, pts: [[3238, 1776, 5.6], [3266, 1766, 11.2], [3300, 1776, 12.6], [3338, 1772, 11.2], [3372, 1778, 14], [3408, 1764, 15.4], [3448, 1766, 12.6], [3488, 1757, 16.8], [3520, 1744, 18.2]] },
   { kind: "grat", w: 15, pts: [[3520, 1744, 18.2], [3547, 1729, 21], [3575, 1739, 18.2], [3602, 1741, 19.6], [3626, 1753, 18.2], [3650, 1756, 12.6]] },
@@ -71,24 +109,23 @@ export const TERRAIN = [
   // Seitengrate nach Süden, dazwischen die Flusstäler
   { kind: "grat", w: 9, pts: [[3408, 1764, 9.6], [3398, 1784, 7.2], [3376, 1800, 3.6]] },
   { kind: "grat", w: 11, pts: [[3488, 1757, 12], [3483, 1784, 12], [3469, 1808, 10.8], [3460, 1832, 9.6], [3432, 1856, 7.2], [3408, 1874, 3.6]] },
-  { kind: "grat", w: 10, pts: [[3520, 1744, 12], [3526, 1772, 10.8], [3526, 1798, 8.4], [3532, 1818, 3.6]] },
-  { kind: "grat", w: 11, pts: [[3575, 1739, 13.2], [3571, 1766, 12], [3578, 1790, 9.6], [3574, 1814, 7.2], [3584, 1832, 2.4]] },
+  { kind: "grat", w: 10, pts: [[3520, 1744, 12], [3529, 1766, 11.4], [3521, 1786, 8.6], [3531, 1804, 5.8], [3527, 1822, 1.8]] },
+  { kind: "grat", w: 6, pts: [[3521, 1786, 6], [3510, 1796, 3], [3506, 1808, 1]] },
+  { kind: "grat", w: 11, pts: [[3575, 1739, 13.2], [3566, 1762, 12.6], [3580, 1782, 9], [3573, 1802, 7.4], [3587, 1820, 3.6], [3594, 1834, 1]] },
+  { kind: "grat", w: 7, pts: [[3580, 1782, 7], [3594, 1792, 4.4], [3598, 1806, 1.4]] },
   { kind: "grat", w: 9, pts: [[3626, 1753, 12], [3622, 1772, 9.6], [3628, 1788, 6], [3620, 1803, 2.4]] },
   { kind: "grat", w: 9, pts: [[3716, 1764, 10.8], [3709, 1788, 9.6], [3700, 1808, 6]] },
   { kind: "grat", w: 11, pts: [[3706, 1840, 4.8], [3690, 1852, 12], [3684, 1872, 12], [3672, 1890, 8.4], [3676, 1912, 3.6]] },
   { kind: "grat", w: 10, pts: [[3826, 1795, 13.2], [3820, 1820, 12], [3822, 1842, 9.6], [3812, 1858, 3.6]] },
   { kind: "grat", w: 7, pts: [[3770, 1777, 10.8], [3778, 1800, 8.4], [3790, 1816, 3.6]] },
   { kind: "grat", w: 12, pts: [[3882, 1808, 13.2], [3884, 1836, 12], [3872, 1862, 13.2], [3866, 1888, 12], [3858, 1914, 8.4], [3846, 1936, 3.6]] },
-  { kind: "grat", w: 11, pts: [[3936, 1819, 13.2], [3930, 1844, 12], [3941, 1870, 10.8], [3944, 1894, 8.4], [3934, 1918, 6], [3930, 1942, 1.2]] },
-  { kind: "grat", w: 9, pts: [[3988, 1832, 13.2], [3998, 1858, 10.8], [4004, 1880, 9.6], [4002, 1904, 6], [4008, 1926, 2.4]] },
-  { kind: "grat", w: 9, pts: [[4030, 1856, 12], [4030, 1878, 10.8], [4036, 1896, 8.4], [4036, 1920, 4.8], [4044, 1940, 1.2]] },
+  { kind: "grat", w: 11, pts: [[3936, 1819, 13.2], [3927, 1842, 12.4], [3939, 1862, 9.8], [3949, 1884, 9.4], [3938, 1908, 5.6], [3929, 1928, 2.6], [3932, 1942, 0.8]] },
+  { kind: "grat", w: 7, pts: [[3949, 1884, 8], [3962, 1896, 5.4], [3966, 1912, 2]] },
+  { kind: "grat", w: 9, pts: [[3988, 1832, 13.2], [4001, 1854, 11.4], [3997, 1874, 8.4], [4006, 1892, 6.6], [4002, 1908, 3.6], [4010, 1924, 1]] },
+  { kind: "grat", w: 6, pts: [[4001, 1854, 8], [4012, 1866, 5], [4010, 1878, 2]] },
+  { kind: "grat", w: 9, pts: [[4030, 1856, 12], [4036, 1874, 11], [4029, 1890, 7.8], [4038, 1908, 5], [4036, 1924, 2], [4043, 1936, 0.6]] },
+  { kind: "grat", w: 6, pts: [[4036, 1874, 8], [4047, 1884, 5], [4049, 1895, 1.6]] },
   { kind: "grat", w: 7, pts: [[4076, 1870, 13.2], [4080, 1886, 8.4], [4082, 1899, 3.6]] },
-  // Benannte Berge
-  { kind: "gipfel", at: [3547, 1677], r: 11, h: 9 }, { kind: "gipfel", at: [3558, 1674], r: 12, h: 12 }, { kind: "gipfel", at: [3570, 1678], r: 10, h: 9 }, // Thrihyrne
-  { kind: "gipfel", at: [3638, 1750], r: 19, h: 12 }, // Starkhorn am Talschluss
-  { kind: "gipfel", at: [3702, 1724], r: 16, h: 9 }, // Irensaga
-  { kind: "gipfel", at: [3674, 1755], r: 26, h: 14 }, // Dwimorberg
-  { kind: "gipfel", at: [4076, 1868], r: 24, h: 10 }, // Mindolluin
   // Leuchtfeuer-Berge: Vorberge, die mit einem Rücken am Hauptkamm hängen
   { kind: "gipfel", at: [3847, 1778], r: 24, h: 13 }, { kind: "grat", w: 8, pts: [[3847, 1778, 9], [3843, 1789, 8], [3852, 1801, 9]] },
   { kind: "gipfel", at: [3884, 1785], r: 20, h: 11 }, { kind: "grat", w: 7, pts: [[3884, 1785, 8], [3888, 1796, 7], [3882, 1808, 9]] },
@@ -98,6 +135,7 @@ export const TERRAIN = [
   { kind: "gipfel", at: [4040, 1831], r: 18, h: 13 }, { kind: "grat", w: 7, pts: [[4020, 1828, 4], [4040, 1830, 8], [4054, 1828, 6], [4064, 1834, 2]] },
   { kind: "gipfel", at: [4071, 1845], r: 14, h: 10 },
   // Täler
+  { kind: "tal", w: 6, pts: [[3904, 1801, 5], [3899, 1789, 6], [3899, 1776, 4], [3902, 1764, 2]] }, // zwischen Calenhad und Min-Rimmon nach Norden offen
   { kind: "tal", w: 6, pts: [[3654, 1742, 6], [3654, 1733, 8], [3664, 1720, 7], [3666, 1704, 6], [3668, 1690, 2]] }, // Hargtal
   { kind: "tal", w: 7, pts: [[3996, 1812, 4], [4006, 1828, 9], [4014, 1842, 12], [4032, 1843, 12], [4056, 1843, 11], [4074, 1852, 7], [4100, 1848, 3]] }, // Steinkarrental
   { kind: "tal", w: 9, pts: [[3690, 1769, 5], [3664, 1781, 8], [3647, 1794, 8], [3626, 1818, 6], [3608, 1818, 3]] }, // Schwarzgrund
@@ -109,6 +147,23 @@ export const TERRAIN = [
   { kind: "tal", w: 6, pts: [[4018, 1880, 6], [4019, 1908, 6], [4022, 1938, 3]] }, // Sirith
   { kind: "tal", w: 7, pts: [[4054, 1882, 5], [4060, 1902, 7], [4066, 1922, 5], [4070, 1946, 2]] }, // Erui
   { kind: "tal", w: 5, pts: [[3578, 1690, 5], [3594, 1678, 6], [3595, 1662, 3]] },
+  // Talschlüsse: niedrige Bögen um Bachanfänge im Westen, damit das Wasser aus einer Mulde kommt
+  { kind: "grat", w: 8, pts: [[3159, 1759, 0.4], [3174, 1749, 1.6], [3177, 1732, 2.4], [3171, 1724, 1.9], [3161, 1721, 1.2], [3146, 1721, 0.3]] },
+  { kind: "grat", w: 7, pts: [[3185, 1806, 0.3], [3191, 1787, 1.3], [3188, 1769, 1.9], [3181, 1766, 1.5], [3165, 1774, 1.0], [3158, 1778, 0.2]] },
+  { kind: "grat", w: 8, pts: [[3163, 1794, 0.3], [3176, 1806, 1.3], [3177, 1827, 1.8], [3167, 1833, 1.5], [3154, 1832, 1.0], [3141, 1829, 0.2]] },
+  { kind: "grat", w: 7, pts: [[3109, 1804, 0.4], [3105, 1818, 1.6], [3108, 1833, 2.4], [3120, 1832, 1.9], [3126, 1828, 1.2], [3133, 1821, 0.3]] },
+  { kind: "grat", w: 6, pts: [[3513, 1827, 0.3], [3491, 1824, 1.2], [3481, 1833, 1.7], [3478, 1847, 1.4], [3486, 1856, 0.9], [3498, 1865, 0.2]] },
+  { kind: "grat", w: 6, pts: [[3472, 1906, 0.3], [3463, 1918, 1.2], [3462, 1934, 1.7], [3468, 1940, 1.4], [3481, 1939, 0.9], [3493, 1936, 0.2]] },
+  { kind: "grat", w: 6, pts: [[3526, 1911, 0.3], [3515, 1912, 1.2], [3505, 1923, 1.8], [3504, 1934, 1.5], [3514, 1942, 0.9], [3525, 1945, 0.2]] },
+  { kind: "grat", w: 8, pts: [[3347, 1921, 0.3], [3365, 1924, 1.2], [3371, 1933, 1.8], [3370, 1943, 1.4], [3362, 1953, 0.9], [3355, 1954, 0.2]] },
+  { kind: "grat", w: 7, pts: [[3410, 1932, 0.4], [3404, 1948, 1.6], [3409, 1965, 2.3], [3421, 1967, 1.8], [3431, 1961, 1.2], [3437, 1953, 0.3]] },
+  { kind: "grat", w: 7, pts: [[3436, 1994, 0.3], [3438, 1974, 1.2], [3430, 1959, 1.7], [3418, 1959, 1.4], [3408, 1965, 0.9], [3401, 1976, 0.2]] },
+  { kind: "grat", w: 7, pts: [[3553, 2010, 0.3], [3554, 1993, 1.4], [3565, 1981, 2.1], [3574, 1980, 1.7], [3586, 1990, 1.1], [3592, 1999, 0.3]] },
+  { kind: "grat", w: 7, pts: [[3243, 2049, 0.4], [3255, 2036, 1.7], [3261, 2018, 2.5], [3252, 2011, 2.0], [3238, 2008, 1.3], [3226, 2012, 0.3]] },
+  { kind: "grat", w: 8, pts: [[3221, 1949, 0.3], [3227, 1963, 1.3], [3237, 1974, 1.9], [3249, 1970, 1.6], [3256, 1960, 1.0], [3256, 1948, 0.3]] },
+  { kind: "grat", w: 6, pts: [[3044, 2140, 0.4], [3044, 2124, 1.6], [3052, 2115, 2.4], [3062, 2115, 1.9], [3069, 2124, 1.3], [3073, 2130, 0.3]] },
+  { kind: "grat", w: 8, pts: [[3167, 2173, 0.4], [3174, 2162, 1.6], [3176, 2149, 2.4], [3171, 2142, 1.9], [3162, 2143, 1.3], [3150, 2145, 0.3]] },
+  { kind: "grat", w: 6, pts: [[3068, 1860, 0.3], [3084, 1873, 1.4], [3097, 1872, 2.1], [3106, 1863, 1.6], [3102, 1852, 1.1], [3101, 1839, 0.3]] },
   // Andrast: eigener Kamm, durch eine Lücke vom Hauptzug getrennt
   { kind: "tal", w: 8, pts: [[3218, 1772, 4], [3226, 1796, 6], [3232, 1824, 4]] },
   { kind: "grat", w: 12, pts: [[3210, 1808, 5.8], [3196, 1824, 13], [3186, 1846, 13], [3170, 1872, 13], [3152, 1895, 14.5], [3134, 1922, 11.6], [3124, 1948, 8.7], [3102, 1972, 13], [3086, 2002, 13], [3088, 2036, 11.6], [3100, 2068, 14.5], [3076, 2090, 11.6], [3048, 2108, 8.7], [3012, 2134, 4.3]] },
@@ -116,20 +171,6 @@ export const TERRAIN = [
   { kind: "grat", w: 7, pts: [[3100, 2068, 11.6], [3122, 2090, 8.7], [3134, 2118, 4.3]] },
   { kind: "grat", w: 7, pts: [[3186, 1846, 10.2], [3164, 1846, 7.2], [3146, 1838, 2.9]] },
 ];
-
-/** Zum Feuer führt ein ausgetretener Steig mit Kehren, am Fuß liegen Sturzblöcke. */
-function beaconPath({ sink, sub, at, any, TONE, ribbon }) {
-  const [px, foot] = at(0, 0), side = any(0, 1) < 0.5 ? -1 : 1, py = foot - 26; // py: Gipfel, siehe buildBeaconPeak in hires_art.js
-  const P = (list, j) => list.map(([x, y]) => [px + (x + any(-j, j)) * side, py + y + any(-j, j)]);
-  const steig = P([[-13, 25], [-8.4, 23.4], [-10.2, 21], [-5.4, 19.2], [-6.8, 16.6], [-2.8, 14.6], [-4, 12], [-1.2, 9.8], [-2.2, 7.6], [-0.6, 5.8]], 0.3);
-  const bend = steig.flatMap(([x, y], i) => { const n = steig[i + 1]; return n ? [[x, y], [x + (n[0] - x) * 0.3, y + (n[1] - y) * 0.12], [x + (n[0] - x) * 0.72, y + (n[1] - y) * 0.62]] : [[x, y]]; });
-  sink.add(sub + 1, TONE.HATCH, ribbon(bend.map(([x, y]) => [x + 0.08, y + 0.2]), 0.5, 0.2)); sink.add(sub + 2, TONE.SAND, ribbon(bend, 0.36, 0.14));
-  for (let i = 0; i < 11; i++) { // Blöcke, nach außen kleiner
-    const u = any(-1, 1), r = any(0.3, 0.85) * (1.2 - Math.abs(u) * 0.7), [[x, y]] = P([[u * 15, 20 + any(0, 6)]], 0);
-    sink.add(sub + 3, TONE.ROCK_D, [[x - r, y], [x - r * 0.6, y - r * 0.8], [x + r * 0.4, y - r], [x + r, y - r * 0.2], [x + r * 0.7, y + r * 0.35], [x - r * 0.6, y + r * 0.3]]);
-    sink.add(sub + 4, TONE.ROCK_L, [[x - r * 0.85, y - r * 0.05], [x - r * 0.5, y - r * 0.7], [x + r * 0.3, y - r * 0.85], [x + r * 0.1, y - r * 0.1]]);
-  }
-}
 
 /** Gestalten der Berge, siehe hires_mountains.js. */
 export const FORMS = {
@@ -141,22 +182,6 @@ export const FORMS = {
       [[-1, 0], [-0.82, 0.07], [-0.56, 0.36], [-0.34, 0.6], [-0.2, 0.9], [-0.1, 1], [0.02, 0.86], [0.14, 0.7], [0.26, 0.78], [0.36, 0.74], [0.54, 0.4], [0.7, 0.16], [0.84, 0.06], [1, 0]],
     ],
     jag: 0.025, zig: 0.05, meadow: 0.16, snow: { cap: 0.62, teeth: 0.2 }, marks: ["ribs", "rockRibs", "scree"], side: 0.3, hatch: 2,
-  },
-  // Leuchtfeuer von Gondor: Den Berg macht das Gelände (TERRAIN). Gezeichnet ist die Felskuppe unter dem Holzstoß, ihr Fuß läuft als Schutt aus
-  beacon: {
-    crests: [
-      [[-1, 0], [-0.8, 0.04], [-0.6, 0.13], [-0.47, 0.3], [-0.42, 0.48], [-0.33, 0.55], [-0.29, 0.76], [-0.2, 0.86], [-0.12, 1], [0.12, 0.98], [0.2, 0.84], [0.25, 0.62], [0.36, 0.52], [0.41, 0.33], [0.56, 0.16], [0.78, 0.05], [1, 0]],
-      [[-1, 0], [-0.76, 0.06], [-0.55, 0.2], [-0.5, 0.36], [-0.36, 0.44], [-0.31, 0.68], [-0.22, 0.75], [-0.14, 0.97], [0.1, 1], [0.19, 0.9], [0.23, 0.72], [0.34, 0.66], [0.39, 0.42], [0.52, 0.3], [0.62, 0.12], [0.8, 0.04], [1, 0]],
-    ],
-    jag: 0.015, zig: 0.05, meadow: 0.2, marks: ["clefts", "scree", "wood", beaconPath], side: 0, hatch: 2, woodTo: 0.16,
-  },
-  // Bewaldete Vorhügel neben dem Leuchtfeuer-Berg: grüner Rücken, oben bricht Fels durch, der Fuß verliert sich im Gelände
-  shoulder: {
-    crests: [
-      [[-1, 0], [-0.82, 0.1], [-0.62, 0.34], [-0.42, 0.62], [-0.24, 0.86], [-0.06, 1], [0.1, 0.94], [0.28, 0.76], [0.46, 0.56], [0.64, 0.28], [0.82, 0.09], [1, 0]],
-      [[-1, 0], [-0.8, 0.14], [-0.58, 0.44], [-0.4, 0.58], [-0.2, 0.78], [0, 0.96], [0.12, 1], [0.3, 0.84], [0.48, 0.5], [0.68, 0.24], [0.84, 0.08], [1, 0]],
-    ],
-    smooth: 2, zig: 0.04, meadow: 1.02, marks: ["wood", "wood", "scree"], side: 0, hatch: 1, woodTo: 0.6,
   },
   // Dwimorberg: ein schwarzer Klotz mit einem Spalt. Nur zu sehen, wenn das Gelände fehlt
   haunted: {
