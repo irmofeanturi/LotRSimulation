@@ -19,9 +19,9 @@ export const RANGES = [
   { name: "Berge am Meer von Rhûn", shapes: [[4700, 1400, 150, 170], [4870, 1235, 85, 45], [4930, 1510, 55, 80], [5030, 1320, 50, 80], [5090, 1420, 70, 40]], style: { form: "old", slim: 1.1, tall: 0.8 },
     land: { rough: 0.85, facet: 0.4, grain: 1.3, snow: 0.97, meadow: 0.36, forest: 0.5, strata: 0.3, relief: 0.85 } },
   { name: "Orocarni", shapes: [[5350, 640, 330, 240], [5680, 960, 250, 240], [6080, 1270, 330, 260], [6480, 1720, 290, 360], [6370, 2280, 240, 260]], style: { form: "wall", slim: 1.16, tall: 0.96 },
-    land: { rough: 1.15, facet: 0.9, grain: 1.3, snow: 0.86, meadow: 0.08, forest: 0.12, strata: 0.65, relief: 1.1, rock: ["STONE", "ROOF_R", 0.4], shade: ["ASH", "ROOF_RD", 0.5], scree: ["STONE", "BARK_L", 0.45] } },
+    land: { rough: 1.15, facet: 0.9, grain: 1.3, snow: 0.86, meadow: 0.08, forest: 0.12, strata: 0.65, relief: 1.1, rock: ["STONE", "ROOF_R", 0.4], shade: ["STONE", "ROOF_RD", 0.62], scree: ["STONE", "BARK_L", 0.45] } },
   { name: "Berge von Khand", shapes: [[5380, 2300, 230, 290], [5520, 2680, 260, 170]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 1.05, facet: 0.8, grain: 1.1, snow: 0.9, meadow: 0.14, forest: 0.06, strata: 0.5, rock: ["STONE", "ROOF_RD", 0.22], shade: ["ASH", "ROOF_RD", 0.25], scree: ["SAND_D", "STONE", 0.4] } },
+    land: { rough: 1.05, facet: 0.8, grain: 1.1, snow: 0.9, meadow: 0.14, forest: 0.06, strata: 0.5, rock: ["STONE", "ROOF_RD", 0.22], shade: ["STONE", "ASH", 0.75], scree: ["SAND_D", "STONE", 0.4] } },
   { name: "Berge von Ostharad", shapes: [[5900, 2850, 330, 220], [6270, 3220, 300, 430]], style: { form: "wall", slim: 1.16, tall: 0.92 },
     land: { rough: 1.1, facet: 0.6, grain: 1.1, snow: 0.86, meadow: 0.3, forest: 0.7, wood: ["JUNG_M", "PINE_M", 0.5], strata: 0.3 } },
   // Zerschnittene Tafelberge um den großen See der Wüste
@@ -46,6 +46,8 @@ export const RANGES = [
 
 /** Teilstücke mit eigenem Gesicht: { shapes, land }, ändern nur, was darin steht. */
 export const ZONES = [
+  { shapes: [[3185, 895, 80, 50], [2945, 850, 60, 75], [3010, 790, 40, 22]], land: { meadow: 0.42, forest: 0.45, rough: 0.7, facet: 0.3, snow: 1 } },   // Nordhöhen und Höhen von Evendim: Gras bis zum Rücken
+  { shapes: [[3312, 988, 55, 50]], land: { meadow: 0.26, forest: 0.1, rough: 1.1, facet: 0.8, snow: 1 } },                                            // Wetterberge: kahle Kuppen
   { shapes: [[3994, 1625, 40, 62]], land: { meadow: 0.34, forest: 0.35, facet: 0.7, relief: 0.75 } },                                  // Emyn Muil westlich des Flusses: Amon Hen, grüne Hänge
   { shapes: [[4104, 1600, 20, 62]], land: { meadow: 0, forest: 0, rough: 1.3, shade: ["ROCK_M", "ROCK_D", 0.4], relief: 0.9 } },       // Ostabbruch zu den Totensümpfen
   { shapes: [[4335, 836, 54, 16]], land: { meadow: 0.02, forest: 0, shade: ["ROCK_D", "MORD_M", 0.5], scree: ["ASH", "HILL_M", 0.45] } }, // Nordhang des Erebor, Smaugs Einöde
@@ -53,13 +55,13 @@ export const ZONES = [
   { shapes: [[4295, 1040, 48, 42]], land: { rough: 1.15, facet: 0.65, meadow: 0.36, rock: ["ROCK_D", "STONE", 0.3], shade: ["MORD_M", "ROCK_D", 0.3], relief: 1.05 } },  // Düsterwald: der höhere Ostteil, nackter schwarzer Fels
   { shapes: [[4785, 1480, 42, 90]], land: { rough: 1.15, facet: 0.8, meadow: 0.2, forest: 0.25, relief: 1 } },                           // Rhûn: Steilküste über dem Meer
   // Orocarni: von Eisgrau im Norden in kleinen Schritten zum Rot, damit nirgends eine Kante steht. Die Töne sind in allen Gegenden gleich
-  { shapes: [[5330, 640, 330, 300]], land: { snow: 0.66, rock: ["STONE", "ROOF_R", 0.3], shade: ["ASH", "ROOF_RD", 0.4] } },
-  { shapes: [[5270, 590, 270, 260]], land: { snow: 0.6, rock: ["STONE", "ROOF_R", 0.2], shade: ["ASH", "ROOF_RD", 0.3] } },
-  { shapes: [[5210, 540, 230, 220]], land: { snow: 0.54, meadow: 0.02, forest: 0.05, rock: ["STONE", "ROOF_R", 0.11], shade: ["ASH", "ROOF_RD", 0.18], scree: ["SNOW_S", "ROCK_M", 0.45] } },
-  { shapes: [[5140, 470, 200, 190]], land: { snow: 0.48, rock: ["STONE", "ASH", 0.12], shade: ["ASH", "MORD_M", 0.2] } },
+  { shapes: [[5330, 640, 330, 300]], land: { snow: 0.66, rock: ["STONE", "ROOF_R", 0.3], shade: ["STONE", "ROOF_RD", 0.55] } },
+  { shapes: [[5270, 590, 270, 260]], land: { snow: 0.6, rock: ["STONE", "ROOF_R", 0.2], shade: ["STONE", "ROOF_RD", 0.48] } },
+  { shapes: [[5210, 540, 230, 220]], land: { snow: 0.54, meadow: 0.02, forest: 0.05, rock: ["STONE", "ROOF_R", 0.11], shade: ["STONE", "ASH", 0.75], scree: ["SNOW_S", "ROCK_M", 0.45] } },
+  { shapes: [[5140, 470, 200, 190]], land: { snow: 0.48, rock: ["STONE", "ASH", 0.12], shade: ["STONE", "ASH", 0.8] } },
   { shapes: [[6000, 1210, 250, 150]], land: { strata: 0.9, rock: ["STONE", "ROOF_R", 0.47], forest: 0.3, meadow: 0.14 } },               // rote Wände mit Terrassen und Föhren
-  { shapes: [[6420, 2180, 260, 290]], land: { snow: 0.9, meadow: 0.05, forest: 0.03, rock: ["STONE", "ROOF_R", 0.33], shade: ["ASH", "ROOF_RD", 0.42] } },
-  { shapes: [[6370, 2280, 200, 200]], land: { snow: 0.95, meadow: 0.03, forest: 0, facet: 1, rock: ["STONE", "ROOF_R", 0.26], shade: ["ASH", "ROOF_RD", 0.35], scree: ["SAND_D", "STONE", 0.35] } },   // dürrer Süden
+  { shapes: [[6420, 2180, 260, 290]], land: { snow: 0.9, meadow: 0.05, forest: 0.03, rock: ["STONE", "ROOF_R", 0.33], shade: ["STONE", "ROOF_RD", 0.56] } },
+  { shapes: [[6370, 2280, 200, 200]], land: { snow: 0.95, meadow: 0.03, forest: 0, facet: 1, rock: ["STONE", "ROOF_R", 0.26], shade: ["STONE", "ROOF_RD", 0.5], scree: ["SAND_D", "STONE", 0.35] } },   // dürrer Süden
   { shapes: [[5160, 4080, 220, 110]], land: { snow: 0.68, rough: 1.2, facet: 0.7 } },                                                  // Dach des Südens
   { shapes: [[4860, 3040, 180, 130]], land: { rock: ["SAND", "ROCK_L", 0.25], strata: 1, facet: 1 } },                                 // Tafelberge im Westen des Sees
 ];
@@ -75,6 +77,23 @@ export const PEAKS = [
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Eigenart der Ketten: jede hat ihre eigene Form, nicht nur ihre Farbe
+  { kind: "art", at: [4770, 1420], r: [130, 170], steil: 0.95, dicht: 0.85, rau: 1.15, tal: 1.15 },   // Rhûn: alt, mit breiten Tälern zum Meer
+  { kind: "art", at: [5350, 640], r: [330, 240], steil: 1.4, dicht: 0.85, rau: 1.5 },                 // Orocarni: Wände und wenige, tiefe Täler
+  { kind: "art", at: [5740, 990], r: [250, 220], steil: 1.5, dicht: 0.8, rau: 1.5 },
+  { kind: "art", at: [6120, 1290], r: [330, 260], steil: 1.45, dicht: 0.85, rau: 1.4 },
+  { kind: "art", at: [6480, 1720], r: [290, 360], steil: 1.3, dicht: 0.8, rau: 1.3 },
+  { kind: "art", at: [6390, 2270], r: [260, 260], steil: 1.5, dicht: 0.7, rau: 1.1 },
+  { kind: "art", at: [5400, 2420], r: [260, 400], steil: 1.1, dicht: 0.75, rau: 1.5 },                // Khand: dürr, geborsten
+  { kind: "art", at: [6050, 3000], r: [480, 560], steil: 1, dicht: 1.35, rau: 1.1 },                  // Ostharad: vom Regen eng zerschnitten
+  { kind: "art", at: [5180, 3150], r: [420, 380], steil: 1.9, dicht: 0.55, rau: 0.6, tal: 1.3 },      // Tafelland: Blöcke mit steilem Rand
+  { kind: "art", at: [3750, 3080], r: [440, 520], steil: 0.75, dicht: 0.8, rau: 0.9, tal: 1.2 },      // Umbar: Küstenberge, sanft
+  { kind: "art", at: [5250, 4250], r: [900, 480], steil: 1.15, dicht: 1.45, rau: 1.2 },               // Gelbe Berge: steile, enge Regenwaldtäler
+  { kind: "art", at: [3850, 4780], r: [780, 640], steil: 1.35, dicht: 0.9, rau: 1.5 },                // Graue Berge des Südens: kantig
+  { kind: "art", at: [220, 3700], r: [330, 2100], steil: 1.6, dicht: 0.75, rau: 1.6 },                // Westrand: die höchste Mauer der Welt
+  { kind: "hoch", at: [220, 3700], r: [330, 2100], k: 1.25 },
+  { kind: "art", at: [7060, 2620], r: [380, 560], steil: 0.7, dicht: 0.65, rau: 0.8, tal: 1.3 },      // Ferner Osten: abgetragene Rücken
+  { kind: "art", at: [4820, 260], r: [380, 270], steil: 1.5, dicht: 0.6, rau: 1.8 },                  // Nordöde: Nadeln aus Frostfels
   // Erebor: ein Gipfel, der alles überragt, davor eine Schulter im Osten. Sechs Ausläufer, jeder zuletzt schmal und niedrig.
   // Zwischen den beiden südlichen liegt das Tal von Thal, dort entspringt der Eilend
   { kind: "art", at: [4335, 872], r: [46, 40], steil: 1.15, dicht: 1.35, rau: 1.7, tal: 0.9 },
@@ -158,7 +177,7 @@ export const TERRAIN = [
   { kind: "grat", w: 6, pts: [[2943, 845, 5], [2932, 857, 9], [2923, 871, 6], [2911, 881, 2]] },
   { kind: "grat", w: 4, pts: [[2941, 831, 6], [2928, 829, 4], [2918, 835, 1]] },
   { kind: "grat", w: 4, pts: [[2996, 792, 1], [3009, 787, 6], [3022, 790, 3], [3031, 797, 1]] },
-  { kind: "frei", at: [3331, 1032], r: [9, 5] },     // Südrand der Mulde vor der Wetterspitze, sonst ein Krater
+  { kind: "frei", at: [3344, 1023], r: [17, 13] },   // Ringwall vor der Wetterspitze, sah aus wie ein Krater
 
   // Berge am Meer von Rhûn: Hauptkamm am Ufer, davor niedrige Vorberge nach Westen
   { kind: "grat", w: 9, pts: [[4712, 1312, 3], [4727, 1345, 7], [4743, 1380, 6], [4752, 1412, 9], [4777, 1450, 8], [4789, 1482, 11], [4776, 1520, 7], [4757, 1552, 0]] },
@@ -167,6 +186,10 @@ export const TERRAIN = [
   { kind: "grat", w: 5, pts: [[4727, 1345, 5], [4700, 1348, 4], [4676, 1362, 2], [4650, 1360, 0]] },
   { kind: "tal", w: 5, pts: [[4742, 1430, 5], [4722, 1440, 5], [4698, 1452, 3]] },
   { kind: "tal", w: 5, pts: [[4722, 1368, 4], [4702, 1376, 4], [4678, 1390, 2]] },
+  { kind: "grat", w: 5, pts: [[4966, 1234, 1], [4980, 1225, 5], [4994, 1220, 6], [5008, 1209, 2]] },
+  { kind: "frei", at: [5056, 1412], r: [42, 20] },   // östlich des Meeres nur Flecken im Höhenmodell
+  { kind: "frei", at: [5033, 1356], r: [24, 22] },
+  { kind: "frei", at: [5142, 1430], r: [30, 70] },
   { kind: "grat", w: 7, pts: [[4944, 1452, 2], [4940, 1480, 6], [4930, 1515, 5], [4918, 1548, 6], [4912, 1575, 0]] },
 
   // Pässe: Wege der Steppenvölker durch die Orocarni, der Weg nach Khand, der Sattel im Süden
@@ -178,12 +201,12 @@ export const TERRAIN = [
   { kind: "tal", w: 9, pts: [[5335, 3950, 3], [5345, 4010, 12], [5352, 4060, 13], [5340, 4130, 5]] },
   { kind: "tal", w: 6, pts: [[262, 2588, 2], [290, 2580, 7], [322, 2572, 11], [344, 2560, 8], [362, 2556, 4], [380, 2546, 1]] },   // Pass des Lichts am Westrand
   // Hohe Gipfel, die aus ihren Ketten ragen
-  { kind: "gipfel", at: [5790, 1112], r: 38, h: 15 },
-  { kind: "gipfel", at: [6386, 1546], r: 34, h: 13 },
-  { kind: "gipfel", at: [6503, 2106], r: 40, h: 14 },
-  { kind: "gipfel", at: [5442, 2352], r: 34, h: 12 },
-  { kind: "gipfel", at: [5130, 4054], r: 42, h: 15 },
-  { kind: "gipfel", at: [124, 4150], r: 44, h: 16 },  // höchster Berg am Westrand
+  { kind: "spitze", at: [5790, 1112], r: 40, h: 21, e: 1.4 },
+  { kind: "spitze", at: [6386, 1546], r: 36, h: 19, e: 1.2 },
+  { kind: "spitze", at: [6503, 2106], r: 42, h: 20, e: 1.5 },
+  { kind: "spitze", at: [5442, 2352], r: 34, h: 18, e: 1.2 },
+  { kind: "spitze", at: [5130, 4054], r: 44, h: 21, e: 1.15 },
+  { kind: "spitze", at: [124, 4150], r: 50, h: 25, e: 1.45 },  // höchster Berg am Westrand
   { kind: "kar", at: [5825, 1135], r: 12, h: 7 },
   { kind: "kar", at: [6478, 2070], r: 11, h: 7 },
   { kind: "kar", at: [5095, 4085], r: 13, h: 8 },
@@ -399,6 +422,99 @@ export const TERRAIN = [
   { kind: "grat", w: 5, pts: [[3634, 3431, 3.6], [3642, 3430, 3.6], [3650, 3430, 2.7], [3658, 3430, 1.3], [3666, 3431, 0.0]] },
   { kind: "grat", w: 7, pts: [[3747, 3462, 4.4], [3755, 3444, 2.6], [3761, 3426, 0.0]] },
   { kind: "grat", w: 9, pts: [[3620, 3315, 4.8], [3634, 3372, 4.6], [3634, 3431, 4.5], [3695, 3442, 8.1], [3747, 3462, 5.5], [3797, 3458, 2.5], [3843, 3486, 3.3]] },
+  // Talschlüsse: Hier kam ein Bach aus glattem Gelände. Ein kleiner Grat schließt die offene Seite, das Wasser kommt aus einer Mulde
+  { kind: "grat", w: 4, pts: [[2975, 799, 1.1], [2976, 790, 5.1], [2980, 782, 5.7], [2992, 779, 2.2]] },
+  { kind: "grat", w: 4, pts: [[4820, 1504, 1.4], [4813, 1501, 6.5], [4805, 1499, 7.3], [4800, 1492, 2.9]] },
+  { kind: "grat", w: 4, pts: [[5332, 2458, 1.9], [5340, 2455, 8.5], [5348, 2454, 9.6], [5353, 2446, 3.8]] },
+  { kind: "grat", w: 4, pts: [[7386, 2473, 1.6], [7382, 2467, 7.1], [7377, 2461, 8.0], [7377, 2453, 3.1]] },
+  { kind: "grat", w: 4, pts: [[3712, 2593, 1.0], [3705, 2589, 4.7], [3698, 2585, 5.3], [3695, 2577, 2.1]] },
+  { kind: "grat", w: 4, pts: [[5714, 2739, 1.9], [5714, 2747, 8.6], [5711, 2756, 9.7], [5700, 2758, 3.8]] },
+  { kind: "grat", w: 4, pts: [[367, 2884, 1.1], [362, 2880, 5.1], [356, 2876, 5.8], [353, 2868, 2.3]] },
+  { kind: "grat", w: 4, pts: [[7100, 3089, 1.1], [7098, 3096, 5.0], [7097, 3103, 5.6], [7091, 3108, 2.2]] },
+  { kind: "grat", w: 4, pts: [[6101, 3211, 1.5], [6108, 3216, 6.6], [6110, 3225, 7.4], [6107, 3235, 2.9]] },
+  { kind: "grat", w: 4, pts: [[6122, 3236, 1.3], [6124, 3245, 5.7], [6123, 3255, 6.5], [6113, 3262, 2.5]] },
+  { kind: "grat", w: 4, pts: [[3574, 3414, 1.4], [3567, 3422, 6.2], [3559, 3427, 7.0], [3547, 3424, 2.7]] },
+  { kind: "grat", w: 4, pts: [[417, 3673, 1.2], [422, 3680, 5.3], [427, 3688, 6.0], [422, 3698, 2.3]] },
+  { kind: "grat", w: 4, pts: [[4217, 4322, 1.5], [4210, 4327, 6.7], [4200, 4326, 7.6], [4192, 4320, 3.0]] },
+  { kind: "grat", w: 4, pts: [[5472, 4350, 1.9], [5473, 4357, 8.6], [5472, 4364, 9.7], [5477, 4371, 3.8]] },
+  { kind: "grat", w: 4, pts: [[6006, 4467, 2.0], [6002, 4459, 9.2], [5999, 4451, 10.4], [6006, 4442, 4.1]] },
+  { kind: "grat", w: 4, pts: [[4181, 4530, 1.1], [4175, 4538, 5.1], [4165, 4540, 5.8], [4154, 4535, 2.3]] },
+  { kind: "grat", w: 4, pts: [[4984, 4645, 1.1], [4981, 4638, 5.1], [4979, 4630, 5.8], [4972, 4625, 2.3]] },
+  { kind: "grat", w: 4, pts: [[5664, 4685, 1.2], [5662, 4693, 5.5], [5660, 4700, 6.2], [5664, 4708, 2.4]] },
+  { kind: "grat", w: 4, pts: [[5184, 4737, 1.8], [5177, 4731, 8.3], [5177, 4721, 9.4], [5184, 4712, 3.7]] },
+  { kind: "grat", w: 4, pts: [[5251, 4727, 1.0], [5256, 4734, 4.7], [5253, 4743, 5.4], [5245, 4750, 2.1]] },
+  { kind: "grat", w: 4, pts: [[4379, 4770, 1.4], [4372, 4774, 6.3], [4362, 4775, 7.1], [4356, 4767, 2.8]] },
+  { kind: "grat", w: 4, pts: [[4304, 4760, 1.3], [4312, 4757, 5.8], [4319, 4754, 6.6], [4328, 4756, 2.6]] },
+  { kind: "grat", w: 4, pts: [[5101, 4782, 1.4], [5107, 4787, 6.5], [5111, 4792, 7.3], [5120, 4794, 2.9]] },
+  { kind: "grat", w: 4, pts: [[3719, 4770, 1.4], [3730, 4779, 6.2], [3723, 4791, 7.1], [3707, 4790, 2.8]] },
+  { kind: "grat", w: 4, pts: [[3591, 4837, 2.6], [3583, 4834, 11.6], [3580, 4827, 13.2], [3581, 4817, 5.1]] },
+  { kind: "grat", w: 4, pts: [[3648, 4837, 1.2], [3641, 4840, 5.4], [3631, 4841, 6.1], [3627, 4832, 2.4]] },
+  { kind: "grat", w: 4, pts: [[4104, 4877, 1.3], [4097, 4879, 5.9], [4090, 4878, 6.6], [4083, 4874, 2.6]] },
+  { kind: "grat", w: 4, pts: [[4382, 4927, 1.8], [4375, 4921, 7.9], [4374, 4913, 9.0], [4378, 4904, 3.5]] },
+  { kind: "grat", w: 4, pts: [[3791, 4984, 1.4], [3784, 4982, 6.2], [3777, 4978, 7.1], [3777, 4970, 2.8]] },
+  { kind: "grat", w: 4, pts: [[3452, 5182, 1.6], [3449, 5175, 7.4], [3447, 5167, 8.4], [3440, 5162, 3.3]] },
+  { kind: "grat", w: 4, pts: [[3653, 5181, 1.5], [3661, 5186, 6.8], [3663, 5194, 7.7], [3658, 5204, 3.0]] },
+  { kind: "grat", w: 4, pts: [[3125, 5285, 1.6], [3127, 5292, 7.0], [3127, 5300, 7.9], [3119, 5304, 3.1]] },
+  { kind: "grat", w: 4, pts: [[2960, 789, 1.2], [2969, 785, 5.4], [2979, 784, 6.1], [2988, 792, 2.4]] },
+  { kind: "grat", w: 4, pts: [[3039, 804, 1.5], [3030, 808, 6.9], [3021, 810, 7.8], [3012, 803, 3.1]] },
+  { kind: "grat", w: 4, pts: [[2988, 805, 1.4], [2995, 794, 6.2], [3010, 796, 7.0], [3009, 812, 2.7]] },
+  { kind: "grat", w: 4, pts: [[3228, 861, 1.1], [3237, 858, 4.8], [3245, 862, 5.5], [3250, 871, 2.1]] },
+  { kind: "grat", w: 4, pts: [[3188, 915, 1.7], [3183, 911, 7.9], [3181, 905, 8.9], [3181, 897, 3.5]] },
+  { kind: "grat", w: 4, pts: [[3168, 931, 1.6], [3162, 928, 7.2], [3158, 922, 8.2], [3157, 915, 3.2]] },
+  { kind: "grat", w: 4, pts: [[3290, 959, 1.4], [3284, 960, 6.3], [3277, 964, 7.1], [3277, 971, 2.8]] },
+  { kind: "grat", w: 4, pts: [[3275, 997, 1.3], [3281, 993, 5.8], [3288, 991, 6.6], [3291, 983, 2.6]] },
+  { kind: "grat", w: 4, pts: [[3337, 1010, 1.5], [3331, 1015, 7.0], [3323, 1015, 7.9], [3315, 1012, 3.1]] },
+  { kind: "grat", w: 4, pts: [[4892, 1233, 1.2], [4897, 1226, 5.2], [4907, 1221, 5.9], [4916, 1228, 2.3]] },
+  { kind: "grat", w: 4, pts: [[4828, 1501, 1.8], [4827, 1495, 8.3], [4823, 1488, 9.4], [4815, 1487, 3.7]] },
+  { kind: "grat", w: 4, pts: [[4115, 1593, 1.5], [4124, 1591, 6.8], [4134, 1590, 7.7], [4141, 1598, 3.0]] },
+  { kind: "grat", w: 4, pts: [[7180, 2392, 1.1], [7176, 2398, 5.0], [7169, 2401, 5.6], [7160, 2402, 2.2]] },
+  { kind: "grat", w: 4, pts: [[5457, 2638, 2.0], [5452, 2643, 9.1], [5445, 2647, 10.3], [5437, 2644, 4.0]] },
+  { kind: "grat", w: 4, pts: [[7115, 2749, 1.6], [7109, 2743, 7.3], [7106, 2734, 8.2], [7113, 2726, 3.2]] },
+  { kind: "grat", w: 4, pts: [[5702, 2757, 1.2], [5700, 2750, 5.5], [5701, 2741, 6.2], [5711, 2738, 2.4]] },
+  { kind: "grat", w: 4, pts: [[7256, 2823, 1.1], [7251, 2827, 5.1], [7244, 2830, 5.8], [7237, 2826, 2.3]] },
+  { kind: "grat", w: 4, pts: [[3340, 2977, 1.7], [3347, 2980, 7.5], [3354, 2981, 8.5], [3359, 2988, 3.3]] },
+  { kind: "grat", w: 4, pts: [[6371, 3171, 1.2], [6370, 3178, 5.2], [6371, 3186, 5.9], [6379, 3190, 2.3]] },
+  { kind: "grat", w: 4, pts: [[6118, 3234, 1.2], [6127, 3232, 5.6], [6135, 3236, 6.4], [6141, 3244, 2.5]] },
+  { kind: "grat", w: 4, pts: [[3711, 3397, 1.3], [3709, 3390, 5.7], [3707, 3382, 6.5], [3710, 3374, 2.5]] },
+  { kind: "grat", w: 4, pts: [[3577, 3426, 1.7], [3582, 3421, 7.5], [3589, 3417, 8.5], [3597, 3420, 3.3]] },
+  { kind: "grat", w: 4, pts: [[6355, 3438, 1.1], [6363, 3440, 4.8], [6371, 3440, 5.5], [6377, 3447, 2.1]] },
+  { kind: "grat", w: 4, pts: [[3799, 3487, 1.4], [3805, 3485, 6.3], [3811, 3481, 7.1], [3811, 3473, 2.8]] },
+  { kind: "grat", w: 4, pts: [[5431, 3472, 1.7], [5426, 3467, 7.8], [5419, 3464, 8.8], [5412, 3468, 3.4]] },
+  { kind: "grat", w: 4, pts: [[3714, 3504, 1.3], [3711, 3498, 5.9], [3713, 3491, 6.7], [3717, 3485, 2.6]] },
+  { kind: "grat", w: 4, pts: [[4227, 3495, 1.5], [4235, 3494, 6.9], [4245, 3498, 7.8], [4245, 3508, 3.0]] },
+  { kind: "grat", w: 4, pts: [[4025, 3524, 1.7], [4032, 3522, 7.5], [4039, 3518, 8.5], [4048, 3520, 3.3]] },
+  { kind: "grat", w: 4, pts: [[5347, 4002, 1.3], [5347, 4011, 5.9], [5341, 4017, 6.6], [5331, 4020, 2.6]] },
+  { kind: "grat", w: 4, pts: [[5345, 4074, 1.3], [5348, 4067, 5.8], [5355, 4061, 6.6], [5364, 4064, 2.6]] },
+  { kind: "grat", w: 4, pts: [[258, 4161, 2.6], [249, 4165, 11.5], [240, 4162, 13.1], [234, 4152, 5.1]] },
+  { kind: "grat", w: 4, pts: [[4662, 4167, 1.0], [4668, 4163, 4.7], [4678, 4161, 5.3], [4684, 4169, 2.1]] },
+  { kind: "grat", w: 4, pts: [[225, 4165, 2.8], [218, 4168, 12.6], [214, 4174, 14.3], [213, 4182, 5.6]] },
+  { kind: "grat", w: 4, pts: [[5474, 4210, 1.2], [5473, 4201, 5.6], [5473, 4192, 6.3], [5481, 4185, 2.5]] },
+  { kind: "grat", w: 4, pts: [[4506, 4256, 1.0], [4512, 4258, 4.7], [4519, 4260, 5.3], [4525, 4254, 2.1]] },
+  { kind: "grat", w: 4, pts: [[5313, 4278, 1.3], [5316, 4272, 5.8], [5322, 4266, 6.5], [5331, 4267, 2.5]] },
+  { kind: "grat", w: 4, pts: [[4197, 4326, 1.5], [4202, 4320, 6.7], [4211, 4316, 7.6], [4219, 4321, 3.0]] },
+  { kind: "grat", w: 4, pts: [[5788, 4333, 1.4], [5794, 4329, 6.3], [5801, 4329, 7.2], [5809, 4332, 2.8]] },
+  { kind: "grat", w: 4, pts: [[231, 4337, 1.0], [234, 4346, 4.6], [235, 4355, 5.2], [226, 4363, 2.0]] },
+  { kind: "grat", w: 4, pts: [[4240, 4401, 1.3], [4245, 4396, 5.7], [4246, 4389, 6.4], [4244, 4381, 2.5]] },
+  { kind: "grat", w: 4, pts: [[4226, 4403, 1.5], [4233, 4407, 6.8], [4240, 4410, 7.7], [4244, 4418, 3.0]] },
+  { kind: "grat", w: 4, pts: [[4069, 4429, 1.1], [4078, 4425, 4.9], [4087, 4427, 5.5], [4093, 4435, 2.2]] },
+  { kind: "grat", w: 4, pts: [[5374, 4444, 1.4], [5369, 4449, 6.3], [5365, 4456, 7.2], [5370, 4464, 2.8]] },
+  { kind: "grat", w: 4, pts: [[4163, 4457, 1.6], [4162, 4464, 7.3], [4162, 4472, 8.3], [4157, 4479, 3.2]] },
+  { kind: "grat", w: 4, pts: [[5249, 4491, 1.0], [5255, 4496, 4.6], [5260, 4502, 5.2], [5257, 4510, 2.0]] },
+  { kind: "grat", w: 4, pts: [[4034, 4532, 1.5], [4042, 4534, 6.6], [4049, 4537, 7.5], [4058, 4534, 2.9]] },
+  { kind: "grat", w: 4, pts: [[4309, 4592, 1.3], [4299, 4594, 6.0], [4290, 4595, 6.8], [4283, 4586, 2.6]] },
+  { kind: "grat", w: 4, pts: [[4227, 4605, 1.1], [4236, 4607, 5.2], [4240, 4614, 5.8], [4240, 4623, 2.3]] },
+  { kind: "grat", w: 4, pts: [[5573, 4626, 1.5], [5566, 4627, 6.6], [5558, 4631, 7.5], [5558, 4640, 2.9]] },
+  { kind: "grat", w: 4, pts: [[3915, 4654, 1.1], [3921, 4657, 5.0], [3925, 4664, 5.7], [3926, 4672, 2.2]] },
+  { kind: "grat", w: 4, pts: [[4333, 4720, 1.2], [4327, 4720, 5.4], [4319, 4719, 6.1], [4316, 4712, 2.4]] },
+  { kind: "grat", w: 4, pts: [[5660, 4764, 1.4], [5657, 4755, 6.4], [5656, 4746, 7.2], [5665, 4738, 2.8]] },
+  { kind: "grat", w: 4, pts: [[3728, 4762, 1.2], [3732, 4776, 5.4], [3720, 4783, 6.1], [3707, 4775, 2.4]] },
+  { kind: "grat", w: 4, pts: [[5080, 4814, 1.4], [5082, 4821, 6.5], [5086, 4827, 7.4], [5084, 4835, 2.9]] },
+  { kind: "grat", w: 4, pts: [[3871, 4893, 2.1], [3864, 4897, 9.4], [3854, 4898, 10.7], [3847, 4890, 4.2]] },
+  { kind: "grat", w: 4, pts: [[3823, 4947, 1.5], [3823, 4935, 6.9], [3837, 4929, 7.8], [3845, 4943, 3.1]] },
+  { kind: "grat", w: 4, pts: [[3791, 4982, 1.5], [3794, 4976, 6.6], [3796, 4969, 7.4], [3790, 4963, 2.9]] },
+  { kind: "grat", w: 4, pts: [[3673, 4982, 2.8], [3676, 4975, 12.6], [3674, 4968, 14.3], [3669, 4961, 5.6]] },
+  { kind: "grat", w: 4, pts: [[3572, 5095, 2.0], [3567, 5100, 8.9], [3561, 5104, 10.1], [3558, 5112, 3.9]] },
+  { kind: "grat", w: 4, pts: [[3592, 5107, 1.1], [3585, 5104, 5.0], [3577, 5105, 5.6], [3569, 5109, 2.2]] },
 ];
 
 /** Gestalten der Berge, siehe hires_mountains.js. */
