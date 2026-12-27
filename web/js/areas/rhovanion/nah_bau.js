@@ -95,6 +95,7 @@ export function zaun(p, pts, h, step, tone = T.BARK_L) {
 }
 /** Felswand oder Block mit klaren Flächen. pts: Umriss (oben herum), split: x der Lichtkante. */
 export function fels(p, pts, split, o = {}) {
+  if (p.stone && !o.eigen) return hang(p, pts, split, p.stone);
   const m = o.tone ?? p.stone?.l ?? T.ROCK_M, d = o.dark ?? p.stone?.d ?? T.ROCK_D, l = o.lit ?? p.stone?.hi ?? T.ROCK_L, ink = o.ink ?? 0.16, ys = pts.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), H = y1 - y0, f = o.foot === false ? null : fx({ foot: { y: y1, len: H * 0.16 } });
   p.group(); p.add(0, T.INK, pts.map(([x, y]) => [x + (x > split ? ink : -ink) * 0.7, y - ink * 0.8]), f); p.add(1, m, pts, f);
   const s = [split + H * 0.1, y0 - 1, split - H * 0.12, y1 + 1], right = clip(pts, ...s); if (right.length > 2) p.add(2, d, right, f);
@@ -103,6 +104,22 @@ export function fels(p, pts, split, o = {}) {
   for (let i = 0; i < n; i++) { const x = lerp(x0, x1, (i + 0.25 + p.rng() * 0.5) / n), t = top(x), h = y1 - t; if (h < H * 0.18) continue; const len = h * (0.3 + p.rng() * 0.45), b = (p.rng() - 0.5) * H * 0.07, w = H * 0.012 + 0.03, from = t + h * p.rng() * 0.25;
     if (x < split && i % 2) p.add(3, l, [[x - H * 0.07, from + H * 0.02], [x, from], [x - H * 0.005, from + len * 0.6], [x - H * 0.05, from + len * 0.85]], f);
     p.add(4, x < split ? d : T.INK, [[x, from], [x + w * 1.6, from + len * 0.35], [x + b, from + len], [x - w, from + len * 0.45]], f); if (i % 3 === 0 && x < x1 - H * 0.3) p.add(4, T.HATCH, [[x, from + len * 0.4], [x + H * 0.12, from + len * 0.5], [x + H * 0.13, from + len * 0.53], [x, from + len * 0.46]], f); }
+}
+/**
+ * Fels im Gebirge: Der Berg ist als Gelände schon da. Hier tritt nur blanker Stein aus dem Hang, in dessen Farben, ohne Umriss,
+ * oben und an den Seiten weich, unten im Schutt. m: { l, d, hi }.
+ */
+export function hang(p, pts, split, m) {
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2;
+  const enger = (k, h) => pts.map(([x, y]) => [cx + (x - cx) * k, y1 - (y1 - y) * h]), foot = { y: y1, len: H * 0.3 };
+  p.group(); p.add(0, m.d, enger(1.02, 1), fx({ soft: true, a: 0.26 })); p.add(1, m.l, enger(0.86, 0.9), fx({ a: 0.5, feather: H * 0.2, foot }));
+  const right = clip(enger(0.84, 0.88), split + H * 0.1, y0 - 1, split - H * 0.12, y1 + 1); if (right.length > 2) p.add(2, m.d, right, fx({ a: 0.42, feather: H * 0.16, foot }));
+  const n = Math.max(5, Math.round((W / H) * 7)), F = fx({ a: 0.75, foot }), G = fx({ a: 0.55, foot });
+  for (let i = 0; i < n; i++) { // Klüfte laufen den Hang hinab, zur Seite hin kürzer
+    const u = (i + 0.2 + p.rng() * 0.6) / n, x = lerp(x0 + W * 0.1, x1 - W * 0.1, u), k = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.6, t = y1 - H * (0.35 + 0.5 * k) * (0.75 + p.rng() * 0.25), len = H * (0.2 + p.rng() * 0.32), b = (p.rng() - 0.5) * H * 0.08, w = H * 0.011 + 0.03;
+    p.add(3, x < split ? m.d : T.HATCH, [[x, t], [x + w * 1.7, t + len * 0.35], [x + b, t + len], [x - w, t + len * 0.45]], G);
+    if (x < split && i % 2) p.add(4, m.hi, [[x - H * 0.07, t + H * 0.03], [x - H * 0.01, t], [x - H * 0.015, t + len * 0.55], [x - H * 0.05, t + len * 0.8]], F);
+  }
 }
 /** Dunkle Öffnung im Fels mit unregelmäßigem Rand. */
 export function schlund(p, x, y, w, h, lit = false) { p.group(); const r = [[-0.5, 0], [-0.46, -0.45], [-0.3, -0.86], [0.02, -1], [0.3, -0.8], [0.44, -0.4], [0.52, 0]].map(([a, b]) => [x + a * w + (p.rng() - 0.5) * w * 0.07, y + b * h]); shape(p, 0, T.TOWER_D, r, 0.16); p.add(2, T.INK, chaikin(r.map(([a, b]) => [lerp(x + w * 0.06, a, 0.75), lerp(y, b, 0.82)]), 1)); if (lit) { p.add(3, T.LAVA, chaikin([[x - w * 0.16, y], [x - w * 0.1, y - h * 0.3], [x + w * 0.1, y - h * 0.36], [x + w * 0.2, y]], 1), fx({ soft: true, a: 0.6 })); } line(p, 4, T.ROCK_L, r.slice(1, 4), 0.14, 0.05); }

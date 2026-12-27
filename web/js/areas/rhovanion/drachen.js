@@ -4,6 +4,7 @@
  */
 
 import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
+import { hang } from "./nah_bau.js";
 import { MAT, line, oval, rubble, shape, soil, tufts } from "../../hires_kit.js";
 
 const SOOT = fx({ soft: true, a: 0.6 }), BREATH = fx({ soft: true, a: 0.75 }), THIN = fx({ a: 0.55 });
@@ -124,14 +125,9 @@ export function heathDragon(p) {
 // ---------------------------------------------------------------------------------------------- Kaltdrache
 export function coldDrake(p) {
   const cold = { deep: T.ROCK_D, hide: T.STONE, lit: T.SNOW_S, dark: T.TOWER_M, horn: T.TOWER_M };
-  soil(p, 0, 1.2, 27, 6, T.SNOW); soil(p, 8, 2, 16, 3.4, T.SNOW_S);
-  // Felswand mit dem erbrochenen Tor
-  p.group();
-  const wall = [[-27, 1], [-25.4, -2], [-23, -6], [-20.6, -7.4], [-19, -12.4], [-15.4, -14.6], [-12.6, -19.4], [-8.6, -17.8], [-5, -21.6], [0, -18.6], [3.2, -15.6], [7, -14.2], [9.4, -10.4], [13.6, -8.6], [16, -4.6], [19.6, -2.8], [22, 1], [10, 0.4], [0, 1], [-14, 0.4]];
-  shape(p, 0, T.ROCK_M, wall, 0.3); p.add(2, T.ROCK_D, [[-5, -21.6], [0, -18.6], [3.2, -15.6], [7, -14.2], [9.4, -10.4], [13.6, -8.6], [16, -4.6], [19.6, -2.8], [22, 1], [10, 0.4], [1, 0.8], [2.6, -8], [-1.6, -13]]);
-  p.add(3, T.ROCK_L, [[-19, -12.4], [-15.4, -14.6], [-12.6, -19.4], [-11.4, -13.6], [-15, -9.4], [-20, -4], [-20.6, -7.4]]);
-  for (const s of [[[-12.6, -19.4], [-8.6, -17.8], [-5, -21.6], [-1.6, -19.6], [-4.6, -18.6], [-7, -15.6], [-10.4, -16.6], [-13.8, -16]], [[3.2, -15.6], [7, -14.2], [7.6, -12.4], [4.6, -13.6]], [[-20.6, -7.4], [-19, -12.4], [-17.4, -13.3], [-18, -9.4]], [[9.4, -10.4], [13.6, -8.6], [14.4, -7.4], [10.6, -8.2]]]) p.add(4, T.SNOW, s);
-  for (const c of [[[-16, -12], [-15, -7], [-16.4, -3]], [[4, -12], [5.4, -7], [4.6, -3]], [[9, -7], [10.4, -3.6], [9.8, -1]]]) line(p, 4, T.INK, c, 0.26, 0.06);
+  soil(p, 0, 1.2, 25, 4.6, T.ASH); soil(p, 7, 2.4, 13, 2.6, T.SNOW_S);
+  // Das erbrochene Tor steht im Hang, nur etwas blanker Fels tritt darum hervor
+  if (p.stone) hang(p, [[-24, 1.4], [-22, -7], [-17.6, -13.4], [-10, -16.4], [-3, -13.6], [1.6, -7], [4, 1.4]], -9, p.stone);
   p.group(); // Torrahmen: drei gestufte Kanten, wie Zwerge sie hauen
   for (const [i, [w, h, tone]] of [[5.6, 13, T.STONE], [4.6, 11.8, T.STONE_L], [3.8, 10.8, T.INK]].entries()) shape(p, i * 2, tone, [[-10 - w, 0.4], [-10 - w, -h * 0.7], [-10 - w * 0.55, -h], [-10 + w * 0.55, -h], [-10 + w, -h * 0.7], [-10 + w, 0.4]], 0.18);
   for (let i = 0; i < 5; i++) line(p, 6, T.HATCH, [[-15 + 0.1 * i, -1.4 - i * 1.7], [-14.4, -1.8 - i * 1.7]], 0.16); for (const x of [-12.4, -10, -7.6]) p.add(6, T.GOLD_D, [[x - 0.35, -11.9], [x, -12.5], [x + 0.35, -11.9], [x, -11.3]]);

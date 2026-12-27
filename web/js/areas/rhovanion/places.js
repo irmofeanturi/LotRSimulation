@@ -6,7 +6,12 @@ import {
   TAU, offset, rect, oval, shape, line, MAT, ROOF, archRing, opening, flag, domeRing, tower, house,
   smoke, tufts, water, pond, cliff, DARK_ROCK, crag, nature, column, ruinWall, path, fence, boat, bridge,
 } from "../../hires_kit.js";
+import { hang } from "./nah_bau.js";
+import { stoneAt } from "../../ranges.js";
 import { ravenhill } from "../../hires_small.js";
+
+/** Fels des Berges ringsum. Orte kennen nur den Namen ihres Gebirges, deshalb die Farben über die Lage. */
+const berg = (x, y) => { const s = stoneAt(x, y); return s ? { l: T[s.l], d: T[s.d], hi: T[s.hi] } : { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L }; };
 
 function lothlorien(p) {
   tufts(p, 0, 2, 20, 6.6);
@@ -53,8 +58,9 @@ function dolGuldur(p) {
 }
 
 function goblinTown(p) {
-  cliff(p, [[-14, 4], [-12, -7], [-5, -13], [4, -13.6], [11, -8], [14, 4]], 4);
-  p.group(); opening(p, 0, 0, 3.4, 15, 12.6, T.INK, false, T.ROCK_D);
+  hang(p, [[-15, 4], [-13, -7], [-6, -13.4], [4, -14], [12, -8], [15, 4]], 4, berg(3806, 1040));
+  p.group(); const riss = [[-7.4, 3.4], [-7.8, -1.2], [-6, -5.4], [-4.6, -6], [-3.2, -9.4], [-0.6, -9], [1, -10.4], [3.4, -7.8], [4.6, -7.4], [6.4, -3.8], [7.2, -0.6], [7, 3.4]]; // gebrochener Spalt statt Torbogen
+  p.add(0, T.TOWER_D, riss.map(([x, y]) => [x * 1.07, y * 1.05 + 0.1]), fx({ a: 0.7, feather: 0.6 })); p.add(1, T.INK, riss);
   p.group();
   for (const [x0, y0, x1, y1] of [[-6.6, 0.4, 1, -1.6], [6.8, 1.4, -1.4, 0], [-5.6, -3.6, 4, -4.6], [5.4, -5.6, -1, -7.2]]) { line(p, 0, T.INK, [[x0, y0], [x1, y1]], 0.75); line(p, 1, T.BARK_L, [[x0, y0], [x1, y1]], 0.42); for (let i = 0; i < 7; i++) { const x = lerp(x0, x1, i / 6), y = lerp(y0, y1, i / 6); line(p, 0, T.BARK, [[x, y], [x + 0.2, y + 2.6]], 0.2); } }
   for (const [x, y] of [[-4.6, -4], [3.4, -5], [-5.6, 0], [5.8, 1], [0, -0.8]]) { p.add(2, T.GLOW, oval(x, y - 1.1, 1.3, 1.3)); p.add(3, T.LAVA, [[x - 0.24, y - 0.6], [x, y - 1.9], [x + 0.24, y - 0.6]]); p.add(4, T.LAVA_H, [[x - 0.1, y - 0.6], [x, y - 1.3], [x + 0.1, y - 0.6]]); }
@@ -62,7 +68,8 @@ function goblinTown(p) {
 }
 
 function elvenkingHalls(p) {
-  cliff(p, [[-18, 2], [-16, -8], [-9, -14], [0, -16], [9, -14.4], [16, -8], [18, 2]], 5);
+  hang(p, [[-21, 3], [-18, -7], [-10, -13], [0, -15.4], [10, -13.4], [18, -7], [21, 3]], 5, { l: T.HILL_D, d: T.PINE_D, hi: T.HILL_M }); // bewaldeter Hügel, Stein nur um das Tor
+  hang(p, [[-12, 3], [-10.6, -6], [-5, -11], [4, -11.4], [10.4, -6.4], [12.4, 3]], 3, { l: T.STONE, d: T.ROCK_D, hi: T.STONE_L });
   for (const [x, y, w] of [[-14, -6, 6], [-7.6, -11.6, 6.4], [1, -13.4, 6.6], [9, -11.6, 6.4], [15, -5.6, 6]]) nature(p, "tree_leaf_1", x, y, w, w * 1.3);
   p.group(); // Tor zwischen Baumsäulen
   opening(p, 0, 0, 1.4, 6.4, 9.4, T.BARK_D, true, T.STONE_L); p.add(2, T.WINDOW, archRing(0, 1.4, 3.2, 6, true)); p.add(3, T.GLOW, archRing(0, 1.4, 5, 8, true));
@@ -77,7 +84,7 @@ function elvenkingHalls(p) {
 }
 
 function dwarvenGate(p, west) {
-  cliff(p, [[-14, 4], [-12, -9], [-6, -16], [2, -17], [9, -14], [13, -7], [14, 4]], 4);
+  hang(p, west ? [[-17, 4], [-15.4, -8], [-9, -15.4], [2, -16.4], [10, -14], [15.4, -7], [17, 4]] : [[-15, 4], [-12.6, -8], [-7, -14.6], [2, -16], [9, -13.4], [13.4, -7], [15, 4]], 4, { ...(west ? berg(3628, 1296) : berg(3695, 1297)), l: T.ROCK_M, hi: T.ROCK_M });
   if (west) {
     p.group(); // Tür von Durin aus Ithildin zwischen zwei Stechpalmen
     p.add(0, T.MIST, oval(0, -4, 6, 7.6)); p.add(1, T.INK, offset(archRing(0, 2.4, 7, 11.4), 0.25)); p.add(2, T.ROCK_D, archRing(0, 2.4, 7, 11.4));

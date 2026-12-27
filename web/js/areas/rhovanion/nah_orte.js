@@ -3,7 +3,7 @@ import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { line, opening, oval, rect, shape } from "../../hires_kit.js";
 import { PLACES as ALT } from "./places.js";
 import { axe, basket, beast, bird, blades, bowAt, cask, crate, elb, fire, gleam, ground, hammer, hull, human, lamp, limb, ork, place, reek, rope, shade, shaft, snag, stone, stones, targe, wing, zwerg } from "./nah_kit.js";
-import { LAUB, baum, farn, fels, fichte, halle, krone, schilf, stamm, zaun } from "./nah_bau.js";
+import { LAUB, baum, farn, fels, fichte, halle, hang, krone, schilf, stamm, zaun } from "./nah_bau.js";
 const HAZE = fx({ soft: true, a: 0.8 });
 
 const heu = (p, x, y, r) => { p.group(); shape(p, 0, T.THATCH_D, chaikin([[x - r, y], [x - r * 0.9, y - r * 0.8], [x, y - r * 1.7], [x + r * 0.9, y - r * 0.8], [x + r, y]], 2), 0.09); p.add(2, T.THATCH, chaikin([[x - r * 0.8, y - r * 0.2], [x - r * 0.6, y - r * 0.9], [x, y - r * 1.5], [x - r * 0.1, y - r * 0.4]], 1)); line(p, 3, T.BARK, [[x, y - r * 1.5], [x, y - r * 2]], 0.12); };
@@ -54,7 +54,7 @@ function beorn(p) {
 }
 /** Rabenberg: Felskopf mit den Resten des Wachpostens der Zwerge, Raben darüber. */
 function rabenberg(p) {
-  fels(p, [[-14, 3], [-12.4, -1.4], [-9.6, -3.4], [-8, -6.8], [-5, -8], [-3.4, -9.6], [3.6, -9.8], [5, -8.2], [8, -6.6], [9.8, -3], [12.8, -1.2], [14, 3]], 1.6, { tone: T.STONE, dark: T.ROCK_D, lit: T.STONE_L });
+  hang(p, [[-14, 3], [-12.4, -1.4], [-9.6, -3.4], [-8, -6.8], [-5, -8], [-3.4, -9.6], [3.6, -9.8], [5, -8.2], [8, -6.6], [9.8, -3], [12.8, -1.2], [14, 3]], 1.6, { l: T.ROCK_M, d: T.ROCK_D, hi: T.STONE });
   p.group(); shape(p, 0, T.STONE_L, [[-3.6, -9], [-3.6, -13.8], [-2.8, -14.6], [-2, -13.6], [-1, -14], [-0.6, -12.6], [1.2, -12.8], [2.2, -15.4], [3.6, -15], [3.6, -9]], 0.18); p.add(2, T.STONE, [[1.2, -9], [1.2, -12.8], [2.2, -15.4], [3.6, -15], [3.6, -9]]); shape(p, 2, T.TOWER_D, [[-2, -9], [-2, -11.2], [-1.4, -12], [-0.6, -11.2], [-0.6, -9]], 0.1); for (const [x, y] of [[-3, -10.4], [0, -10.6], [1.6, -10], [2.2, -12], [-3, -12.4]]) line(p, 3, T.HATCH, [[x, y], [x + 0.9, y]], 0.12); // verfallene Wachstube
   p.group(); for (let i = 0; i < 9; i++) shape(p, i, T.STONE_L, rect(-1.8 - i * 0.62, -8.8 + i * 1.1, -0.2 - i * 0.62, -8.4 + i * 1.1), 0.1); stones(p, 6, -5.6, 2, 5, 0.9); stones(p, -8, 2.4, 3, 6, 1);
   for (const [x, y, k, s] of [[2.8, -15.4, 0.5, 1], [-3, -14.4, 0.45, -1], [5.8, -8.4, 0.45, -1]]) bird(p, x, y, k, s, T.TOWER_D); for (const [x, y, k, t] of [[-8, -14.4, 0.7, 0.2], [7.6, -14, 0.6, -0.2], [9.8, -11.6, 0.45, 0.1], [-5.4, -16, 0.45, -0.1]]) wing(p, x, y, k, t, T.TOWER_D);
