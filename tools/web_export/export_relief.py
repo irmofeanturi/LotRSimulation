@@ -2,7 +2,7 @@
 """Höhenmodell der Gebirge für die Web-Karte, gezeichnet von web/js/relief_layer.js.
 
 Schreibt .mapcache/web_vectors/relief.bin, drei Bilder hintereinander:
-  4096 x 2816 uint16  Höhe, geglättet, außerhalb der Gebirge 0
+  4096 x 2816 uint16  Höhe, geglättet, weit weg von Gebirgen nur grob
   2048 x 1408 uint8   wie sehr hier Gebirge ist (0 Ebene, 255 Hochgebirge), mit weichem Rand
   2048 x 1408 uint8   Höhe über dem Talboden der Umgebung
 
@@ -65,8 +65,9 @@ def main():
     # Hochebenen wie Gorgoroth zählen in den Daten als Gebirge, sind aber flach: Dort bleibt der Boden der Karte
     mask = np.clip(berg * 1.5 * np.minimum(np.clip(rel / 2600.0 - 0.25, 0, 1), hang) + huegel * 0.5 * steil * hang - 0.12, 0, 1)
     mask *= 1 - np.clip(weich(wet.astype(np.float32), 1.0) * 2, 0, 1)
-    nah = np.asarray(Image.fromarray((mask > 0.004).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9)).resize(h.shape[::-1], Image.NEAREST)) > 0
-    hoehe = np.where(nah, h, 0)
+    # Umland mit auslaufender Höhe: Fiele sie am Rand auf 0, stünden neue Grate dort auf schwarzen Stufen
+    nah = Image.fromarray((mask > 0.004).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(41)).resize(h.shape[::-1], Image.NEAREST)
+    hoehe = np.where(np.asarray(nah) > 0, h, np.round(h / 256) * 256)
     with open(OUT, "wb") as f:
         f.write(np.clip(hoehe, 0, 65535).astype("<u2").tobytes())
         f.write((mask * 255).astype(np.uint8).tobytes())

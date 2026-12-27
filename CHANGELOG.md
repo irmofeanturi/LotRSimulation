@@ -41,6 +41,18 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.8.1 (2026-12-27) Fels aus der Nähe, weicher Gebirgsrand
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Gebirge mit echten Zügen und Tälern, die nicht gezeichnet wirken.
+- **Warum:** Die sieben Gebirgs-Sitzungen meldeten dieselben Schwächen am gemeinsamen Gelände: fast schwarze Schatten und Schlieren ab 10-fach, schwarze Stufen am Rand der Gebirge, schmale Täler ohne eigene Farbe.
+- **Änderung:**
+  - `web/js/relief_layer.js`: Hang und große Rippen werfen den Schatten, feine Kanten zeichnen nur noch darin. Schatten nah dran heller, Schichtstreifen ab 7-fach leiser, weiche Übergänge für Matten und Wald, Raster der Teilstücke 16 statt 32 Daten-Pixel.
+  - `web/js/relief_shape.js`: Kämme leicht gerundet.
+  - `tools/web_export/export_relief.py`: Das Umland behält seine Höhe, weit weg von Gebirgen nur grob. `relief.bin` ist gepackt rund 9 statt 7 MB groß.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung allein gemessen bestanden (Schieben 6,90 ms, Zoomen 10,43 ms). Angesehen auf einer Vorschau zusammen mit den noch nicht übernommenen elf Zweigen, vor allem in Farbe, je einzelne Ausschnitte in Papier und Nacht. Nicht geprüft: iPhone, iPad, Safari, Bildrate der Web-Karte.
+- **Offen:** Ab etwa 20-fach bleibt der Fels weich. Der Bergboden der Ettenöden endet im Westen noch sichtbar.
+
 ## v3.8.0 (2026-12-27) Echte Bergzüge und Täler
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

@@ -31,7 +31,7 @@ function nearLine(pts, x, y) {
 
 /** Höhenänderung an einer Stelle: [Tausend Höheneinheiten, Anteil Gebirge oder null]. */
 function change(t, x, y) {
-  if (t.kind === "grat") { const [d, h] = nearLine(t.pts, x, y), k = Math.max(0, 1 - d / (t.w * 2)); return [h * k ** 1.5, Math.min(1, k * 2.2)]; }
+  if (t.kind === "grat") { const [d, h] = nearLine(t.pts, x, y), r = t.w * 0.12, k = Math.max(0, 1 - (Math.hypot(d, r) - r) / (t.w * 2)); return [h * k ** 1.5, /* Kamm leicht gerundet */ Math.min(1, k * 2.2)]; }
   if (t.kind === "tal") { const [d, h] = nearLine(t.pts, x, y), k = Math.max(0, Math.min(1, 2 - d / t.w)); return [-h * k * k * (3 - 2 * k), null]; }
   const d = Math.hypot(x - t.at[0], y - t.at[1]);
   if (t.kind === "gipfel") { const k = Math.max(0, 1 - d / t.r); return [t.h * k ** 1.4, Math.min(1, k * 2.2)]; }

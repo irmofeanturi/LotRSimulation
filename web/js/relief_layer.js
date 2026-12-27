@@ -17,7 +17,7 @@ import { shapeTerrain } from "./relief_shape.js";
 
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp";
 const W = 4096, H = 2816, MW = W / 2, MH = H / 2; // Höhe, dann Maske und Höhe über dem Talboden
-const CELL = 32, GW = DATA_W / CELL, GH = DATA_H / CELL; // Raster der Stoffe
+const CELL = 16, GW = DATA_W / CELL, GH = DATA_H / CELL; // Raster der Stoffe
 const LAYERS = 7;
 const UNIT = 1 / 4096; // Höheneinheit im Shader
 
@@ -99,18 +99,20 @@ void main() {
   float rel = mr.y, steep = length(g), hang = smoothstep(0.08, 0.55, steep);
   // Feiner als das Höhenmodell: Grate und Rinnen quer zum Hang, je näher, desto kleiner
   float amp = rough * (0.25 + 0.75 * hang), fine = 0.0, near = 0.0, lines = 0.0;
-  vec2 gg = g;
+  vec2 gg = g, form = g;                                              // form: Hang und große Rippen, sie allein werfen den Schatten
   float cell = 13.0, grain = more.a * 2.0 - 1.0;                       // cell muss überall gleich sein, sonst verzieht sich das Muster zu Streifen
   for (int i = 0; i < 4; i++) {
     float seen = smoothstep(2.5, 8.0, cell * u_px);
     if (seen <= 0.0) break;
     float turn = (noise(v_pos / (cell * 1.7) + float(i) * 31.0) - 0.5) * 1.9, ct = cos(turn), st = sin(turn); // Grate laufen nie schnurgerade
-    vec2 dir = mat2(ct, st, -st, ct) * vec2(-gg.y, gg.x) / max(length(gg), 0.12) * (0.62 + 0.76 * noise(v_pos / (cell * 2.6) + 77.0));
+    vec2 flow = mix(g, gg, i < 2 ? 1.0 : 0.3);                         // Feines folgt dem Hang, nicht den Rinnen davor, sonst entstehen Schlieren
+    vec2 dir = mat2(ct, st, -st, ct) * vec2(-flow.y, flow.x) / max(length(flow), 0.12) * (0.62 + 0.76 * noise(v_pos / (cell * 2.6) + 77.0));
     float own = 0.25 + 1.5 * noise(v_pos / (cell * 2.1) + float(i) * 53.0) * noise(v_pos / (cell * 4.3) + 9.0) * 1.6; // mal kräftig, mal glatt
     vec3 r = gully(v_pos / cell + float(i) * 17.3, dir, facet);
     own *= clamp(1.0 + grain * (i < 2 ? 1.0 : -0.9), 0.3, 1.8);            // grain: über 1 große Rippen, darunter kleinteilig
     gg += r.yz * amp * own * seen * 0.95;
     fine += r.x * amp * own * seen * 0.5;
+    if (i < 2) form = gg;
     if (i > 2) near += r.x * seen;
     float wide = cell * u_px;                                          // Federstriche den Hang hinab, immer etwa gleich fein auf dem Bildschirm
     lines = max(lines, smoothstep(-0.55, -0.9, r.x) * smoothstep(5.0, 9.0, wide) * smoothstep(34.0, 18.0, wide) * smoothstep(0.35, 0.65, own * 0.6));
@@ -122,12 +124,15 @@ void main() {
   float joint = 0.0;
   if (stony > 0.01) {
     vec3 big = plates(q * 0.34 + 5.0, 0.22), mid = plates(q * 0.95 + 31.0, 0.2), tiny = plates(q * 2.7 + 77.0, 0.25);
-    float close = smoothstep(9.0, 20.0, u_px);
-    gg += (big.xy * 1.15 + mid.xy * 0.95 * close + tiny.xy * 0.7 * smoothstep(20.0, 40.0, u_px)) * stony;
-    joint = (big.z * 0.6 + mid.z * 0.5 * close) * stony * noise(q / 3.0 + 21.0);
+    float mids = smoothstep(6.0, 12.0, u_px), closer = smoothstep(11.0, 20.0, u_px);
+    gg += (big.xy * 1.2 + mid.xy * 1.15 * mids + tiny.xy * 0.95 * closer) * stony;
+    joint = (big.z * 0.6 + mid.z * 0.6 * mids + tiny.z * 0.35 * closer) * stony * (0.35 + 0.65 * noise(q / 3.0 + 21.0));
   }
   vec3 n = normalize(vec3(-gg, 1.0));
-  float light = dot(n, normalize(vec3(-0.62, -0.62, 0.62))) / 0.577;  // 1 = ebene Fläche
+  const vec3 SUN = vec3(-0.577, -0.577, 0.577);
+  float light = dot(n, SUN) / 0.577;                                  // 1 = ebene Fläche
+  float close = smoothstep(4.0, 12.0, u_px), broad = dot(normalize(vec3(-mix(g, form, mix(1.0, 0.6, close)), 1.0)), SUN) / 0.577, detail = light - broad;
+  light = broad + detail * mix(1.0, 0.34, close);                     // nah dran zeichnen Kanten nur noch im Schatten, statt ihn zu zerreißen
   float slope = 1.0 - normalize(vec3(-mix(g, gg, 0.35), 1.0)).z;
   float patches = noise(v_pos / 7.0) * 0.6 + noise(v_pos / 2.3 + 9.0) * 0.4;
   float top = rel + fine * 0.10;                                      // Rinnen liegen tiefer als Grate
@@ -136,11 +141,11 @@ void main() {
   vec4 vein = land(6);
   rock = mix(rock, vein.rgb * (0.85 + 0.3 * patches), smoothstep(0.12, -0.12, noise(v_pos / 19.0 + 60.0) * 0.6 + noise(v_pos / 5.0 + 13.0) * 0.4 - 0.12 - vein.a * 0.66) * step(0.004, vein.a) * 0.85);
   float bend = h * 9.0 + noise(v_pos / 11.0) * 2.0;
-  rock *= 1.0 - strata * 0.3 * smoothstep(0.55, 0.95, abs(fract(bend) - 0.5) * 2.0) * hang;
+  rock *= 1.0 - strata * 0.3 * (1.0 - 0.7 * smoothstep(7.0, 14.0, u_px)) * smoothstep(0.55, 0.95, abs(fract(bend) - 0.5) * 2.0) * hang;
   vec3 col = mix(scree.rgb, rock, smoothstep(0.03, 0.16, slope + (patches - 0.5) * 0.08));
   float green = smoothstep(0.09, -0.07, top + slope * 0.30 - meadow + (patches - 0.5) * 0.14);
-  col = mix(col, grass.rgb * (0.90 + 0.2 * patches), green * step(0.004, meadow));
-  float trees = smoothstep(0.05, -0.05, top - meadow * 0.8) * smoothstep(0.42, 0.62, noise(v_pos / 13.0 + 3.0) * 0.75 + noise(v_pos / 4.0) * 0.25 + dense * 0.5 - 0.25) * step(0.004, dense) * (1.0 - smoothstep(0.3, 0.5, slope));
+  col = mix(col, grass.rgb * (0.90 + 0.2 * patches), green * smoothstep(0.0, 0.06, meadow));
+  float trees = smoothstep(0.05, -0.05, top - meadow * 0.8) * smoothstep(0.42, 0.62, noise(v_pos / 13.0 + 3.0) * 0.75 + noise(v_pos / 4.0) * 0.25 + dense * 0.5 - 0.25) * smoothstep(0.0, 0.08, dense) * (1.0 - smoothstep(0.3, 0.5, slope));
   col = mix(col, wood.rgb * (0.72 + 0.6 * noise(v_pos * 1.3)), trees * 0.8);
   float snow = smoothstep(-0.03, 0.05, top - snowLine + (patches - 0.5) * 0.10 - slope * 0.42) * step(snowLine, 0.985);
   float shadow = clamp(1.0 - light, -0.8, 1.0);
@@ -148,10 +153,12 @@ void main() {
   // Licht: Sonnenseite warm, Schattenseite kühl, Talgrund dunkler
   float lit = max(light - 1.0, 0.0), dark = max(shadow, 0.0);
   float sky = dot(n, normalize(vec3(0.5, -0.45, 0.74)));              // Himmelslicht zeichnet auch die Schattenseite
-  col *= 1.0 - (0.68 - 0.26 * snow) * smoothstep(0.0, 1.0, dark);
-  col *= mix(1.0, 0.72 + 0.46 * sky, smoothstep(0.15, 0.7, dark));
+  float depth = mix(0.66, 0.50, close) * (1.0 - 0.14 * u_paper); // nah dran muss man im Schatten noch Fels sehen
+  col *= 1.0 - (depth - 0.38 * depth * snow) * smoothstep(0.0, 1.0, dark);
+  col *= mix(1.0, mix(0.72 + 0.46 * sky, 0.60 + 0.62 * sky, close), smoothstep(0.15, 0.7, dark));
   col += (vec3(1.0, 0.95, 0.82) * mix(1.0, 0.4, u_night) - col) * min(lit * 0.62, 0.40);
   col = mix(col, col * vec3(0.88, 0.95, 1.10), smoothstep(0.0, 0.5, dark) * (1.0 - u_paper));
+  col *= 1.0 + clamp(detail, -0.6, 0.6) * 0.16 * close;                // Kanten im Licht wie im Schatten gleich lesbar
   col *= 1.0 - 0.22 * joint * (1.0 - snow) * smoothstep(0.03, 0.16, slope);
   col *= 1.0 - 0.20 * smoothstep(0.0, -0.6, fine) + 0.04 * near;
   col = mix(col, vec3(0.86, 0.25, 0.08), ember * smoothstep(0.10, 0.0, abs(fine + 0.55)) * hang);
