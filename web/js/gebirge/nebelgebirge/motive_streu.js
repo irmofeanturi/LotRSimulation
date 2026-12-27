@@ -1,12 +1,12 @@
 /** Streu-Elemente im Nebelgebirge: Kleines, das die Hänge aus der Nähe erzählen lässt. Maße in Daten-Pixeln. */
 
-import { TONE as T, blob, chaikin } from "../../hires_art.js";
+import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
 import { line } from "../../hires_kit.js";
-import { any, blocks, fall, GREY, HAZE, SOFT, THIN, windpine } from "./motive_basis.js";
+import { any, blocks, HAZE, SOFT, THIN, windpine } from "./motive_basis.js";
 
 /** Blockhalde, nach unten breiter und gröber. */
 export function scree(p) {
-  for (let i = 0; i < 3; i++) blocks(p, i * any(p, 0.1, 0.4), -1.1 + i * 0.5, 0.8 + i * 0.6, 0.16, 3 + i, GREY, 0.2 + i * 0.09);
+  for (let i = 0; i < 3; i++) blocks(p, i * any(p, 0.1, 0.4), -1.1 + i * 0.5, 0.8 + i * 0.6, 0.16, 3 + i, null, 0.2 + i * 0.09);
 }
 /** Eine bis drei Wetterfichten, darunter auch tote. */
 export function pines(p, v) {
@@ -19,11 +19,28 @@ export function crevasses(p) {
   p.group();
   for (let i = 0; i < 4; i++) { const x = any(p, -0.7, 0.7), y = -0.7 + i * 0.36, l = any(p, 0.5, 1.4); line(p, 0, i % 2 ? T.ROOF_BD : T.ROOF_B, chaikin([[x - l, y + 0.12], [x, y - 0.1], [x + l, y + 0.14]], 1, false), 0.17, 0.04, THIN); line(p, 1, T.SNOW, [[x - l * 0.7, y + 0.18], [x, y + 0.03], [x + l * 0.7, y + 0.2]], 0.08, 0.03); }
 }
-/** Rinnsal über Felsstufen. */
-export function rill(p) {
-  const a = any(p, -0.3, 0.3);
-  p.group(); p.add(0, T.ROCK_D, chaikin([[-0.4, -3.1], [0.35, -3.4], [0.6, -0.4], [0.1, 0], [-0.55, -0.4]], 1), HAZE);
-  fall(p, [[0, -3.3], [a, -2.1], [-a * 0.7, -1.1], [a * 0.5, -0.1]], 0.14, 0.3);
+/** Talwiese: weicher, grüner Grund, der das enge Tal vom trockenen Vorland abhebt. */
+export function meadow(p, v) {
+  p.add(0, v % 2 ? T.GRASS : T.HILL_M, blob(0, 0, 21, 6.5, 20, p.rng, 0.2), fx({ soft: true, a: 0.68 }));
+  p.add(1, T.GRASS_L, blob(any(p, -6, 6), any(p, -1.5, 1.5), 11, 3, 16, p.rng, 0.25), fx({ soft: true, a: 0.4 }));
+}
+/** Kiesbank am Bergbach: helle Zunge aus Sand und Geröll, am Rand Schwemmholz. */
+export function gravel(p, v) {
+  p.group(); p.add(0, T.SAND, blob(0, 0, 2.3, 0.55, 14, p.rng, 0.22), fx({ soft: true, a: 0.6 })); p.add(1, T.STONE_L, blob(0.2, -0.05, 1.6, 0.32, 13, p.rng, 0.25), SOFT);
+  for (let i = 0; i < 16; i++) { const x = any(p, -1.8, 1.8), y = any(p, -0.3, 0.32), r = any(p, 0.07, 0.2); p.add(2, T.ROCK_D, blob(x + 0.03, y + 0.04, r, r * 0.6, 7, p.rng, 0.1), THIN); p.add(3, i % 3 ? T.STONE : T.STONE_L, blob(x, y, r, r * 0.6, 7, p.rng, 0.1)); }
+  if (v % 2) line(p, 4, T.BARK_L, [[-1.2, 0.15], [-0.2, -0.12], [0.6, 0.02]], 0.14, 0.05);
+}
+/** Auwald im Talgrund: Erlen und Weidenbüsche dicht beieinander, unten Hochstauden. */
+export function alders(p, v) {
+  p.group(); p.add(0, T.GRASS, blob(0, 0, 3.2, 0.7, 13, p.rng, 0.2), HAZE);
+  const n = 3 + (v % 3);
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * 1.35 + any(p, -0.3, 0.3), y = any(p, -0.35, 0.3), h = any(p, 1.7, 3.1), r = h * 0.3;
+    p.group();
+    for (const d of [-0.14, 0.12]) line(p, 0, T.BARK_D, [[x + d * 0.4, y], [x + d * h, y - h * 0.6]], 0.17, 0.07);
+    for (const [a, b, q] of [[-0.55, 0.62, 0.8], [0.5, 0.58, 0.8], [0.02, 0.86, 1]]) { p.add(1, T.LEAF_D, blob(x + a * r, y - h * b, r * q, r * q * 0.8, 12, p.rng, 0.28)); p.add(2, T.LEAF_M, blob(x + a * r - r * 0.2, y - h * b - r * 0.18, r * q * 0.62, r * q * 0.42, 10, p.rng, 0.3), SOFT); }
+  }
+  p.group(); for (let i = 0; i < 9; i++) { const x = any(p, -2.6, 2.6); line(p, 0, i % 3 ? T.LEAF_M : T.LEAF_L, [[x, 0.35], [x + any(p, -0.2, 0.2), any(p, -0.5, -0.1)]], 0.11, 0.03); }
 }
 /** Abgenagte Knochen, dabei ein rostiger Klingenrest. */
 export function bones(p, v) {

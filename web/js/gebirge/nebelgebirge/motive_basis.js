@@ -1,5 +1,5 @@
 /**
- * Bausteine der Motive im Nebelgebirge: Fels ohne Sockel, fallendes Wasser, Schnee und eigene Figuren.
+ * Bausteine der Motive im Nebelgebirge: Felsstufen in der Farbe des Hangs, fallendes Wasser, Schnee und eigene Figuren.
  * Alles in Daten-Pixeln (scale 1): Ein Mensch ist etwa 2,3 hoch. Licht von links oben.
  */
 
@@ -9,42 +9,47 @@ import { line, offset, shape } from "../../hires_kit.js";
 export const any = (p, a, b) => a + p.rng() * (b - a);
 export const HAZE = fx({ soft: true, a: 0.5 }), THIN = fx({ a: 0.55 }), VEIL = fx({ a: 0.75, feather: 0.25 }), SOFT = fx({ a: 0.8, feather: 0.5 }), GLOWING = fx({ soft: true, a: 0.7 });
 
-export const GREY = [T.ROCK_M, T.ROCK_L, T.ROCK_D], PALE = [T.STONE_L, T.WHITE, T.STONE], RED = [T.ROCK_M, T.SAND_D, T.ROOF_RD], BLACK = [T.ROCK_M, T.STONE, T.ROCK_D];
+export const GREY = [T.ROCK_M, T.ROCK_L, T.ROCK_D], PALE = [T.STONE_L, T.WHITE, T.STONE];
+
+/** Fels in der Farbe des Hangs, auf dem das Motiv steht. Im Schaukasten ohne Hang grau. */
+export const rockOf = (p) => (p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : GREY);
 
 /**
- * Felsrippe aus dem Hang: top ist die Kammlinie [[x, y], ...] von links nach rechts. Der Körper fällt bis `base` und löst
- * sich dort auf. Jeder Zacken bekommt eine helle linke und eine dunkle rechte Seite.
+ * Felsstufe im Hang: eine Abbruchkante mit Wand darunter, kein eigener Berg. Sie beginnt und endet flach, der Fuß löst sich
+ * im Hang auf. x0 bis x1 breit, top ist die Kante, base der Fuß. o.a: Deckkraft der Fläche, klein, wo der Hang bewachsen ist.
  */
-export function rib(p, top, base, tones = GREY, o = {}) {
-  const pts = top.flatMap((q, i) => { const n = top[i + 1]; return n ? [q, [lerp(q[0], n[0], any(p, 0.35, 0.65)), lerp(q[1], n[1], 0.5) + any(p, -0.12, 0.12) * Math.abs(n[0] - q[0])]] : [q]; });
-  const high = Math.min(...pts.map((q) => q[1])), foot = { y: base, len: (base - high) * (o.fade ?? 0.8) }, f = fx({ foot }), dim = fx({ a: 0.8, foot });
-  const first = pts[0], last = pts[pts.length - 1], h = base - high;
-  const ring = [...pts, [last[0] + h * 0.12, last[1] + (base - last[1]) * 0.45], [last[0] + h * 0.3, base], [first[0] - h * 0.3, base], [first[0] - h * 0.1, first[1] + (base - first[1]) * 0.5]];
+export function wall(p, x0, x1, top, base, o = {}) {
+  const [L, H, D] = o.tones ?? rockOf(p), W = x1 - x0, h = base - top, n = Math.max(4, Math.round(W / 1.5)), edge = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, s = Math.abs(2 * t - 1) ** 2.6;
+    edge.push([x0 + W * t + (i && i < n ? any(p, -0.35, 0.35) : 0), top + h * 0.85 * s + (i % 2 ? any(p, 0, 0.16) : any(p, -0.1, 0.02)) * h * (1 - s)]);
+  }
+  const foot = { y: base + h * 0.12, len: h * 0.7 }, mid = (x0 + x1) / 2;
+  // Umriss ohne gerade Seiten: oben die Kante, nach unten schmaler und wellig, wie ein Felsband im Hang
+  const low = Array.from({ length: 7 }, (_, i) => { const t = 1 - i / 6; return [mid + (t - 0.5) * W * 0.62, base - h * (0.05 + 0.3 * Math.abs(2 * t - 1) ** 2) + any(p, -0.12, 0.1) * h]; });
+  const body = chaikin([...edge.filter((_, i) => Math.abs(2 * (i / n) - 1) < 0.85), ...low], 2);
   p.group();
-  p.add(0, T.INK, offset(ring, o.ink ?? 0.05), dim);
-  p.add(1, tones[0], ring, f);
-  for (let i = 1; i < pts.length - 1; i++) {
-    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
-    if (b[1] > a[1] || b[1] >= c[1]) continue; // nur Gipfel
-    let k = i + 1; while (k < pts.length - 1 && pts[k + 1][1] >= pts[k][1]) k++;
-    let j = i - 1; while (j > 0 && pts[j - 1][1] >= pts[j][1]) j--;
-    const drop = base - b[1], s = any(p, -0.1, 0.12) * drop, mid = [b[0] + s, b[1] + drop * 0.45], low = [b[0] - s * 0.4, base];
-    p.add(2, tones[2], [b, ...pts.slice(i + 1, k + 1), [pts[k][0], base], low, mid], f);
-    p.add(2, tones[1], [b, ...pts.slice(j, i).reverse(), [lerp(pts[j][0], b[0], 0.4), b[1] + drop * 0.42], [lerp(pts[j][0], b[0], 0.75), b[1] + drop * 0.3]], dim);
-    line(p, 3, T.INK, [b, mid, [low[0], base - drop * 0.25]], 0.1, 0.02, THIN);
+  p.add(0, D, body, fx({ soft: true, a: o.a ?? 0.5, foot }));
+  p.add(1, L, body, fx({ soft: true, a: o.a ?? 0.5, foot }));
+  for (let i = 1; i < n; i++) { // Wandfelder: Schatten rechts jeder Kante, verschieden tief
+    const [ax, ay] = edge[i], [bx, by] = edge[i + 1], d = base - ay, k = any(p, 0.45, 0.95), s = any(p, -0.12, 0.12) * W * 0.1;
+    if (p.rng() < 0.7) p.add(2, D, [[ax, ay], [bx, by], [lerp(ax, bx, 0.7) + s, ay + d * k * 0.6], [lerp(ax, bx, 0.35) + s * 1.4, ay + d * k]], fx({ a: 0.7, feather: 0.3, foot }));
+    line(p, 3, T.INK, [[ax, ay], [ax + s * 0.6, ay + d * 0.4], [ax + s, ay + d * any(p, 0.55, 0.85)]], 0.1, 0.02, THIN);
+    if (p.rng() < 0.5) { const y = ay + d * any(p, 0.25, 0.6); line(p, 4, H, [[ax - 0.5, y], [ax + any(p, 0.3, 0.9), y - 0.08]], 0.13, 0.03, THIN); } // Bänder
   }
-  const n = Math.round((last[0] - first[0]) * 0.8);
-  for (let i = 0; i < n; i++) { // Klüfte
-    const u = pts[Math.floor(p.rng() * (pts.length - 2)) + 1], y = u[1] + any(p, 0.2, 0.55) * (base - u[1]), x = u[0] + any(p, -0.5, 0.5);
-    line(p, 3, T.INK, [[x, y], [x + any(p, -0.15, 0.2), y + any(p, 0.3, 0.8)], [x + any(p, -0.1, 0.3), y + any(p, 0.8, 1.4)]], 0.07, 0.02, THIN);
-  }
-  if (o.snow) for (let i = 1; i < pts.length - 1; i++) {
-    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]]; if (b[1] > a[1] || b[1] >= c[1]) continue;
-    const d = o.snow * (base - b[1]);
-    p.add(4, T.SNOW, [b, [lerp(b[0], a[0], 0.8), lerp(b[1], a[1], 0.8)], [b[0] - d * 0.22, b[1] + d * 0.7], [b[0] - d * 0.05, b[1] + d * 0.5], [b[0] + d * 0.04, b[1] + d]]);
-    p.add(4, T.SNOW_S, [b, [lerp(b[0], c[0], 0.8), lerp(b[1], c[1], 0.8)], [b[0] + d * 0.3, b[1] + d * 0.8], [b[0] + d * 0.16, b[1] + d * 0.55], [b[0] + d * 0.04, b[1] + d]]);
-  }
+  const m = edge.slice(1, -1);
+  line(p, 5, H, m.map(([x, y]) => [x, y - 0.03]), 0.2, 0.06, THIN);
+  if (o.snow) line(p, 6, T.SNOW, m.map(([x, y]) => [x, y - 0.12]), 0.34, 0.1);
   p.group();
+  return edge;
+}
+
+/** Gumpe am Fuß eines Falls: kleines Becken mit Gischt, aus dem der Bach der Karte weiterläuft. */
+export function pool(p, x, y, r) {
+  p.group();
+  p.add(0, rockOf(p)[2], blob(x, y, r * 1.35, r * 0.62, 14, p.rng, 0.14), SOFT);
+  p.add(1, T.WATER, blob(x, y, r, r * 0.42, 14, p.rng, 0.08)); p.add(2, T.WATER_L, blob(x - r * 0.1, y - r * 0.05, r * 0.7, r * 0.24, 12, p.rng, 0.1), VEIL);
+  p.add(3, T.FOAM, blob(x, y - r * 0.18, r * 0.5, r * 0.17, 11, p.rng, 0.2), SOFT);
 }
 
 /** Wasser, das von Stufe zu Stufe fällt. pts: Lauf von oben nach unten, w0 und w1 die Breite. */
@@ -59,7 +64,8 @@ export function fall(p, pts, w0, w1) {
 }
 
 /** Lose Blöcke, eckig, mit dunkler rechter Seite. */
-export function blocks(p, x, y, rx, ry, n, tones = GREY, size = 0.5) {
+export function blocks(p, x, y, rx, ry, n, tones = null, size = 0.5) {
+  tones ??= rockOf(p);
   p.group();
   Array.from({ length: n }, () => [x + (p.rng() + p.rng() - 1) * rx, y + (p.rng() - 0.5) * 2 * ry, size * (0.35 + p.rng() ** 2)]).sort((a, b) => a[1] - b[1]).forEach(([a, b, s], i) => {
     const j = () => any(p, -0.16, 0.16) * s, q = [[a - s, b], [a - s * 0.7 + j(), b - s * 0.75 + j()], [a + j(), b - s * 1.05 + j()], [a + s * 0.75, b - s * 0.6 + j()], [a + s, b]];
