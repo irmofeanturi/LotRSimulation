@@ -11,6 +11,29 @@ import { KALK, LEHM, any, awning, between, block, cast, hearth, hung, jars, long
 import { regionOf, rowAt } from "../../regions.js";
 import { camel, orc, ox, prints, ruts, southron, steppeHorse, thrall, tube } from "./wesen.js";
 
+/**
+ * Orte, die seit dem neuen Gelände am Steilhang lägen: alte Stelle -> Talboden oder Hangfuß daneben. Gezeichnet wird am neuen Platz.
+ * Nur Sorten, bei denen jeder Ort sein eigenes Bild hat (hires_stamps.js). Die Dörfer im mittleren Harad teilen sich Bilder,
+ * eine Verschiebung träfe dort auch die Nachbarn.
+ */
+const INS_TAL = [
+  [4819, 2035, 4805, 2029], [4572, 2176, 4582, 2147], [4529, 2242, 4524, 2268], // Nurn
+  [4265, 1701, 4270, 1690], [4348, 1723, 4351, 1715], [4355, 1774, 4328, 1769], [4538, 1826, 4518, 1839], [4447, 1884, 4435, 1879], [4518, 1894, 4524, 1908], // Lager in Mordor
+  [4308, 1957, 4308, 1990], [4272, 1970, 4272, 2003], [4189, 1976, 4177, 1981], [4768, 2002, 4771, 1988],
+  [5266, 2167, 5262, 2189], [4299, 2298, 4295, 2302], [3847, 2678, 3869, 2682], [5004, 3075, 5025, 3079], [4937, 3208, 4937, 3190],
+];
+/** Schiebt die fertige Zeichnung an ihren Platz im Tal. base: Maßstab der Sorte aus hires_small.js. */
+export const insTal = (draw, base) => (p, v, o) => {
+  draw(p, v, o);
+  const ort = o && INS_TAL.find(([x, y]) => Math.abs(o.x - x) < 1.5 && o.y < y + 1.5 && o.y > y - 14); // o.y ist schon um die Höhe gehoben
+  if (!ort) return;
+  const k = base * (0.85 + 0.15 * (o.scale ?? 1)), dx = (ort[2] - o.x) / k, dy = (ort[3] - o.y) / k;
+  for (const q of p.items.values()) {
+    q.polys = q.polys.map((ring) => ring.map(([x, y]) => [x + dx, y + dy]));
+    if (q.fx?.foot) q.fx = { ...q.fx, foot: { ...q.fx.foot, y: q.fx.foot.y + dy } };
+  }
+};
+
 const BARAD_DUR = [4380, 1802];
 /** Das Leitmotiv: Von jedem Ort, der Sauron dient, führen Rillen auf Barad-dûr zu. */
 function tribute(p, o, len = 13, x0 = 0, y0 = 2) {

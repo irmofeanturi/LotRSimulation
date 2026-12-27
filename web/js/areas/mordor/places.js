@@ -1,14 +1,19 @@
 /** Benannte Orte, Bereich Mordor, Rhun und Harad. Aufbau und Koordinaten: siehe hires_places.js. */
 
 import { deadMarshes } from "../../hires_marsh.js";
-import { TONE as T, chaikin, fx, lerp, ribbon } from "../../hires_art.js";
+import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
 import {
   rect, oval, shape, line, MAT, courses, opening, tower, wall, tufts, soil, water,
-  pond, cliff, DARK_ROCK, crag, nature,
+  pond, cliff, nature,
 } from "../../hires_kit.js";
 import { HELL, KALK, LEHM, SCHWARZ, awning, block } from "./bau.js";
 import { ruts, southron, tube } from "./wesen.js";
-import { haradVillage, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
+import { haradVillage, insTal, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
+
+/** Fels der Hänge ringsum (ranges.js: stoneAt). Benannte Orte bekommen ihn nicht von selbst. */
+const HANG = { l: T.ASH, d: T.MORD_M, hi: T.STONE };
+/** Felsschulter in der Farbe des Hangs, der Fuß läuft weit aus. Den Berg dahinter macht das Gelände. */
+function schulter(p, outline, split) { const alt = p.stone; p.stone = HANG; cliff(p, outline, split); p.stone = alt; }
 
 const ROT = fx({ a: 0.3 }), SEEP = fx({ a: 0.5 }), HALO = fx({ soft: true, a: 0.55 });
 /** Kaltes Licht in einer Öffnung, dazu ein schwacher Schein auf dem Stein direkt daneben. */
@@ -41,6 +46,9 @@ function deadHouse(p, x, y, w, h) {
   if (p.rng() < 0.6) corpse(p, 3, x - w * 0.15, y - h * 0.48, w * 0.24, h * 0.34); else p.add(3, T.INK, rect(x - w * 0.24, y - h * 0.74, x - w * 0.04, y - h * 0.46));
 }
 function minasMorgul(p) {
+  // Die Stadt lehnt am Talschluss: Rechts und links läuft die unterste Mauer in den Fels
+  schulter(p, [[-19, 2.4], [-17, -1.4], [-14.6, -4.8], [-11.6, -6.6], [-9, -6], [-8.4, 0], [-9, 2.4]], -13.4);
+  schulter(p, [[9, 2.4], [8.6, -5.4], [11, -8.4], [13.6, -7], [16.2, -3.6], [18.6, -1.6], [20.4, 2.4]], 11.4);
   soil(p, 0, 2.6, 16, 3.6, T.MORD_M); tufts(p, 0, 2.8, 16, 3.4, T.GHOST_D);
   p.group(); shape(p, 0, T.MORD_M, [[-10, 1], [-8.4, -5], [-6, -8.4], [-3.4, -12], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]], 0.24); p.add(2, T.MORD_D, [[1, 1], [2, -12.4], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]]); // Felsstufe unter der Stadt
   yard(p, 0, -0.4, 12.2, 3, 3.8); yard(p, 0, -4, 8.8, 2.4, 3.4); yard(p, 0.3, -8.2, 5.4, 1.6, 3.2);
@@ -64,7 +72,10 @@ function minasMorgul(p) {
   shape(p, 0, T.ROCK_D, [[-2.6, 2.8], [-2.4, -2.4], [-1.5, -3.6], [-1.1, -2.4], [1.1, -2.4], [1.6, -3.7], [2.5, -2.4], [2.7, 2.8]], 0.24); p.add(2, T.MORD_M, [[1.2, 2.8], [1.1, -2.4], [1.6, -3.7], [2.5, -2.4], [2.7, 2.8]]);
   opening(p, 2, 0, 2.8, 2.5, 4.4, T.INK, true, T.MORD_M); for (const x of [-0.8, -0.25, 0.3, 0.85]) p.add(4, T.ROCK_D, [[x - 0.17, 0.1 - (0.9 - Math.abs(x)) * 1.1], [x + 0.17, 0.1 - (0.9 - Math.abs(x)) * 1.1], [x, 1 - (0.9 - Math.abs(x)) * 0.8]]);
   // Brücke über den Morgulduin, an beiden Enden verstümmelte Figuren
-  water(p, ribbon(chaikin([[-16, 5.8], [-6, 4.6], [5, 6], [16, 4.8]], 2, false), 2.2, 2.2), 0, 5.2, 13, 0.8);
+  // Eigene Wasserfläche statt water(): Die Uferlinie aus shore.js stammt vom alten Lauf und stünde links als Spitze über dem Bach
+  p.group(); const bach = [[-18.6, 1.6, 0.7], [-15.4, 1.6, 1], [-11.8, 2.9, 1.3], [-7, 4.6, 1.8], [-1, 5.3, 2], [6, 5.1, 1.7], [12, 3.9, 1], [17.6, 1.8, 0.3]];
+  p.add(0, T.MORD_D, tube(bach.map(([x, y, w]) => [x, y - 0.15, w * 1.25]), 2), SEEP); p.add(1, T.WATER, tube(bach, 2));
+  for (let i = 0; i < 12; i++) { const u = p.rng() * 6.9, [a, b] = [bach[Math.floor(u)], bach[Math.floor(u) + 1]], f = u % 1, x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f) + (p.rng() - 0.5) * 0.8; line(p, 2, i % 3 ? T.WATER_L : T.GHOST, [[x - 0.8, y], [x + 0.8, y - 0.08]], 0.15, 0.05); }
   p.group();
   shape(p, 0, T.STONE, [[-1.2, 2.7], [1.2, 2.7], [1.9, 7.4], [-1.9, 7.4]], 0.22); p.add(2, T.ROCK_D, [[0.3, 2.7], [1.2, 2.7], [1.9, 7.4], [0.5, 7.4]]);
   for (const s of [-1, 1]) line(p, 3, s > 0 ? T.MORD_M : T.STONE_L, [[s * 1.15, 2.7], [s * 1.85, 7.4]], 0.34);
@@ -79,7 +90,8 @@ function minasMorgul(p) {
 }
 
 function cirithUngol(p) {
-  cliff(p, [[-19, 3], [-17, -8], [-12, -17], [-8, -21], [-5, -13], [-1, -10], [3, -13], [8, -24], [12, -18], [16, -9], [19, 3]], -2, DARK_ROCK);
+  schulter(p, [[-20, 3], [-18.4, -1.6], [-16.6, -6.4], [-13.4, -10.4], [-9.8, -13], [-6, -12.2], [-3, -8.6], [0, -6.4], [2, 3]], -9.4); // trägt die Stiegen
+  schulter(p, [[-2, 3], [-0.6, -5], [2.4, -7.6], [9.4, -8], [13.4, -5.6], [16.6, -2.6], [20, 3]], 6); // Sporn unter dem Turm, der Berg dahinter ist Gelände
   // Stiegen im Fels
   p.group();
   for (let i = 0; i < 17; i++) shape(p, 0, i % 2 ? T.ASH : T.STONE, rect(-9.5 + i * 0.42 - (i > 9 ? (i - 9) * 0.84 : 0), 2 - i * 0.78, -7.5 + i * 0.42 - (i > 9 ? (i - 9) * 0.84 : 0), 2.5 - i * 0.78), 0.1);
@@ -102,7 +114,9 @@ function cirithUngol(p) {
 
 const RUST = fx({ a: 0.55 }), FIRE = [0.5, 0.35].map((a) => fx({ soft: true, a }));
 function blackGate(p) {
-  crag(p, -18, 2, 10, 20, "mordor"); crag(p, 18, 2, 10, 21, "mordor");
+  // Die Mauer endet im Fels: zwei Schultern, die in die Hänge der Kette auslaufen
+  schulter(p, [[-31, 3.4], [-28, 0.4], [-24.6, -2.2], [-21.8, -6.6], [-18.6, -8.4], [-15.6, -12.6], [-12.4, -11.4], [-10, -6], [-10, 3.4]], -18);
+  schulter(p, [[10, 3.4], [10, -6], [12.8, -12], [15.4, -11.2], [18, -13.2], [21, -8], [24.4, -5.4], [27.4, -1], [32, 3.4]], 16.6);
   soil(p, 0, 3, 20, 4, T.MORD_M);
   // Wall aus zwei Lagen: unten geböschter Fels, darüber Quader
   p.group();
@@ -204,4 +218,4 @@ export const PLACES = {
 };
 
 /** Eigene Fassungen der namenlosen Orte im Bereich, siehe doerfer.js. */
-export const SMALL = { village_harad: haradVillage, village_rhun: rhunVillage, village_nurn: nurnVillage, orc_camp: orcLager };
+export const SMALL = { village_harad: insTal(haradVillage, 0.7), village_rhun: insTal(rhunVillage, 0.7), village_nurn: insTal(nurnVillage, 0.74), orc_camp: insTal(orcLager, 0.6) };
