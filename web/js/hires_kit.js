@@ -19,6 +19,7 @@ export class Pen {
     this.top = -1;
     this.items = new Map();
     this.shore = null; // Lage am echten Wasser, siehe shore.js
+    this.stone = null; // Fels der Gegend { l, d, hi }, damit Motive im Gebirge dieselbe Farbe haben wie der Hang
     this.range = null; // Bergform der Gegend, siehe crag() und cliff()
   }
   group() { this.base = this.top + 1; return this; }
@@ -369,7 +370,7 @@ export function waterfall(p, x, y0, y1, w) {
 }
 
 /** Felsmasse aus grobem Umriss, gezeichnet wie die Berge ringsum: gebrochener Grat, Klüfte, helle Platten. split = x-Lage der Lichtkante. */
-export function cliff(p, outline, split, m = ROCK_OF[p.range?.tones] ?? ROCK_OF.rock) {
+export function cliff(p, outline, split, m = p.stone ?? ROCK_OF[p.range?.tones] ?? ROCK_OF.rock) {
   p.group();
   const ring = outline.flatMap((a, i) => {
     const b = outline[(i + 1) % outline.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.8));
@@ -377,7 +378,7 @@ export function cliff(p, outline, split, m = ROCK_OF[p.range?.tones] ?? ROCK_OF.
   });
   const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = x1 - x0, H = y1 - y0;
-  const f = y1 > 0 ? fx({ foot: { y: y1, len: Math.min(6, H * 0.3) } }) : null;
+  const f = y1 > 0 ? fx({ foot: { y: y1, len: p.stone ? H * 0.55 : Math.min(6, H * 0.3) } }) : null; // im Gebirge geht der Fuß in den Hang über
   const span = (x) => { // oberer und unterer Rand an der Stelle x
     const cut = [];
     ring.forEach(([ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length]; if (ax > x !== bx > x) cut.push(ay + ((x - ax) / (bx - ax)) * (by - ay)); });

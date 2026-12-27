@@ -473,15 +473,8 @@ function buildBaradDur(sink, rng) {
 
 /** (px, py) ist der Gipfel mit dem Feuer. Zwei Rücken binden den Berg an das Gebirge, keiner reicht bis ans Feuer. */
 function buildBeaconPeak(acc, px, py, rng) {
-  const foot = py + 26, s = rng() < 0.5 ? -1 : 1, any = (a, b) => a + rng() * (b - a);
-  buildMassif(acc, 0, { form: "shoulder" }, { px: px + s * any(12, 16), baseY: foot - 2.5, hw: any(12, 15), H: any(14, 17) }, rng);
-  buildMassif(acc, 10, { form: "beacon" }, { px, baseY: foot, hw: any(17, 21), H: 24.5 }, rng);
-  buildMassif(acc, 20, { form: "shoulder" }, { px: px - s * any(9, 13), baseY: foot + 2.5, hw: any(9, 12), H: any(8, 11) }, rng);
-  // Felsabsatz: gehört zum Berg, darum in dessen Tönen, ohne Kontur nach unten und mit unregelmäßiger Kante
-  const at = (pts) => pts.map(([x, y]) => [px + x * s, py + y]), W = 0.66; // W: Breite des Stoßes gegenüber dem Absatz
-  acc.add(30, TONE.ROCK_M, at([[-4.6, 5.4], [-3.9, 3.4], [-2.9, 2.5], [-1.4, 2.1], [0.6, 2.4], [2.2, 2], [3.3, 2.9], [4.1, 4.4], [4.9, 6.2], [1.6, 4.6], [-1.2, 5.6]]));
-  acc.add(31, TONE.ROCK_D, at([[0.8, 2.6], [2.2, 2], [3.3, 2.9], [4.1, 4.4], [4.9, 6.2], [2.7, 4.7], [1.9, 3.5]]));
-  acc.add(32, TONE.INK, ribbon(at([[-3.9, 3.4], [-2.9, 2.5], [-1.4, 2.1], [0.6, 2.4], [2.2, 2], [3.3, 2.9], [4.1, 4.4]]), 0.22, 0.12));
+  const s = rng() < 0.5 ? -1 : 1, any = (a, b) => a + rng() * (b - a); // den Berg darunter macht das Gelände, siehe SPITZEN in export_gebirge.py
+  const at = (pts) => pts.map(([x, y]) => [px + x * s, py + y]), W = 0.66; // W: Breite des Stoßes
   // Holzstoß: geschichtete Scheite, längs und quer im Wechsel, daran gelehnte Stangen und Reisig
   const log = (sub, a, b, w, tone = TONE.BARK) => {
     const path = at([[a[0] * W, a[1]], [b[0] * W, b[1]]]);

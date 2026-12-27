@@ -3,9 +3,14 @@
  * Führt zusammen, was die eigenen Dateien daneben (nah_*.js) beitragen. Felder: ../README.md, Abschnitt „nah.js“.
  */
 
-export const DETAILS = [];
-export const SCATTER = [];
+import { PLACES, SMALL } from "./nah_orte.js";
+import { REDRAW } from "./nah_szenen.js";
+import { WEST } from "./nah_west.js";
+import { OST } from "./nah_ost.js";
+import { NEU } from "./nah_neu.js";
+import { NEU3 } from "./nah_neu3.js";
+import { SCATTER } from "./nah_streu.js";
+
+export const DETAILS = [...WEST, ...OST, ...NEU, ...NEU3];
 /** Vorhandenes Motiv dieses Bereichs ändern: { "id": { x, y, scale, draw … } }, streichen: { "id": { gone: true } }. */
-export const REDRAW = {};
-export const PLACES = {};
-export const SMALL = {};
+export { PLACES, REDRAW, SCATTER, SMALL };

@@ -191,7 +191,7 @@ Several AI models can work on the web map in parallel. Each package is a task ac
 - `/bereich.html?area=<area or package>` on the web map server shows all its drawings and checks their data.
 - `/modelle.html` shows which AI model built what: packages, areas, steps, logs and shared versions. `python tools/modelle.py` prints the same.
 - If scattered details are missing after an update, run `python tools/web_export/export_ground.py` once.
-- If the mountains look like single drawn peaks instead of ranges with ridges and valleys, run `python tools/web_export/export_relief.py` once.
+- If the mountains look like single drawn peaks instead of ranges with ridges and valleys, run `python tools/web_export/export_gebirge.py` once (about a minute).
 
 ### Fixed places, roads and routes
 

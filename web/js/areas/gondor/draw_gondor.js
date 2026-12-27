@@ -2,7 +2,7 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { cliff, domeRing, line, oval, path, rect, rubble, ROCK_OF, shape, smoke, soil, tufts, water } from "../../hires_kit.js";
-import { blossoms, folk, log, mound, rider, steed, oldStone } from "./figures.js";
+import { blossoms, folk, log, mound, rider, steed, sub, oldStone } from "./figures.js";
 
 /** Der sitzende Steinkönig am Scheideweg: ein roher Block mit verschmiertem Auge statt des Hauptes, das am Weg liegt. */
 export function crossroadsKing(p) {
@@ -195,7 +195,6 @@ export function rammas(p) {
 
 /** Elendils Grab: ein niedriger grüner Hügel voll weißer Sterne, davor ein schwarzer Stein. */
 export function halifirien(p) {
-  mound(p, 0, 1.6, 11.5, 5.4, T.HILL_L);
   p.group();
   for (let i = 0; i < 9; i++) { // verwitterte Stufen den Hang hinauf
     const y = 1.6 - i * 0.42, x = 7.4 - i * 0.55 + Math.sin(i * 1.3) * 0.5;
@@ -212,7 +211,7 @@ export function halifirien(p) {
 
 /** Brunnenhof der Veste: der dürre Weiße Baum am Wasser, zwei Wächter in Schwarz. Steht im Stadtbild (places.js). */
 export function courtTree(p, x, y) {
-  p.group(); shape(p, 0, T.TOWER_M, [[x - 2.3, y], [x - 2.3, y - 3.4], [x - 1.4, y - 4.8], [x, y - 5.3], [x + 1.4, y - 4.8], [x + 2.3, y - 3.4], [x + 2.3, y]], 0.12); // dunkle Nische, damit der helle Baum vor dem Turm steht
+  p.group(); shape(p, 0, T.STONE, [[x - 2.1, y], [x - 2.1, y - 3.9], [x - 1.3, y - 4.9], [x, y - 5.4], [x + 1.3, y - 4.9], [x + 2.1, y - 3.9], [x + 2.1, y]], 0.1); p.add(2, T.ROCK_M, [[x - 1.75, y], [x - 1.75, y - 3.7], [x - 1.1, y - 4.55], [x, y - 5], [x + 1.1, y - 4.55], [x + 1.75, y - 3.7], [x + 1.75, y]]); // Steinnische, damit der helle Baum vor dem Turm steht
   p.group(); shape(p, 0, T.STONE_L, oval(x, y, 2.3, 0.6, 16), 0.14); p.add(2, T.WATER, oval(x, y, 1.6, 0.36, 14));
   p.group();
   const branch = (pts, w0, w1) => { const at = pts.map(([a, b]) => [x + a, y + b]); line(p, 0, T.INK, at, w0 + 0.3, w1 + 0.22); line(p, 1, T.WHITE, at, w0, w1); };
@@ -223,7 +222,6 @@ export function courtTree(p, x, y) {
 
 /** Holzstoß eines Leuchtfeuers mit Wachhütte, die Wächter halten Ausschau. */
 export function beaconPile(p) {
-  mound(p, 0, 1.2, 9.4, 4, T.HILL_L);
   p.group();
   for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) {
     const y = -2.4 - r * 1.15, w = 4.4 - r * 0.6;
@@ -382,7 +380,8 @@ export function baldor(p) {
   p.group(); shape(p, 0, T.STONE_L, [[-2.7, -7.2], [-2.4, -8.1], [3.4, -8.1], [3.7, -7.2]], 0.14); // Sturz
   p.group(); for (const k of [[[0.9, -5.4], [1.3, -4.4]], [[1.2, -5.5], [1.6, -4.6]], [[0.9, -3.3], [1.5, -2.6]], [[1.3, -3.5], [1.8, -2.9]]]) line(p, 0, T.WHITE, k, 0.11, 0.04); // Kratzspuren
   p.group();
-  soil(p, -1, 0.9, 5.6, 1.1, T.HATCH);
+  const rock = p;
+  p = sub(p, 0.1, 0.5, 0.42); // der Tote im Maß der Tür
   const bone = (pts, w = 0.34) => { line(p, 0, T.INK, pts, w + 0.24, w * 0.8 + 0.2); line(p, 1, T.WHITE_D, pts, w, w * 0.8); };
   const hand = (x, y) => { for (const [a, b] of [[0.95, -0.75], [1.15, -0.2], [1.05, 0.35]]) bone([[x, y], [x + a * 0.55, y + b * 0.5 - 0.15], [x + a, y + b]], 0.14); };
   p.group(); bone([[-2.9, -0.8], [-4.6, 0.2]], 0.36); bone([[-4.6, 0.2], [-5.6, 1.1]], 0.26); // abgewandtes Bein, nach hinten gestreckt
@@ -419,7 +418,7 @@ export function baldor(p) {
   line(p, 3, T.GOLD_D, [[1.35, 0.7], [1.45, 1.9]], 0.3); line(p, 3, T.BARK_D, [[1.3, 1.3], [0.3, 1.4]], 0.34);
   p.add(4, T.GOLD, oval(0.2, 1.4, 0.24, 0.24, 6));
   shape(p, 0, T.STONE_L, [[4.9, 1.6], [5.7, 1.2], [6.4, 1.5], [5.8, 1.9]], 0.1);
-  rubble(p, 5.6, 0.7, 1.8, 6); rubble(p, -6.2, 1.3, 1.4, 4);
+  rubble(rock, 5.6, 0.7, 1.8, 6); rubble(rock, -6.2, 1.3, 1.4, 4);
 }
 
 /** Der Heilergarten im sechsten Ring: Beete an der Mauer, ein Bäumchen, eine Heilerin. Steht im Stadtbild (places.js). */
@@ -492,7 +491,6 @@ export function wose(p) {
 
 /** Gollum am Wasser: dürr, Knie höher als der Rücken, ein Fisch in den langen Fingern. */
 export function gollumFish(p) {
-  water(p, chaikin([[-5, 0], [-2, -1.4], [3, -1.2], [5, 0.8], [1.6, 2.6], [-3.6, 2.2]], 2), 0, 0.4, 4, 1.8, 0.14);
   p.group(); shape(p, 0, T.STONE_L, chaikin([[-3, 1.2], [-2.6, -0.2], [-0.8, -0.8], [1, -0.4], [1.8, 1], [0, 1.6]], 1), 0.24); p.add(2, T.STONE, [[-1, 1.5], [1.7, 0.9], [1, -0.3], [0.2, 0.6]]);
   const limb = (l, pts, w0, w1) => { line(p, l, T.INK, pts, w0 + 0.42, w1 + 0.34); line(p, l + 1, T.ROCK_D, pts, w0, w1); };
   p.group(); limb(0, [[-1.3, -1.5], [-0.1, -2.9], [-0.5, -0.8]], 0.36, 0.16); // abgewandtes Bein

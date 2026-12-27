@@ -5,7 +5,7 @@
  * style: form (siehe FORMS), slim Breite, tall Höhe, tones "rock" (Standard), "grim", "mordor" oder "ash".
  */
 
-import { HEROES, RANGES } from "./gebirge/index.js";
+import { HEROES, RANGES, landAt } from "./gebirge/index.js";
 
 export { RANGES };
 
@@ -61,6 +61,14 @@ export function rangeAt(x, y, sprite = "") {
   if (best === EMYN_MUIL && sprite.startsWith("mtn_sharp")) return KUPPEN;
   if (!best) return FAR.find((r) => r.at(x, y));
   return found[1] && found[1][0] - found[0][0] < 0.28 ? between(best, found[1][1]) : best;
+}
+
+/** Fels des Hangs an einer Stelle als Tonnamen, damit gezeichnete Felsen dort dieselbe Farbe haben. Außerhalb der Gebirge nichts. */
+export function stoneAt(x, y) {
+  if (!nearest(RANGES, x, y, 1.15).length) return null;
+  const { rock: [a, b, t], shade: [c, d, u] } = landAt(x, y), l = t < 0.5 ? a : b, dark = u < 0.5 ? c : d;
+  const hi = t < 0.5 ? b : a;
+  return { l, hi: hi === "SNOW_S" ? l : hi, d: dark === l ? (u < 0.5 ? d : c) : dark };
 }
 
 /** Gebirge, in oder an dem ein Ort liegt, ohne Verschiebung. Sonst nichts. */

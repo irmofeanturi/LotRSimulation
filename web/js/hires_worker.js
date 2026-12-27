@@ -93,7 +93,8 @@ const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächst
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
-let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal?
+let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
+let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten-Pixeln
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let looks = [];         // Vertreter für die Übersichts-Bilder
@@ -113,7 +114,7 @@ function toBlobUrl(features) {
 async function init(origin, peaks, names) {
   const [, heights, ground, dims, roads, water, ...files] = await Promise.all([
     loadRegions(),
-    loadRock(`${origin}/data/rock.bin`),
+    loadLift(`${origin}/data/gebirge.bin`),
     loadGround(`${origin}/data/ground.bin`),
     getJSON(`${origin}/sprites/papier/sprite@2x.json`), // Maße sind in allen Stilen gleich
     getJSON(`${origin}/data/roads.geojson`),
@@ -121,7 +122,7 @@ async function init(origin, peaks, names) {
     getJSON(`${origin}/data/symbols.geojson`),
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
-  rockHeight = heights;
+  if (heights) { lift = heights; rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water) {
     brook = brookMask(water.features);
@@ -133,7 +134,7 @@ async function init(origin, peaks, names) {
   const objects = [];
   const places = [];
   const heroes = {}; // Platz für die Schrift über und unter den großen Bergen
-  const cleared = clearedBy(DETAILS);
+  const cleared = clearedBy(DETAILS), details = rockHeight ? DETAILS.map(onSlope) : DETAILS;
   const gone = new Set();
   files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature));
   const all = files.flatMap((gj) => gj.features);
@@ -192,7 +193,7 @@ async function init(origin, peaks, names) {
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   const extents = { ...placeExtents(places), ...heroes };
-  postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(DETAILS)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
+  postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(details)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
@@ -208,7 +209,8 @@ async function init(origin, peaks, names) {
     objects.push(...young, ...streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
-  objects.push(...detailObjects(DETAILS), ...roadObjects(ways, ground), ...shipObjects());
+  if (rockHeight) liftObjects(objects, gone);
+  objects.push(...detailObjects(details), ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet);
@@ -340,15 +342,46 @@ function movedPlaces(features) {
   });
 }
 
-/** Höhe über dem Talboden, wo Gebirge ist (0 bis 1), sonst 0. Aus tools/web_export/export_relief.py. Fehlt sie, bleiben die gezeichneten Berge. */
-async function loadRock(url) {
+/** Höhe des Geländes in Daten-Pixeln, aus tools/web_export/export_gebirge.py. Fehlt sie, bleiben die gezeichneten Berge. */
+async function loadLift(url) {
   const res = await fetch(url);
-  if (!res.ok) { console.warn("[hires_worker] rock.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_relief.py"); return null; }
-  const a = new Uint8Array(await res.arrayBuffer());
-  return (x, y) => (x < 0 || y < 0 || x >= 8192 || y >= 5632 ? 0 : a[(y >> 2) * 2048 + (x >> 2)] / 255);
+  if (!res.ok) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
+  const buf = await res.arrayBuffer(), W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
+  const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]);
+  return (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
 }
 
-const TREE_LINE = 0.3; // darüber wächst kein Baum
+/** Verdeckt ein Kamm weiter vorn diese Stelle? Dann sähe man hier nichts stehen. */
+function hidden(x, y) {
+  const top = lift(x, y) + 1.5;
+  for (let t = 2; t <= 24; t += 2) if (lift(x, y + t) - t > top) return true;
+  return false;
+}
+
+/** Eine Entdeckung steht auf dem Hang, nicht darüber. Hinter einem Kamm rückt sie an die nächste sichtbare Stelle. */
+function onSlope(d) {
+  let x = d.x, y = d.y;
+  for (let r = 3; hidden(x, y) && r <= 15; r += 3) for (let a = 0; a < 8; a++) {
+    const u = d.x + Math.cos(a * 0.785) * r, v = d.y + Math.sin(a * 0.785) * r;
+    if (!hidden(u, v) && !wet(u, v)) { x = u; y = v; break; }
+  }
+  const h = lift(x, y);
+  return h < 0.3 && x === d.x && y === d.y ? d : { ...d, x, y: y - h, ground: y };
+}
+
+/** Bäume, Felsen, Dörfer und Streu rücken mit dem Gelände nach oben. Was hinter einem Kamm steht, fällt weg. */
+function liftObjects(objects, gone) {
+  let n = 0;
+  for (const o of objects) {
+    const fixed = o.draw && o.sprite !== "streu", foot = o.y + (o.draw ? 0 : footDy(o.sprite, o.h ?? 0) * 0.8), h = fixed ? 0 : lift(o.x, foot);
+    if (h > 0.3 && !o.big && hidden(o.x, foot)) { if (o.f) gone.add(o.f); continue; }
+    if (h > 0.3) { o.y -= h; o.moved = true; }
+    objects[n++] = o;
+  }
+  objects.length = n;
+}
+
+const TREE_LINE = 0.42; // darüber wächst kein Baum
 /** Auf den Hängen: kein Wald über der Baumgrenze, keine Hügel, Felder und Sümpfe im Fels. */
 function clearSlopes(objects, gone) {
   let n = 0;

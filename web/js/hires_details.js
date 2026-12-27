@@ -5,8 +5,9 @@
  */
 
 import { dataToLngLat } from "./proj.js";
-import { hashXY, placeFx } from "./hires_art.js";
+import { TONE, hashXY, placeFx } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
+import { stoneAt } from "./ranges.js";
 import { shoreOf } from "./shore.js";
 
 /** Kartenzoom, ab dem Stufe 1 bis 6 eingeblendet wird. */
@@ -25,6 +26,8 @@ export const inDays = (d, day) => !d.days || (day >= d.days[0] && day < d.days[1
 export function drawDetail(d, seed, v = seed % 97) {
   const pen = new Pen(seed);
   pen.shore = shoreOf(d.id);
+  const stone = stoneAt(d.x, d.ground ?? d.y);
+  if (stone) pen.stone = { l: TONE[stone.l], d: TONE[stone.d], hi: TONE[stone.hi] };
   d.draw(pen, v);
   return [...pen.items.values()].sort((a, b) => a.sk - b.sk);
 }
@@ -42,7 +45,7 @@ const sortOf = (d, y) => Math.round(d.flat ? y : 20000 + y);
 export function detailObjects(details) {
   return details.map((d) => ({
     d, x: d.x, y: d.y, seed: hashXY(d.x, d.y, 0x51ed27), scale: d.scale ?? 1, sprite: "entdeckung", tier: 0,
-    late: LATE + d.stage, sort: sortOf(d, d.y), draw: buildDetail,
+    late: LATE + d.stage, sort: sortOf(d, d.ground ?? d.y), draw: buildDetail,
   }));
 }
 

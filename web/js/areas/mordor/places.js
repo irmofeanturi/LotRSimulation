@@ -41,7 +41,6 @@ function deadHouse(p, x, y, w, h) {
   if (p.rng() < 0.6) corpse(p, 3, x - w * 0.15, y - h * 0.48, w * 0.24, h * 0.34); else p.add(3, T.INK, rect(x - w * 0.24, y - h * 0.74, x - w * 0.04, y - h * 0.46));
 }
 function minasMorgul(p) {
-  crag(p, -13, 1, 10, 22, "mordor"); crag(p, 13, 1, 11, 24, "mordor");
   soil(p, 0, 2.6, 16, 3.6, T.MORD_M); tufts(p, 0, 2.8, 16, 3.4, T.GHOST_D);
   p.group(); shape(p, 0, T.MORD_M, [[-10, 1], [-8.4, -5], [-6, -8.4], [-3.4, -12], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]], 0.24); p.add(2, T.MORD_D, [[1, 1], [2, -12.4], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]]); // Felsstufe unter der Stadt
   yard(p, 0, -0.4, 12.2, 3, 3.8); yard(p, 0, -4, 8.8, 2.4, 3.4); yard(p, 0.3, -8.2, 5.4, 1.6, 3.2);

@@ -20,11 +20,7 @@ const OSGILIATH_WEST = [[-6, -13], [-6.1, -7], [-6.2, -1], [-6.3, 4.4], [-6.6, 8
 const OSGILIATH_EAST = [[2.9, -12.4], [4, -6.4], [4.1, -1], [4.1, 5], [4.1, 9], [4.1, 13]];
 
 function minasTirith(p) {
-  // Mindolluin im Westen, in der Form des Weißen Gebirges: Ausläufer zur Kette, Gipfel, Sattel zur Stadt
-  for (const [px, baseY, hw, H] of [[-37, 1, 13, 25], [-24, -1, 21, 46], [-9, -2, 14, 29]]) {
-    p.group();
-    buildMassif(p, 0, { form: "chalk" }, { px, baseY, hw, H, rough: 1 }, p.rng);
-  }
+  // Mindolluin im Westen macht das Gelände, siehe SPITZEN in export_gebirge.py
   tufts(p, -6, 3.4, 30, 5);
   const L = 7;
   const lv = (i) => {
@@ -261,7 +257,6 @@ function rohanTown(p) {
 }
 
 function edoras(p) {
-  crag(p, -14, 0, 10, 17, "snow"); crag(p, 14, -1, 11, 19, "snow");
   p.group();
   const hill = chaikin([[-19, 3], [-14, -3], [-8, -8.6], [-3, -10.6], [4, -10.6], [9, -8], [15, -2.4], [19, 3], [8, 6], [-8, 6]], 2);
   shape(p, 0, T.HILL_M, hill, 0.35);
@@ -295,7 +290,7 @@ function edoras(p) {
 }
 
 function helmsDeep(p) {
-  crag(p, -13, -6, 12, 24, "snow"); crag(p, 14, -6, 12, 25, "snow"); crag(p, 1, -5, 15, 31, "snow"); // die drei Gipfel über der Klamm
+  // Die drei Gipfel über der Klamm macht das Gelände, siehe SPITZEN in export_gebirge.py
   cliff(p, [[-21, 4], [-21, -14], [-17, -19], [-13, -15], [-10, -8], [-8.6, 0], [-9, 4]], -14);
   cliff(p, [[21, 4], [21, -16], [16, -20], [12, -14], [9.6, -7], [11, 4]], 14);
   p.group(); // Klamm und Eingang der Höhlen
@@ -322,7 +317,6 @@ function helmsDeep(p) {
 }
 
 function isengard(p) {
-  crag(p, -14, -5, 9, 15, "crag"); crag(p, 15, -5, 9, 16, "crag");
   soil(p, 0, 0, 20, 8, T.EARTH);
   // hintere Ringhälfte
   p.group();

@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.9.0 (2026-12-27) Berge schräg von vorn, von Wasser geformt
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), dazu die elf Zweige `nah/*` und `gebirge/*` ihrer Sitzungen
+- **Wunsch des Nutzers:** Die Berge wirkten wie geflossenes Harz mit aufgesetzten Elementen, halb realistisch und halb gezeichnet. Sie sollen aussehen wie echte Gebirge auf Satellitenbildern und wie die gezeichneten Vorbilder, leicht schräg von vorn statt von oben, und Orte und Elemente sollen in die Bergketten eingebettet sein. Das ist zugleich eine Vorstufe für eine 3D-Karte.
+- **Warum:** Die Formen kamen aus Rauschen auf einem groben Höhenmodell, darum fehlten Grate und Täler. Die Berge waren von oben gezeigt, alles andere schräg von vorn.
+- **Änderung:**
+  - `tools/web_export/export_gebirge.py` (neu): Flüsse tragen das Höhenmodell ab, so entstehen Kämme, Seitengrate und Täler. Flüsse, Wege und Orte liegen fest im Talgrund und werden nicht verdeckt. Mindolluin, Erebor, die Gipfel über Helms Klamm, der Sattel von Tarlangs Hals und die Leuchtfeuer-Berge sind echtes Gelände.
+  - `web/js/relief_layer.js`: neu geschrieben. Jeder Punkt rückt um seine Höhe nach oben, vordere Kämme verdecken hintere. Der Grundriss der Karte bleibt gleich, Wege, Flüsse und Filmstrecken liegen unverändert.
+  - `web/js/hires_worker.js`: Bäume, Felsen, Dörfer und Entdeckungen stehen auf dem Hang. Was hinter einem Kamm läge, rückt an die nächste sichtbare Stelle oder fällt weg.
+  - Gezeichnete Felsen nehmen die Farbe des Hangs an, ihr Fuß läuft in ihn aus. Die Gebirge Mordors sind höher und dunkler, Emyn Arnen ist grün.
+- **Entfernt:** gezeichnete Kulissenberge hinter Minas Tirith, Helms Klamm, Edoras, Isengart, Bruchtal, Minas Morgul, den Toren von Moria, der Goblinstadt, an Tarlangs Hals und unter den Leuchtfeuern, der gezeichnete Erebor, `relief_shape.js`, `export_relief.py`.
+- **Geprüft:** Rauchtest, Befunde, Daten und feste Karte ohne Fehler, Bilder vor den letzten Feinheiten der Web-Zeichnungen ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 6,77 ms, Zoomen 9,99 ms). Alle 16 Schaukästen mit 0 Fehlern. Web-Karte beim Schieben rund 60 Bilder pro Sekunde bei 2-, 5-, 12- und 20-fach (Mac), Zeichnungen fertig nach etwa 3,6 s. Angesehen: alle sieben Gebirge in Farbe, in Papier die Übersicht und das Nebelgebirge, in Nacht nur der Norden. Nicht geprüft: iPhone, iPad, Safari, der Filmmodus über den neuen Bergen, die Karte ohne `gebirge.bin`.
+- **Offen:** Die Karte braucht `gebirge.bin` (gepackt etwa 14 MB), einmal `export_gebirge.py` laufen lassen. Ohne die Datei fehlen den oben genannten Orten ihre Berge. Einzelne Motive bringen noch einen eigenen Felsen mit, etwa der Kaltdrache in den Grauen Bergen. Die Wünsche der elf Sitzungen an das Gemeinsame sind noch offen.
+
 ## v3.8.1 (2026-12-27) Fels aus der Nähe, weicher Gebirgsrand
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

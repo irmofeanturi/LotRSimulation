@@ -110,14 +110,13 @@ function stronghold(p, f) {
 
 /** Weinhang: Reihen von Reben an Pfählen den Hang hinauf, oben das Winzerhaus mit der Kelter. */
 function vineyard(p, f) {
-  p.group(); shape(p, 0, T.HILL_M, chaikin([[-12, 4.6], [-9.4, -0.8], [-4, -4.4], [3, -4.8], [9.4, -1.6], [12, 4.6]], 2), 0.16);
-  p.add(2, T.HILL_D, chaikin([[f * 3, -4.8], [f * 9.4, -1.6], [f * 12, 4.6], [f * 7, 4.4]], 2));
   house(p, f * -1.4, -3.8, 4.6, 2.2, MAT.white, SLATE, { rh: 2, win: 1, gable: false });
   p.group(); shape(p, 0, T.BARK_L, oval(f * 3.2, -3.9, 1.1, 0.95, 12), 0.14); line(p, 2, T.BARK_D, [[f * 3.2 - 1.1, -3.9], [f * 3.2 + 1.1, -3.9]], 0.16); // Fass
   garthTree(p, f * -6.6, -2.4, 0.9, true);
   for (let r = 0; r < 4; r++) {
     const y = -1.4 + r * 1.75, w = 6 + r * 1.5;
-    p.group(); line(p, 0, T.EARTH, chaikin([[-w, y + 0.3], [0, y - 0.35], [w, y + 0.4]], 2, false), 0.7, 0.7);
+    path(p, [[-w - 0.6, y + 0.3], [0, y - 0.35], [w + 0.6, y + 0.4]], 0.9, 0.9, T.EARTH); // Erdstreifen statt eines Hügels mit Kante
+    p.group();
     for (let x = -w + 0.6; x < w - 0.3; x += 1.5) {
       const at = y - 0.35 * (1 - (x * x) / (w * w)) + 0.3;
       line(p, 2, T.BARK_D, [[x, at], [x, at - 1.35]], 0.18);

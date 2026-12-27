@@ -113,7 +113,14 @@ function goats(p, v) {
 function driftwood(p, v) {
   soil(p, 0, 0, 3.6, 1.2, T.SAND);
   for (let i = 0; i < 12; i++) { const x = (p.rng() - 0.5) * 5, y = p.rng() * 0.6 - 0.2; line(p, 1, i % 3 ? T.MOSS : T.THATCH, [[x, y], [x + (p.rng() - 0.35) * 1, y - 0.9 - p.rng() * 1.3]], 0.2, 0.05); }
-  if (v % 2) { p.group(); line(p, 0, T.BARK_D, [[-2.2, 0.7], [1.8, 0.3]], 0.7, 0.45); line(p, 1, T.STONE_L, [[-2.1, 0.55], [1.7, 0.18]], 0.34, 0.2); line(p, 2, T.BARK_D, [[-0.4, 0.4], [0.6, -0.8]], 0.3, 0.1); }
+  if (v % 2) { // ausgebleichter Stamm, von der See glatt geschliffen, mit Aststümpfen
+    const s = v % 4 === 1 ? 1 : -1, at = (pts) => pts.map(([a, b]) => [a * s, b]);
+    p.group(); p.add(0, T.SHADOW, oval(0.2, 0.85, 2.7, 0.24, 12));
+    shape(p, 1, T.STONE_L, at(chaikin([[-2.6, 0.55], [-2.3, 0.05], [-1.2, 0.1], [0.2, -0.15], [1.5, -0.2], [2.7, -0.45], [2.75, -0.2], [1.6, 0.35], [0.2, 0.6], [-1.4, 0.85]], 1)), 0.09);
+    p.add(3, T.STONE, at(chaikin([[-2.5, 0.6], [-1.2, 0.5], [0.4, 0.25], [2.6, -0.25], [1.6, 0.35], [0.2, 0.6], [-1.4, 0.85]], 1)));
+    for (const [x0, y0, x1, y1] of [[-0.6, 0, -0.9, -0.75], [0.9, -0.15, 1.4, -0.95]]) { line(p, 0, T.INK, at([[x0, y0], [x1, y1]]), 0.4, 0.16); line(p, 4, T.STONE_L, at([[x0, y0], [x1, y1]]), 0.28, 0.08); }
+    line(p, 4, T.HATCH, at([[-1.9, 0.35], [-0.2, 0.2], [1.6, -0.05]]), 0.07, 0.03);
+  }
   if (v % 3 === 0) for (let i = 0; i < 3; i++) p.add(3, T.WHITE, oval(-1 + i * 1.3 + p.rng(), 0.8 + p.rng() * 0.3, 0.26, 0.2, 6));
 }
 

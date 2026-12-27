@@ -52,9 +52,9 @@ def main():
         run_step("2/3 Relief & Sprites", "export_relief_and_sprites.py", ["--styles", args.styles])
     run_step("Brücken", "wege.py")
     run_step("Eigenes Gelände", "gelaende.py")
-    run_step("Gebirge", "export_relief.py")
     if not args.skip_world:
         run_step("3/3 World-Data", "export_world_data.py")
+    run_step("Gebirge", "export_gebirge.py")  # nach den Weltdaten: Die Leuchtfeuer bekommen dort ihren Berg
 
     print(f"\n[build_all] Gesamter Export abgeschlossen in {time.perf_counter() - t_all:.1f} s.", flush=True)
 

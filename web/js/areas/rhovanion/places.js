@@ -37,9 +37,6 @@ function lothlorien(p) {
   tree(-12.8, -3.2, 20, 10.4); tree(12.6, -3.0, 21, 11);
   tree(-6.2, -0.4, 24, 11.2, [[0.38, 2.8]]); tree(8.2, 0.2, 22, 10.8, [[0.4, 2.6]]);
   tree(0.4, 1.6, 30, 14.2, [[0.28, 3.0], [0.5, 3.8]]);
-  p.group();
-  shape(p, 0, T.STONE, [[-7.6, 6.4], [-7.2, 4.4], [-5.2, 4.4], [-4.8, 6.4]]); p.add(2, T.ROCK_D, [[-6, 6.4], [-6, 4.4], [-5.2, 4.4], [-4.8, 6.4]]);
-  p.group(); p.add(0, T.INK, oval(-6.2, 4.2, 2.4, 0.85)); p.add(1, T.STONE_L, oval(-6.2, 4.2, 2.15, 0.68)); p.add(2, T.WATER, oval(-6.2, 4.2, 1.7, 0.46)); p.add(3, T.FOAM, oval(-6.6, 4.1, 0.7, 0.13));
   p.group(); for (let i = 0; i < 18; i++) { const x = -16 + p.rng() * 32, y = 2.8 + p.rng() * 4.2; p.add(0, i % 2 ? T.WHITE : T.GOLD_D, oval(x, y, 0.16, 0.14, 5)); }
 }
 
@@ -56,7 +53,7 @@ function dolGuldur(p) {
 }
 
 function goblinTown(p) {
-  crag(p, -10, 2, 11, 21, "crag"); crag(p, 10, 2, 11, 23, "crag"); cliff(p, [[-14, 4], [-12, -7], [-5, -13], [4, -13.6], [11, -8], [14, 4]], 4);
+  cliff(p, [[-14, 4], [-12, -7], [-5, -13], [4, -13.6], [11, -8], [14, 4]], 4);
   p.group(); opening(p, 0, 0, 3.4, 15, 12.6, T.INK, false, T.ROCK_D);
   p.group();
   for (const [x0, y0, x1, y1] of [[-6.6, 0.4, 1, -1.6], [6.8, 1.4, -1.4, 0], [-5.6, -3.6, 4, -4.6], [5.4, -5.6, -1, -7.2]]) { line(p, 0, T.INK, [[x0, y0], [x1, y1]], 0.75); line(p, 1, T.BARK_L, [[x0, y0], [x1, y1]], 0.42); for (let i = 0; i < 7; i++) { const x = lerp(x0, x1, i / 6), y = lerp(y0, y1, i / 6); line(p, 0, T.BARK, [[x, y], [x + 0.2, y + 2.6]], 0.2); } }
@@ -80,7 +77,6 @@ function elvenkingHalls(p) {
 }
 
 function dwarvenGate(p, west) {
-  crag(p, -11, 1, 12, 22, "snow"); crag(p, 11, 1, 12, 24, "snow");
   cliff(p, [[-14, 4], [-12, -9], [-6, -16], [2, -17], [9, -14], [13, -7], [14, 4]], 4);
   if (west) {
     p.group(); // Tür von Durin aus Ithildin zwischen zwei Stechpalmen
