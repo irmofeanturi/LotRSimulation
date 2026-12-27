@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.14.0 (2026-12-27) Orte aus jeder Richtung sichtbar, Fels mit Absätzen und Firn
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Vorschau von v3.13.0 weiter verfeinern.
+- **Warum:** Gedreht verschwanden Orte hinter Bergen, zum Beispiel Minas Tirith beim Blick nach Osten. Nah dran bestanden die Wände fast nur aus senkrechten Rillen. Beim Prüfen kamen weitere Fehler dazu, siehe unten.
+- **Änderung:**
+  - Vor Orten, die aus der gewählten Richtung verdeckt wären, senkt sich der Berg weich in einer runden Nische (`opened` in `view_dir.js`, `behindMountains` in `hires_worker.js`, `relief_layer.js`). Das eigene Gelände schneidet Zeichnungen nicht mehr unten ab (`hires_layer.js`).
+  - Drehen mit zwei Fingern. Der Kompass dreht auch, während die Kamera dem Film folgt, vorher brach der Film die Drehung ab. Auf dem Telefon lag der Maßstab über dem Kompass, jetzt steht er darüber und ist kürzer (`view_compass.js`, `hud.css`).
+  - Fels aus der Nähe: Absätze quer zum Hang, ruhige Wandstücke, Rinnen, die auf halber Höhe enden, Schuttfächer am Fuß, Firn und Gletscherspalten in flachen Schneemulden (`relief_layer.js`).
+  - Einzelne Hügel und Tafelberge sind runder. Vorher waren es lange Rücken von West nach Ost, die von der Seite wie stehende Steine aussahen (`berge.py`).
+- **Behoben:**
+  - Die Karte meldete sich manchmal nie als fertig, dann fehlten Namen, Wege und Kamerafahrt. MapLibre zählt eine abgebrochene Anfrage weiter mit, wenn eine Quelle beim Laden ersetzt wird. `map_engine.js` startet jetzt auch ohne dieses Signal. Den Fehler gab es schon vor dem Drehen.
+  - In der Übersicht lagen Schicksalsberg und Barad-dûr gedreht ein zweites Mal flach auf der Karte. Sie stehen jetzt auf (`standUp` in `hires_art.js`).
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 6,76 ms, Zoomen 10,04 ms). Alle 16 Schaukästen mit 0 Fehlern. Von 37 185 Bachpunkten im Gebirge sind von Süden 144 verdeckt, keiner läuft in eine Senke. Bildrate beim Schieben vor den letzten Änderungen 60, 58 und 54 bei 5-, 12- und 20-fach, gedreht 57 bei 12-fach (Mac). Danach nur noch die Rechenzeit je Bild gemessen, weil das Fenster verdeckt war: 0,3 bis 2,5 ms mehr als v3.13.0. Angesehen: Minas Tirith, Moria, Bruchtal, Edoras, Helms Klamm, Minas Morgul und Schwarzes Tor aus anderen Richtungen, Weißes Gebirge, Nebelgebirge und Mordor nah, je ein Blick in Papier und Nacht, Film mit gedrehter Karte. Zwei-Finger-Geste und rechte Maustaste mit nachgestellten Eingaben, iPhone- und iPad-Größe im Browser. Nicht geprüft: echtes iPhone und iPad, Safari, die Karte ganz ohne `gebirge.bin`.
+- **Offen:** Manche Bodenmuster schwimmen beim Drehen leicht. Kleine Entdeckungen ohne eigenen Ort können gedreht weiter hinter einem Berg liegen.
+
 ## v3.13.0 (2026-12-27) Die Karte lässt sich drehen, Berge falten sich beim Heranzoomen auf
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

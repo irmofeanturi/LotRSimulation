@@ -21,10 +21,10 @@ STIL = {
     "alp":    dict(arten=(0.33, 0.25, 0.26, 0.06, 0.1), zwilling=0.40, platt=0, rund=0, breit=1.18, tief=0.60, e=1.05, grate=5, rippen=5, zack=0.15, bieg=0.45, hang=1.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.42, klein=0.9, max=22),
     "alt":    dict(arten=(0.36, 0.3, 0.1, 0, 0.24), zwilling=0.25, platt=0, rund=0.55, breit=1.65, tief=0.66, e=0.75, grate=5, rippen=3, zack=0.04, bieg=0.55, hang=0.95, neig=0.0, stufe=0, dicht=1.1, sattel=0.35, klein=0.8, max=15),
     "zahn":   dict(arten=(0.34, 0.18, 0.04, 0.44, 0), zwilling=0.45, platt=0, rund=0, breit=0.66, tief=0.55, e=1.25, grate=4, rippen=3, zack=0.36, bieg=0.20, hang=2.7, neig=0.25, stufe=0, dicht=1.05, sattel=0.38, klein=0.5, max=23),
-    "tafel":  dict(arten=(0.45, 0.33, 0, 0, 0.22), zwilling=0.15, platt=0.74, rund=0, breit=1.25, tief=0.62, e=0.85, grate=6, rippen=2, zack=0.04, bieg=0.30, hang=1.5, neig=0.0, stufe=2.3, dicht=1.1, sattel=0.25, klein=0.6, max=14),
+    "tafel":  dict(arten=(0.45, 0.33, 0, 0, 0.22), zwilling=0.15, platt=0.74, rund=0, breit=1.25, tief=0.78, e=0.85, grate=6, rippen=2, zack=0.04, bieg=0.30, hang=1.5, neig=0.0, stufe=2.3, dicht=1.1, sattel=0.25, klein=0.6, max=14),
     "eis":    dict(arten=(0.38, 0.17, 0.33, 0.12, 0), zwilling=0.20, platt=0, rund=0, breit=1.02, tief=0.56, e=1.20, grate=4, rippen=3, zack=0.18, bieg=0.25, hang=1.7, neig=-0.15, stufe=0, dicht=1.1, sattel=0.30, klein=0.5, max=23),
     "wand":   dict(arten=(0.28, 0.5, 0.17, 0.05, 0), zwilling=0.50, platt=0.88, rund=0, breit=1.05, tief=0.50, e=0.80, grate=6, rippen=5, zack=0.11, bieg=0.20, hang=2.3, neig=0.0, stufe=4.0, dicht=0.95, sattel=0.45, klein=0.6, max=21),
-    "huegel": dict(arten=(1, 0, 0, 0, 0), zwilling=0.35, platt=0, rund=0.75, breit=2.7, tief=0.62, e=0.8, grate=4, rippen=1, zack=0.0, bieg=0.5, hang=0.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.0, klein=0, max=7),
+    "huegel": dict(arten=(1, 0, 0, 0, 0), zwilling=0.35, platt=0, rund=0.75, breit=2.7, tief=0.90, e=0.8, grate=4, rippen=1, zack=0.0, bieg=0.5, hang=0.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.0, klein=0, max=7),
     "pult":   dict(arten=(0.45, 0.3, 0.18, 0.07, 0), zwilling=0.15, platt=0, rund=0, breit=1.15, tief=0.58, e=1.00, grate=4, rippen=4, zack=0.12, bieg=0.30, hang=1.6, neig=0.55, stufe=0, dicht=1.0, sattel=0.35, klein=0.7, max=17),
 }
 

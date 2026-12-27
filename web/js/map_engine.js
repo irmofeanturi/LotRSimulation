@@ -851,7 +851,7 @@ export function initMapEngine() {
 
   // Natives iPad Zwei-Finger-Pinch-to-Zoom & Ein-Finger-Pan ohne Kartenrotation
   map.touchZoomRotate.enable();
-  map.touchZoomRotate.disableRotation();
+  map.touchZoomRotate.enableRotation(); // zwei Finger drehen, geneigt wird nie
 
   mapInstance = map;
   appState.hiresStats = initHiresLayer(map);
@@ -889,7 +889,8 @@ export function initMapEngine() {
 
   map.on("style.load", onStyleLoaded);
 
-  map.on("load", () => {
+  const ready = () => {
+    if (initialLoadDone) return;
     initialLoadDone = true;
     if (worldRef) {
       const phaseIdx = appState.warPhaseIndex >= 0
@@ -908,6 +909,17 @@ export function initMapEngine() {
     appState.map = map;
     bus.emit(EV.MAP_READY, { map });
     emitCameraMove();
+  };
+  map.on("load", ready);
+  // Ersetzt hires_layer.js eine Quelle, während sie noch lädt, zählt MapLibre die abgebrochene Anfrage weiter mit, und
+  // "load" kommt nie: Namen, Wege und Kamerafahrt blieben aus. Dann genügt, dass alle Kacheln da sind.
+  map.once("style.load", () => {
+    const from = performance.now(), look = setInterval(() => {
+      const waited = performance.now() - from;
+      if (!initialLoadDone && (waited < 2500 || (waited < 7000 && !map.areTilesLoaded()))) return;
+      clearInterval(look);
+      ready();
+    }, 250);
   });
 
   wireBusListeners();

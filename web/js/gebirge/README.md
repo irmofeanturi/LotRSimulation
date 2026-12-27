@@ -82,3 +82,5 @@ Nach jeder Änderung an `TERRAIN` den Ausschnitt neu rechnen: `export_gebirge.py
 ### Blickrichtung
 
 Die Karte lässt sich drehen. Was rechts und unten auf dem Bildschirm heißt, sagt nur `view_dir.js`. Jede Zeichnung dreht sich um ihren Fuß zum Betrachter. Wer etwas mit festem Abstand zu einer Zeichnung setzt, nimmt `standing`.
+
+**Orte bleiben sichtbar.** Von Süden hält das Höhenmodell die Orte frei. Aus anderen Richtungen sucht `behindMountains` (`hires_worker.js`) die Orte, vor denen ein Berg stünde. Vor ihnen senkt sich das Gelände in einer runden Nische. Die Rechnung steht zweimal in `view_dir.js`, als `opened` für Bäche und Zeichnungen und als `OPEN_GLSL` für den Berg selbst. Wer eine ändert, ändert beide.

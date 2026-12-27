@@ -12,7 +12,8 @@
  * (läuft im Hintergrund), eingebunden wird das Ergebnis über hires_layer.js.
  */
 
-import { dataToLngLat } from "./proj.js";
+import { dataToLngLat, lngLatToData } from "./proj.js";
+import { standing } from "./view_dir.js";
 import { HEROES, rangeAt } from "./ranges.js";
 import { FORMS, buildMassif } from "./hires_mountains.js";
 import { buildVolcano } from "./hires_doom.js";
@@ -529,6 +530,16 @@ export function buildHeroFeatures(world) {
   for (const [x, y] of beaconPeaks(world)) buildHero({ x, y }, out);
   out.forEach((f, i) => { f.properties.hero = i < volcanoCount ? "volcano" : "beacon"; });
   return { type: "FeatureCollection", features: out };
+}
+
+/** Dieselben Zeichnungen, wenn die Karte gedreht ist: Sie liegen in der Übersicht flach auf der Karte und stehen hier wieder auf. */
+export function standUp(fc, dir, feet) {
+  const stand = (c, foot) => (typeof c[0] === "number" ? dataToLngLat(...standing(dir, foot, ...lngLatToData(...c))) : c.map((e) => stand(e, foot)));
+  return { ...fc, features: fc.features.map((f) => {
+    const [x, y] = lngLatToData(...f.geometry.coordinates.flat(9).slice(0, 2));
+    const foot = feet.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
+    return { ...f, geometry: { ...f.geometry, coordinates: stand(f.geometry.coordinates, foot) } };
+  }) };
 }
 
 // ---------------------------------------------------------------------------------------------- Objekt-Dispatch

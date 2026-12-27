@@ -10,7 +10,7 @@
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
 import { DIR_GLSL, dirOf } from "./view_dir.js";
-import { TONES, beaconPeaks } from "./hires_art.js";
+import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, TONES, beaconPeaks, buildBaradDurFeatures, buildHeroFeatures, standUp } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
@@ -58,6 +58,8 @@ void main() {
   bool turned = u_dir.x < 0.99999;
   if (a_kind > 0.5) at = turned ? sheet(foot) - vec2(0.0, a_lift / 8.0) + a_pos - vec2(foot.x, foot.y - a_lift / 8.0) : a_pos; // steht immer aufrecht
   v_ground = a_kind > 1.5 || turned ? sheet((a_kind < 0.5 ? a_pos : foot) + u_origin).y : -1e5;
+  // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
+  if (turned && a_kind > 0.5) v_ground += max(0.0, a_pos.y - foot.y + a_lift / 8.0) + 1.5;
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -337,10 +339,21 @@ export function initHiresLayer(map) {
 
   /** Nach einer Drehung kommen Reihenfolge, Bäche und Wasserfälle für die neue Richtung. */
   let facing = 0;
+  // Schicksalsberg, Barad-dûr und Leuchtfeuer der Übersicht sind Flächen der Karte und müssen einzeln aufgestellt werden
+  let heroes = null, stoodAt = 0;
+  function standHeroes() {
+    const b = map.getBearing(), look = map.getSource("hires-heroes") && dirOf(b);
+    if (!look || Math.abs(b - stoodAt) < 0.05) return;
+    stoodAt = b;
+    heroes ??= [["hires-heroes", buildHeroFeatures(appState.world), [DOOM_FOOT, ...beaconPeaks(appState.world)]], ["hires-barad-dur", buildBaradDurFeatures(), [[BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY]]]];
+    for (const [id, fc, feet] of heroes) map.getSource(id)?.setData(b ? standUp(fc, look, feet) : fc);
+  }
+
   function faceTo() {
     const b = Math.round(map.getBearing() * 10) / 10;
     if (b === facing) return;
     facing = b;
+    standHeroes();
     worker.postMessage({ type: "face", bearing: b });
     refresh();
   }
@@ -464,6 +477,8 @@ export function initHiresLayer(map) {
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (placesUrl) map.getSource("hires-landmarks")?.setData(placesUrl);
     joinWater();
+    stoodAt = 0;
+    setTimeout(standHeroes); // erst, wenn der neue Stil seine eigenen Daten gesetzt hat
   }
 
   worker.onmessage = ({ data }) => {
@@ -476,6 +491,8 @@ export function initHiresLayer(map) {
       stats.placeFrames = data.frames;
       stats.pivots = data.pivots;
       map.getSource("hires-landmarks")?.setData(placesUrl);
+    } else if (data.type === "open") {
+      terrain.open = data.spots;
     } else if (data.type === "hits") {
       map.getSource("hires-landmarks")?.setData((placesUrl = data.url));
     } else if (["water", "springs", "coastline"].includes(data.type)) {
@@ -528,6 +545,8 @@ export function initHiresLayer(map) {
   }).catch((err) => console.warn("[hires_art] Gegenden nicht geladen:", err.message));
   waterWorker.postMessage({ origin: window.location.origin });
   worker.postMessage({ type: "init", origin: window.location.origin, peaks: beaconPeaks(appState.world), labels: appState.world?.labels, cities: appState.world?.cities });
+  let turned = 0;
+  map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
   map.on("rotateend", faceTo);
   map.on("moveend", faceTo);
   map.on("move", refresh);

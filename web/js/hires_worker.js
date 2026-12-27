@@ -39,7 +39,7 @@ import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
-import { back, dirOf, turn as turnTo } from "./view_dir.js";
+import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -98,6 +98,8 @@ let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
 let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
 let streams = null;      // Wasserläufe für eine Blickrichtung
+let spots = [];          // Orte, vor denen in dieser Richtung ein Berg stünde, siehe opened
+let towns = [];          // alle Orte: x, y, halbe Breite, Unterkante der Zeichnung
 let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
 let sources = [];        // Quellen
 let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
@@ -137,7 +139,7 @@ async function init(origin, peaks, names) {
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
     const open = openMouths(water.features, wet).features, tides = tideLines(water.features, wet);
     streams = (dir) => {
-      const flow = rockHeight ? flowing(open, lift, dir) : { features: open, falls: [] };
+      const flow = rockHeight ? flowing(open, lowered, dir) : { features: open, falls: [] };
       falls = flow.falls;
       postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tides]) });
     };
@@ -212,6 +214,7 @@ async function init(origin, peaks, names) {
   // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
   const pivots = { Caradhras: [23, -10] };
   for (const { props: { name_de: name }, x, y, ground } of places) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) - c.y]; }
+  towns = places.map((q) => { const f = frames[q.props.name_de]; return [q.x, q.ground ?? q.y, f ? Math.min(16, (f[2] - f[0]) / 2 + 2) : 7, f ? Math.max(0, Math.min(16, f[3])) : 3]; });
   const extents = { ...placeExtents(places), ...heroes };
   const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => [q.x, q.y, q.y]), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
@@ -375,6 +378,22 @@ function turnedPoint(p, [fx, fy, ground], dir) {
 
 const fallObject = (f) => ({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
 
+const sunk = (x, y, h) => (spots.length ? opened(spots, facing, x, y, h) : h);
+const lowered = (x, y) => sunk(x, y, lift(x, y));
+
+/** Welche Orte ein Berg aus dieser Richtung verdeckt. Von Süden hält schon das Höhenmodell sie frei. */
+function behindMountains([c, s]) {
+  if (c > 0.999) return [];
+  return towns.flatMap(([x, y, w, down]) => {
+    const base = 0; // Orte stehen in der Zeichnung unten, auch wenn hinter ihnen Fels aufragt
+    for (let t = 2; t <= 34; t += 2) for (const a of [-0.7, 0, 0.7]) {
+      const h = lift(x + a * w * c - t * s, y + a * w * s + t * c);
+      if (h - t > base - down + 1.5) return [[x, y, w, base, down]];
+    }
+    return [];
+  });
+}
+
 /** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben, Wasserfälle entstehen, wo das Wasser jetzt auf uns zuläuft. */
 function face(bearing) {
   const dir = dirOf(bearing);
@@ -382,8 +401,10 @@ function face(bearing) {
   facing = dir;
   if (clicks) postMessage({ type: "hits", url: clicks(dir) });
   if (!streams || !rockHeight) return;
+  spots = behindMountains(dir);
+  postMessage({ type: "open", spots });
   streams(dir);
-  postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir))) });
+  postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir, sunk))) });
   for (const [k, cell] of grid) if (cell.some((o) => o.draw === buildFall)) grid.set(k, cell.filter((o) => o.draw !== buildFall));
   for (const o of falls.map(fallObject)) {
     o.row = rowAt(o.x, o.y);
@@ -823,10 +844,11 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const late = o.late ?? (o.tier >= 4 ? 2 : o.tier === 3 ? 1 : 0);
     const plant = /^(tree_|bush)/.test(o.sprite), foot = footOf(o);
     // Fuß: x, y, Höhe, Art (0 flach, 1 steht vor allem, 2 kann hinter einem Berg stehen)
-    const ground = foot ? [clamp16((foot[0] - x0 + GROUND_PAD) * 4), clamp16((foot[1] - y0 + GROUND_PAD) * 4), Math.max(0, Math.min(255, Math.round(foot[2] * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
+    const low = foot && turned ? sunk(foot[0], foot[1], foot[2]) : foot?.[2];
+    const ground = foot ? [clamp16((foot[0] - x0 + GROUND_PAD) * 4), clamp16((foot[1] - y0 + GROUND_PAD) * 4), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
     // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
     const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground));
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy + (foot ? foot[2] - low : 0), k, late, row, plant, ground));
   } };
   collect();
   for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen

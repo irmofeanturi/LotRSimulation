@@ -512,6 +512,12 @@ body[data-style="nacht"] #map-stage::after {
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  #view-compass span {
+    display: none; /* die Nadel genügt, die Karte braucht den Platz */
+  }
+}
+
 #pill-zoom-readout {
   font-family: var(--font-ui);
   font-size: 11px;

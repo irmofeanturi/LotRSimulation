@@ -66,7 +66,7 @@ export function raiseSprings(springs, lift) {
 }
 
 /** Dieselben Quellen, für eine andere Blickrichtung angehoben. */
-export const turnSprings = (springs, dir) => springs.map((s) => ({ ...s, rills: s.rills.map((r) => ({ ...r, pts: r.raw ? r.raw.map((p) => onSheet(...p, dir)) : r.pts })) }));
+export const turnSprings = (springs, dir, sink = (x, y, h) => h) => springs.map((s) => ({ ...s, rills: s.rills.map((r) => ({ ...r, pts: r.raw ? r.raw.map(([x, y, h]) => onSheet(x, y, sink(x, y, h), dir)) : r.pts })) }));
 
 /** Schleier, helle Fäden und Gischt am Fuß. Fels zeigt das Gelände selbst. */
 export function buildFall(o, out) {
