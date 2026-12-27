@@ -12,7 +12,6 @@ export const ANGMAR = { l: T.ASH, m: T.MORD_M, d: T.MORD_D }, GRAU = { l: T.STON
 const cache = new Map();
 const wash = (o) => { const k = JSON.stringify(o); if (!cache.has(k)) cache.set(k, fx(o)); return cache.get(k); };
 export const SOFT = wash({ soft: true, a: 0.75 }), HAZE = wash({ soft: true, a: 0.4 }), THIN = wash({ a: 0.55 }), VEIL = wash({ a: 0.35, feather: 0.8 }), EDGE = wash({ feather: 0.9, a: 0.9 });
-const fading = (y, len) => wash({ foot: { y: Math.round(y * 2) / 2, len: Math.round(len * 2) / 2 } });
 
 export const any = (p, a, b) => a + p.rng() * (b - a);
 export const strich = (p, l, tone, pts, w0, w1 = w0, f = null) => p.add(l, tone, ribbon(pts, w0, w1), f);
@@ -28,33 +27,32 @@ export function bruch(p, pts, amp = 0.4) {
   });
 }
 
+/** Fels des Hangs an dieser Stelle, damit nichts wie aufgesetzt wirkt. m gilt nur außerhalb der Gebirge. */
+export const gestein = (p, m) => (p.stone ? { l: p.stone.hi, m: p.stone.l, d: p.stone.d } : m);
+
 /**
- * Felswand aus einer Kammlinie [[x, y], ...] von links nach rechts, Fuß bei y = 0 und aufgelöst. Links hell, rechts dunkel,
- * Klüfte laufen vom Kamm herab. split: x der Lichtkante.
+ * Angeschnittener Hang um ein Tor oder eine Höhle, top = Oberkante [[x, y], ...] von links nach rechts, Fuß bei y = 0.
+ * Kein eigener Berg: keine Umrisslinie, die Fläche liegt als Schatten im Hang, nur Klüfte und Bruchkanten sind gezeichnet.
  */
 export function wand(p, top, split, m, foot = 0) {
   p.group();
-  const line = bruch(p, top, 0.6), x0 = line[0][0], x1 = line[line.length - 1][0], high = Math.min(...line.map((q) => q[1])), f = fading(foot + 0.6, (foot - high) * 0.85);
-  const under = [[x1, foot], [lerp(x0, x1, 0.7), foot + 0.6], [lerp(x0, x1, 0.35), foot + 0.4], [x0, foot]];
-  p.add(1, m.m, [...line, ...under], f);
-  const right = line.filter((q) => q[0] > split), left = line.filter((q) => q[0] <= split), peak = left[left.length - 1] ?? line[0];
-  p.add(2, m.d, [peak, ...right, [lerp(split, x1, 0.8), foot], [split + (x1 - split) * 0.35, foot + 0.3], [split + 0.8, lerp(peak[1], foot, 0.55)]], f);
-  for (let i = 1; i < left.length; i++) { // helle Platten
-    const [a, b] = [left[i - 1], left[i]], d = (foot - Math.max(a[1], b[1])) * any(p, 0.25, 0.7);
-    if (p.rng() < 0.72 && d > 0.6) p.add(3, m.l, [a, b, [b[0] - 0.2, b[1] + d], [lerp(a[0], b[0], 0.4), a[1] + d * any(p, 0.6, 1.15)]], THIN);
+  const g = gestein(p, m), line = bruch(p, top, 0.6), x0 = line[0][0], x1 = line[line.length - 1][0];
+  p.add(0, g.d, [...line, [x1, foot], [lerp(x0, x1, 0.5), foot + 0.6], [x0, foot]], MULDE);
+  for (let i = 1; i < line.length - 1; i++) {
+    const [x, y] = line[i], h = foot - y;
+    if (h < 2 || p.rng() < 0.35) continue;
+    const a = y + h * any(p, 0.05, 0.3), len = h * any(p, 0.25, 0.5), w = any(p, 0.4, 0.9), k = any(p, -0.6, 0.6);
+    p.add(1, x < split ? g.l : g.m, [[x - w, a + 0.3], [x + w * 0.2, a], [x + w * 0.4 + k, a + len], [x - w * 0.5 + k, a + len * 0.8]], THIN); // helle Rippe
+    strich(p, 2, g.d, [[x + w * 0.3, a], [x + w * 0.6 + k * 0.5, a + len * 0.5], [x + w * 0.4 + k, a + len * 1.2]], 0.5, 0.06, THIN); // Kluft daneben
   }
-  for (let i = 1; i < line.length - 1; i++) if (p.rng() < 0.42) {
-    const [x, y] = line[i], d = (foot - y) * any(p, 0.3, 0.75);
-    strich(p, 4, T.INK, [[x, y + 0.2], [x + any(p, -0.5, 0.4), y + d * 0.5], [x + any(p, -0.8, 0.8), y + d]], 0.24, 0.05, THIN);
-  }
-  strich(p, 5, T.INK, line.filter((q) => q[0] >= split - 0.01), 0.24, 0.12);
-  strich(p, 5, T.INK, line.filter((q) => q[0] <= split + 0.01), 0.08, 0.2, THIN);
   p.group();
   return line;
 }
+const MULDE = wash({ soft: true, a: 0.5 });
 
 /** Kantige Steine, hinten zuerst, ohne Umrisslinie im Licht. */
-export function brocken(p, x, y, rx, ry, n, m, size = 0.7) {
+export function brocken(p, x, y, rx, ry, n, stein, size = 0.7) {
+  const g = gestein(p, stein), m = { ...g, l: g.m };
   const list = Array.from({ length: n }, () => [x + (p.rng() + p.rng() - 1) * rx, y + (p.rng() + p.rng() - 1) * ry, size * (0.35 + p.rng() ** 2 * 1.1)]).sort((a, b) => a[1] - b[1]);
   list.forEach(([a, b, s], i) => {
     const j = () => any(p, -0.16, 0.16) * s, l = i * 2;
@@ -67,7 +65,8 @@ export function brocken(p, x, y, rx, ry, n, m, size = 0.7) {
 }
 
 /** Höhlenmund: dunkler Spalt mit weichem Hof, Kante oben beleuchtet. */
-export function mund(p, x, y, w, h, m, tief = T.TOWER_D) {
+export function mund(p, x, y, w, h, stein, tief = T.TOWER_D) {
+  const m = gestein(p, stein);
   const ring = bruch(p, [[x - w, y], [x - w * 0.86, y - h * 0.62], [x - w * 0.3, y - h], [x + w * 0.4, y - h * 0.9], [x + w * 0.92, y - h * 0.45], [x + w, y]], 0.12);
   fleck(p, 0, m.d, x + w * 0.2, y - h * 0.45, w * 1.5, h * 0.95);
   p.add(1, tief, ring);

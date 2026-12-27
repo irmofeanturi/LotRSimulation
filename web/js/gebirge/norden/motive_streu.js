@@ -4,13 +4,13 @@ import { ANGMAR, BRAND, GRAU, HAZE, SOFT, T, THIN, any, blob, bruch, brocken, fl
 
 /** Felsnadeln: zwei bis vier schwarze Zähne, schief gestaffelt. */
 function nadeln(p) {
-  const n = 2 + Math.floor(p.rng() * 3);
+  const n = 2 + Math.floor(p.rng() * 3), g = { m: T.MORD_M, d: T.MORD_D };
   brocken(p, 0, 0.3, 3, 0.6, 5, ANGMAR, 0.6);
   for (let i = 0; i < n; i++) {
     const x = -2.4 + (i * 5) / n + any(p, -0.4, 0.4), h = any(p, 2.6, 6.4), w = any(p, 0.7, 1.2), k = any(p, -0.9, 0.5);
     p.group();
-    p.add(0, T.ASH, bruch(p, [[x - w, 0.3], [x - w * 0.6 + k * 0.4, -h * 0.55], [x + k, -h], [x + w * 0.6 + k * 0.4, -h * 0.5], [x + w, 0.4]], 0.15));
-    p.add(1, T.MORD_D, [[x + 0.1, 0.4], [x + k * 0.5, -h * 0.5], [x + k, -h], [x + w * 0.6 + k * 0.4, -h * 0.5], [x + w, 0.4]]);
+    p.add(0, g.m, bruch(p, [[x - w, 0.3], [x - w * 0.6 + k * 0.4, -h * 0.55], [x + k, -h], [x + w * 0.6 + k * 0.4, -h * 0.5], [x + w, 0.4]], 0.15));
+    p.add(1, g.d, [[x + 0.1, 0.4], [x + k * 0.5, -h * 0.5], [x + k, -h], [x + w * 0.6 + k * 0.4, -h * 0.5], [x + w, 0.4]]);
     strich(p, 2, T.SNOW, [[x + k - 0.05, -h + 0.1], [x - w * 0.4 + k * 0.5, -h * 0.66]], 0.28, 0.06);
   }
 }
