@@ -1,23 +1,23 @@
 /** Entdeckungen in Tälern und Hochlagen: Quellen, Seen, Eis, Spuren der alten Völker. */
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { MAT, ROOF, cliff, house, line, oval, path, pond, rect, rubble, ruinWall, shape, smoke, soil, tufts, waterfall } from "../../hires_kit.js";
-import { boar, fir, ibex, man, menhir, shade } from "./motive_figuren.js";
+import { MAT, ROOF, house, line, oval, path, pond, rect, rubble, ruinWall, shape, smoke, soil, tufts } from "../../hires_kit.js";
+import { boar, cascade, fir, ibex, ledge, man, menhir, rockOf, shade } from "./motive_figuren.js";
 
-const HAZE = fx({ soft: true, a: 0.55 }), ICE = fx({ a: 0.75, feather: 0.5 });
+const HAZE = fx({ soft: true, a: 0.55 }), ICE = fx({ a: 0.7, feather: 0.9 }), DEEP = fx({ a: 0.6 }), SNOWY = fx({ a: 0.85, feather: 0.5 });
 
-/** Der See des Gilrain, an dem Nimrodel verweilte: Mulde im Fels, stilles Wasser, ein verlassener Umhang am Ufer. */
+/** Der See des Gilrain, an dem Nimrodel verweilte: Bach über zwei Stufen, stilles Wasser, ein verlassener Umhang am Ufer. */
 function nimrodelsTarn(p) {
-  soil(p, 0, 0, 20, 6, T.MOSS);
-  cliff(p, [[-19, 0], [-18, -8], [-13, -13], [-8, -12], [-4, -17], [2, -18], [7, -13], [12, -14], [17, -8], [20, 0]], 2);
-  waterfall(p, -1.4, -15.4, -3, 2);
-  pond(p, 0, 0.6, 16, 5);
+  soil(p, 0, 0.6, 19, 5.4, T.MOSS);
+  ledge(p, -9, 5, -7.6, 3.4, -1); ledge(p, -15, -3, -3, 2.8, 1.4); ledge(p, 3, 15, -2.6, 2.4, -1);
+  cascade(p, [[-3.4, -14], [-2.2, -10.6], [-2.8, -7.4], [-0.6, -5], [-1.2, -1.6]], 0.5, 1.2);
+  pond(p, 0, 1.2, 14, 4.2);
   p.group();
-  for (let i = 0; i < 5; i++) line(p, 0, T.WATER_L, [[-9 + i * 3.6, -1.8 + (i % 2) * 2.4], [-7 + i * 3.6, -1.9 + (i % 2) * 2.4]], 0.24, 0.08);
-  p.add(1, T.FOAM, blob(-1.4, -2.6, 2.6, 0.7, 10, p.rng, 0.15), HAZE);
-  for (const [x, y, h] of [[-16, 1.4, 11], [-13.2, 3, 8], [15.4, 1.6, 12], [18, 3.4, 8]]) fir(p, x, y, h);
-  rubble(p, -7, 5.4, 4, 7); rubble(p, 9, 5.4, 4, 6);
-  for (const x of [-11, -3, 4, 12]) tufts(p, x, 5.8, 3, 0.8);
+  for (let i = 0; i < 5; i++) line(p, 0, T.WATER_L, [[-8 + i * 3.4, -0.6 + (i % 2) * 2.2], [-6.2 + i * 3.4, -0.7 + (i % 2) * 2.2]], 0.24, 0.08);
+  p.add(1, T.FOAM, blob(-1.2, -1.6, 2, 0.6, 10, p.rng, 0.15), HAZE);
+  for (const [x, y, h] of [[-16.4, 0.6, 9.4], [-13.8, 2.8, 7], [14.8, 0.4, 10], [17.2, 2.8, 7]]) fir(p, x, y, h);
+  rubble(p, -9, 4.6, 4, 7, rockOf(p)); rubble(p, 9.6, 4.6, 4, 7, rockOf(p)); rubble(p, 6, -2, 4, 5, rockOf(p));
+  for (const x of [-11, -4, 12]) tufts(p, x, 5.4, 3, 0.8);
   p.group(); // auf dem flachen Stein: ein helles Tuch und eine Harfe ohne Saiten
   shape(p, 0, T.STONE_L, [[0.6, 5.6], [1.4, 4.2], [5, 4], [6, 5.4], [5, 6.2], [1.4, 6.4]], 0.16);
   shape(p, 2, T.WHITE, [[1.8, 4.6], [3.4, 4.1], [5.4, 4.6], [5.7, 5.9], [4.6, 5.2], [3.6, 6.3], [2.8, 5.2]], 0.1);
@@ -50,8 +50,7 @@ function roseVale(p) {
 /** Bergleute aus Lamedon brechen auf: Steinhütte, drei Männer mit Äxten, einer schaut zurück. */
 function hillmen(p) {
   soil(p, 0, 1, 14, 3.6, T.EARTH);
-  cliff(p, [[-16, 0], [-15, -7], [-11, -12], [-6, -11], [-1, -7], [2, 0]], -8);
-  p.group(); // Hütte aus Feldsteinen an der Felswand, Rasen auf dem Dach
+  p.group(); // Hütte aus Feldsteinen am Hang, Rasen auf dem Dach
   shape(p, 0, T.STONE, [[-11.6, 1], [-11.2, -3], [-1, -3.2], [-0.6, 1]], 0.22);
   p.add(2, T.ROCK_D, [[-4, 1], [-4, -3.1], [-1, -3.2], [-0.6, 1]]);
   for (let i = 0; i < 12; i++) p.add(3, T.STONE_L, blob(-10.6 + (i % 6) * 1.5 + p.rng(), -2 + Math.floor(i / 6) * 1.6, 0.55, 0.36, 7, p.rng, 0.18));
@@ -77,18 +76,17 @@ function kingsHallow(p) {
   rubble(p, -11, 3, 5, 9); rubble(p, 11, 3, 5, 9); tufts(p, 0, 4, 13, 1);
 }
 
-/** Der Schneeborn bricht unter dem Starkhorn hervor. */
+/** Der Schneeborn sammelt sich am Fuß des Starkhorns aus Schneeresten und Geröll. */
 function snowbourn(p) {
-  cliff(p, [[-14, 0], [-13, -9], [-9, -14], [-5, -20], [0, -22], [4, -17], [8, -17], [12, -9], [14, 0]], 1);
-  p.group(); // Schneezungen in den Rinnen
-  for (const [x, y, w, h] of [[-8, -11, 1.6, 7], [6.4, -14, 1.4, 6], [10, -8, 1.1, 5]]) shape(p, 0, T.SNOW, [[x - w * 0.4, y - h * 0.5], [x + w * 0.5, y - h * 0.42], [x + w, y + h * 0.36], [x + w * 0.1, y + h * 0.2], [x - w * 0.5, y + h * 0.5]], 0.1);
-  p.add(1, T.INK, blob(-0.4, -15, 1.7, 1.2, 9, p.rng, 0.12));
-  waterfall(p, -0.4, -14.6, -7.4, 1.7); waterfall(p, 0.8, -7, -0.6, 2.5);
-  p.group(); p.add(0, T.STONE, [[-3, -7], [-1, -7.9], [3.4, -7.4], [4.4, -6.3], [0, -6]]);
-  p.group(); line(p, 0, T.WATER, chaikin([[1, -0.6], [0, 1.4], [2.4, 3], [1.4, 5]], 2, false), 2.8, 1.8); line(p, 1, T.FOAM, [[0.6, 0], [0.6, 1.6], [2, 3]], 0.4, 0.1);
-  p.add(2, T.FOAM, blob(0.8, -0.2, 3.4, 1.1, 11, p.rng, 0.16), HAZE);
-  rubble(p, -7, 2, 5, 10); rubble(p, 8, 2, 4, 9);
-  fir(p, -12.4, 2.4, 8); fir(p, 12.6, 2.6, 9);
+  soil(p, 0, 0, 13, 5, T.MOSS);
+  ledge(p, -12, -2, -1.6, 3.2, 1.4); ledge(p, 1, 12, -0.8, 2.8, -1.6);
+  p.group(); // Altschnee in der Mulde
+  p.add(0, T.SNOW_S, [[-10.5, 2.6], [-7.4, 0.6], [-3.4, 1.2], [-4.6, 3], [-8.6, 3.8]], SNOWY); p.add(1, T.SNOW, [[-10, 2.4], [-7.2, 0.7], [-3.8, 1.2], [-5.6, 2.4], [-8.4, 3]], SNOWY);
+  p.add(0, T.SNOW, [[6.6, 3], [8, 1.4], [11, 1.8], [10.4, 3.2]], SNOWY);
+  cascade(p, [[-4.4, 2.6], [-2.2, 1.8], [-0.6, -0.4], [1.2, -1.4], [0.6, -4], [1.6, -6.4]], 0.6, 1.5); // das Wasser läuft nach Norden, vom Betrachter weg
+  cascade(p, [[7, 2.6], [4.4, 1.2], [1.4, -1]], 0.4, 1);
+  rubble(p, -6, 0.4, 4, 8, rockOf(p)); rubble(p, 5.4, -0.6, 4, 8, rockOf(p)); rubble(p, 0.6, 3.4, 5, 8, rockOf(p));
+  fir(p, -12, 1.4, 7); fir(p, 12.4, 1.2, 8); tufts(p, 0, 4.6, 10, 0.8);
 }
 
 /** Der Dimholt: schwarze Tannen dicht an dicht, davor die Reihe der Steine und der eine große Wegweiser. */
@@ -105,8 +103,7 @@ function dimholt(p) {
 
 /** Wo König Walda fiel: enger Steig, zerbrochene Speere, ein Steinhaufen mit seinem Schild. */
 function waldasFall(p) {
-  cliff(p, [[-16, 1], [-15, -10], [-11, -15], [-6, -11], [-4, -4], [-3, 1]], -9);
-  cliff(p, [[4, 1], [5, -7], [9, -13], [13, -12], [16, -5], [17, 1]], 11);
+  ledge(p, -15, -4, 0, 4.6, 1.6); ledge(p, 4.6, 16, -0.6, 4, -1.4);
   path(p, [[-9, 5.4], [-1, 2.4], [1, -1.6], [0.6, -6]], 2.6, 1);
   p.group(); shade(p, 1.6, 2.6, 4.4, 1);
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) shape(p, 1 + r * 2, (i + r) % 3 ? T.STONE_L : T.STONE, blob(-1.4 + r * 0.62 + i * 1.25 + p.rng() * 0.2, 2.2 - r * 1.02, 0.78, 0.58, 8, p.rng, 0.14), 0.12);
@@ -121,14 +118,19 @@ function waldasFall(p) {
 
 /** Verlassene Höhlenhäuser der Eidbrecher: Mauern ohne Dach, leere Türen, kein Leben. */
 function oathbreakers(p) {
-  soil(p, 0, 0.6, 16, 4, T.ROCK_D);
-  cliff(p, [[-18, 1], [-17, -7], [-12, -14], [-5, -16], [1, -13], [7, -15], [13, -10], [17, -5], [18, 1]], 0, { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L });
+  soil(p, 0, 0.6, 15, 3.4, T.ROCK_D);
+  ledge(p, -15, -2, -5.6, 3.4, 1); ledge(p, 0, 13, -6.4, 3, -1.4); // Felsbänke, in die die Türen geschlagen sind
   p.group();
-  for (const [x, y, w, h] of [[-11, -5, 2, 3], [-5.6, -9, 1.7, 2.6], [-3, -3.4, 2.2, 3.4], [4, -7.4, 1.8, 2.8], [9.6, -3, 2, 3]]) {
-    shape(p, 0, T.STONE, [[x - w * 0.8, y], [x - w * 0.66, y - h * 1.12], [x + w * 0.66, y - h * 1.18], [x + w * 0.8, y]], 0.16);
-    p.add(2, T.INK, [[x - w * 0.42, y], [x - w * 0.34, y - h * 0.9], [x + w * 0.34, y - h * 0.92], [x + w * 0.42, y]]);
-    line(p, 2, T.ROCK_L, [[x - w * 1.1, y + 0.2], [x + w * 1.3, y + 0.3]], 0.34, 0.12);
+  const m = rockOf(p);
+  for (const [x, y, w, h] of [[-11, -4.6, 1.9, 2.8], [-5.4, -5.4, 1.6, 2.4], [-3, 0.4, 2.1, 3.2], [4, -6.2, 1.6, 2.4], [9.4, -5.2, 1.7, 2.5]]) {
+    const j = () => (p.rng() - 0.5) * 0.24;
+    p.add(0, T.SHADOW, blob(x + 0.3, y - h * 0.5, w * 0.95, h * 0.72, 11, p.rng, 0.08), HAZE);
+    p.add(1, m.hi, [[x - w * 0.78, y], [x - w * 0.62 + j(), y - h * 1.1], [x + j(), y - h * 1.22], [x + w * 0.62, y - h * 1.12 + j()], [x + w * 0.76, y]]);
+    p.add(2, T.INK, [[x - w * 0.42, y], [x - w * 0.34, y - h * 0.9], [x + w * 0.34, y - h * 0.93], [x + w * 0.42, y]]);
+    p.add(3, m.d, [[x + w * 0.42, y], [x + w * 0.34, y - h * 0.93], [x + w * 0.62, y - h * 1.12], [x + w * 0.76, y]]);
+    line(p, 3, m.d, [[x - w * 0.9, y + 0.15], [x + w, y + 0.2]], 0.3, 0.12);
   }
+  path(p, [[-11, -4], [-7, -2.4], [-8, 0.4], [-3, 1.8], [3, 0], [4.4, -5.6]], 0.9, 0.6, T.SAND_D);
   ruinWall(p, -14, -6, 2.6, 3.6, MAT.grey, { ivy: true }); ruinWall(p, 1, 8, 3, 3, MAT.grey, { fall: true });
   menhir(p, 11.8, 3, 1.8, 5, { l: T.STONE, d: T.ROCK_D });
   fir(p, -16, 2.4, 9, { dead: true }); fir(p, 15.6, 3, 8, { dead: true });
@@ -138,9 +140,9 @@ function oathbreakers(p) {
 /** Höhle der Drúedain in Andrast: niedriger Eingang, Wächterstein, gedrungene Menschen am Feuer. */
 function drugCave(p) {
   soil(p, 0, 1, 14, 3.4, T.EARTH);
-  cliff(p, [[-16, 1], [-15, -6], [-11, -11], [-4, -14], [4, -13], [10, -9], [15, -6], [17, 1]], 3);
+  ledge(p, -12, 11, 0.2, 5, 1);
   p.group();
-  p.add(0, T.ROCK_D, blob(-1, -2.6, 5, 4.4, 14, p.rng, 0.09)); p.add(1, T.INK, [[-5, 1], [-4.8, -2.6], [-2.8, -5], [0.4, -5.3], [2.4, -3.4], [3, 1]]);
+  p.add(0, rockOf(p).d, blob(-1, -2.4, 4.7, 3.9, 14, p.rng, 0.12), ICE); p.add(1, T.INK, [[-5, 1], [-4.8, -2.6], [-2.8, -5], [0.4, -5.3], [2.4, -3.4], [3, 1]]);
   p.add(2, T.GLOW, blob(-0.8, -1, 2.6, 2, 10, p.rng, 0.1), HAZE);
   shape(p, 3, T.STONE, [[-7.4, 1.6], [-7.8, -1], [-7.2, -2.2], [-7.2, -3.8], [-6, -4.4], [-4.9, -3.7], [-4.9, -2.2], [-4.2, -0.8], [-4.4, 1.6]], 0.2); // hockende Steingestalt
   line(p, 5, T.ROCK_D, [[-7.3, -0.6], [-6, 0.2], [-4.6, -0.7]], 0.34, 0.24); p.add(5, T.ROCK_D, rect(-6.8, -3.2, -5.3, -2.9));
@@ -204,30 +206,36 @@ function oldMan(p) {
   rubble(p, 0, 1.6, 6, 8); tufts(p, 0, 2, 6, 0.6);
 }
 
-/** Gletscher unter dem Dach des Gebirges: ein geschwungener Eisstrom mit Mittelmoräne, quer gerissen, am Ende Schmelzwasser. */
+/** Gletscher unter dem Dach des Gebirges: der Firn fließt als Eisstrom ins Tal, quer gerissen, am Ende ein Eistor mit Schmelzwasser. */
 function glacier(p) {
-  const mid = chaikin([[10, -20], [6, -16], [-1, -13.4], [-4, -9], [0, -4.6], [-1.6, 0.4], [-6, 3]], 2, false), n = mid.length - 1;
-  const wide = (t) => 5.4 + Math.sin(t * 7) * 0.7 - t * t * 2.6, bank = (k, f = 1) => mid.map(([x, y], i) => [x + k * wide(i / n) * f + (i % 2 ? 0.3 : -0.3), y + k * 0.6]);
-  p.group(); p.add(0, T.ROCK_D, bank(-1, 1.14).concat(bank(1, 1.14).reverse()), ICE); // Seitenmoräne
-  p.add(1, T.SNOW_S, bank(-1).concat(bank(1).reverse()), ICE); p.add(2, T.SNOW, bank(-0.92).concat(bank(0.2).reverse()), ICE);
-  line(p, 3, T.ROCK_M, mid.map(([x, y]) => [x + 1.2, y]), 0.22, 0.7);
-  for (let i = 2; i < n; i++) if (i % 2) { const [x, y] = mid[i], w = wide(i / n), s = p.rng() * 0.5; line(p, 4, i % 4 === 1 ? T.ROOF_B : T.WATER, [[x - w * (0.85 - s), y + 0.2], [x - w * 0.3, y + 1], [x + w * (0.1 + s), y + 0.5]], 0.32, 0.08); }
-  line(p, 5, T.WATER_L, chaikin([[-6.4, 3], [-8, 4.4], [-6.6, 5.6], [-8, 7]], 2, false), 0.8, 0.5);
-  for (const [x, y, w, c] of [[-10.4, 2.6, 2, 9], [-1.4, 3.4, 3, 9], [6, -4, 1.4, 6], [-10, -8, 1.4, 6]]) rubble(p, x, y, w, c);
+  const mid = chaikin([[3.4, -20], [2, -15], [-0.6, -10.6], [-1.4, -6], [0, -2], [-1.4, 2], [-2.4, 4]], 2, false), n = mid.length - 1;
+  const wide = (t) => 4.6 * (1 - t) ** 0.8 + 2.2 + Math.sin(t * 8) * 0.4, bank = (k, a = 0) => mid.slice(a).map(([x, y], i) => [x + k * wide((i + a) / n) + (p.rng() - 0.5) * 0.6, y + (1 - k * k) * 0.8 + (p.rng() - 0.5) * 0.3]);
+  const slab = (a, b) => a.concat(b.reverse()), blue = Math.floor(n * 0.42);
+  p.group(); p.add(0, T.SNOW, slab(bank(-1), bank(1)), ICE); // oben breit aus dem Firn, nach unten schmal
+  p.add(1, T.WATER_L, slab(bank(-0.7, blue), bank(0.8, blue)), HAZE); // blankes Eis nur im unteren Teil
+  for (let i = 0; i < 9; i++) { // wenige Spalten, talwärts gebogen und versetzt
+    const t = 0.34 + i * 0.066, [x, y] = mid[Math.round(t * n)], w = wide(t), a = (i % 3) * 0.42 - 0.86 + p.rng() * 0.16, b = a + 0.75 + p.rng() * 0.4, at = (q) => [x + w * q, y + (1 - q * q) * 1.7];
+    line(p, 2, T.ROOF_B, [at(a), at((a * 2 + b) / 3), at((a + b * 2) / 3), at(Math.min(0.85, b))], 0.13, 0.03, DEEP);
+  }
+  for (let i = blue; i <= n; i++) for (const k of [-1, 1]) if (p.rng() < 0.45) { const [x, y] = mid[i], w = wide(i / n); p.add(3, T.ROCK_D, blob(x + k * w, y + 0.5, 0.15 + p.rng() * 0.25, 0.12 + p.rng() * 0.15, 7, p.rng, 0.2)); } // Schutt am Rand
+  p.group(); p.add(0, T.ROOF_BD, blob(-2.6, 4.5, 0.9, 0.5, 10, p.rng, 0.14)); // Tor, aus dem der Bach tritt
+  cascade(p, [[-2.6, 4.6], [-3.4, 5.6], [-2.8, 6.6], [-3.6, 7.6]], 0.35, 0.6);
+  rubble(p, -5.4, 4.4, 2, 6, rockOf(p)); rubble(p, 0.6, 4.8, 2, 6, rockOf(p));
 }
 
 /** Karsee unter der Nordwand: dunkles Wasser, Schneerest, Blockwerk. */
 function corrie(p) {
-  cliff(p, [[-18, 0], [-17, -9], [-13, -15], [-9, -12], [-3, -14], [3, -11], [9, -16], [15, -10], [18, 0]], 0);
-  p.group(); for (const [x, y, w] of [[-10, -3, 5], [5, -2.6, 6]]) p.add(0, T.SNOW, [[x - w * 0.6, y], [x - w * 0.2, y - 5.4], [x + w * 0.14, y - 7], [x + w * 0.2, y - 3.6], [x + w * 0.7, y + 0.2]], ICE);
-  pond(p, 0, 1, 14, 4); p.group(); p.add(0, T.ROOF_BD, blob(2, 0.4, 8.6, 2, 14, p.rng, 0.08), HAZE);
-  for (let i = 0; i < 4; i++) line(p, 1, T.WATER_L, [[-8 + i * 4, 0.6 + (i % 2) * 1.6], [-5.6 + i * 4, 0.5 + (i % 2) * 1.6]], 0.2, 0.06);
-  rubble(p, -11, 4, 5, 10); rubble(p, 10, 4.4, 5, 10); tufts(p, 0, 5.6, 10, 0.8);
+  soil(p, 0, 1, 17, 5, T.ROCK_D);
+  ledge(p, -16, -4, -2.4, 4, 1.2); ledge(p, 0, 16, -3, 4.4, -1.2);
+  p.group(); for (const [x, y, w] of [[-11, -1.4, 5], [6, -2, 6.4]]) { p.add(0, T.SNOW_S, blob(x + 0.3, y + 0.2, w * 0.7, 1.4, 12, p.rng, 0.22), SNOWY); p.add(1, T.SNOW, blob(x, y, w * 0.62, 1.05, 12, p.rng, 0.22), SNOWY); }
+  pond(p, 0, 1.4, 12.6, 3.7); p.group(); p.add(0, T.ROOF_BD, blob(2, 1, 7.6, 1.8, 14, p.rng, 0.08), HAZE);
+  for (let i = 0; i < 4; i++) line(p, 1, T.WATER_L, [[-7 + i * 3.6, 1 + (i % 2) * 1.4], [-5 + i * 3.6, 0.9 + (i % 2) * 1.4]], 0.2, 0.06);
+  rubble(p, -11, 4, 5, 11, rockOf(p)); rubble(p, 10, 4.2, 5, 11, rockOf(p)); tufts(p, 0, 5.4, 10, 0.8);
 }
 
 /** Steinböcke auf einem Felsband. */
 function ibexes(p) {
-  cliff(p, [[-13, 3], [-12, -1], [-8, -3], [-3, -3.4], [0, -8], [5, -8.6], [9, -7], [12, -1], [13, 3]], 4);
+  ledge(p, -12, -1, 0, 3.2, 0.8); ledge(p, -1, 11, -5, 3.6, -0.8);
   ibex(p, 4.4, -8, 4, { buck: true, dir: -1, tone: T.ROCK_D }); ibex(p, -7.2, -2.7, 3.3, { dir: 1, tone: T.ROCK_D }); ibex(p, -2.4, 3.2, 3.2, { dir: -1 }); ibex(p, 2.4, 3.8, 2.1, { dir: -1, tone: T.SAND_D });
   tufts(p, 0, 4.4, 11, 0.8); rubble(p, 9.6, 3.6, 3, 5);
 }
@@ -236,7 +244,7 @@ const HDR = "Der Herr der Ringe", UT = "Nachrichten aus Mittelerde";
 const D = (id, x, y, stage, scale, up, down, half, de, en, text_de, text_en, canon, source, draw, more = {}) => ({ id: `gebirge-weisse_berge-${id}`, x, y, stage, scale, up, down, half, on: "any", clear: true, name_de: de, name_en: en, text_de, text_en, canon, source, draw, ...more });
 
 export const DETAILS = [
-  D("nimrodels-see", 3906, 1850, 2, 0.5, 19, 7, 23, "Der See des Gilrain", "The Tarn of the Gilrain",
+  D("nimrodels-see", 3905, 1854, 2, 0.46, 16, 7, 22, "Der See des Gilrain", "The Tarn of the Gilrain",
     "Auf dem Weg zum Meer kam Nimrodel müde aus den Bergen und blieb an diesem stillen Wasser. Amroths Schiff wartete an der Küste vergeblich auf sie.",
     "On her way to the sea Nimrodel came weary out of the mountains and lingered by this quiet water. On the coast Amroth's ship waited for her in vain.",
     "buch", `${UT}, Die Geschichte von Galadriel und Celeborn`, nimrodelsTarn),
@@ -252,14 +260,14 @@ export const DETAILS = [
     "Ein vergessener Pfad steigt zu einer hohen Stätte am Mindolluin, die einst nur Könige betraten. Gandalf führt Aragorn hinauf, als das neue Zeitalter beginnt.",
     "A forgotten path climbs to a high hallow on Mindolluin where once only kings would go. Gandalf leads Aragorn there as the new age begins.",
     "buch", `${HDR}, Buch VI, Kapitel 5`, kingsHallow),
-  D("schneeborn", 3648, 1744, 3, 0.55, 23, 6, 15, "Wo der Schneeborn entspringt", "The Springs of the Snowbourn",
+  D("schneeborn", 3652, 1736, 3, 0.5, 9, 6, 15, "Wo der Schneeborn entspringt", "The Springs of the Snowbourn",
     "Kaltes Schmelzwasser stürzt am Fuß des Starkhorns ins Hargtal. Es fließt an Dunharg vorbei und unter den Mauern von Edoras hinaus in die Mark.",
     "Cold meltwater falls into Harrowdale at the feet of the Starkhorn. It runs past Dunharrow and beneath the walls of Edoras out into the Mark.",
     "buch", `${HDR}, Buch V, Kapitel 3`, snowbourn),
-  D("dimholt", 3698, 1753, 3, 0.45, 23, 8, 19, "Der Dimholt", "The Dimholt",
+  D("dimholt", 3689, 1766, 3, 0.38, 23, 8, 19, "Der Dimholt", "The Dimholt",
     "Schwarze Tannen drängen sich vor dem Geisterberg. Eine Reihe uralter Steine führt hinein, und mitten im Wald steht ein einzelner wie eine Warnung.",
     "Black firs crowd before the Haunted Mountain. A line of ancient stones leads in, and deep in the wood a single one stands like a warning.",
-    "buch", `${HDR}, Buch V, Kapitel 2 und 3`, dimholt),
+    "buch", `${HDR}, Buch V, Kapitel 2 und 3`, dimholt, { place: "Paths of the Dead" }),
   D("waldas-tod", 3713, 1736, 3, 0.5, 16, 6, 18, "Wo König Walda fiel", "Where King Walda Fell",
     "Auf dem Rückweg von Dunharg lauerten Orks dem König der Mark auf. Walda starb hier mit all seinen Begleitern. Sein Sohn Folca jagte die Orks, bis keiner mehr übrig war.",
     "Orcs lay in wait for the King of the Mark on the way back from Dunharrow. Walda died here with all his company. His son Folca hunted the Orcs until none were left.",
@@ -268,7 +276,7 @@ export const DETAILS = [
     "Die Menschen der Berge schworen Isildur Treue und brachen den Schwur. Danach verbargen sie sich in den Höhen, bis ihr Volk erloschen war. Ruhe fanden sie nicht.",
     "The Men of the Mountains swore faith to Isildur and broke it. They hid in the heights until their people had dwindled away, yet they found no rest.",
     "buch", `${HDR}, Buch V, Kapitel 2 (Ruinen ergänzt)`, oathbreakers),
-  D("hoehle-andrast", 3108, 1992, 3, 0.5, 15, 5, 18, "Höhle der Drúedain", "A Cave of the Drúedain",
+  D("hoehle-andrast", 3116, 2002, 3, 0.5, 15, 5, 18, "Höhle der Drúedain", "A Cave of the Drúedain",
     "In den Bergen von Andrast leben noch immer einige vom alten Volk der Drúedain. Gondor hat dieses Kap nie besiedelt und weiß kaum von ihnen.",
     "Some of the old Drúedain still dwell in the mountains of Andrast. Gondor never settled this cape and hardly knows of them.",
     "buch", `${UT}, Die Drúedain`, drugCave),
@@ -288,11 +296,11 @@ export const DETAILS = [
     "Als Brego und Baldor das Tor suchten, saß davor ein uralter Mann, reglos wie ein Stein. Er warnte sie vor dem Weg der Toten und starb noch im Sprechen.",
     "When Brego and Baldor sought the Door, an ancient man sat before it, still as stone. He warned them of the way of the Dead and died as he spoke.",
     "buch", `${HDR}, Buch V, Kapitel 3`, oldMan),
-  D("gletscher", 3557, 1757, 2, 0.6, 22, 8, 17, "Eis unter dem Dach der Berge", "Ice below the Roof of the Mountains",
+  D("gletscher", 3550, 1759, 2, 0.62, 23, 9, 11, "Eis unter dem Dach der Berge", "Ice below the Roof of the Mountains",
     "Zwischen den höchsten Graten taut der Schnee auch im Sommer nicht. Er wird zu Eis, und unter der Zunge rinnt es nach Süden.",
     "Between the highest ridges the snow does not melt even in summer. It turns to ice, and from beneath its tongue the water runs south.",
     "frei", "Frei ergänzt: Der ewige Schnee der Ered Nimrais ist belegt, die Eiszunge nicht", glacier),
-  D("karsee", 3388, 1791, 2, 0.5, 17, 7, 19, "Ein See ohne Namen", "A Lake without a Name",
+  D("karsee", 3366, 1787, 2, 0.46, 9, 7, 20, "Ein See ohne Namen", "A Lake without a Name",
     "Unter der Wand im Westen des Gebirges liegt dunkles Wasser. Kein Weg führt hin, und auf den Karten Gondors fehlt es.",
     "Dark water lies beneath the wall in the west of the range. No road leads here, and the maps of Gondor do not show it.",
     "frei", "Frei ergänzt: Karsee im unbewohnten Westen", corrie),

@@ -50,7 +50,7 @@ export const ZONES = [
   { shapes: [[4080, 1882, 32, 20]],
     land: { rock: ["ROCK_L", "ROOF_B", 0.14], shade: ["ROCK_D", "ROOF_BD", 0.3], snow: 0.8, meadow: 0.24, facet: 1 } },
   // Dwimorberg: das dunkle Herz, schwarzer Fels, auf dem kein Schnee bleibt
-  { shapes: [[3698, 1755, 27, 19], [3673, 1746, 14, 12]],
+  { shapes: [[3699, 1755, 32, 20], [3673, 1746, 14, 12]],
     land: { rock: ["ROCK_D", "MORD_M", 0.3], shade: ["MORD_M", "ROCK_D", 0.4], grass: ["HILL_D", "MOSS", 0.3], wood: ["MIRK_D", "PINE_D", 0.5], scree: ["ROCK_D", "ROCK_M", 0.5], snow: 1, meadow: 0.2, forest: 0.9, facet: 1, rough: 1.3 } },
 ];
 

@@ -1,19 +1,31 @@
 /** Entdeckungen entlang der alten Wege: Steinkarrental, Leuchtfeuer, Halifirien, Mindolluin. */
 
-import { TONE as T, blob, lerp } from "../../hires_art.js";
-import { MAT, ROOF, cliff, house, line, oval, path, rect, rubble, shape, soil, tufts } from "../../hires_kit.js";
-import { horse, man, menhir, shade } from "./motive_figuren.js";
+import { TONE as T, blob, fx, lerp } from "../../hires_art.js";
+import { MAT, ROOF, house, line, oval, path, rect, rubble, shape, soil, tufts } from "../../hires_kit.js";
+import { horse, ledge, man, menhir, rockOf, shade } from "./motive_figuren.js";
+
+const WORN = fx({ a: 0.94, feather: 0.3 }), GROWN = fx({ a: 0.8, feather: 0.6 });
 
 /** Alter Steinbruch: Stufen im Fels, halb gelöste Quader, ein Hebebaum, unten der Karrenweg. */
 function quarry(p) {
-  soil(p, 1, 1, 19, 4.5, T.STONE_L);
-  cliff(p, [[-20, 2], [-19, -6], [-15, -12], [-10, -14], [-7, -19], [0, -21], [6, -18], [10, -19], [15, -12], [19, -8], [21, 2]], 5);
-  p.group(); // abgebaute Bänke: helle Stufen, die senkrecht in den Berg geschnitten sind
-  for (const [x0, x1, y0, y1] of [[-9, 9, -14, -9.5], [-12, 11, -9.5, -5], [-14, 13, -5, 0.4]]) {
-    shape(p, 0, T.STONE_L, [[x0, y1], [x0 + 0.7, y0], [x1 - 0.5, y0 + 0.3], [x1, y1]], 0.24);
-    p.add(2, T.STONE, [[lerp(x0, x1, 0.72), y1], [lerp(x0, x1, 0.7), y0 + 0.2], [x1 - 0.5, y0 + 0.3], [x1, y1]]);
-    p.add(2, T.WHITE, [[x0 + 0.7, y0], [x1 - 0.5, y0 + 0.3], [x1 - 0.7, y0 + 0.8], [x0 + 0.9, y0 + 0.6]]);
-    for (let i = 0; i < 7; i++) { const x = lerp(x0 + 1, x1 - 1, (i + p.rng()) / 7); line(p, 3, T.HATCH, [[x, y0 + 0.8], [x + 0.1, y1 - p.rng() * 2]], 0.18, 0.08); }
+  soil(p, 1, 1.4, 17, 3.6, T.STONE_L);
+  const m = rockOf(p);
+  // Drei Bänke, in den Hang geschnitten: frischer heller Bruch, ungleich breit, an den Seiten greift der Hang wieder darüber
+  for (const [x0, x1, y0, y1] of [[-5.6, 7.4, -11.6, -7.8], [-10.4, 9.6, -7.6, -3.8], [-13, 12.4, -3.6, 0.6]]) {
+    p.group();
+    const n = Math.round((x1 - x0) / 2.6), top = [], low = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), step = (p.rng() - 0.5) * 1.1, s = Math.min(1, Math.min(t, 1 - t) * 5 + 0.25); top.push([x, lerp(y1, y0 + step, s)], [x + ((x1 - x0) / n) * 0.9, lerp(y1, y0 + step, Math.min(1, s + 0.15))]); low.push([x, y1 + (p.rng() - 0.5) * 0.5]); }
+    top.length -= 1;
+    p.add(0, m.d, top.map(([x, y]) => [x + 0.3, y - 0.5]).concat(low.slice().reverse()), WORN);
+    p.add(1, T.STONE_L, top.concat(low.slice().reverse()), WORN);
+    for (let i = 0; i < n; i++) { // Quaderfugen, alte Schatten, Bohrlöcher vom Keilen
+      const x = lerp(x0, x1, (i + 0.5) / n), h = y1 - y0;
+      if (p.rng() < 0.6) p.add(2, i > n * 0.55 ? m.l : T.STONE, [[x, y0 + h * 0.25], [x + 1.9, y0 + h * 0.2], [x + 1.8, y1 - 0.2], [x + 0.1, y1]], WORN);
+      line(p, 3, T.HATCH, [[x, y0 + h * 0.2], [x + 0.1, y1 - p.rng()]], 0.17, 0.08);
+      if (i % 2) line(p, 3, T.HATCH, [[x - 1.2, y0 + h * 0.6], [x + 1.4, y0 + h * 0.56]], 0.14, 0.06);
+    }
+    line(p, 4, T.WHITE_D, top.slice(2, -2), 0.26, 0.2);
+    for (let i = 0; i < 4; i++) p.add(5, i % 2 ? T.MOSS : m.l, blob(lerp(x0, x1, i < 2 ? 0.04 + p.rng() * 0.1 : 0.88 + p.rng() * 0.1), lerp(y0, y1, 0.4 + p.rng() * 0.5), 1.5, 0.9, 9, p.rng, 0.25), GROWN);
   }
   for (const [x, y, w, h] of [[-9, 1.2, 3.6, 2.2], [-4.6, 2, 3, 1.8], [8.6, 1.8, 3.4, 2]]) { // Quader, die liegen blieben
     p.group(); shade(p, x, y, w * 0.6);
@@ -25,12 +37,12 @@ function quarry(p) {
   for (const [a, b] of [[-1, 1.6], [4.2, 1.6]]) line(p, 0, T.BARK_D, [[a, b], [1.6, -10]], 0.55, 0.45);
   line(p, 1, T.BARK, [[-4.6, -8.2], [7.4, -11.4]], 0.6, 0.4);
   line(p, 2, T.INK, [[-4.2, -8.2], [-4.4, -5], [-3.9, -3.4]], 0.16, 0.1);
-  rubble(p, 13, 1.8, 5, 9); rubble(p, -15, 1.6, 4, 7); tufts(p, 0, 3, 18, 1.6);
+  rubble(p, 13, 1.8, 4, 9, m); rubble(p, -13, 1.6, 4, 8, m); tufts(p, 0, 3, 18, 1.6);
 }
 
 /** Zerbrochener Steinkarren am zugewachsenen Weg. */
 function stoneWain(p) {
-  path(p, [[-17, 3], [-8, 0.6], [4, 1.4], [17, -1.4]], 5, 4);
+  soil(p, 0, 1, 14, 2.6, T.EARTH);
   p.group();
   for (const o of [-1, 1.2]) line(p, 0, T.HATCH, [[-15, 2.4 + o], [-7, 0.4 + o], [4, 1.2 + o], [15, -1.2 + o]], 0.35, 0.25);
   const wheel = (x, y, r, flat) => {
@@ -73,7 +85,7 @@ function relay(p) {
 /** Der Weg zum Heiligen Berg: Steine am Rand, dann die uralte Treppe unter Birken. */
 function holyStair(p) {
   soil(p, 0, 0, 11, 4, T.MOSS);
-  cliff(p, [[-3, 2], [-1.6, -5], [1.6, -9], [4, -15], [7, -18], [10, -18.6], [12, -14], [15, -12], [17, -6], [19, 2]], 9.5);
+  ledge(p, -4, 0.4, -4.6, 2.4); ledge(p, 5.4, 11, -5.6, 2.6, -0.6); ledge(p, 1, 5.6, -11, 2.2, -0.6);
   path(p, [[-14, 3.4], [-9, 1.6], [-4, 1.8], [0, 0]], 1.8, 1.6, T.STONE_L);
   p.group();
   for (let i = 0; i < 13; i++) { // Stufen, nach oben schmaler
@@ -97,14 +109,14 @@ function birch(p, x, y, h) {
 const HDR = "Der Herr der Ringe";
 export const DETAILS = [
   {
-    id: "gebirge-weisse_berge-steinbruch", x: 3996, y: 1848, stage: 2, scale: 0.5, up: 22, down: 4, half: 21, on: "any", clear: true,
+    id: "gebirge-weisse_berge-steinbruch", x: 3996, y: 1848, stage: 2, scale: 0.46, up: 14, down: 6, half: 20, on: "any", clear: true,
     name_de: "Der alte Steinbruch", name_en: "The Old Quarry",
     text_de: "Hier brach Gondor in seiner großen Zeit den Stein für seine Bauten. Die Stufen im Fels sind geblieben, der Weg der schweren Karren ist unter Kiefern verschwunden.",
     text_en: "In its great days Gondor cut the stone for its buildings here. The steps in the rock remain. The road of the heavy wains has vanished under the pines.",
     canon: "buch", source: `${HDR}, Buch V, Kapitel 5`, draw: quarry,
   },
   {
-    id: "gebirge-weisse_berge-steinkarren", x: 4019, y: 1849, stage: 4, scale: 0.46, up: 10, down: 5, half: 18, on: "any", clear: true,
+    id: "gebirge-weisse_berge-steinkarren", x: 4025, y: 1842, stage: 4, scale: 0.46, up: 10, down: 5, half: 18, on: "any", clear: true,
     name_de: "Ein liegen gebliebener Steinkarren", name_en: "A Stranded Stone-wain",
     text_de: "Achse gebrochen, Quader noch auf der Pritsche. Im Tal erinnern sich nur die Waldmenschen an den Weg, auf dem Rohans Reiter ungesehen nach Minas Tirith kommen.",
     text_en: "A broken axle, the block still on its bed. Only the woodmen remember this road, by which the Riders of Rohan reach Minas Tirith unseen.",
@@ -118,7 +130,7 @@ export const DETAILS = [
     canon: "buch", source: `${HDR}, Buch V, Kapitel 1`, draw: relay,
   },
   {
-    id: "gebirge-weisse_berge-heilige-treppe", x: 3803, y: 1768, stage: 3, scale: 0.55, up: 20, down: 6, half: 20, on: "any", clear: true,
+    id: "gebirge-weisse_berge-heilige-treppe", x: 3836, y: 1789, stage: 3, scale: 0.46, up: 20, down: 6, half: 20, on: "any", clear: true,
     name_de: "Die Treppe zum Halifirien", name_en: "The Stair of Halifirien",
     text_de: "Von der Straße führt ein Pfad durch das Flüsternde Holz. Wo die Bäume enden, beginnt eine uralte Treppe zum Heiligen Berg, auf dem Elendil lange im Geheimen lag.",
     text_en: "A path leads from the road through the Whispering Wood. Where the trees end, an ancient stair climbs the holy hill where Elendil long lay in secret.",

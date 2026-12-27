@@ -41,6 +41,7 @@ function flowers(p, v) {
 
 const HIGH = [[3560, 1735, 60, 40], [3470, 1790, 34, 44], [3330, 1772, 90, 24], [3700, 1770, 40, 34], [3790, 1800, 60, 30], [3900, 1826, 60, 28], [4000, 1862, 60, 30]];
 const LOW = [[3700, 1866, 46, 40], [3820, 1866, 40, 34], [3900, 1890, 56, 44], [4000, 1902, 56, 36], [3560, 1800, 70, 30], [3560, 1688, 50, 24]];
+const DRUADAN = [[4036, 1820, 30, 13], [4058, 1838, 20, 9], [3676, 1748, 9, 5], [3847, 1784, 16, 9]];
 const S = (id, stage, scale, up, half, every, shapes, draw, more = {}) => ({ id: `gebirge-weisse_berge-${id}`, stage, scale, up, half, every, shapes, draw, apart: true, ...more });
 
 export const SCATTER = [
@@ -48,6 +49,7 @@ export const SCATTER = [
   S("schuttfaecher", 3, 0.55, 8, 6, 20, [...HIGH, ...LOW, [3120, 1960, 50, 120]], fan, { flat: true }),
   S("latschen", 3, 0.5, 3, 5.6, 15, [...LOW, [3940, 1796, 110, 24]], dwarfPine, { wood: true }),
   S("wetterfichte", 3, 0.62, 9, 3, 16, LOW, oldPine, { wood: true }),
+  S("druadanfichten", 3, 0.6, 12, 3, 13, DRUADAN, (p) => fir(p, 0, 0, 7.5 + p.rng() * 3.5), { wood: true }),
   S("bergziegen", 4, 0.46, 6, 5, 34, [...HIGH, [3110, 1950, 40, 90]], goats),
-  S("bergblumen", 5, 0.5, 2, 2.6, 7, [[3690, 1740, 20, 16], [3906, 1862, 18, 14], [4060, 1890, 18, 14], [3560, 1690, 18, 12], [3388, 1800, 16, 12]], flowers),
+  S("bergblumen", 5, 0.5, 2, 2.6, 7, [[3690, 1740, 20, 16], [3906, 1862, 18, 14], [4060, 1890, 18, 14], [3560, 1690, 18, 12], [3366, 1797, 14, 10]], flowers),
 ];

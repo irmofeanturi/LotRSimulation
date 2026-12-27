@@ -108,3 +108,72 @@ Noch schwach:
 | überall | – | Nach dem Neuladen bleibt `appState.map` manchmal leer, dazu „AbortError“. Neu laden hilft. Vermutlich ein Wettlauf beim Start |
 | Steinkarrental (4036,1842) | 5× bis 11× | Teilstücke folgen einem Raster von 32 Daten-Pixeln, schmale Täler lassen sich damit kaum einfärben |
 | Schriftzug „Steinkarren-Tal“ (4035,1856) | 6× bis 18× | Liegt auf dem Hang südlich des Tals, besser bei (4036,1844) |
+
+## 9. Runde 2
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Datum: 27.12.2026
+- Grundlage: `gebirge/A-261227-Regeln Runde 2 Berge, Täler, Flüsse.md`. Was hier steht, geht den Abschnitten 2 bis 6 und 8 vor.
+
+### Befund und Lösung
+
+| Ort | Zoom | Befund | Lösung |
+|---|---|---|---|
+| 3690/1745 Dwimorberg | 5× bis 14× | schwarzer Block, der Berg selbst nicht zu erkennen | eigener Gipfel neben dem Tor, dunkler Fels nur noch am Berg selbst |
+| 3705/1723 Írensaga | 10× | vom Hauptkamm nicht zu unterscheiden | gezackte Gratlinie mit einer Spitze |
+| 3635/1751 Starkhorn | 10× | ging im Kamm unter | spitzes Horn am Ende des Hargtals |
+| 3557/1688 Dreihörner | 8× | versteckt hinter Helms Klamm | drei Hörner südlich der Klamm, der Fels hinter der Burg ist niedriger |
+| 4080/1880 Mindolluin | 5× bis 9× | weißer Kegel | breiter Berg mit Schulter, Schnee nur am Haupt |
+| Leuchtfeuer | 5× bis 16× | sieben gleiche Berge | jeder mit eigener Form und eigenem Bewuchs, siehe unten |
+| 3890/1795 | 5× | zerknittertes Gelände ohne Abfluss | Tal nach Norden geöffnet |
+| Südgrate | 3× bis 6× | gleich lange Finger mit stumpfem Ende | Bögen, Nebenäste, Ausläufer werden niedriger |
+| Pinnath Gelin, Anfalas | 4× | schroff | runde, ruhige Rücken |
+| Bachanfänge im Westen | 4× | ohne Mulde | 16 niedrige Bögen um die Quellen |
+| neun Motive | 8× bis 16× | brachten eigene Felswand mit | Wand entfernt, siehe unten |
+
+### Leuchtfeuer
+
+Halifirien: runder Waldberg. Calenhad: Rasenkuppe. Min-Rimmon: Felszacken. Erelas: baumloser grüner Berg. Nardol: rostiger, gebrochener Fels. Eilenach: schmal und steil über dunklem Wald. Amon Dîn: kahl mit dürrem Gras. Die Unterschiede folgen den Beschreibungen in den Nachrichten aus Mittelerde und dem Auftrag, aus eigener Kenntnis, nicht nachgeschlagen. Höhe und Breite der Gipfel sind im gemeinsamen Code fest.
+
+### Motive
+
+- Ohne eigene Felswand, dafür mit niedrigen Felsstufen in der Farbe des Hangs: Steinbruch, Treppe zum Halifirien, Nimrodels See, Bergleute, Schneeborn, Waldas Tod, Eidbrecher, Höhle in Andrast, Karsee, Steinböcke. Kein Motiv benutzt noch `cliff()`.
+- Schneeborn: Der Bach fließt nach Norden, vom Betrachter weg. Der frei hängende Wasserfall ist deshalb durch zwei Rinnsale aus Altschnee ersetzt.
+- Nimrodels See: Bach über Stufen, darunter der See, aus dem der Fluss weiterläuft.
+- Versetzt: Treppe auf den Halifirien selbst (vorher auf dem Nachbarberg), Dimholt an den Fuß des Dwimorbergs neben das Tor, Karsee an eine Quelle, Steinkarren auf den Weg, Höhle an den Südhang.
+- Gletscher neu gezeichnet, blankes Eis nur im unteren Teil.
+- Neu: nur ein Streu-Element, Fichten im Drúadan-Wald. Keine neue Entdeckung.
+- Entfernt: die Formen `beacon` und `shoulder` samt Steig, sie wurden nirgends mehr benutzt.
+
+### Die fünf schwächsten Stellen nach dem ersten Durchgang
+
+Dimholt oben auf der Wand, Karsee auf einem Rücken, Gletscher mit Streifen, Höhle auf dem Kamm, Steinkarren am Hang. Alle fünf nachgebessert. Der Gletscher bleibt die schwächste Zeichnung, in Papier ist er kaum mehr als ein heller Fleck.
+
+### Wünsche an das Gemeinsame und an Nachbarn
+
+| Ort | Zoom | Wunsch |
+|---|---|---|
+| Dunkles Tor 3671/1758, Dunharg 3677/1729, Helms Klamm 3569/1642 | 8× bis 16× | Diese Orte zeichnen noch eigene Felsen. Seit das Gelände steht, könnten sie niedriger werden oder wegfallen |
+| Dwimorberg | 10× | `feste_linien` nimmt einem Ort den ebenen Platz, wenn ein Gipfel zu nah liegt. Ein Schalter je Gipfel würde erlauben, den Berg direkt über das Tor zu stellen |
+| 3722/1733, 3090/1965 und weitere | 12× bis 18× | Einzelne große Felsbrocken (nicht aus diesem Ordner) stehen hell auf Kämmen und nehmen die Hangfarbe nicht an |
+| 3850/1790 bis 3930/1800 | 16× | Gämse auf Stein (`web/js/areas/gondor/nah_streu.js`) steht dort fast zehnmal nebeneinander |
+| Start der Karte | – | Vermutung zum leeren `appState.map` aus Abschnitt 8: Es wird erst nach dem ersten gezeichneten Bild gesetzt. In einem verdeckten Fenster bleibt es leer, bis die Seite gezeichnet wird |
+
+### Geprüft
+
+- `export_gebirge.py` ganze Karte: 320 Kacheln, 56,1 MB.
+- `tools/pakete.py pruefen gebirge-weisse_berge`: 0 Probleme. Schaukasten: 0 Fehler, 0 Hinweise.
+- Aufnahmen aus einem unsichtbaren Chrome: Farbe 2,2× bis 20×, Papier 4× bis 16×, Nacht 6× und 10×. Konsole nur mit dem bekannten „AbortError“.
+- Objekte: 85 278 (Ausgang 85 305).
+- `tools/pruefen.py`: 5 von 6 bestanden. **A.3 Leistung fehlgeschlagen**: Schieben im Mittel 9,57 ms, Ziel unter 9,0. Die Messung betrifft die Pygame-Version, an der hier nichts geändert wurde. Andere Sitzungen rechneten zur gleichen Zeit, das kann die Ursache sein. Nicht wiederholt.
+
+### Nicht geprüft
+
+- Die Sichtbarkeitsprüfung im Schaukasten stand bei jedem Lauf noch auf „läuft …“.
+- Leistung der Web-Karte, echte Bedienung im Browser, Zusammenspiel mit den anderen Zweigen aus Runde 2.
+- Nicht jedes Motiv einzeln in allen drei Stilen.
+
+### Offen
+
+- `quellen` meldet im Ausschnitt noch 18 Bachanfänge ohne Talschluss, einige davon außerhalb des Gebirges.
+- Der Steinbruch steht in Farbe heller als der Hang.
