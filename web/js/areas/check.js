@@ -66,7 +66,7 @@ export function checkArea(area, places, ground) {
       if (JSON.stringify(m.parts.map((p) => p.polys)) !== JSON.stringify(measure(d, 1).parts.map((p) => p.polys))) err("Zeichnung ist jedes Mal anders, bitte p.rng statt Math.random");
     } catch (e) { err(`Zeichnung bricht ab: ${e.message}`); continue; }
     if (m.bad) err("Zeichnung enthält ungültige Zahlen");
-    if (m.parts.some((p) => !Number.isInteger(p.tone) || p.tone < 0 || p.tone > 63)) err("unbekannter Farbton, nur TONE benutzen");
+    if (m.parts.some((p) => !Number.isInteger(p.tone) || p.tone < 0 || p.tone > 65)) err("unbekannter Farbton, nur TONE benutzen");
     const limit = d.shapes ? MAX_POINTS / 8 : MAX_POINTS;
     if (m.points > limit) warn(`${m.points} Punkte, Richtwert ${limit}`);
     if (!d.under && (m.box[0] < -d.half - 1 || m.box[2] > d.half + 1 || m.box[1] < -d.up - 1 || m.box[3] > (d.down ?? 0) + 2)) {

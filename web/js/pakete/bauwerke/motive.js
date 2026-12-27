@@ -87,7 +87,7 @@ function passWall(p, dx, pts, edge, tone, planes) {
 
 /** Tarlangs Hals: eine Kerbe zwischen zwei Bergen. Die helle Straße steigt in Kehren hinauf und verschwindet im Durchbruch. */
 export function tarlangNeck(p) {
-  // Die beiden Gipfel neben dem Sattel macht das Gelände, siehe SPITZEN in export_gebirge.py
+  // Die beiden Gipfel neben dem Sattel macht das Gelände, siehe spitze in gebirge/<ordner>/gebirge.js
   // Sattel: flacher Rücken, davor der Hang, auf dem die Straße liegt
   p.group();
   const floor = [[-6, -6.4], [-3.4, -5.9], [0, -5.5], [3.4, -5.8], [6, -6.4], [8.4, 0], [9.6, 3.4], [2, 4.6], [-6, 4.2], [-9.4, 2.4], [-8, -1]];

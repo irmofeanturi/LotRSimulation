@@ -490,16 +490,21 @@ const OVERVIEW_IMAGE = ["step", ["zoom"],
 /** Ab dieser Kartenstufe öffnet sich der Berg über Moria. */
 export const MORIA_MIN_K = 8;
 /** Welche Zoomstufe das ist, hängt von der Fensterbreite ab, map_engine.js führt sie nach. */
+/** Der Berg öffnet sich nur, solange die Gefährten darin sind (13. bis 15. Januar). Sonst zeigen sich Hang und Gipfel. */
+export const moriaOpen = (day) => day >= 111.5 && day < 115;
 const moriaFade = (opacity) => {
   const z = karteZoomToMapZoom(MORIA_MIN_K - 0.15, document.getElementById("map-container")?.clientWidth);
   return ["interpolate", ["linear"], ["zoom"], z, 0.0, z + 0.12, opacity];
 };
-export function applyMoriaZoom(map) {
+const full = {}; // Deckkraft je Ebene, wenn die Hallen offen sind
+export function applyMoriaZoom(map, day = 0) {
+  const open = moriaOpen(day);
   for (const id of LAYER_GROUPS.moria) {
     const type = map.getLayer(id)?.type;
     if (!type) continue;
     const now = map.getPaintProperty(id, `${type}-opacity`);
-    map.setPaintProperty(id, `${type}-opacity`, moriaFade(now[now.length - 1]));
+    if (Array.isArray(now)) full[id] ??= now[now.length - 1];
+    map.setPaintProperty(id, `${type}-opacity`, moriaFade(full[id] * (open || type === "circle" ? 1 : /outline/.test(id) ? 0.22 : 0)));
     if (type === "circle") map.setPaintProperty(id, "circle-stroke-opacity", moriaFade(1));
   }
 }

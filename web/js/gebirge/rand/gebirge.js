@@ -68,7 +68,7 @@ export const ZONES = [
 
 /** Berge mit eigenem Namen. */
 export const HEROES = {
-  mtn_erebor: { form: "lone", hide: true }, // statt dreier Kegel: ein Gipfel im Gelände, siehe SPITZEN in export_gebirge.py. Das Haustor kommt aus dem Nahbereich Rhovanion
+  mtn_erebor: { form: "lone", hide: true }, // statt dreier Kegel: ein Gipfel im Gelände, siehe spitze in gebirge/<ordner>/gebirge.js Das Haustor kommt aus dem Nahbereich Rhovanion
 };
 
 /** Eigene Berge [x, Fuß, Höhe, Sprite], wo eine Lücke bleibt. */

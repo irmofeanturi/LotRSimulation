@@ -24,7 +24,7 @@ const OSGILIATH_WEST = [[-6, -13], [-6.1, -7], [-6.2, -1], [-6.3, 4.4], [-6.6, 8
 const OSGILIATH_EAST = [[2.9, -12.4], [4, -6.4], [4.1, -1], [4.1, 5], [4.1, 9], [4.1, 13]];
 
 function minasTirith(p) {
-  // Mindolluin im Westen macht das Gelände, siehe SPITZEN in export_gebirge.py
+  // Mindolluin im Westen macht das Gelände, siehe spitze in gebirge/<ordner>/gebirge.js
   tufts(p, -6, 3.4, 30, 5);
   const L = 7;
   const lv = (i) => {
@@ -298,7 +298,7 @@ function edoras(p) {
 }
 
 function helmsDeep(p) {
-  // Die drei Gipfel über der Klamm macht das Gelände, siehe SPITZEN in export_gebirge.py
+  // Die drei Gipfel über der Klamm macht das Gelände, siehe spitze in gebirge/<ordner>/gebirge.js
   p.stone = { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L }; // eine Stufe dunkler als die Mauern, sonst verschwimmt beides
   // Sporne am Fuß der Gipfel: niedrig, ungleich, an ihnen enden Wall und Burg
   cliff(p, [[-17.6, 3.6], [-17, -0.6], [-15.4, -3.2], [-14.2, -7.4], [-11.6, -9.6], [-9, -8], [-7.4, -3], [-8, 4]], -13);

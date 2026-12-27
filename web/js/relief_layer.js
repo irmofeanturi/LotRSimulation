@@ -119,7 +119,8 @@ void main() {
   float ribs = (run - 0.5) * hang * rough * smoothstep(1.2, 3.0, u_px);
   sunny = clamp(sunny + ribs * 1.1, 0.0, 1.0); shade = clamp(shade - ribs * 0.9, 0.0, 1.0);
   col *= 1.0 + ribs * 0.42 * (1.0 - 0.6 * snow);
-  // Licht und Schatten
+  // Licht und Schatten. Aus der Nähe heller, sonst werden die Schattenseiten schwarze Flächen
+  shade *= mix(1.0, 0.70, smoothstep(3.0, 9.0, u_px));
   vec3 cool = mix(vec3(0.62, 0.66, 0.80), vec3(0.66, 0.60, 0.54), u_paper);
   col = mix(col, mix(col * cool, u_snowShade * 0.92, snow), shade * 0.85);
   col *= 1.0 - 0.30 * shade * (1.0 - 0.55 * snow);

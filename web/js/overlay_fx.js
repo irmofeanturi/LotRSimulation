@@ -18,7 +18,7 @@ import {
 } from "./proj.js";
 import { BARAD_DUR_CROWN_DY } from "./hires_art.js";
 import { LAVA_RUNS } from "./hires_doom.js";
-import { MORIA_MIN_K } from "./map_styles.js";
+import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
@@ -2415,7 +2415,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
   }
 
   // 6. Moria-Kammernamen (ab MORIA_MIN_K wie die Hallen selbst, nur wenn moria-Layer aktiv)
-  if (getLayerVisible("moria") && kZoom >= MORIA_MIN_K) {
+  if (getLayerVisible("moria") && kZoom >= MORIA_MIN_K && moriaOpen(getEffectiveDay())) {
     ensureMoriaLoaded();
     if (moriaLabels.length) {
       const mFg = style === "nacht" ? [232, 214, 174] : style === "farbe" ? [246, 234, 200] : [240, 228, 200];

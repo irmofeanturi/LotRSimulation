@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.10.0 (2026-12-27) Runde 2: Berge mit Gestalt, Ketten, Täler, Flüsse
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), elf Sitzungen auf `runde2/*`, zusammengeführt von einer zwölften
+- **Wunsch des Nutzers:** Vor dem Übernehmen soll jede Sitzung nacharbeiten, was das neue Gelände verändert hat: einzelne Berge, verbundene Ketten, Täler, Flüsse, die in den Bergen entspringen und sich ihr Tal suchen. Was schon zu sehen ist, soll besser in Berge und Karte eingebunden und schöner gezeichnet sein.
+- **Warum:** Die Ketten bestanden aus vielen kleinen, ähnlichen Graten, viele Bäche begannen an glatten Hängen, und etliche Orte und Motive brachten noch eigene Kulissenfelsen mit.
+- **Änderung:**
+  - Gelände aller Gebirge neu geformt: wenige große Züge mit Knicken, Sätteln und Pässen, benannte Berge mit eigener Gestalt (Caradhras, Celebdil, Fanuidhol, Methedras, Gundabad, Erebor, Dolmed, Rerir, Starkhorn, Dwimorberg, Mindolluin und andere), Quellen in einem Talschluss.
+  - Bruchtal, Helms Klamm, Dunharg, Dunkles Tor, Edoras, Schwarzes Tor, Cirith Ungol, Minas Morgul, Carn Dûm, die Tore von Moria und viele Motive stehen am wirklichen Hang. Talböden und Ufer sind belebt. Einzelheiten in den Protokollen unter `nah/` und `gebirge/`.
+  - Gemeinsam: Dörfer, Ruinen und Lager rücken von steilen Hängen ins Tal. Hügelsymbole und Findlinge entfallen im Gelände, Hügel auch auf Bächen, dazu Geröllreihen und Birken im Fels.
+  - Die Hallen von Moria öffnen sich nur vom 13. bis 15. Januar, solange die Gefährten darin sind. Sonst verdecken sie die drei Gipfel nicht mehr, nur ein schwacher Umriss bleibt.
+  - Neue Namen in `web/js/more_names.js`: Celebdil, Fanuidhol, Carnen. Caradhras und Methedras stehen am Gipfel.
+  - Isenmünde und Durthang wachsen aus Fels in Hangfarbe. Schattenseiten sind aus der Nähe heller, der Fels in Angmar ist grau statt violett.
+- **Entfernt:** eigene Kegel, Kuppeln und Felsplatten vieler Motive, doppelte Motive (Rosen am Weg, Eber, Nordtreppe am Rauros, Trollhöhle, Streit unter Orks und andere, siehe Protokolle).
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 7,13 ms, Zoomen 10,74 ms). Alle 16 Schaukästen mit 0 Fehlern, danach nur zwei doppelte Motive gestrichen. Web-Karte beim Schieben 58 bis 60 Bilder pro Sekunde bei 2-, 5-, 12- und 20-fach (Mac), Zeichnungen fertig nach etwa 3,7 s, rund 85 550 Objekte. Angesehen: die Übergänge zwischen den Gebieten in Farbe, Nebelgebirge in Papier, Weißes Gebirge in Nacht, die Hallen von Moria an Tag 0 und 113. Nicht geprüft: der Film durch das neue Gelände, iPad, iPhone, Safari und die Karte ohne `gebirge.bin`.
+- **Offen:** Lange, gleichmäßige Rippen an geraden Ketten, vor allem im Fernen Harad (5440/3040). Einige Quellen ohne Talschluss. Mordor braucht im Graben noch weniger Grün. Kleinere Wünsche der Sitzungen stehen in den Protokollen.
+
 ## v3.9.0 (2026-12-27) Berge schräg von vorn, von Wasser geformt
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), dazu die elf Zweige `nah/*` und `gebirge/*` ihrer Sitzungen

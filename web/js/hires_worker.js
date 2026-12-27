@@ -171,6 +171,7 @@ async function init(origin, peaks, names) {
       sort: Math.round(FLAT.test(p.sprite) ? y : 20000 + y + footDy(p.sprite, dim.height * size)), tier: p.tier, big: p.cat === "hero_mountain",
     });
   }
+  if (rockHeight) settleValleys(objects, places);
   if (water) {
     const sites = objects.filter((o) => /^(village|marsh_|ruin|vineyard|field)/.test(o.sprite)).concat(places);
     for (const o of objects) { // Fischerorte ans Ufer: Kaimauer, sonst Bootsstrand. Ohne Wasser in der Nähe ein Dorf wie im Binnenland
@@ -191,6 +192,7 @@ async function init(origin, peaks, names) {
   objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildHero, tower: true });
   const frames = placeFrames(places);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
+  if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   const extents = { ...placeExtents(places), ...heroes };
   postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(details)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
@@ -369,16 +371,43 @@ function onSlope(d) {
   return h < 0.3 && x === d.x && y === d.y ? d : { ...d, x, y: y - h, ground: y };
 }
 
+/** Streu, die am Hang fremd wirkt: Reihen roter Halden, Birken über der Waldgrenze. */
+const NOT_ON_ROCK = /geroell|erzhalde|birken/;
 /** Bäume, Felsen, Dörfer und Streu rücken mit dem Gelände nach oben. Was hinter einem Kamm steht, fällt weg. */
 function liftObjects(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const fixed = o.draw && o.sprite !== "streu", foot = o.y + (o.draw ? 0 : footDy(o.sprite, o.h ?? 0) * 0.8), h = fixed ? 0 : lift(o.x, foot);
-    if (h > 0.3 && !o.big && hidden(o.x, foot)) { if (o.f) gone.add(o.f); continue; }
+    if (h > 0.3 && !o.big && (hidden(o.x, foot) || o.d && h > 3 && NOT_ON_ROCK.test(o.d.id))) { if (o.f) gone.add(o.f); continue; }
     if (h > 0.3) { o.y -= h; o.moved = true; }
     objects[n++] = o;
   }
   objects.length = n;
+}
+
+/** Ragt ein gezeichneter Hügel oder Findling ins Gelände? Es zeigt dort selbst Fels, das Symbol sähe aufgesetzt aus. Hügel stehen auch nicht auf Bächen. */
+function onRidge(o) {
+  const foot = o.y + footDy(o.sprite, o.h ?? 0), hw = (o.w ?? 6) * 0.45;
+  for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [0, 0.5, 1]) {
+    const x = o.x + a * hw, y = foot - b * (o.h ?? 6) * 0.6;
+    if (lift(x, y) > 0.8 || (/^hill/.test(o.sprite) && brook(x, y))) return true;
+  }
+  return false;
+}
+
+/** Dörfer und Ruinen auf steilem Hang rücken an die nächste flache, trockene Stelle, meist hinunter ins Tal. */
+function settleValleys(objects, places) {
+  const steep = (x, y) => { let lo = 99, hi = 0; for (const a of [-9, 0, 9]) for (const b of [0, 6]) { const h = lift(x + a, y + b); lo = Math.min(lo, h); hi = Math.max(hi, h); } return hi - lo; };
+  const sites = objects.filter((o) => /^(village|ruin|orc_camp|oasis)/.test(o.sprite)).concat(places);
+  for (const o of sites) {
+    if (o.props || o.f?.properties.name_de || steep(o.x, o.y) < 3) continue;
+    const near = sites.filter((s) => s !== o && Math.abs(s.x - o.x) < 75 && Math.abs(s.y - o.y) < 65);
+    const to = nearest((dx, dy) => {
+      const x = o.x + dx, y = o.y + dy;
+      return steep(x, y) < 1.2 && !hidden(x, y + 4) && [-10, 0, 10].every((a) => [0, 6].every((b) => !wet(x + a, y + b) && !brook(x + a, y + b))) && !near.some((s) => Math.abs(s.x - x) < 22 && Math.abs(s.y - y) < 13);
+    }, 48);
+    if (to) settle(o, to);
+  }
 }
 
 const TREE_LINE = 0.42; // darüber wächst kein Baum
@@ -387,7 +416,8 @@ function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
-    const off = (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
+    const symbol = !o.draw && !o.f?.properties.name_de && /^(rock|hill|desert_mesa)/.test(o.sprite) && onRidge(o);
+    const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }
   objects.length = n;

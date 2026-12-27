@@ -28,6 +28,7 @@ import {
 } from "./proj.js";
 import {
   applyMoriaZoom,
+  moriaOpen,
   buildMapStyle,
   SEA_ART,
   buildWarColorExpression,
@@ -315,6 +316,7 @@ function applyDynamicState(force = false) {
   applyBaradDurVisibility(appState.day, force);
   applyBeaconsVisibility(appState.minute, appState.day, force);
   applyBattleTimeStates(appState.day, force);
+  applyMoriaDay(appState.day, force);
   applySeaVignetteFilter(mapInstance.getZoom(), force);
 }
 
@@ -701,6 +703,15 @@ function handleCameraCmd(cmd) {
   }
 }
 
+let moriaWasOpen = null;
+/** Die Hallen von Moria öffnen sich nur, solange die Gefährten darin sind. */
+function applyMoriaDay(day, force = false) {
+  const open = moriaOpen(Number(day ?? 0));
+  if (!mapInstance || (open === moriaWasOpen && !force)) return;
+  moriaWasOpen = open;
+  applyMoriaZoom(mapInstance, day);
+}
+
 function handleTimeChange(detail) {
   const minute = Number(detail?.minute ?? appState.minute ?? 0);
   const day = Number(detail?.day ?? appState.day ?? 0);
@@ -716,6 +727,7 @@ function handleTimeChange(detail) {
   applyBaradDurVisibility(day, false);
   applyBeaconsVisibility(minute, day, false);
   applyBattleTimeStates(day, false);
+  applyMoriaDay(day);
 }
 
 function onStyleLoaded() {
@@ -851,7 +863,7 @@ export function initMapEngine() {
     const atMax = map.getMaxZoom() - map.getZoom() < 0.01;
     map.setMaxZoom(max);
     if (atMax && !map.isMoving()) map.jumpTo({ zoom: max }); // sonst fielen beim Breiterwerden die feinsten Motive weg
-    applyMoriaZoom(map);
+    applyMoriaZoom(map, appState.day);
     if (Math.abs(map.getPixelRatio() - pixelRatio()) > 0.01) map.setPixelRatio(pixelRatio()); // löst selbst noch einmal "resize" aus
     emitCameraMove();
   });

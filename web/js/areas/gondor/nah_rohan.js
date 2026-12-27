@@ -250,13 +250,6 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Buch III, Kapitel 2 und 3", draw: camp,
   },
   {
-    id: "gondor-nah-orkstreit", x: 3900, y: 1630, stage: 5, scale: 0.5, up: 3, down: 2.6, half: 8, days: [156, 163],
-    name_de: "Streit unter Orks", name_en: "A Quarrel among Orcs",
-    text_de: "Fünf erschlagene Orks, aber kein Feind weit und breit. Von den großen Uruks liegt keiner dabei. Offenbar haben die Diener zweier Herren darum gestritten, wohin es gehen soll.",
-    text_en: "Five slain Orcs, yet no enemy for miles. None of the great Uruks lies among them. It seems the servants of two masters quarrelled over which way to go.",
-    canon: "buch", source: "Der Herr der Ringe, Buch III, Kapitel 2", draw: quarrel,
-  },
-  {
     id: "gondor-nah-schmiede", x: 3753, y: 1712, stage: 5, scale: 0.5, up: 9, down: 1.8, half: 8, place: "Aldburg", clear: true,
     name_de: "Der Hufschmied von Aldburg", name_en: "The Farrier of Aldburg",
     text_de: "Die Esse glüht, ein Brauner hält geduldig den Huf hin. Vor dem Aufbruch nach Süden wird jedes Eisen geprüft. Verliert ein Pferd eines, verliert der Reiter das Heer.",

@@ -2,6 +2,7 @@
 
 import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
 import { DARK_ROCK, MAT, ROCK_OF, archRing, cliff, line, nature, oval, rect, rubble, ruinWall, shape, soil, tufts, wall } from "../../hires_kit.js";
+import { stoneAt } from "../../ranges.js";
 import { gondorHouse } from "../../hires_peoples.js";
 import { palisade } from "../../areas/mordor/bau.js";
 import { orc, ruts, tube } from "../../areas/mordor/wesen.js";
@@ -34,6 +35,14 @@ function jawTower(p, x, y, w, h, s, slits) {
   line(p, 2, T.STONE, at([[-0.6, 0.985], [0.6, 0.985]]), 0.24);
   p.add(2, T.EARTH, at([[-0.2, 0.97], [0, 0.97], [-0.06, 0.86]]), RUST); p.add(2, T.EARTH, at([[0.3, 0.97], [0.44, 0.97], [0.4, 0.88]]), RUST);
   for (const [u, k, b] of [[-0.44, 0.2, 0.2], [0.04, 0.16, 0.3], [0.5, 0.32, 0.6]]) { const [cx, cy] = at([[u, 0.97]])[0]; fang(p, 3, cx, cy, h * k, s * b * w * 0.62, w * 0.26); }
+}
+
+/** Fels des Hangs, aus dem Isenmünde und Durthang wachsen. Mit p.stone läuft sein Fuß weich in das Gelände aus. */
+function hangfels(p, x, y, outline, split) {
+  const s = stoneAt(x, y), old = p.stone;
+  if (s) p.stone = { l: T[s.l], d: T[s.d], hi: T[s.hi] };
+  cliff(p, outline, split, p.stone ?? DARK_ROCK);
+  p.stone = old;
 }
 
 /** Isenmünde: zwei Gebirgsarme mit alten Warten, dazwischen ein Wall mit Zähnen aus Eisen, davor der Graben mit der einen Brücke. */
@@ -70,11 +79,9 @@ export function carachAngren(p) {
   for (const [x, h] of [[-10.4, 2.9], [-7.6, 3.8], [-4.8, 3], [-2.4, 3.9], [6.8, 3.8], [9.2, 2.9], [11.8, 3.8], [14.4, 2.9]]) fang(p, 4, x, 5.6 - Math.abs(x - 1) * 0.05, h, (x < 1 ? -1 : 1) * 0.8, 1); // Gegenzähne im Graben
 
   // Fels vor den Enden von Wall und Graben. Die Warten wachsen daraus hervor
-  cliff(p, [[-19, 6.4], [-17.8, 0], [-16.6, -4.6], [-14.8, -8.4], [-13, -6.6], [-11.4, -7.4], [-9.6, -3.4], [-9.8, 0.6], [-8.4, 4.4], [-9.4, 6.4]], -13.2, DARK_ROCK);
-  cliff(p, [[11.4, 6.6], [10.6, 3.6], [12.2, 0.4], [12, -4.6], [13.4, -8.8], [15, -8], [17, -10.6], [18.4, -5.8], [20.4, -3.4], [22, 6.6]], 15.4, DARK_ROCK);
+  hangfels(p, 4256, 1752, [[-19, 6.4], [-17.8, 0], [-16.6, -4.6], [-14.8, -8.4], [-13, -6.6], [-11.4, -7.4], [-9.6, -3.4], [-9.8, 0.6], [-8.4, 4.4], [-9.4, 6.4]], -13.2);
+  hangfels(p, 4256, 1752, [[11.4, 6.6], [10.6, 3.6], [12.2, 0.4], [12, -4.6], [13.4, -8.8], [15, -8], [17, -10.6], [18.4, -5.8], [20.4, -3.4], [22, 6.6]], 15.4);
 
-  p.group(); // Bruchflächen im Streiflicht, wie an den Bergen daneben
-  for (const [t, c] of [[T.ASH, [[-14.8, -8.2], [-16.4, -4.4], [-17, 0.6], [-15.4, -1.6], [-14.6, -4.6]]], [T.ROCK_D, [[-15.2, -1.2], [-17, 1.4], [-17.6, 4], [-15, 2.4], [-14.2, -0.6]]], [T.ASH, [[13.4, -8.6], [12.3, -4.4], [12.6, -0.4], [13.8, -2.8], [14.2, -6]]], [T.ROCK_D, [[12.6, 0.2], [11.2, 3.6], [12, 4.8], [13.8, 2.4], [13.9, -1.6]]], [T.MORD_M, [[17, -10.2], [16.4, -5], [17.6, -0.6], [18.6, -3.4], [18.2, -5.8]]], [T.MORD_M, [[-11.4, -7.2], [-12, -3], [-10.8, 0.4], [-10.1, -1], [-9.8, -3.4]]]]) p.add(0, t, c);
 
   // Die eine Brücke
   p.group();
@@ -130,8 +137,8 @@ export function durthang(p) {
   p.add(3, T.STONE_L, archRing(1.4, 1.2, 3.5, 5.6)); p.add(4, T.INK, archRing(1.4, 1.2, 2.6, 5)); shape(p, 5, T.BARK, [[0.1, 1.2], [0.1, -2.4], [1.3, -2], [1.4, 1.5]], 0.14); // hoher Rundbogen, ein Torflügel hängt noch
   palisade(p, [[4.8, 1.4], [7.6, 1.6]], 5.6, T.BARK, 0.7); // Bresche, mit Pfählen gestopft
   // Sporn: Das Mauerwerk wächst aus dem Fels
-  cliff(p, [[-17, 6.6], [-15.4, 1.6], [-13, -1.4], [-10.8, -3.6], [-7.6, -2.6], [-3.6, -1.8], [-1.6, 0.6], [2.4, 1.2], [5.4, 1], [9, 1.4], [13, 0.2], [14.6, 2.4], [17, 6.6]], -5, DARK_ROCK);
-  p.group(); for (const c of [[[6, 1.6], [4.4, 3], [4.6, 5], [6.4, 3.6]], [[13, 0.6], [11.6, 2], [11.2, 3.6], [13.2, 2.6]], [[-10.6, -3.2], [-13, -0.8], [-14.6, 2.4], [-12, 0.8], [-10, -0.6]], [[-6, -1.8], [-8, 0.6], [-8.6, 3], [-6, 1.2], [-5, -0.8]]]) p.add(0, T.ASH, c);
+  hangfels(p, 4192, 1744, [[-17, 6.6], [-15.4, 1.6], [-13, -1.4], [-10.8, -3.6], [-7.6, -2.6], [-3.6, -1.8], [-1.6, 0.6], [2.4, 1.2], [5.4, 1], [9, 1.4], [13, 0.2], [14.6, 2.4], [17, 6.6]], -5);
+  p.group();
   for (const [x, w] of [[-3.2, 1.5], [6.4, 1.2]]) p.add(1, T.EARTH, chaikin([[x - 0.4, -1.4], [x + 0.6, -1.2], [x + w, 2.4], [x + w * 1.4, 5], [x - w, 5.2], [x - 0.6, 2]], 1), RUST); // Unrat, über die Mauer gekippt
   p.group(); const way = chaikin([[1.4, 1.2], [1.8, 2.8], [-1.4, 4], [-0.4, 6]], 2, false); line(p, 0, T.EARTH, way, 1.6, 2.4, RUST);
   // Hütten aus Häuten vor dem Tor
