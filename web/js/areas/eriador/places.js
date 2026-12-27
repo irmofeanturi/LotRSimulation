@@ -402,11 +402,12 @@ function tharbad(p) {
 function michelDelving(p) {
   tufts(p, 0, 1.4, 16, 4.2);
   const hill = chaikin([[-16, 1.2], [-10, -4.6], [0, -6.8], [10, -4.2], [16, 1.2]], 2);
+  p.card(0, 0.2, () => {
   shape(p, 0, T.STONE_L, hill, 0.24); // weiße Kreidehöhen (White Downs)
-  p.add(2, T.HILL_M, chaikin([[-13, -1.6], [-6, -5.6], [3, -6.0], [11, -2.6], [5, -1.8], [-8, -1.4]], 2), p.foot);
+  p.add(2, T.HILL_M, chaikin([[-13, -1.6], [-6, -5.6], [3, -6.0], [11, -2.6], [5, -1.8], [-8, -1.4]], 2), p.foot); });
   // Mathomhaus mit rundem Kuppeldach oben
-  tower(p, -3.2, -3.8, 5.2, 4.8, MAT.white, { roof: ROOF.green, roofH: 2.6, dome: true, lit: true, door: true });
-  hobbitHole(p, 6.2, -1.6, 7.8, 4.0, { door: T.ROOF_R, chimney: true, wins: [-1, 1] });
+  p.on(4, () => tower(p, -3.2, -3.8, 5.2, 4.8, MAT.white, { roof: ROOF.green, roofH: 2.6, dome: true, lit: true, door: true }), 1);
+  p.on(2.6, () => hobbitHole(p, 6.2, -1.6, 7.8, 4.0, { door: T.ROOF_R, chimney: true, wins: [-1, 1] }), 0.5);
   hobbitHole(p, -9.8, 1.0, 7.4, 3.8, { door: T.ROOF_B, chimney: true, wins: [1] });
   hobbitHole(p, 2.6, 2.6, 7.2, 3.6, { door: T.GOLD_D, wins: [-1] });
   // Kleine runde Häuser & Weg

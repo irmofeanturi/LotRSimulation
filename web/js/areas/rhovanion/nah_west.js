@@ -1,6 +1,6 @@
 /** Neue Entdeckungen für die Nähe, westliche Hälfte: Nebelgebirge, Anduintal, Lórien. Maß bei scale 0.22: ein Mensch ist 10 Einheiten hoch. */
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { TAU, line, oval, rect, shape } from "../../hires_kit.js";
+import { TAU, line, oval, passOn, rect, shape } from "../../hires_kit.js";
 import { THIN, axe, basket, beast, bird, blades, bowAt, cask, crate, elb, fire, gleam, ground, hammer, hull, human, lamp, limb, ork, place, reek, rope, shade, shaft, skull, snag, stone, stones, sword, targe, wheel, wing, zwerg } from "./nah_kit.js";
 import { LAUB, baum, farn, fels, fichte, halle, iris, kahl, krone, schilf, stamm, zaun } from "./nah_bau.js";
 const HAZE = fx({ soft: true, a: 0.8 });
@@ -39,7 +39,7 @@ function knoepfe(p) { // die Hintertür der Orks: eisenbeschlagene Steintür, da
   const h = ork(p, 7.6, 1.6, 1, -1, "stand"); shaft(p, h.hv, 6, 4.6, "speer", 0.05, 0.3); ork(p, 11.6, 2.4, 1, -1, "bow", { hood: T.BARK_D }); stones(p, -12, 2, 3, 6, 0.9, T.ROCK_M);
 }
 function nimrodelBruecke(q0) { // schräg gestellt, damit die Bögen quer zum Bach der Karte stehen
-  const p = { rng: q0.rng, group: () => q0.group(), add: (l, tone, ring, f) => { if (tone !== T.WATER && tone !== T.WATER_L && tone !== T.FOAM) q0.add(l, tone, ring.map(([x, y]) => [x * 0.66, y + 2.4 + x * 0.42]), f); } };
+  const p = passOn({ rng: q0.rng, group: () => q0.group(), add: (l, tone, ring, f) => { if (tone !== T.WATER && tone !== T.WATER_L && tone !== T.FOAM) q0.add(l, tone, ring.map(([x, y]) => [x * 0.66, y + 2.4 + x * 0.42]), f); } });
   p.group(); p.add(0, T.WATER, chaikin([[-3, -9], [2.6, -9], [4, -3], [7, 4.4], [-7.6, 4.4], [-4.4, -3]], 2), fx({ a: 0.86, feather: 0.5 })); for (let i = 0; i < 12; i++) line(p, 1, i % 3 ? T.WATER_L : T.FOAM, [[-4 + p.rng() * 7, -7 + i * 0.9], [-3 + p.rng() * 7, -6.4 + i * 0.9]], 0.2, 0.05);
   const bogen = (s) => { p.group(); const q = (pts) => pts.map(([a, b]) => [a * s, b]); shape(p, 0, T.STONE_L, q([[17, 1], [17, -3.4], [11, -6.4], [6.4, -7.6], [5.4, -6.9], [5.9, -6], [4.9, -5.4], [7, -4.6], [9.4, -2.4], [10.4, 1]]), 0.18); p.add(2, T.STONE, q([[10.4, 1], [9.4, -2.4], [7, -4.6], [4.9, -5.4], [5.6, -5.8], [8, -5.2], [10.6, -2.8], [11.6, 1]])); for (const [a, b] of [[8, -6.4], [10, -5.4], [12.4, -4.6], [14.6, -3.6], [13, -1.4], [15.4, -0.6]]) line(p, 3, T.HATCH, q([[a, b], [a + 0.9, b + 0.25], [a + 0.8, b + 1.2]]), 0.12); for (const a of [8.6, 11.8, 15]) { const y = -8.6 + (a - 8.6) * 0.45; shape(p, 3, T.WHITE_D, q([[a - 0.4, y + 2.4], [a - 0.34, y - 0.4], [a, y - 1.1], [a + 0.34, y - 0.4], [a + 0.4, y + 2.4]]), 0.12); } for (const [a, b] of [[9, -5.8], [13.6, -3], [16, -2.6]]) p.add(5, T.MOSS, blob(a * s, b, 1.1, 0.4, 9, p.rng, 0.3)); };
   bogen(-1); bogen(1); for (const [x, y, r] of [[-1.6, 1.4, 1.3], [1.6, 0, 1], [2.6, 2.8, 1.5], [-3.4, 3.4, 1]]) stone(p, x, y, r, 0.8, T.STONE_L, T.STONE, T.WHITE); farn(p, -13.4, 2.4, 2); farn(p, 13, 2.6, 2.1); p.group(); for (let i = 0; i < 14; i++) p.add(0, i % 2 ? T.MALL_M : T.MALL_L, oval((p.rng() - 0.5) * 30, 1.6 + p.rng() * 3, 0.34, 0.16, 6));

@@ -10,6 +10,7 @@
 import { dataToLngLat } from "./proj.js";
 import { placeFx, hashXY, TONE } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
+import { around, layDown, PLAN } from "./hires_space.js";
 import { stoneBridge, ford, namedVillage } from "./hires_small.js";
 import { smallTown, smallHarbor, smallRuin, darkFort } from "./hires_commons.js";
 import { AREA_PLACES } from "./areas/index.js";
@@ -90,20 +91,23 @@ export function placeBox(props, x, y) {
 export function drawPlace(props, x, y) {
   let seed = hashXY(x, y, 0x2f6e2b1);
   if (props.sprite.startsWith("icon_")) seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) >>> 0; // sonst gleichen sich Nachbardörfer
+  return around(() => {
   const pen = new Pen(seed);
   pen.range = rangeNear(x, y)?.style ?? null;
   pen.shore = shoreOf(props.name_en);
+  if (pen.stage) pen.stage.plan = specOf(props).plan ?? (pen.shore ? 1 : PLAN);
+  if (pen.stage) pen.stage.town = true;
+  if (pen.stage) pen.stage.rocky = Boolean(specOf(props).rocky);
   specOf(props).draw(pen, seed % 97, props);
-  return [...pen.items.values()];
+  return pen;
+  });
 }
 
 /** Zeichnet einen Ort in Daten-Pixeln nach out.raw(). Orte liegen über Bergen und Wäldern. */
 export function buildPlace({ x, y, props, rank }, out) {
   const { scale } = specOf(props);
   const gy = y + groundDy(props.sprite);
-  for (const { sk, tone, polys, fx: f } of drawPlace(props, x, y)) {
-    out.raw(60000 * 1024 + rank * 8192 + sk, tone, polys.map((ring) => ring.map(([lx, ly]) => [x + lx * scale, gy + ly * scale])), placeFx(f, gy, scale));
-  }
+  layDown(drawPlace(props, x, y), out, (sk) => 60000 * 1024 + rank * 8192 + sk, x, gy, scale, placeFx);
 }
 
 /** Unsichtbare Klickflächen der Orte als GeoJSON-Features. places: [{ x, y, props }]. */

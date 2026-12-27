@@ -65,7 +65,7 @@ function osgiliath(p) {
 /** Dol Amroth: Schwäne am Kai, blaue Banner, Netze, Kisten und Taue, eine Wache am Seeturm. */
 function dolAmroth(p) {
   OLD.landmark_dol_amroth.draw(p);
-  for (const x of [-10.4, -6, 1.4, 10.6]) hanging(p, x, x < -3 ? -8.8 + (x + 13) * -0.2 : -10 + x * 0.12, 0.95, 2.1, T.ROOF_BD, "swan");
+  p.on(9, () => { for (const x of [-10.4, -6, 1.4, 10.6]) hanging(p, x, x < -3 ? -8.8 + (x + 13) * -0.2 : -10 + x * 0.12, 0.95, 2.1, T.ROOF_BD, "swan"); }, 2.2);
   for (const [x, y, s, k] of [[1, 9.4, 1, 1], [3.4, 10.4, 1, 0.9], [-0.8, 11.2, -1, 0.95]]) { // Schwäne auf dem Wasser
     const q = sub(p, x, y, k * 0.62, s).group(); q.add(0, T.WATER_L, oval(0, 0.1, 1.7, 0.24, 14)); shape(q, 1, T.WHITE, chaikin([[-1.4, -0.7], [-0.6, -0.95], [0.5, -0.8], [0.95, -0.3], [0.4, 0.05], [-0.8, 0.05]], 1), 0.09); const n = chaikin([[0.7, -0.4], [1.2, -0.9], [0.8, -1.6], [1.15, -2], [1.45, -1.8]], 2, false); line(q, 3, T.INK, n, 0.38, 0.28); line(q, 4, T.WHITE, n, 0.25, 0.17); q.add(5, T.LAVA_H, [[1.4, -1.9], [1.85, -1.65], [1.4, -1.68]]); line(q, 3, T.WHITE_D, chaikin([[-1.1, -0.6], [-0.3, -0.7], [0.3, -0.4]], 1, false), 0.12, 0.04);
   }
@@ -90,7 +90,7 @@ function isengard(p) {
   p.group();
   for (const a of [0.2, 0.985, 2.156, 2.94]) { // vordere Wege; dahinter stünden die Pfeiler im Turm
     const pts = [0.46, 0.62, 0.78, 0.92].map((f) => [Math.cos(a) * 17 * f + 0.7, -0.6 + Math.sin(a) * 6 * f]);
-    pts.forEach(([x, y], i) => { if (i) { const [u, v] = pts[i - 1]; line(p, 0, T.INK, chaikin([[u, v - 1], [(u + x) / 2, (v + y) / 2 - 0.45], [x, y - 1]], 2, false), 0.1); } shape(p, 1, i % 2 ? T.ROCK_M : T.STONE_L, [[x - 0.2, y], [x - 0.16, y - 1.25], [x + 0.16, y - 1.25], [x + 0.2, y]], 0.07); });
+    pts.forEach(([x, y], i) => { p.group(); if (i) { const [u, v] = pts[i - 1]; p.south(() => line(p, 0, T.INK, chaikin([[u, v - 1], [(u + x) / 2, (v + y) / 2 - 0.45], [x, y - 1]], 2, false), 0.1)); } shape(p, 1, i % 2 ? T.ROCK_M : T.STONE_L, [[x - 0.2, y], [x - 0.16, y - 1.25], [x + 0.16, y - 1.25], [x + 0.2, y]], 0.07); });
   }
   for (const [x, y] of [[-15.4, -0.6], [15.2, -0.4]]) { shadow(p, x, y, 1.4); p.group(); for (let i = 0; i < 6; i++) { const cx = x - 0.7 + (i % 3) * 0.6 + (i > 2 ? 0.3 : 0), cy = y - 0.25 - (i > 2 ? 0.48 : 0); shape(p, i > 2 ? 2 : 0, T.THATCH_D, oval(cx, cy, 0.29, 0.29, 10), 0.08); p.add(i > 2 ? 4 : 2, T.BARK, oval(cx, cy, 0.12, 0.12, 7)); } }
   for (const [x, y] of [[-3.8, 9.2], [4.2, 9], [6.4, 9.4], [-6.8, 9.2]]) stump(p, x, y, 0.42);

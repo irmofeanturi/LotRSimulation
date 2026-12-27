@@ -85,6 +85,9 @@ function karren(p) {
 
 /** Quelle unter dem Kamm: Schmelzwasser fällt in zwei Stufen über Felsbänder. */
 function quellfall(p) {
+  p.card(0, 1, () => quellfallArt(p));
+}
+function quellfallArt(p) {
   // Zwei Felsbänder quer im Hang, das Wasser hat sich eine Kerbe hindurch geschnitten
   const g = gestein(p, GRAU);
   for (const [y, h, w] of [[-5.6, 2.6, 4.6], [-0.6, 3.4, 6]]) for (const k of [-1, 1]) {

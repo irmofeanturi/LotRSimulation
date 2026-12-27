@@ -5,7 +5,8 @@
  */
 
 import { TONE as T, blob, chaikin, fx, lerp } from "./hires_art.js";
-import { archRing, line, offset, oval, shape } from "./hires_kit.js";
+import { either, archRing, line, offset, oval, shape } from "./hires_kit.js";
+import { ruinRun } from "./hires_solids.js";
 
 export const OLD = { l: T.STONE, m: T.STONE_L, d: T.ROCK_M, dd: T.ROCK_D };
 const OWN = fx({ own: true }), SHADE = fx({ a: 0.5 }), SOFT = fx({ a: 0.7 }), THIN = fx({ a: 0.55 });
@@ -20,6 +21,11 @@ const heightAt = (crown, u) => {
  * o: arches [[Mitte, Breite, Höhe]] offene Spitzbögen (Rundbogen mit o.round), course Lagenhöhe, moss 0..1, m Baustoff
  */
 export function oldWall(p, x0, x1, y, crown, o = {}) {
+  let blocks;
+  either(p, () => { blocks = oldWallArt(p, x0, x1, y, crown, o); }, () => ruinRun(p, x0, x1, y, Math.max(...crown.map((q) => q[1])), o.m ?? OLD, { crown: (u) => heightAt(crown, u), holes: o.arches, round: o.round, thick: 0.9 }));
+  return blocks;
+}
+function oldWallArt(p, x0, x1, y, crown, o = {}) {
   const m = o.m ?? OLD, ch = o.course ?? 0.62, arches = o.arches ?? [], w = x1 - x0, rows = Math.ceil(Math.max(...crown.map((q) => q[1])) / ch), blocks = [];
   const open = (x, yy) => arches.some(([ax, aw, ah]) => { const d = Math.abs(x - ax) / (aw / 2 + 0.25), top = yy / (ah + 0.2); return top < 1 && d < (top < 0.55 ? 1 : 1 - (top - 0.55) / 0.5); });
   for (let r = 0; r < rows; r++) {
@@ -64,6 +70,9 @@ export function oldWall(p, x0, x1, y, crown, o = {}) {
 
 /** Säulenstumpf aus Trommeln, oben schräg abgebrochen. */
 export function oldColumn(p, x, y, w, h, m = OLD) {
+  p.card(x, y, () => oldColumnArt(p, x, y, w, h, m));
+}
+function oldColumnArt(p, x, y, w, h, m = OLD) {
   const n = Math.max(1, Math.round(h / (w * 1.1))), dh = h / n, e = w / 2;
   p.group();
   shape(p, 0, m.m, [[x - e * 1.4, y], [x - e * 1.3, y - w * 0.3], [x + e * 1.3, y - w * 0.3], [x + e * 1.4, y]], 0.12);
@@ -77,6 +86,9 @@ export function oldColumn(p, x, y, w, h, m = OLD) {
 
 /** Umgestürzte Säulentrommel, halb im Gras versunken. dir: wohin die Schnittfläche zeigt. */
 export function drum(p, x, y, r, len, dir = 1, m = OLD) {
+  p.panel(x, y, () => drumArt(p, x, y, r, len, dir, m));
+}
+function drumArt(p, x, y, r, len, dir = 1, m = OLD) {
   p.group();
   p.add(0, T.SHADOW, oval(x + r * 0.5, y + 0.05, len * 0.62 + r, r * 0.36, 12));
   shape(p, 1, m.l, [[x - len / 2, y - r * 1.5], [x + len / 2, y - r * 1.5], [x + len / 2, y], [x - len / 2, y]], 0.12);
@@ -88,6 +100,9 @@ export function drum(p, x, y, r, len, dir = 1, m = OLD) {
 
 /** Felsnase, die aus dem Hang wächst: gebrochene Platten, der Fuß verliert sich im Gras. */
 export function outcrop(p, x, y, w, h, tones = [T.ROCK_M, T.ROCK_L, T.ROCK_D]) {
+  p.card(x, y, () => outcropArt(p, x, y, w, h, tones));
+}
+function outcropArt(p, x, y, w, h, tones = [T.ROCK_M, T.ROCK_L, T.ROCK_D]) {
   const e = w / 2, k = (p.rng() - 0.55) * 0.5, j = (a) => (p.rng() - 0.5) * a, f = fx({ foot: { y: y + h * 0.12, len: h * 0.34 } });
   const top = [[x - e, y], [x - e * (0.92 + j(0.1)), y - h * (0.5 + j(0.25))], [x - e * (0.6 + j(0.2)), y - h * (0.84 + j(0.2))], [x + e * k, y - h], [x + e * (k + 0.42), y - h * (0.88 + j(0.16))], [x + e * 0.8, y - h * (0.6 + j(0.3))], [x + e, y - h * 0.08]];
   const ring = [...top, [x + e * 0.6, y + h * 0.12], [x - e * 0.6, y + h * 0.12]], mid = [x + e * (k + 0.1), y - h * 0.42];
@@ -101,6 +116,9 @@ export function outcrop(p, x, y, w, h, tones = [T.ROCK_M, T.ROCK_L, T.ROCK_D]) {
 
 /** Grasnarbe mit einzelnen Halmen vor einem Fuß, damit nichts wie abgeschnitten endet. */
 export function turf(p, x0, x1, y, h = 0.8, tone = T.GRASS) {
+  p.panel((x0 + x1) / 2, y, () => turfArt(p, x0, x1, y, h, tone));
+}
+function turfArt(p, x0, x1, y, h = 0.8, tone = T.GRASS) {
   p.group();
   for (let x = x0; x < x1; x += 0.35 + p.rng() * 0.7) { const s = h * (0.5 + p.rng() * 0.7), d = (p.rng() - 0.4) * 0.6, q = y + (p.rng() - 0.4) * 0.5; line(p, 0, p.rng() < 0.4 ? T.LEAF_D : tone, [[x, q], [x + d * 0.4, q - s * 0.6], [x + d, q - s]], 0.15, 0.03, SOFT); }
 }
@@ -111,8 +129,10 @@ export function fallenBlocks(p, x, y, rx, n, m = OLD) {
   const list = Array.from({ length: n }, () => [x + (p.rng() + p.rng() - 1) * rx, y + (p.rng() - 0.4) * 1.3]).sort((a, b) => a[1] - b[1]);
   list.forEach(([bx, by], i) => {
     const w = 0.55 + p.rng() * 0.6, h = w * 0.62, a = (p.rng() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), q = (u, v) => [bx + u * c - v * s, by + u * s + v * c], l = i * 3;
+    p.card(bx, by, () => {
     shape(p, l, p.rng() < 0.7 ? m.l : m.m, [q(-w / 2, -h), q(w / 2, -h), q(w / 2, 0), q(-w / 2, 0)], 0.11);
     p.add(l + 2, m.d, [q(-w / 2, -h * 0.4), q(w * 0.25, -h * 0.45), q(w * 0.25, -h), q(w / 2, -h), q(w / 2, 0), q(-w / 2, 0)], SOFT);
+    });
   });
   p.group();
 }

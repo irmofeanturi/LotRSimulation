@@ -50,8 +50,8 @@ export function carachAngren(p) {
   p.group(); p.add(0, T.ASH, chaikin(oval(1, -8, 15, 7, 14), 1), HAZE); p.add(1, T.STONE, chaikin(oval(1, -8, 10, 4, 12), 1), DIM); // Rauch aus Udûn hinter dem Wall
   p.group(); for (const [x, y, rx, ry] of [[-3.6, -11, 2.2, 3.4], [-2.4, -15.4, 2.8, 3.2], [-0.4, -19.4, 3.8, 2.6], [5.4, -11.6, 1.8, 3], [6.6, -15.4, 2.6, 2.6]]) p.add(0, T.ASH, chaikin(oval(x, y, rx, ry, 9), 1), DIM); // Rauchfahnen, vom Wind nach Osten gezogen
   soil(p, 1, 4, 19, 4.6, T.MORD_D);
-  jawTower(p, -12.2, -6.4, 5, 12, 1, [[-0.1, 0.24], [-0.04, 0.56]]);
-  jawTower(p, 14.6, -8, 5.8, 15, -1, [[0.14, 0.2], [0.08, 0.44], [0.02, 0.68]]);
+  p.on(9, () => jawTower(p, -12.2, -6.4, 5, 12, 1, [[-0.1, 0.24], [-0.04, 0.56]]));
+  p.on(10.6, () => jawTower(p, 14.6, -8, 5.8, 15, -1, [[0.14, 0.2], [0.08, 0.44], [0.02, 0.68]]));
 
   // Wall: Böschung aus Schlacke, darauf Quader. Er hängt in der Mitte durch wie ein Unterkiefer
   const crest = (x) => -4.4 - Math.pow(Math.abs(x - 1.4) / 11, 2) * 2.6, X = Array.from({ length: 15 }, (_, i) => lerp(-11, 13.6, i / 14));
@@ -79,8 +79,8 @@ export function carachAngren(p) {
   for (const [x, h] of [[-10.4, 2.9], [-7.6, 3.8], [-4.8, 3], [-2.4, 3.9], [6.8, 3.8], [9.2, 2.9], [11.8, 3.8], [14.4, 2.9]]) fang(p, 4, x, 5.6 - Math.abs(x - 1) * 0.05, h, (x < 1 ? -1 : 1) * 0.8, 1); // Gegenzähne im Graben
 
   // Fels vor den Enden von Wall und Graben. Die Warten wachsen daraus hervor
-  hangfels(p, 4256, 1752, [[-19, 6.4], [-17.8, 0], [-16.6, -4.6], [-14.8, -8.4], [-13, -6.6], [-11.4, -7.4], [-9.6, -3.4], [-9.8, 0.6], [-8.4, 4.4], [-9.4, 6.4]], -13.2);
-  hangfels(p, 4256, 1752, [[11.4, 6.6], [10.6, 3.6], [12.2, 0.4], [12, -4.6], [13.4, -8.8], [15, -8], [17, -10.6], [18.4, -5.8], [20.4, -3.4], [22, 6.6]], 15.4);
+  p.card(-13.6, 2.8, () => hangfels(p, 4256, 1752, [[-19, 6.4], [-17.8, 0], [-16.6, -4.6], [-14.8, -8.4], [-13, -6.6], [-11.4, -7.4], [-9.6, -3.4], [-9.8, 0.6], [-8.4, 4.4], [-9.4, 6.4]], -13.2), { near: 1, slim: 0.8 });
+  p.card(16.4, 2.8, () => hangfels(p, 4256, 1752, [[11.4, 6.6], [10.6, 3.6], [12.2, 0.4], [12, -4.6], [13.4, -8.8], [15, -8], [17, -10.6], [18.4, -5.8], [20.4, -3.4], [22, 6.6]], 15.4), { near: 1, slim: 0.8 });
 
 
   // Die eine Brücke
@@ -104,8 +104,9 @@ function planks(p, l, x0, x1, y0, y1, n) {
 
 /** Durthang: Bergfried Gondors auf einem Felssporn. Krone abgebrochen, Lücken mit Brettern und Pfählen geflickt, Unrat am Hang. */
 export function durthang(p) {
-  p.group(); for (const [x, y, rx, ry] of [[-2.4, -21, 1.6, 2.4], [-0.6, -24.4, 2.4, 2.2], [2.4, -27, 3.2, 1.8]]) p.add(0, T.ASH, chaikin(oval(x, y, rx, ry, 9), 1), DIM); // Kochfeuer im offenen Turm
+  p.card(-3, 3, () => { p.group(); for (const [x, y, rx, ry] of [[-2.4, -21, 1.6, 2.4], [-0.6, -24.4, 2.4, 2.2], [2.4, -27, 3.2, 1.8]]) p.add(0, T.ASH, chaikin(oval(x, y, rx, ry, 9), 1), DIM); }, { d: 3, z: 0, mirror: false, fix: true }); // Kochfeuer im offenen Turm
   // Bergfried
+  p.on(5, () => {
   p.group();
   const crown = [[-9.4, -19.4], [-10, -20], [-10, -21.6], [-8.8, -21.6], [-8.8, -20.8], [-7.6, -20.8], [-7.6, -21.6], [-6.4, -21.6], [-6.4, -20.6], [-5.2, -20.2], [-4.8, -18.2], [-3.4, -17.8], [-3.2, -15.6], [-1.4, -15.2], [-1, -13.4]];
   shape(p, 0, T.STONE, [[-10, -2], [-9.4, -19.4], ...crown.slice(1), [-0.6, -2]], 0.42);
@@ -126,6 +127,7 @@ export function durthang(p) {
   shape(p, 3, T.EARTH, [[-13.8, -19.6], [-12.4, -20.4], [-11, -20.5], [-9.4, -21.8], [-8, -21], [-8.4, -20], [-9.4, -19.4], [-10.2, -19.9], [-11.4, -19.2], [-12.2, -19.7], [-13.2, -18.8]], 0.22); p.add(5, T.BARK, [[-9.4, -21.8], [-8, -21], [-8.4, -20], [-9.4, -19.4], [-10, -20.6]]);
   line(p, 5, T.BARK_D, [[-6.2, -20.4], [-5.7, -26.6]], 0.34, 0.22); shape(p, 6, T.ROOF_RD, [[-5.8, -26.2], [-4, -25.9], [-1.8, -26.3], [-2.6, -25.3], [-1.4, -24.6], [-3.2, -24.4], [-2.9, -23.3], [-4.3, -23.8], [-4.8, -22.4], [-6, -23.2]], 0.18); // zerfetztes Feldzeichen
 
+  }); p.on(2, () => {
   // Ringmauer mit Tor, rechts der gekappte Rundturm
   p.group();
   shape(p, 0, T.STONE, [[8.6, 0], [9, -8.6], [9.8, -8.4], [10.4, -9.8], [11.4, -9.4], [12, -7.6], [13.2, -7.2], [13.6, 0.8]], 0.36); p.add(2, T.ROCK_D, [[11.4, 0.6], [11.5, -9.3], [12, -7.6], [13.2, -7.2], [13.6, 0.8]]); p.add(3, T.STONE_L, [[8.8, -5.4], [13.3, -5.2], [13.3, -4.7], [8.8, -4.9]]); joints(p, 3, 9, 11.4, -1.4, -8, 1.6);
@@ -136,8 +138,9 @@ export function durthang(p) {
   for (const x of [-1.2, 0.6, 3.4, 7.9]) shape(p, 0, T.STONE, rect(x, x > 7 ? -6.6 : -7.4, x + 1.1, x > 7 ? -5.6 : -6.2), 0.22);
   p.add(3, T.STONE_L, archRing(1.4, 1.2, 3.5, 5.6)); p.add(4, T.INK, archRing(1.4, 1.2, 2.6, 5)); shape(p, 5, T.BARK, [[0.1, 1.2], [0.1, -2.4], [1.3, -2], [1.4, 1.5]], 0.14); // hoher Rundbogen, ein Torflügel hängt noch
   palisade(p, [[4.8, 1.4], [7.6, 1.6]], 5.6, T.BARK, 0.7); // Bresche, mit Pfählen gestopft
+  });
   // Sporn: Das Mauerwerk wächst aus dem Fels
-  hangfels(p, 4192, 1744, [[-17, 6.6], [-15.4, 1.6], [-13, -1.4], [-10.8, -3.6], [-7.6, -2.6], [-3.6, -1.8], [-1.6, 0.6], [2.4, 1.2], [5.4, 1], [9, 1.4], [13, 0.2], [14.6, 2.4], [17, 6.6]], -5);
+  p.card(0, 3.8, () => hangfels(p, 4192, 1744, [[-17, 6.6], [-15.4, 1.6], [-13, -1.4], [-10.8, -3.6], [-7.6, -2.6], [-3.6, -1.8], [-1.6, 0.6], [2.4, 1.2], [5.4, 1], [9, 1.4], [13, 0.2], [14.6, 2.4], [17, 6.6]], -5), { near: 1, slim: 0.7, d: 3.8, z: 0 });
   p.group();
   for (const [x, w] of [[-3.2, 1.5], [6.4, 1.2]]) p.add(1, T.EARTH, chaikin([[x - 0.4, -1.4], [x + 0.6, -1.2], [x + w, 2.4], [x + w * 1.4, 5], [x - w, 5.2], [x - 0.6, 2]], 1), RUST); // Unrat, über die Mauer gekippt
   p.group(); const way = chaikin([[1.4, 1.2], [1.8, 2.8], [-1.4, 4], [-0.4, 6]], 2, false); line(p, 0, T.EARTH, way, 1.6, 2.4, RUST);
@@ -186,18 +189,17 @@ export function framsburg(p) {
 /** Tarnost: Stadt im Schutz eines zerbrochenen Riesenbogens aus der Zeit der Seekönige. Auf dem Bogenrest sitzt die Wache. */
 export function tarnost(p) {
   cliff(p, [[-16, 4], [-14.4, -0.6], [-12.4, -4], [-6, -5], [2, -4.4], [9, -5], [12.8, -2.4], [15, 0.6], [16.4, 4]], -8, ROCK_OF.rock);
-  p.group();
   const C = [1.4, -11], arc = (r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (lerp(a0, a1, i / n) * Math.PI) / 180; return [C[0] - Math.cos(a) * r, C[1] - Math.sin(a) * r]; });
   // Linker Pfeiler mit dem Bogenrest, der ins Leere ragt
   const ring = [[-12, -3.6], [-11.6, -20], [-9.4, -20.4], [-9, -21.4], [-5, -21.6], [-4.4, -20.8], [-1.6, -21.2], [-0.6, -20.2], [1.2, -20.8], [1.8, -19.4], [3.6, -19.8], [3.2, -18.2], ...arc(7, 104, 0, 9), [-5.6, -3.4]];
-  shape(p, 0, T.STONE_L, ring, 0.44);
+  p.card(-8.6, -3.4, () => { p.group(); shape(p, 0, T.STONE_L, ring, 0.44);
   p.add(2, T.STONE, [...arc(8.1, 100, 0, 9), [-6.7, -3.4], [-5.6, -3.4], ...arc(7, 0, 104, 9)]); // Laibung im Schatten
   line(p, 3, T.WHITE_D, [[-11.75, -4], [-11.35, -19.8]], 0.5, 0.4); line(p, 3, T.WHITE_D, ring.slice(2, 12), 0.36); line(p, 4, T.INK, arc(9.2, 98, 2, 10), 0.18);
   for (let a = 10; a < 98; a += 11) line(p, 4, T.HATCH, [arc(8.1, a, a, 1)[0], arc(9.2, a, a, 1)[0]], 0.16); // Keilsteine
   joints(p, 3, -11.4, -8.4, -5.4, -19, 2); p.add(4, T.STONE, rect(-11.7, -12, -8, -11.4));
   p.add(4, T.INK, archRing(-9.7, -13.6, 1.3, 3.6)); line(p, 4, T.INK, [[-3.6, -20.6], [-4.4, -18.6], [-3.6, -17.6]], 0.26, 0.05);
-  p.add(5, T.MOSS, chaikin([[-9, -21.2], [-6.8, -21.4], [-7, -19.8], [-7.6, -18.4], [-8.2, -19.8]], 1)); p.add(5, T.MOSS, chaikin([[1.6, -19.4], [3.4, -19.6], [2.8, -17.4], [2.2, -18]], 1));
-  gondorHouse(p, -7.6, -21.2, 3, 1.9, { lit: 0, rh: 1.2 }); // Wachhaus auf dem Bogen
+  p.add(5, T.MOSS, chaikin([[-9, -21.2], [-6.8, -21.4], [-7, -19.8], [-7.6, -18.4], [-8.2, -19.8]], 1)); p.add(5, T.MOSS, chaikin([[1.6, -19.4], [3.4, -19.6], [2.8, -17.4], [2.2, -18]], 1)); }, { slim: 0.36 });
+  p.on(25.2, () => gondorHouse(p, -7.6, -21.2, 3, 1.9, { lit: 0, rh: 1.2 }), 0.5); // Wachhaus auf dem Bogen
   // Rechter Pfeiler: Stumpf, darauf ein Turmhaus
   p.group(); shape(p, 0, T.STONE_L, [[8.2, -3.8], [8.3, -9.4], [9.2, -9.8], [9.6, -9], [12.2, -9.2], [12.6, -3]], 0.4); p.add(2, T.STONE, [[11, -3.2], [11, -9.1], [12.2, -9.2], [12.6, -3]]); joints(p, 3, 8.5, 11, -5, -9, 1.8);
   gondorHouse(p, 10.3, -9, 3.6, 4.4, { lit: 1, rh: 1.6 });

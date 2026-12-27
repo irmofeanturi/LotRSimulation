@@ -1,5 +1,6 @@
 /** Bäume, Pflanzen, Häuser und Fels für den Blick aus der Nähe (Nebelgebirge und Rhovanion). Maße frei, y = 0 ist der Boden. */
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
+import { gableHouse } from "../../hires_solids.js";
 import { TAU, clip, line, oval, rect, shape } from "../../hires_kit.js";
 import { blades, ground, limb, place, shade, stone, stones } from "./nah_kit.js";
 
@@ -67,6 +68,13 @@ const lay = (a, b, c, d, u, v) => { const e = [lerp(a[0], b[0], u), lerp(a[1], b
  * w Gesamtbreite. o: roof "gras" | "schindel" | "stroh" | "reet", door (Lage 0..1 oder null), lit, wallTone, h, rh, moss, smoke
  */
 export function halle(p, x, y, w, o = {}) {
+  if (!p.spinning) return halleArt(p, x, y, w, o);
+  const same = p.south(() => halleArt(p, x, y, w, o));
+  const roof = { gras: [T.MOSS, T.HILL_D], schindel: [T.BARK_L, T.BARK], stroh: [T.THATCH_D, T.BARK], reet: [T.HILL_D, T.LEAF_D], blei: [T.TOWER_M, T.TOWER_D], ziegel: [T.ROOF_RD, T.BARK_D] }[o.roof ?? "schindel"];
+  gableHouse(p, x, y, w * 0.86, o.h ?? w * 0.2, { l: o.wallTone ?? T.BARK_L, d: o.wallDark ?? T.BARK }, { l: roof[0], d: roof[1] }, { rh: o.rh ?? w * 0.27, dep: w * 0.5, win: (o.win ?? [0]).length, door: o.door === null ? 0 : 1, lit: o.lit, over: w * 0.035 });
+  return same;
+}
+function halleArt(p, x, y, w, o = {}) {
   const h = o.h ?? w * 0.2, rh = o.rh ?? w * 0.27, d = o.d ?? w * 0.3, L = x - w / 2, C = x + w / 2 - d, R = x + w / 2, up = d * 0.16, ink = Math.min(0.16, w * 0.014), wt = o.wallTone ?? T.BARK_L, wd = o.wallDark ?? T.BARK;
   shade(p, x + w * 0.05, y, w * 0.52, w * 0.06); p.group();
   shape(p, 0, wt, [[L, y], [L, y - h], [C, y - h], [C, y]], ink); const apex = [C + d / 2, y - h - rh - up / 2];

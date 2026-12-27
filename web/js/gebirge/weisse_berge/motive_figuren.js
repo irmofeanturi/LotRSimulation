@@ -28,6 +28,9 @@ export function ledge(p, x0, x1, y, h, lean = 0) {
 
 /** Bach, der über Stufen den Hang herabkommt: pts vom Ursprung bis zum Ziel, an jedem Knick weißes Wasser. */
 export function cascade(p, pts, w0, w1) {
+  const low = pts.reduce((a, q) => (q[1] > a[1] ? q : a)); p.card(low[0], low[1], () => cascadeArt(p, pts, w0, w1));
+}
+function cascadeArt(p, pts, w0, w1) {
   p.group();
   const c = chaikin(pts, 1, false);
   line(p, 0, T.ROOF_BD, c.map(([x, y]) => [x + 0.18, y + 0.1]), w0 + 0.35, w1 + 0.45, DIM);

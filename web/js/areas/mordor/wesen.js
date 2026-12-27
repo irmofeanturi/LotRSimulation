@@ -7,7 +7,7 @@
  */
 
 import { TONE as T, chaikin, fx, lerp, ribbon } from "../../hires_art.js";
-import { line, oval, shape } from "../../hires_kit.js";
+import { line, oval, passOn, shape } from "../../hires_kit.js";
 
 const TORCH_FX = fx({ soft: true, a: 0.45 });
 export const placed = (x, y, k, s = 1) => (pts) => pts.map(([a, b]) => [x + a * s * k, y + b * k]);
@@ -33,7 +33,7 @@ export function tube(pts, soft = 1) {
 /** Zeichnung verschoben, gedreht und skaliert auf denselben Stift. */
 export function turned(p, x, y, a, k, fn) {
   const c = Math.cos(a) * k, s = Math.sin(a) * k;
-  fn({ add: (l, t, r, f) => p.add(l, t, r.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]), f), group: () => p.group(), rng: () => p.rng() });
+  fn(passOn({ add: (l, t, r, f) => p.add(l, t, r.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]), f), group: () => p.group(), rng: () => p.rng() }));
 }
 
 // ---------------------------------------------------------------------------------------------- Spuren, das Leitmotiv

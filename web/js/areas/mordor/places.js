@@ -4,9 +4,10 @@ import { deadMarshes } from "../../hires_marsh.js";
 import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
 import {
   rect, oval, shape, line, MAT, courses, opening, tower, wall, tufts, soil, water,
-  pond, cliff, nature,
+  pond, cliff, nature, either
 } from "../../hires_kit.js";
 import { HELL, KALK, LEHM, SCHWARZ, awning, block } from "./bau.js";
+import { wallRun } from "../../hires_solids.js";
 import { ruts, southron, tube } from "./wesen.js";
 import { haradVillage, insTal, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
 
@@ -47,8 +48,8 @@ function deadHouse(p, x, y, w, h) {
 }
 function minasMorgul(p) {
   // Die Stadt lehnt am Talschluss: Rechts und links läuft die unterste Mauer in den Fels
-  schulter(p, [[-19, 2.4], [-17, -1.4], [-14.6, -4.8], [-11.6, -6.6], [-9, -6], [-8.4, 0], [-9, 2.4]], -13.4);
-  schulter(p, [[9, 2.4], [8.6, -5.4], [11, -8.4], [13.6, -7], [16.2, -3.6], [18.6, -1.6], [20.4, 2.4]], 11.4);
+  p.card(-13.6, 1, () => schulter(p, [[-19, 2.4], [-17, -1.4], [-14.6, -4.8], [-11.6, -6.6], [-9, -6], [-8.4, 0], [-9, 2.4]], -13.4), { slim: 0.6 });
+  p.card(14.4, 1, () => schulter(p, [[9, 2.4], [8.6, -5.4], [11, -8.4], [13.6, -7], [16.2, -3.6], [18.6, -1.6], [20.4, 2.4]], 11.4), { slim: 0.6 });
   soil(p, 0, 2.6, 16, 3.6, T.MORD_M); tufts(p, 0, 2.8, 16, 3.4, T.GHOST_D);
   p.group(); shape(p, 0, T.MORD_M, [[-10, 1], [-8.4, -5], [-6, -8.4], [-3.4, -12], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]], 0.24); p.add(2, T.MORD_D, [[1, 1], [2, -12.4], [3.6, -12.4], [6.4, -8.8], [9, -5], [10.4, 1]]); // Felsstufe unter der Stadt
   yard(p, 0, -0.4, 12.2, 3, 3.8); yard(p, 0, -4, 8.8, 2.4, 3.4); yard(p, 0.3, -8.2, 5.4, 1.6, 3.2);
@@ -73,13 +74,14 @@ function minasMorgul(p) {
   opening(p, 2, 0, 2.8, 2.5, 4.4, T.INK, true, T.MORD_M); for (const x of [-0.8, -0.25, 0.3, 0.85]) p.add(4, T.ROCK_D, [[x - 0.17, 0.1 - (0.9 - Math.abs(x)) * 1.1], [x + 0.17, 0.1 - (0.9 - Math.abs(x)) * 1.1], [x, 1 - (0.9 - Math.abs(x)) * 0.8]]);
   // Brücke über den Morgulduin, an beiden Enden verstümmelte Figuren
   // Eigene Wasserfläche statt water(): Die Uferlinie aus shore.js stammt vom alten Lauf und stünde links als Spitze über dem Bach
-  p.group(); const bach = [[-18.6, 1.6, 0.7], [-15.4, 1.6, 1], [-11.8, 2.9, 1.3], [-7, 4.6, 1.8], [-1, 5.3, 2], [6, 5.1, 1.7], [12, 3.9, 1], [17.6, 1.8, 0.3]];
-  p.add(0, T.MORD_D, tube(bach.map(([x, y, w]) => [x, y - 0.15, w * 1.25]), 2), SEEP); p.add(1, T.WATER, tube(bach, 2));
+  const bach = [[-18.6, 1.6, 0.7], [-15.4, 1.6, 1], [-11.8, 2.9, 1.3], [-7, 4.6, 1.8], [-1, 5.3, 2], [6, 5.1, 1.7], [12, 3.9, 1], [17.6, 1.8, 0.3]];
+  p.flat(() => { p.group(); p.add(0, T.MORD_D, tube(bach.map(([x, y, w]) => [x, y - 0.15, w * 1.25]), 2), SEEP); p.add(1, T.WATER, tube(bach, 2));
   for (let i = 0; i < 12; i++) { const u = p.rng() * 6.9, [a, b] = [bach[Math.floor(u)], bach[Math.floor(u) + 1]], f = u % 1, x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f) + (p.rng() - 0.5) * 0.8; line(p, 2, i % 3 ? T.WATER_L : T.GHOST, [[x - 0.8, y], [x + 0.8, y - 0.08]], 0.15, 0.05); }
   p.group();
   shape(p, 0, T.STONE, [[-1.2, 2.7], [1.2, 2.7], [1.9, 7.4], [-1.9, 7.4]], 0.22); p.add(2, T.ROCK_D, [[0.3, 2.7], [1.2, 2.7], [1.9, 7.4], [0.5, 7.4]]);
   for (const s of [-1, 1]) line(p, 3, s > 0 ? T.MORD_M : T.STONE_L, [[s * 1.15, 2.7], [s * 1.85, 7.4]], 0.34);
-  for (const f of [0.25, 0.5, 0.75]) line(p, 3, T.HATCH, [[-1.2 - f * 0.7, 2.7 + f * 4.7], [1.2 + f * 0.7, 2.7 + f * 4.7]], 0.09);
+  for (const f of [0.25, 0.5, 0.75]) line(p, 3, T.HATCH, [[-1.2 - f * 0.7, 2.7 + f * 4.7], [1.2 + f * 0.7, 2.7 + f * 4.7]], 0.09); });
+  p.group();
   for (const [x, y, s] of [[-2.1, 3.6, 1], [2.1, 3.6, -1], [-2.8, 7.2, 1], [2.8, 7.2, -1]]) { shape(p, 4, T.ROCK_D, [[x - 0.45, y], [x - 0.35, y - 1.3], [x - 0.5, y - 1.9], [x + s * 0.1, y - 2.6], [x + s * 0.5, y - 2.2], [x + 0.3, y - 1.4], [x + 0.45, y]], 0.14); p.add(6, T.MORD_M, [[x + 0.05, y], [x + 0.1, y - 1.7], [x + 0.3, y - 1.4], [x + 0.45, y]]); }
   // Fahle Wiesen: Blüten in Schwaden, nicht in Reihen
   p.group();
@@ -115,11 +117,11 @@ function cirithUngol(p) {
 const RUST = fx({ a: 0.55 }), FIRE = [0.5, 0.35].map((a) => fx({ soft: true, a }));
 function blackGate(p) {
   // Die Mauer endet im Fels: zwei Schultern, die in die Hänge der Kette auslaufen
-  schulter(p, [[-31, 3.4], [-28, 0.4], [-24.6, -2.2], [-21.8, -6.6], [-18.6, -8.4], [-15.6, -12.6], [-12.4, -11.4], [-10, -6], [-10, 3.4]], -18);
-  schulter(p, [[10, 3.4], [10, -6], [12.8, -12], [15.4, -11.2], [18, -13.2], [21, -8], [24.4, -5.4], [27.4, -1], [32, 3.4]], 16.6);
+  p.card(-20, 2.2, () => schulter(p, [[-31, 3.4], [-28, 0.4], [-24.6, -2.2], [-21.8, -6.6], [-18.6, -8.4], [-15.6, -12.6], [-12.4, -11.4], [-10, -6], [-10, 3.4]], -18), { slim: 0.55 });
+  p.card(20, 2.2, () => schulter(p, [[10, 3.4], [10, -6], [12.8, -12], [15.4, -11.2], [18, -13.2], [21, -8], [24.4, -5.4], [27.4, -1], [32, 3.4]], 16.6), { slim: 0.55 });
   soil(p, 0, 3, 20, 4, T.MORD_M);
   // Wall aus zwei Lagen: unten geböschter Fels, darüber Quader
-  p.group();
+  p.panel(0, 2.4, () => { p.group();
   shape(p, 0, T.TOWER_M, [[-13, 2.4], [-12, -7.6], [12, -7.6], [13, 2.4]], 0.32); p.add(2, T.MORD_D, [[-13, 2.4], [-12.6, -1.4], [-8, -0.6], [8, -0.6], [12.6, -1.4], [13, 2.4]]);
   for (let i = 0; i < 26; i++) { const x = -11.6 + p.rng() * 23, y = -7 + p.rng() * 6; line(p, 3, T.HATCH, [[x, y], [x + 0.7 + p.rng(), y]], 0.12); }
   for (let i = 0; i < 15; i++) { const x = -11.4 + i * 1.62, h = 1.3 + p.rng() * 1.1; shape(p, 3, T.ROCK_D, [[x - 0.5, -7.4], [x - 0.42, -7.4 - h * 0.6], [x + (i % 2 ? 0.3 : -0.3), -7.6 - h], [x + 0.5, -7.4]], 0.18); line(p, 5, T.STONE, [[x - 0.4, -7.5], [x - 0.34, -7.4 - h * 0.6], [x + (i % 2 ? 0.22 : -0.26), -7.5 - h]], 0.17, 0.05); } // gekrümmte Zinnen
@@ -139,7 +141,7 @@ function blackGate(p) {
     p.add(26, T.EARTH, at([[4.2, -2.8], [4.7, -2.7], [4.6, -0.8], [4.3, 0.6]]), RUST); p.add(26, T.EARTH, at([[1.4, -5.8], [1.9, -5.8], [1.7, -3.6]]), RUST);
     shape(p, 27, T.TOWER_M, at([[0.12, -2.6], [2.6, -2.2], [2.6, -1.6], [0.12, -1.4]]), 0.14); // Riegelband
   }
-  p.add(30, T.INK, rect(-0.12, -6.9, 0.12, 2.4));
+  p.add(30, T.INK, rect(-0.12, -6.9, 0.12, 2.4)); });
   // Zähne Mordors: Die Türme waren einst Wachtürme Gondors, darauf sitzt der Umbau
   for (const s of [-1, 1]) {
     const x = s * 11.6, at = (pts) => pts.map(([a, b]) => [x + a, b]);
@@ -198,10 +200,10 @@ function umbar(p) {
   mud.forEach(([x, y, w, h], i) => block(p, x, y, w, h, i % 5 === 2 ? KALK : LEHM, { door: false, ink: 0.16, beams: i % 2 === 0, win: [[-0.24, 0.35], [0.18, 0.4]] }));
   awning(p, -3.4, 0.2, 3.4, 1.9, T.ROOF_R); awning(p, 9.6, 0.4, 3.6, 1.8, T.ROOF_RD, T.TOWER_M);
   // Hafenmauer: unten schwarz und fugenlos, oben heller Stein, geflickt mit Lehm
-  p.group();
+  either(p, () => { p.group();
   shape(p, 0, T.TOWER_M, [[-8.6, 3], [-8.4, -0.8], [19.4, -0.8], [19.8, 3]], 0.26); p.add(2, T.STONE_L, [[-8.5, 0.4], [-8.4, -0.8], [19.4, -0.8], [19.5, 0.4]]); p.add(3, T.SAND, [[7, 0.4], [7.2, -0.8], [10.4, -0.8], [10, 0.1], [9.2, 0.4]]); p.add(3, T.TOWER_D, [[-8.6, 3], [-8.55, 2.2], [19.7, 2.2], [19.8, 3]]);
   for (let i = 0; i < 17; i++) if (i !== 5 && i !== 12) shape(p, 3, i > 9 && i < 12 ? T.SAND : T.STONE_L, rect(-8.2 + i * 1.66, -1.7, -7.3 + i * 1.66, -0.75), 0.14);
-  for (const x of [-4.4, 5.4, 10.2, 15]) { shape(p, 5, T.TOWER_M, [[x - 0.9, 3.2], [x - 0.6, -0.2], [x + 0.6, -0.2], [x + 0.9, 3.2]], 0.18); p.add(7, T.TOWER_D, [[x + 0.1, 3.2], [x + 0.1, -0.2], [x + 0.6, -0.2], [x + 0.9, 3.2]]); } // Strebepfeiler
+  for (const x of [-4.4, 5.4, 10.2, 15]) { shape(p, 5, T.TOWER_M, [[x - 0.9, 3.2], [x - 0.6, -0.2], [x + 0.6, -0.2], [x + 0.9, 3.2]], 0.18); p.add(7, T.TOWER_D, [[x + 0.1, 3.2], [x + 0.1, -0.2], [x + 0.6, -0.2], [x + 0.9, 3.2]]); } }, () => wallRun(p, [[-9, -5.4], [-8.6, 3], [19.6, 3], [19.4, -3.6]], 3.9, { l: T.TOWER_M, d: T.TOWER_D }, { size: 1 })); // Strebepfeiler
   for (const [x, h] of [[-9, 5.4], [19.4, 6]]) oldTower(p, x, 3.6, 3.4, h, SCHWARZ, [[-0.5, 0.8], [-0.22, 0.8], [-0.22, 0.1], [0.14, 0.1], [0.14, 0.8], [0.5, 0.8]]);
   for (const x of [-1.6, 2.6]) oldTower(p, x, 3.6, 2, 5.2, SCHWARZ, [[-0.5, 0.7], [0.1, 0.7], [0.2, 0], [0.5, 0.2]]);
   p.group(); opening(p, 0, 0.5, 3.4, 2.4, 3.6, T.TOWER_D, false, T.STONE_L); for (const x of [-0.2, 0.5, 1.2]) line(p, 2, T.ROCK_D, [[x, 3.3], [x, 0.7]], 0.14); // Wassertor mit Fallgitter

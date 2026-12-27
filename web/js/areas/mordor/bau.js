@@ -7,6 +7,7 @@
 
 import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
 import { line, oval, shape } from "../../hires_kit.js";
+import { gableHouse } from "../../hires_solids.js";
 import { tube } from "./wesen.js";
 
 export const between = (p, a, b) => a + p.rng() * (b - a);
@@ -25,6 +26,12 @@ export const cast = (p, x, y, w, h) => p.add(0, T.SHADOW, [[x - w * 0.4, y + 0.1
  * Rückgabe: die Ecken der Dachfläche [vorn links, vorn rechts, hinten rechts, hinten links].
  */
 export function block(p, x, y, w, h, m = LEHM, o = {}) {
+  if (!p.spinning) return blockArt(p, x, y, w, h, m, o);
+  const same = p.south(() => blockArt(p, x, y, w, h, m, o));
+  gableHouse(p, x, y, w, h, m, { l: m.roof, d: m.d }, { rh: 0, dep: (o.d ?? w * 0.5) * 1.5, win: (o.win ?? []).length, door: o.door === false ? 0 : 1, over: 0 });
+  return same;
+}
+function blockArt(p, x, y, w, h, m = LEHM, o = {}) {
   const d = o.d ?? w * 0.5, dx = d * 0.55, dy = -d * 0.42, b = (o.batter ?? 0.06) * h, a = x - w / 2, c = x + w / 2, t = y - h, ink = o.ink ?? 0.2;
   const top = [[a + b, t], [c - b, t], [c - b + dx, t + dy], [a + b + dx, t + dy]];
   p.group(); cast(p, x + dx * 0.6, y, w, h);

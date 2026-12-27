@@ -40,6 +40,7 @@ import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
+import { sight, southward } from "./hires_space.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -91,7 +92,7 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
 const VERTEX_BYTES = 20; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, frei
-const GROUND_PAD = 64; // Lage am Boden: Viertel-Pixel ab Oberkante des Kastens, 0 heißt: steht nie hinter einem Berg
+const GROUND_PAD = 64; // Der Fuß darf so weit außerhalb des Kastens liegen, siehe step in build()
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
@@ -398,7 +399,8 @@ function behindMountains([c, s]) {
 function face(bearing) {
   const dir = dirOf(bearing);
   if (dir[0] === facing[0] && dir[1] === facing[1]) return;
-  facing = dir;
+  facing = sight.dir = dir;
+  forgetDrawn();
   if (clicks) postMessage({ type: "hits", url: clicks(dir) });
   if (!streams || !rockHeight) return;
   spots = behindMountains(dir);
@@ -701,6 +703,13 @@ function eachPart(o, visit) {
   }
 }
 
+/** Nach einer Drehung zeigen Bauten eine andere Seite. Bäume und Berge behalten ihre Flächen. */
+function forgetDrawn() {
+  const drawn = (o) => o.draw || o.small;
+  for (const o of kept.keys()) if (drawn(o)) { keptParts -= o.parts.length; o.parts = undefined; kept.delete(o); }
+  for (const cell of grid.values()) for (const o of cell) { if (o.d) o.parts = undefined; if (o.look && drawn(o.look)) o.look.parts = undefined; }
+}
+
 const kept = new Map(); // Objekt -> Nummer des Ausschnitts, der es zuletzt brauchte
 let keptParts = 0, turn = 0;
 
@@ -753,10 +762,10 @@ function cover() {
 }
 
 /** Fläche mit weichem Rand, Größe und (bei Bedarf) Dreiecken. */
-function makePart(sk, tone, ring, f) {
+function makePart(sk, tone, ring, f, place) {
   let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
   for (const [x, y] of ring) { if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; }
-  return { sk, tone, ring, f, size: Math.max(bx - ax, by - ay), rim: undefined, tris: null };
+  return { sk, tone, ring, f, place, size: Math.max(bx - ax, by - ay), rim: undefined, tris: null };
 }
 
 function finishPart(p) {
@@ -770,24 +779,31 @@ function finishPart(p) {
 function coarser(p, size) {
   const step = size < 14 ? 3 : size < 40 ? 2 : 1;
   if (step === 1 || p.ring.length < 12 || p.f?.soft) return p;
-  return (p.coarse ??= [])[step] ??= makePart(p.sk, p.tone, p.ring.filter((_, i) => i % step === 0), p.f);
+  return (p.coarse ??= [])[step] ??= makePart(p.sk, p.tone, p.ring.filter((_, i) => i % step === 0), p.f, p.place);
 }
 
 /** Flächen eines einzelnen Objekts in Zeichenreihenfolge. */
 function collectParts(o) { // in Mordor wird aus Lehm Asche, sonst leuchtet er auf dem dunklen Boden
   const parts = [];
-  drawInto(o, { raw: (sk, t, polys, own) => { const f = own ?? (SOFT_TONES.has(t) ? SOFT : null), tone = o.burnt && t === TONE.EARTH ? TONE.ASH : t; for (const ring of polys) parts.push(makePart(sk, tone, ring, f)); } });
+  drawInto(o, { raw: (sk, t, polys, own, place) => { const f = own ?? (SOFT_TONES.has(t) ? SOFT : null), tone = o.burnt && t === TONE.EARTH ? TONE.ASH : t; for (const ring of polys) parts.push(makePart(sk, tone, ring, f, place)); } });
   parts.sort((a, b) => a.sk - b.sk);
-  if (!parts.length || !isBuilt(o)) return parts;
-  for (const p of groundingOf(o, parts, wet)) parts.push(makePart(...p));
-  return parts.sort((a, b) => a.sk - b.sk);
+  if (parts.length && isBuilt(o)) {
+    for (const p of groundingOf(o, parts, wet)) parts.push(makePart(...p));
+    parts.sort((a, b) => a.sk - b.sk);
+  }
+  const placed = parts.find((p) => p.place?.at)?.place;
+  if (placed) for (const p of parts) { // aus der Ansicht an den Platz im Grundriss, der Shader dreht von dort aus
+    p.place ??= { at: placed.origin, move: [0, 0] };
+    if (p.place.at) { const [mx, my] = p.place.move; p.ring = p.ring.map(([x, y]) => [x + mx, y + my]); if (p.f?.foot) p.f = { ...p.f, foot: { ...p.f.foot, y: p.f.foot.y + my } }; }
+  }
+  return parts;
 }
 
 const pause = () => new Promise((r) => setTimeout(r));
 
 async function stamps(style) {
   const t0 = performance.now();
-  const images = await paintLooks(looks, collectParts, (o) => paletteRow(style, o.row), pause);
+  const images = await paintLooks(looks, (o) => southward(() => collectParts(o)), (o) => paletteRow(style, o.row), pause);
   postMessage({ type: "stamps", style, url: overviewUrl, images, ms: Math.round(performance.now() - t0) }, images.map((im) => im.data.buffer));
 }
 
@@ -829,7 +845,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   let px = 72 / Math.pow(2, zoom + 0.6);
   const parts = []; // [Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Stufe, Farbzeile]
   let nV = 0, nI = 0;
-  const turned = facing[1] !== 0 || facing[0] < 0, mid = [(x0 + x1) / 2, (y0 + y1) / 2], clamp16 = (v) => Math.max(0, Math.min(65535, Math.round(v)));
+  const turned = facing[1] !== 0 || facing[0] < 0, mid = [(x0 + x1) / 2, (y0 + y1) / 2], step = (Math.max(x1 - x0, y1 - y0) + GROUND_PAD * 2) / 65535, clamp16 = (v) => Math.max(0, Math.min(65535, Math.round((v + GROUND_PAD) / step)));
   const place = (sk, whole, ox, oy, k, late, row, plant, ground) => {
     if (whole.size * k < (whole.f?.min ?? 0.8) * px) return;
     const p = plant ? coarser(whole, (whole.size * k) / px) : whole;
@@ -837,7 +853,9 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const m = p.ring.length;
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
-    parts.push([sk, p, ox, oy, k, late, row, ground]);
+    const q = p.place; // eigener Platz eines Bauteils, sonst steht es am Fuß des ganzen Objekts
+    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3]];
+    parts.push([sk, p, ox, oy, k, late, row, own]);
   };
   const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
   const collect = () => { for (const o of list) {
@@ -845,7 +863,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const plant = /^(tree_|bush)/.test(o.sprite), foot = footOf(o);
     // Fuß: x, y, Höhe, Art (0 flach, 1 steht vor allem, 2 kann hinter einem Berg stehen)
     const low = foot && turned ? sunk(foot[0], foot[1], foot[2]) : foot?.[2];
-    const ground = foot ? [clamp16((foot[0] - x0 + GROUND_PAD) * 4), clamp16((foot[1] - y0 + GROUND_PAD) * 4), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
+    const ground = foot ? [clamp16(foot[0] - x0), clamp16(foot[1] - y0), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
     // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
     const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
     eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy + (foot ? foot[2] - low : 0), k, late, row, plant, ground));
@@ -884,7 +902,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   }
   const used = index.slice(0, n);
   postMessage({
-    type: "built", id, tower, day, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
+    type: "built", step, id, tower, day, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
     ms: Math.round(performance.now() - t0),
   }, [buf, used.buffer]);
   forgetParts();

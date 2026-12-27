@@ -10,9 +10,10 @@
 import { TONE as T, fx, placeFx, hashXY, blob, chaikin, stroke, ribbon, lerp } from "./hires_art.js";
 import {
   TAU, Pen, offset, rect, oval, shape, line, MAT, ROOF, archRing, domeRing, tower, ruinWall, rubble,
-  smoke, tufts, soil, water, clip, nature, column, crag, hobbitHole, boat,
-} from "./hires_kit.js";
+  smoke, tufts, soil, water, clip, nature, column, crag, hobbitHole, boat, either, domeRoof } from "./hires_kit.js";
+import { archBridge, gableHouse } from "./hires_solids.js";
 import { drawField } from "./hires_fields.js";
+import { around, layDown, lying, PLAN } from "./hires_space.js";
 import { LINDON_ROOFS, elfTower, villageGaladhrim, villageLindon, villageSilvan } from "./hires_elves.js";
 import { mordorCrack, mordorPit } from "./hires_mordor.js";
 import { ruinElven } from "./hires_ruins.js";
@@ -41,6 +42,12 @@ function villageShire(p) {
   });
 }
 function adobe(p, x, y, w, h, o = {}) {
+  either(p, () => adobeArt(p, x, y, w, h, o), () => {
+    gableHouse(p, x, y, w, h, { l: T.SAND, d: T.SAND_D }, { l: T.SAND, d: T.SAND_D }, { rh: 0, dep: w * 0.85, win: 1 });
+    if (o.dome) p.card(x, y, () => domeRoof(p, x, y - h - w * 0.12, w * 0.72, w * 0.36, o.dome), { near: 0.2 });
+  });
+}
+function adobeArt(p, x, y, w, h, o) {
   p.group(); const e = w / 2, t = y - h;
   p.add(0, T.SHADOW, [[x - e, y], [x + e, y], [x + e + 1.5, y + 0.6], [x - e + 1, y + 0.6]]);
   if (o.dome) { const r = domeRing(x, t, e * 0.72, e * 0.75, 10); shape(p, 1, o.dome.l, r, 0.24); p.add(3, o.dome.d, clip(r, x + e * 0.25, t - e, x + e * 0.2, t)); p.add(3, T.INK, rect(x - 0.07, t - e * 0.75 - 0.9, x + 0.07, t - e * 0.7)); }
@@ -59,6 +66,9 @@ function villageHarad(p) {
   });
 }
 function yurt(p, x, y, w, tone, dark) {
+  p.card(x, y, () => yurtArt(p, x, y, w, tone, dark));
+}
+function yurtArt(p, x, y, w, tone, dark) {
   p.group(); const e = w / 2, h = w * 0.36;
   p.add(0, T.SHADOW, oval(x + 0.7, y + 0.1, e * 1.1, 0.7, 12));
   shape(p, 1, T.WHITE, [[x - e, y - 0.2], [x - e, y - h], [x + e, y - h], [x + e, y - 0.2], [x + e * 0.5, y + 0.35], [x - e * 0.5, y + 0.35]], 0.24); p.add(3, T.WHITE_D, [[x + e * 0.4, y + 0.3], [x + e * 0.4, y - h], [x + e, y - h], [x + e, y - 0.2]]);
@@ -81,6 +91,9 @@ export const duneWind = (x, y) => Math.sin(x * 0.0061 + y * 0.0043) * 0.4 + Math
 
 // ---------------------------------------------------------------------------------------------- Sumpf, Sand, Eis
 function reeds(p, x, y, n, h = 3.2) {
+  p.card(x, y, () => reedsArt(p, x, y, n, h));
+}
+function reedsArt(p, x, y, n, h = 3.2) {
   p.group();
   for (let i = 0; i < n; i++) {
     const bx = x + (p.rng() - 0.5) * n * 0.42, hh = h * span(p, 0.6, 1.1), tx = bx + span(p, -0.7, 0.7);
@@ -163,6 +176,9 @@ function ruinArnor(p, v) {
   rubble(p, 1, 3.4, 9, 7); if (p.rng() < 0.6) nature(p, "tree_leaf_1", -13.4, 2.6, 4.6, 6.4);
 }
 function mound(p, x, y, w, h, tone = T.HILL_M) {
+  p.card(x, y, () => moundArt(p, x, y, w, h, tone), { mirror: false });
+}
+function moundArt(p, x, y, w, h, tone = T.HILL_M) {
   p.group(); const r = domeRing(x, y, w / 2, h, 14); const f = fx({ foot: { y: y + 0.2, len: h * 0.45 } }); p.add(1, T.INK, offset(r, 0.18), f); p.add(2, tone, r, f); p.add(3, T.HILL_D, clip(r, x + w * 0.2, y - h, x + w * 0.12, y), f); p.add(4, T.HILL_L, chaikin([[x - w * 0.36, y - h * 0.5], [x - w * 0.12, y - h * 0.9], [x + w * 0.06, y - h * 0.86], [x - w * 0.14, y - h * 0.55]], 2), f);
 }
 function barrowEriador(p) {
@@ -226,6 +242,10 @@ function elvenSpire(p) {
 // ---------------------------------------------------------------------------------------------- Brücken, Mühlen, Furten
 /** Steinbrücke in Fahrbahnrichtung `dir` (Bogenmaß, y nach unten), über den echten Flusslauf gelegt. */
 export function stoneBridge(p, dir = 0, len = 13, width = 3.2, arches = 1) {
+  const u = (Math.cos(dir) * len) / 2, v = Math.sin(dir) * len * 0.4;
+  either(p, () => stoneBridgeArt(p, dir, len, width, arches), () => archBridge(p, [-u, -v], [u, v], 0.9, arches, MAT.stone, { width, rise: len * 0.17 }));
+}
+function stoneBridgeArt(p, dir, len, width, arches) {
   let c = Math.cos(dir), s = Math.sin(dir); if (c < 0) { c = -c; s = -s; }
   const n = 16, rise = len * 0.17, sq = 0.8, half = width / 2;
   const at = (f, side, lift = 0) => [c * len * (f - 0.5) - s * half * side, (s * len * (f - 0.5) + c * half * side) * sq - Math.sin(f * Math.PI) * rise - lift];
@@ -260,9 +280,10 @@ function watermill(p, v, o) {
 /** Furt: Trittsteine im flachen Wasser. */
 const SHALLOW = fx({ feather: 1.6, a: 0.6 });
 export function ford(p, dir = 0) {
-  p.group(); p.add(0, T.WATER_L, chaikin(blob(0, 0, 5.6, 2.8, 14, p.rng, 0.16), 2), SHALLOW); // seichte Stelle im Fluss der Karte
+  p.flat(() => { p.group(); p.add(0, T.WATER_L, chaikin(blob(0, 0, 5.6, 2.8, 14, p.rng, 0.16), 2), SHALLOW); // seichte Stelle im Fluss der Karte
   for (let i = 0; i < 8; i++) { const x = span(p, -6, 6), y = span(p, -2.6, 2.6); line(p, 2, T.FOAM, [[x - 1, y], [x, y - 0.2], [x + 1, y]], 0.17, 0.05); }
   const c = Math.cos(dir), s = Math.sin(dir); for (let i = 0; i < 7; i++) { const f = -8.4 + i * 2.8, x = c * f + span(p, -0.4, 0.4), y = s * f * 0.7 + span(p, -0.4, 0.4); const b = blob(x, y, 1.1, 0.66, 7, p.rng, 0.12); p.add(3, T.FOAM, offset(b, 0.42)); shape(p, 4, T.STONE, b, 0.16); p.add(6, T.STONE_L, blob(x - 0.2, y - 0.18, 0.6, 0.28, 6, p.rng, 0.12)); }
+  });
   for (const k of [-1, 1]) { p.group(); const x = c * 10 * k, y = s * 7 * k - 0.6; shape(p, 0, T.STONE, [[x - 0.7, y + 1], [x - 0.5, y - 2.4], [x + 0.4, y - 2.6], [x + 0.7, y + 1]], 0.2); } reeds(p, -5, -3, 4, 2.4); reeds(p, 6, 3.6, 4, 2.4);
 }
 export function eorlsMound(p) { mound(p, 0, 1, 26, 9, T.GRASS); barrowRohan(p, 0, null, 4); p.group(); shape(p, 0, T.STONE_L, [[-1.4, -7.8], [-1, -13.6], [0, -14.6], [1, -13.4], [1.4, -7.8]], 0.24); p.add(2, T.STONE, [[0.2, -14.4], [1, -13.4], [1.4, -7.8], [0.3, -7.8]]); p.add(3, T.GOLD, oval(-0.1, -11.4, 0.55, 0.55, 12)); }
@@ -305,6 +326,8 @@ const SMALL = [
 const BED_DY = [45]; // Sandboden liegt unter allen Dünen der Nachbarschaft
 /** Diese Sorten darf ein Bereich in seinem Gebiet selbst zeichnen, siehe areas/README.md. */
 export const OWN_KINDS = SMALL.map(([k]) => k).filter((k) => /^(village|ruin|barrow|orc_camp|angmar_spire|elven_spire|detail_standing)/.test(k));
+/** Liegt als Ganzes am Boden und dreht sich genau mit der Karte. */
+const LEVEL = /^(field_patch|vineyard|dune|mordor_crack|mordor_pit|ice_floe)/;
 const spec = (sprite) => SMALL.find(([k]) => sprite.startsWith(k));
 
 export const isSmallSprite = (sprite) => Boolean(spec(sprite));
@@ -315,12 +338,13 @@ export function buildSmall(o, out) {
   let seed = hashXY(o.x, o.y, 0x51ed27); // Bits durchmischen, sonst ähneln sich Nachbarn
   seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d);
   seed = (seed ^ (seed >>> 13)) >>> 0;
-  const p = new Pen(seed);
-  draw(p, seed % 97, o);
-  const under = draw === marsh || draw === marshFallen ? MARSH_LAYERS : p.bed ? BED_DY : [];
+  const flat = LEVEL.test(o.sprite), paint = () => { const q = new Pen(seed); if (q.stage) q.stage.plan = /^(village|ruin|barrow|orc|angmar|elven|detail_standing)/.test(o.sprite) || draw === marsh || draw === marshFallen ? PLAN : 1; draw(q, seed % 97, o); bed = q.bed; return q; };
+  let bed = false;
+  const items = flat ? lying(() => around(paint)) : around(paint);
+  const under = draw === marsh || draw === marshFallen ? MARSH_LAYERS : bed ? BED_DY : [];
   const scale = base * (0.85 + 0.15 * (o.scale ?? 1));
-  for (const { sk, tone, polys, fx: f } of p.items.values()) {
-    out.raw((o.sort - (under[sk] ?? 0)) * 1024 + sk, tone,
-      polys.map((ring) => ring.map(([lx, ly]) => [o.x + lx * scale, o.y + dy + ly * scale])), placeFx(f, o.y + dy, scale));
+  for (const i of items) {
+    const layer = i.place && !i.place.flat ? undefined : under[i.l ?? i.sk]; // Boden und Wasser liegen unter den Nachbarn
+    layDown([i], out, (sk) => (o.sort - (layer ?? 0)) * 1024 + sk, o.x, o.y + dy, scale, placeFx);
   }
 }

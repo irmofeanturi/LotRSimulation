@@ -358,7 +358,7 @@ export function hillDetail(acc, sub, { x, w, h, baseY, rise }, rng) {
 }
 
 // ---------------------------------------------------------------------------------------------- Shader
-/** Ton -> Art der Fläche: 1 Fels, 2 Laub, 3 Mauerwerk, 4 Holz und Dach, 5 Boden. Plus 10, wenn er Schatten bedeutet. */
+/** Ton -> Art der Fläche: 1 Fels, 2 Laub, 3 Mauerwerk, 4 Holz und Dach, 5 Boden. Plus 10, wenn er Schatten bedeutet, plus 100, wenn er selbst einen wirft. */
 export function materials() {
   const T = TONE, m = new Float32Array(128), set = (v, ...t) => t.forEach((i) => { m[i] = v; });
   set(1, T.ROCK_M, T.ROCK_L, T.MORD_M, T.ASH, T.CAIRN); set(11, T.ROCK_D, T.MORD_D);
@@ -366,6 +366,8 @@ export function materials() {
   set(3, T.WHITE, T.STONE_L, T.TOWER_M); set(13, T.WHITE_D, T.STONE, T.TOWER_D);
   set(4, T.BARK, T.BARK_L, T.ROOF_R, T.ROOF_B, T.THATCH); set(14, T.BARK_D, T.ROOF_RD, T.ROOF_BD, T.THATCH_D);
   set(5, T.HILL_M, T.HILL_L, T.GRASS, T.GRASS_L, T.EARTH); set(15, T.HILL_D);
+  const lying = new Set([T.SHADOW, T.SMOKE, T.MIST, T.GLOW, T.WATER, T.WATER_L, T.FOAM, T.RIVER, T.RIVER_BANK, T.EARTH, T.HATCH, T.GRASS, T.GRASS_L]);
+  for (const t of Object.values(T)) if (!lying.has(t)) m[t] += 100;
   return m;
 }
 

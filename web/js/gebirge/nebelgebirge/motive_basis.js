@@ -54,6 +54,9 @@ export function pool(p, x, y, r) {
 
 /** Wasser, das von Stufe zu Stufe fällt. pts: Lauf von oben nach unten, w0 und w1 die Breite. */
 export function fall(p, pts, w0, w1) {
+  p.card(pts.at(-1)[0], pts.at(-1)[1], () => fallArt(p, pts, w0, w1));
+}
+function fallArt(p, pts, w0, w1) {
   p.group();
   const way = chaikin(pts, 1, false);
   p.add(0, T.INK, ribbon(way, w0 * 1.35, w1 * 1.3), THIN);

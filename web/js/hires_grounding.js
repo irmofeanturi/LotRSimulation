@@ -29,7 +29,7 @@ const boxOf = (ring) => {
 
 /** Grundmauern: Umrisse, unter denen nichts mehr kommt. Dächer, Fahnen und Fenster fallen dabei heraus. */
 function feetOf(parts) {
-  const solid = parts.filter((p) => !LOOSE.has(p.tone) && !p.f?.soft && (p.f?.a ?? 1) > 0.6).map((p) => ({ p, ...boxOf(p.ring) }));
+  const solid = parts.filter((p) => !p.place?.flat && !LOOSE.has(p.tone) && !p.f?.soft && (p.f?.a ?? 1) > 0.6).map((p) => ({ p, ...boxOf(p.ring) }));
   const feet = [];
   for (const q of solid) {
     const { x0, y0, x1, y1, p } = q, h = y1 - y0;
@@ -38,14 +38,14 @@ function feetOf(parts) {
     if (b - a < 0.7) continue;
     const reach = h < 1.6 ? 6 : 3;
     if (solid.some((s) => s !== q && s.x0 < mid && s.x1 > mid && s.y1 > y1 + 0.25 && s.y0 < y1 + reach)) continue;
-    feet.push({ sk: p.sk, a, b, y: y1, h: p.f?.tall ?? h }); // tall: Höhe der Mauer über dieser Steinlage
+    feet.push({ place: p.place, sk: p.sk, a, b, y: y1, h: p.f?.tall ?? h }); // tall: Höhe der Mauer über dieser Steinlage
   }
   return feet.sort((p, q) => q.b - q.a - p.b + p.a).slice(0, MAX_FEET);
 }
 
-/** Zusätzliche Flächen [Ebene, Ton, Umriss, Art] für ein Objekt. wet(x, y): dort ist Wasser. */
+/** Zusätzliche Flächen [Ebene, Ton, Umriss, Art, Platz auf der Karte] für ein Objekt. wet(x, y): dort ist Wasser. */
 export function groundingOf(o, parts, wet) {
-  const feet = feetOf(parts).filter(({ a, b, y }) => !wet((a + b) / 2, y) && !wet((a + b) / 2, y + 2));
+  const feet = feetOf(parts).filter(({ a, b, y, place }) => (place ? !wet(...place.at) : !wet((a + b) / 2, y) && !wet((a + b) / 2, y + 2)));
   if (!feet.length) return [];
   const out = [], rng = mulberry32(hashXY(o.x, o.y, 0x6b1d)), barren = barrenAt(o), base = parts[0].sk;
   const soil = barren === "dark" ? T.ASH : barren ? T.SAND_D : T.EARTH, green = barren === "dark" ? T.MORD_D : barren ? T.SAND_D : T.HILL_D;
@@ -56,17 +56,17 @@ export function groundingOf(o, parts, wet) {
     out.push([base - 0.8, green, blob(cx + 0.4, cy + 0.4, rx * 1.2, ry * 1.3, 16, rng, 0.2), WORN]);
     out.push([base - 0.7, soil, blob(cx, cy + 0.3, rx, ry, 16, rng, 0.22), WORN]);
   }
-  for (const { sk, a, b, y, h } of feet) {
+  for (const { sk, a, b, y, h, place } of feet) {
     const len = Math.min(2.6, h * 0.36);
-    out.push([sk - 0.5, T.SHADOW, [[a + 0.2, y - 0.4], [b, y - 0.55], [b + len, y - 0.05], [b + len * 0.75, y + 0.3], [b, y + 0.42], [a + 0.3, y + 0.3]], CAST]);
+    out.push([sk - 0.5, T.SHADOW, [[a + 0.2, y - 0.4], [b, y - 0.55], [b + len, y - 0.05], [b + len * 0.75, y + 0.3], [b, y + 0.42], [a + 0.3, y + 0.3]], CAST, place]);
     const n = Math.max(2, Math.round((b - a) / 0.9)), up = Math.min(0.42, h * 0.16);
     const crest = Array.from({ length: n + 1 }, (_, i) => [lerp(a, b, i / n), y - up * (0.3 + rng() * 0.9)]);
-    out.push([sk + 2.5, green, [...crest, [b + 0.1, y + 0.16], [a - 0.1, y + 0.16]], SOCKET]);
+    out.push([sk + 2.5, green, [...crest, [b + 0.1, y + 0.16], [a - 0.1, y + 0.16]], SOCKET, place]);
     for (let i = 0; i < n; i++) {
       if (rng() < 0.45) continue;
       const x = lerp(a - 0.3, b + 0.3, (i + rng()) / n), t = y + 0.12 + rng() * 0.2, s = 0.3 + rng() * 0.32;
-      if (barren) { out.push([sk + 3.5, barren === "dark" ? T.ROCK_D : T.SAND, blob(x, t, s * 0.6, s * 0.36, 6, rng, 0.2), BLADE]); continue; }
-      for (const k of [-0.5, 0.05, 0.55]) out.push([sk + 3.5, k > 0.3 ? T.LEAF_D : T.GRASS, stroke(x + k * 0.22, t, x + k * s * 1.3, t - s * (1.25 - Math.abs(k) * 0.6), 0.13, 0.03), BLADE]);
+      if (barren) { out.push([sk + 3.5, barren === "dark" ? T.ROCK_D : T.SAND, blob(x, t, s * 0.6, s * 0.36, 6, rng, 0.2), BLADE, place]); continue; }
+      for (const k of [-0.5, 0.05, 0.55]) out.push([sk + 3.5, k > 0.3 ? T.LEAF_D : T.GRASS, stroke(x + k * 0.22, t, x + k * s * 1.3, t - s * (1.25 - Math.abs(k) * 0.6), 0.13, 0.03), BLADE, place]);
     }
   }
   return out;

@@ -7,6 +7,8 @@
 
 import { TONE as T, fx, itemKey, mulberry32, blob, chaikin, stroke, ribbon, lerp, drawObject } from "./hires_art.js";
 import { buildMassif } from "./hires_mountains.js";
+import { newStage, spatial } from "./hires_space.js";
+import { archBridge, gableHouse, ruinRun, wallRun } from "./hires_solids.js";
 
 export const TAU = Math.PI * 2;
 
@@ -21,17 +23,30 @@ export class Pen {
     this.shore = null; // Lage am echten Wasser, siehe shore.js
     this.stone = null; // Fels der Gegend { l, d, hi }, damit Motive im Gebirge dieselbe Farbe haben wie der Hang
     this.range = null; // Bergform der Gegend, siehe crag() und cliff()
+    this.stage = newStage(); // nur wenn die Karte gedreht ist, siehe hires_space.js
   }
-  group() { this.base = this.top + 1; return this; }
+  group() { this.base = this.top + 1; this.stage?.next(); return this; }
   add(l, tone, ring, f = null) {
     if (!ring || ring.length < 3) return;
     const sk = this.base + l;
     if (sk > this.top) this.top = sk;
+    if (this.stage) { this.stage.add(sk, tone, ring, f); return; }
     const key = itemKey(sk, tone, f);
     let it = this.items.get(key);
     if (!it) { it = { sk, tone, fx: f, polys: [] }; this.items.set(key, it); }
     it.polys.push(ring);
   }
+  /** Fertige Flächen { sk, tone, polys, fx, place }. place sagt, wo sie auf der Karte stehen, von Süden fehlt es. */
+  result() { return this.stage ? this.stage.finish() : [...this.items.values()].sort((a, b) => a.sk - b.sk); }
+}
+spatial(Pen);
+/** Ein Stift aus { add, group, rng }, der Punkte umrechnet und an einen anderen weitergibt. Er bekommt die Werkzeuge für den Raum dazu. */
+export const passOn = (o) => spatial({ prototype: o });
+/** Zeichnet von Süden wie bisher. Gedreht läuft draw nur für den Zufall mit, und solid baut denselben Teil räumlich. */
+export function either(p, draw, solid) {
+  if (!p.spinning) return draw();
+  p.south(draw);
+  solid();
 }
 
 /** Umriss gleichmäßig nach außen versetzen (Gehrung begrenzt, funktioniert auch bei langen Mauern). */
@@ -146,6 +161,9 @@ export function merlons(p, l, m, x0, x1, y, size = 0.8) {
 }
 
 export function coneRoof(p, x, y, w, h, roof) {
+  p.card(x, y, () => coneRoofArt(p, x, y, w, h, roof));
+}
+function coneRoofArt(p, x, y, w, h, roof) {
   p.group();
   const e = w / 2;
   shape(p, 0, roof.l, [[x - e, y], [x, y - h], [x + e, y], [x + e * 0.5, y + 0.28], [x - e * 0.5, y + 0.28]]);
@@ -161,6 +179,9 @@ export function domeRing(x, y, rx, ry, n = 12) {
   return Array.from({ length: n + 1 }, (_, i) => [x - Math.cos((i / n) * Math.PI) * rx, y - Math.sin((i / n) * Math.PI) * ry]);
 }
 export function domeRoof(p, x, y, w, h, roof) {
+  p.card(x, y, () => domeRoofArt(p, x, y, w, h, roof));
+}
+function domeRoofArt(p, x, y, w, h, roof) {
   p.group();
   const r = w / 2;
   shape(p, 0, roof.l, domeRing(x, y, r, h));
@@ -174,6 +195,9 @@ export function domeRoof(p, x, y, w, h, roof) {
  * Turm mit Grundlinie y. o: taper, roof ("cren" | {l,d} mit roofH/dome | null), win (Reihen), lit, flag, door
  */
 export function tower(p, x, y, w, h, m, o = {}) {
+  p.card(x, y, () => towerArt(p, x, y, w, h, m, p.stage && p.stage.c < 0.3 ? { ...o, door: false } : o));
+}
+function towerArt(p, x, y, w, h, m, o = {}) {
   const tw = w * (o.taper ?? 0.88), t = y - h;
   p.group();
   shape(p, 0, m.l, [[x - w / 2, y], [x - tw / 2, t], [x + tw / 2, t], [x + w / 2, y]]);
@@ -202,6 +226,9 @@ export function tower(p, x, y, w, h, m, o = {}) {
 
 /** Gerade Mauer von x0 bis x1, Unterkante y. */
 export function wall(p, x0, x1, y, h, m, o = {}) {
+  either(p, () => wallArt(p, x0, x1, y, h, m, o), () => wallRun(p, [[x0, y], [x1, o.y1 ?? y]], h, m, o));
+}
+function wallArt(p, x0, x1, y, h, m, o = {}) {
   p.group();
   const y1 = o.y1 ?? y; // Unterkante rechts (für schräge Mauern)
   shape(p, 0, m.l, [[x0, y - h], [x1, y1 - h], [x1, y1], [x0, y]]);
@@ -218,9 +245,17 @@ export function wall(p, x0, x1, y, h, m, o = {}) {
 
 /** Vorderseite eines runden Mauerrings: Mitte (x, y), Halbachsen rx/ry (ry = Wölbung nach vorn). */
 export function ringWall(p, x, y, rx, ry, h, m, o = {}) {
+  const at = (a) => [x - Math.cos(a) * rx, y + Math.sin(a) * ry];
+  either(p, () => ringWallArt(p, at, rx, h, m, o), () => { // gedreht sieht man auch die Rückseite: der ganze Ring
+    const n = Math.round((o.n ?? 22) * 1.6), part = o.a0 !== undefined || o.a1 !== undefined || o.half;
+    const [a0, a1] = part ? [o.a0 ?? 0, o.a1 ?? Math.PI] : [0, TAU];
+    wallRun(p, Array.from({ length: n + (part ? 1 : 0) }, (_, i) => at(lerp(a0, a1, i / n))), h, m, { ...o, closed: !part, ends: false, gap: null });
+  });
+  return at;
+}
+function ringWallArt(p, at, rx, h, m, o) {
   p.group();
   const a0 = o.a0 ?? 0, a1 = o.a1 ?? Math.PI, n = o.n ?? 22;
-  const at = (a) => [x - Math.cos(a) * rx, y + Math.sin(a) * ry];
   const low = [], high = [];
   for (let i = 0; i <= n; i++) {
     const q = at(lerp(a0, a1, i / n));
@@ -242,7 +277,6 @@ export function ringWall(p, x, y, rx, ry, h, m, o = {}) {
       shape(p, 0, f > 0.62 ? m.d : m.l, rect(q[0] - s / 2, q[1] - h - s, q[0] + s / 2, q[1] - h + 0.1), INK * 0.6);
     }
   }
-  return at;
 }
 
 /**
@@ -250,6 +284,9 @@ export function ringWall(p, x, y, rx, ry, h, m, o = {}) {
  * o: rh (Dachhöhe), win, door (x-Anteil oder false), lit, chimney, beams, round
  */
 export function house(p, x, y, w, h, m, roof, o = {}) {
+  either(p, () => houseArt(p, x, y, w, h, m, roof, o), () => gableHouse(p, x, y, w, h, m, roof, { hip: o.gable ? 0 : 0.2, ...o }));
+}
+function houseArt(p, x, y, w, h, m, roof, o = {}) {
   p.group();
   const e = w / 2, t = y - h, rh = o.rh ?? h * 0.9;
   if (o.chimney) shape(p, 0, T.ROCK_M, rect(x + e * 0.42, t - rh - 0.9, x + e * 0.42 + 0.9, t - rh * 0.3), 0.2);
@@ -300,6 +337,9 @@ export function house(p, x, y, w, h, m, roof, o = {}) {
 }
 
 export function smoke(p, x, y, size = 1) {
+  p.card(x, y, () => smokeArt(p, x, y, size));
+}
+function smokeArt(p, x, y, size = 1) {
   p.group();
   for (let i = 0; i < 5; i++) {
     p.add(i, T.SMOKE, blob(x + Math.sin(i * 1.1) * 0.5 * size + i * 0.55 * size, y - i * 1.25 * size, (0.5 + i * 0.28) * size, (0.42 + i * 0.2) * size, 12, p.rng, 0.08));
@@ -312,13 +352,16 @@ export function tufts(p, x, y, rx, ry, tone = T.LEAF_D) {
   for (let i = 0; i < rx * 0.9; i++) {
     const a = p.rng() * TAU, d = Math.sqrt(p.rng()) * 1.12;
     const gx = x + Math.cos(a) * rx * d, gy = y + Math.sin(a) * ry * d;
-    for (const k of [-0.25, 0, 0.25]) p.add(0, tone, stroke(gx + k * 0.6, gy, gx + k * 1.4, gy - 0.65, 0.13, 0.04), GRASS_FX);
+    p.card(gx, gy, () => { for (const k of [-0.25, 0, 0.25]) p.add(0, tone, stroke(gx + k * 0.6, gy, gx + k * 1.4, gy - 0.65, 0.13, 0.04), GRASS_FX); });
   }
 }
 const GRASS_FX = fx({ a: 0.7 });
 
 /** Verfärbter Boden (Asche, Sand, Erde), der ohne Rand ins Gelände ausläuft. */
 export function soil(p, x, y, rx, ry, tone) {
+  p.flat(() => soilArt(p, x, y, rx, ry, tone));
+}
+function soilArt(p, x, y, rx, ry, tone) {
   p.group();
   p.add(0, tone, chaikin(blob(x, y, rx, ry, 16, p.rng, 0.16), 1), SOIL_FX);
 }
@@ -326,6 +369,9 @@ const SOIL_FX = fx({ soft: true, a: 0.55 });
 
 /** Wasserfläche mit Wellenstrichen. Ohne ink läuft das Ufer weich aus, statt als Scheibe unter dem Ort zu liegen. */
 export function water(p, ring, x, y, rx, ry, ink = 0) {
+  p.flat(() => waterArt(p, ring, x, y, rx, ry, ink));
+}
+function waterArt(p, ring, x, y, rx, ry, ink = 0) {
   if (p.shore) { stream(p, p.shore.stream); return; } // hier liegt schon das Wasser der Karte
   p.group();
   if (ink) shape(p, 0, T.WATER, ring, ink);
@@ -355,6 +401,9 @@ export function pond(p, x, y, rx, ry) { water(p, chaikin(blob(x, y, rx, ry, 18, 
 const FALL = fx({ a: 0.82, feather: 0.12 }), FALL_INK = fx({ a: 0.4 });
 /** Wasserfall von (x, y0) bis y1. */
 export function waterfall(p, x, y0, y1, w) {
+  p.panel(x, y1, () => waterfallArt(p, x, y0, y1, w), { front: true });
+}
+function waterfallArt(p, x, y0, y1, w) {
   p.group();
   // Kante oben rund über den Fels gelegt, Seiten ungleich, unten in Gischt aufgelöst
   const N = 7, edge = (s, d) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [x + s * (w * (0.34 + 0.28 * Math.min(1, t * 1.6)) + d + (i && i < N ? (p.rng() - 0.5) * w * 0.12 : 0)), lerp(y0, y1, t)]; });
@@ -371,6 +420,10 @@ export function waterfall(p, x, y0, y1, w) {
 
 /** Felsmasse aus grobem Umriss, gezeichnet wie die Berge ringsum: gebrochener Grat, Klüfte, helle Platten. split = x-Lage der Lichtkante. */
 export function cliff(p, outline, split, m = p.stone ?? ROCK_OF[p.range?.tones] ?? ROCK_OF.rock) {
+  const low = Math.max(...outline.map((q) => q[1])), xs = outline.map((q) => q[0]);
+  p.card((Math.min(...xs) + Math.max(...xs)) / 2, low, () => cliffArt(p, outline, split, m));
+}
+function cliffArt(p, outline, split, m) {
   p.group();
   const ring = outline.flatMap((a, i) => {
     const b = outline[(i + 1) % outline.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.8));
@@ -419,17 +472,26 @@ const CRAG_FORM = { snow: "chalk", sharp: "horn", crag: "alp", mordor: "blade" }
 
 /** Berg als Teil eines Ortes. Er nimmt die Form des Gebirges an, in dem der Ort liegt, kind gilt nur abseits davon. */
 export function crag(p, x, y, hw, h, kind = "crag") {
+  p.card(x, y, () => cragArt(p, x, y, hw, h, kind));
+}
+function cragArt(p, x, y, hw, h, kind) {
   p.group();
   const style = kind === "mordor" ? { form: "blade", tones: "mordor" } : p.range ? { form: p.range.form, tones: p.range.tones } : { form: CRAG_FORM[kind] ?? "alp" };
   buildMassif(p, 0, style, { px: x, baseY: y, hw: hw * 1.1, H: h }, p.rng);
 }
 
 export function nature(p, sprite, x, y, w, h) {
+  p.card(x, y, () => natureArt(p, sprite, x, y, w, h), { mirror: false, tree: true });
+}
+function natureArt(p, sprite, x, y, w, h) {
   p.group();
   drawObject(p, { sprite, x, y: y - h * 0.46, w, h, sort: 0 }, p.rng);
 }
 
 export function column(p, x, y, w, h, m = MAT.white) {
+  p.card(x, y, () => columnArt(p, x, y, w, h, m));
+}
+function columnArt(p, x, y, w, h, m = MAT.white) {
   shape(p, 0, m.l, rect(x - w / 2, y - h, x + w / 2, y), 0.18);
   p.add(2, m.d, rect(x + w * 0.1, y - h, x + w / 2, y));
   shape(p, 2, m.l, rect(x - w * 0.75, y - h - 0.35, x + w * 0.75, y - h), 0.14);
@@ -437,6 +499,9 @@ export function column(p, x, y, w, h, m = MAT.white) {
 
 /** Verfallene Mauer mit gezackter Oberkante. */
 export function ruinWall(p, x0, x1, y, h, m, o = {}) {
+  either(p, () => ruinWallArt(p, x0, x1, y, h, m, o), () => ruinRun(p, x0, x1, y, h, m, { ...o, ruin: true }));
+}
+function ruinWallArt(p, x0, x1, y, h, m, o = {}) {
   p.group();
   const n = Math.max(3, Math.round((x1 - x0) / 1.3));
   const top = [];
@@ -459,14 +524,19 @@ export function rubble(p, x, y, rx, n, m = MAT.stone) {
   stones.forEach(([bx, by, s, i], k) => {
     const j = () => (p.rng() - 0.5) * 0.22 * s, at = (a, b) => [bx + a * s + j(), by + b * s + j()], l = k * 3;
     const [a, b, c, d, e, f, g] = [at(-1, 0), at(-0.78, -0.62), at(-0.1, -0.95), at(0.62, -0.7), at(1, -0.12), at(0.7, 0.24), at(-0.72, 0.24)], mid = at(0.16, -0.36);
-    shape(p, l, i % 3 ? m.l : m.d, [a, b, c, d, e, f, g], 0.13);
-    p.add(l + 2, i % 3 ? m.d : T.ROCK_D, [c, d, e, f, [mid[0], f[1]], mid], RUBBLE_SHADE);
+    p.card(bx, by, () => {
+      shape(p, l, i % 3 ? m.l : m.d, [a, b, c, d, e, f, g], 0.13);
+      p.add(l + 2, i % 3 ? m.d : T.ROCK_D, [c, d, e, f, [mid[0], f[1]], mid], RUBBLE_SHADE);
+    });
   });
   p.group(); // Was danach kommt, liegt davor
 }
 const RUBBLE_SHADE = fx({ a: 0.75 });
 
 export function path(p, pts, w0, w1, tone = T.EARTH) {
+  p.flat(() => pathArt(p, pts, w0, w1, tone));
+}
+function pathArt(p, pts, w0, w1, tone = T.EARTH) {
   p.group();
   const c = chaikin(pts, 2, false), n = c.length - 1, ph = p.rng() * TAU; // Enden laufen aus, der Rand ist ungleich ausgetreten
   const long = n < 8 ? Array.from({ length: 13 }, (_, i) => { const f = (i / 12) * n, k = Math.min(n - 1, Math.floor(f)); return [lerp(c[k][0], c[k + 1][0], f - k), lerp(c[k][1], c[k + 1][1], f - k)]; }) : c;
@@ -482,6 +552,9 @@ export function path(p, pts, w0, w1, tone = T.EARTH) {
 const PATH_FX = fx({ a: 0.62, feather: 0.7 });
 
 export function fence(p, x0, x1, y, h = 1.2) {
+  p.panel((x0 + x1) / 2, y, () => fenceArt(p, x0, x1, y, h));
+}
+function fenceArt(p, x0, x1, y, h) {
   p.group();
   const n = Math.round((x1 - x0) / 0.9);
   for (let i = 0; i <= n; i++) shape(p, 0, T.BARK_L, rect(lerp(x0, x1, i / n) - 0.12, y - h, lerp(x0, x1, i / n) + 0.12, y), 0.1);
@@ -489,6 +562,9 @@ export function fence(p, x0, x1, y, h = 1.2) {
 }
 
 export function boat(p, x, y, s, sail = T.WHITE) {
+  p.card(x, y, () => boatArt(p, x, y, s, sail), { slim: 0.55 });
+}
+function boatArt(p, x, y, s, sail = T.WHITE) {
   if (p.shore && !p.shore.boats) return;
   p.group();
   const q = (dx, dy) => [x + dx * s, y + dy * s];
@@ -501,6 +577,9 @@ export function boat(p, x, y, s, sail = T.WHITE) {
 
 /** Bogenbrücke zwischen x0 und x1, Fahrbahn bei y. gap = [f0, f1] lässt die Mitte einstürzen. */
 export function bridge(p, x0, x1, y, h, arches, m, o = {}) {
+  either(p, () => bridgeArt(p, x0, x1, y, h, arches, m, o), () => archBridge(p, [x0, y], [x1, y], h, arches, m, o));
+}
+function bridgeArt(p, x0, x1, y, h, arches, m, o = {}) {
   p.group();
   const w = (x1 - x0) / arches;
   const rise = o.rise ?? 0;
@@ -519,6 +598,12 @@ export function bridge(p, x0, x1, y, h, arches, m, o = {}) {
 
 // ---------------------------------------------------------------------------------------------- Auenland & Eriador
 export function hobbitHole(p, x, y, w, h, o = {}) {
+  p.card(x, y - 0.2, () => holeMound(p, x, y, w, h, o));
+  p.panel(x, y, () => holeFront(p, x, y, w, h, o), { front: true, near: 0.4 });
+  if (o.chimney) smoke(p, x + w * 0.2 + 0.45, y - h - 1.9, 0.9);
+}
+/** Grüner Hügel, von allen Seiten gleich. */
+function holeMound(p, x, y, w, h, o) {
   p.group();
   const mound = chaikin([[x - w / 2, y], [x - w * 0.42, y - h * 0.55], [x - w * 0.2, y - h * 0.95], [x + w * 0.12, y - h], [x + w * 0.36, y - h * 0.62], [x + w / 2, y]], 2);
   shape(p, 0, T.GRASS, mound);
@@ -526,6 +611,9 @@ export function hobbitHole(p, x, y, w, h, o = {}) {
   p.add(3, T.GRASS_L, chaikin([[x - w * 0.38, y - h * 0.5], [x - w * 0.2, y - h * 0.86], [x + w * 0.02, y - h * 0.9], [x - w * 0.18, y - h * 0.6]], 2));
   for (let i = 0; i < w * 1.4; i++) { const gx = x + (p.rng() - 0.5) * w * 0.7, gy = y - h * (0.55 + p.rng() * 0.25); p.add(4, i % 4 ? T.LEAF_D : T.WHITE, i % 4 ? stroke(gx, gy, gx + 0.1, gy - 0.5, 0.12, 0.04) : oval(gx, gy, 0.14, 0.12, 5)); }
   if (o.chimney) { shape(p, 4, T.ROOF_R, rect(x + w * 0.2, y - h - 1.3, x + w * 0.2 + 0.9, y - h * 0.78), 0.18); shape(p, 4, T.ROCK_M, rect(x + w * 0.2 - 0.15, y - h - 1.6, x + w * 0.2 + 1.05, y - h - 1.2), 0.12); }
+}
+/** Holzfassade mit runder Tür, nur von vorn zu sehen. */
+function holeFront(p, x, y, w, h, o) {
   p.group();
   const r = Math.min(h * 0.33, 1.9), dy = y - r * 1.05;
   // Holzfassade, runde Tür mit Messingknauf, runde Fenster
@@ -542,5 +630,4 @@ export function hobbitHole(p, x, y, w, h, o = {}) {
     p.add(7, T.INK, rect(wx - 0.05, wy - wr, wx + 0.05, wy + wr)); p.add(7, T.INK, rect(wx - wr, wy - 0.05, wx + wr, wy + 0.05));
     for (let i = 0; i < 5; i++) p.add(8, [T.ROOF_R, T.WHITE, T.GOLD][i % 3], oval(wx - wr + i * wr * 0.5, wy + wr * 1.45, 0.17, 0.15, 6));
   }
-  if (o.chimney) smoke(p, x + w * 0.2 + 0.45, y - h - 1.9, 0.9);
 }

@@ -189,6 +189,7 @@ Several AI models can work on the web map in parallel. Each package is a task ac
 - `python tools/pakete.py start <package|alle>` creates a separate folder and branch per package next to this repo.
 - `python tools/pakete.py pruefen <package>` checks that only the package's own files changed.
 - `/bereich.html?area=<area or package>` on the web map server shows all its drawings and checks their data.
+- `/js/ansichten.html` shows places seen from north, east, south and west side by side. Options: `?name=Edoras,Bree`, `?was=funde&quer=3&zelle=100&ab=0&n=45` for small finds.
 - `/modelle.html` shows which AI model built what: packages, areas, steps, logs and shared versions. `python tools/modelle.py` prints the same.
 - If scattered details are missing after an update, run `python tools/web_export/export_ground.py` once.
 - If the mountains look like single drawn peaks instead of ranges with ridges and valleys, run `python tools/web_export/export_gebirge.py` once (about a minute).

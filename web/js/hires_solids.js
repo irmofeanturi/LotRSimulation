@@ -1,0 +1,221 @@
+/**
+ * Baukörper (hires_solids.js): Häuser, Mauern und Brücken mit Grundriss und Höhe, für jede Blickrichtung außer Süden.
+ * hires_kit.js ruft sie statt der Vorderansicht auf. Licht kommt fest von Westen: Westwände hell, Ost- und Nordwände
+ * im Schatten, egal wohin man schaut.
+ */
+
+import { TONE as T, lerp, mulberry32 } from "./hires_art.js";
+import { INK, archRing, line, offset, oval, shape } from "./hires_kit.js";
+import { DEPTH } from "./hires_space.js";
+
+const SUN = [-0.72, 0.34, 0.6]; // nach Osten, nach Süden, nach oben
+const lit = ([a, b, z = 0]) => a * SUN[0] + b * SUN[1] + z * SUN[2] > 0.02;
+
+/** Zeichnet f(b) als eigenes Bauteil mit Fuß in (x, y). b.at(dx, dd, dz) rechnet Osten, Süden, oben in die Ansicht um. */
+export function body(p, x, y, f, o = {}) {
+  const t = p.stage;
+  if (!p.spinning) return;
+  const spot = o.ground ? t.locate(x, y) : t.rest(x, y), was = p.rng;
+  t.into("solid", { ...spot, near: o.near ?? spot.near ?? 0 }, () => {
+    const q = t.open, [u, v] = t.at(q, spot.x, spot.d), g = o.deep ?? Math.min(DEPTH, q.plan), { c, s } = t;
+    q.box = { x0: x - (o.half ?? 3), x1: x + (o.half ?? 3), y0: y - (o.up ?? 4), y1: y };
+    q.y0 = y;
+    p.rng = mulberry32(Math.round((x * 7.3 + y * 13.7) * 1000) >>> 0); // die Reihenfolge der Zufallszahlen bleibt wie von Süden
+    const base = p.base, top = p.top;
+    p.base = 0; p.top = -1;
+    f({
+      c, s, g,
+      at: (dx, dd, dz = 0) => [u + dx * c + dd * s, v - spot.z + (spot.sink ?? 0) + (dd * c - dx * s) * g - dz],
+      /** Zeigt eine Fläche mit dieser Normalen zum Betrachter? */
+      sees: ([a, b, z = 0]) => b * c - a * s + z * g > 0.03,
+    });
+    p.base = base; p.top = top;
+  });
+  p.rng = was;
+}
+
+/**
+ * Senkrechte Wand von a nach b ([Osten, Süden]), z0 bis z1. Gibt q(t, z) zurück: Punkt auf der Wand, t von links nach rechts.
+ * Nicht sichtbare Wände liefern null.
+ */
+function face(p, b, l, from, to, z0, z1, m, ink = INK * 0.85) {
+  const n = [from[1] - to[1], to[0] - from[0]], len = Math.hypot(...n) || 1;
+  const N = [-n[0] / len, -n[1] / len].map((v) => -v); // außen liegt rechts vom Weg a -> b
+  if (!b.sees(N)) return null;
+  let [a, e] = [from, to];
+  if (b.at(...a)[0] > b.at(...e)[0]) [a, e] = [e, a];
+  const q = (t, z) => b.at(lerp(a[0], e[0], t), lerp(a[1], e[1], t), z), bright = lit(N);
+  shape(p, l, bright ? m.l : m.d, [q(0, z0), q(0, z1), q(1, z1), q(1, z0)], ink);
+  return { q, len, bright, wide: Math.abs(b.at(...e)[0] - b.at(...a)[0]) };
+}
+
+/** Schräge Fläche aus Punkten [Osten, Süden, oben]. Nur zu sehen, wenn die Normale n zum Betrachter zeigt. */
+export function facet(p, b, l, pts, n, m, ink = INK) {
+  if (b.sees(n)) shape(p, l, lit(n) ? m.l : m.d, pts.map((q) => b.at(...q)), ink);
+}
+
+/** Öffnung in einer Wand: Umriss in Wand-Koordinaten (u nach rechts, v nach oben) um die Mitte bei t. */
+function hole(p, l, w, t, z, ring, tone, frame = T.INK) {
+  const at = (r) => r.map(([u, v]) => w.q(t + u / w.len, z - v));
+  if (frame !== null) p.add(l, frame, at(offset(ring, 0.13)));
+  p.add(l + 1, tone, at(ring));
+}
+
+/**
+ * Haus mit Sattel- oder Walmdach. (x, y) ist die Mitte der Südwand, w ihre Breite, h die Wandhöhe.
+ * o: gable (Giebel nach Süden, First läuft nach Norden), rh, dep (Tiefe), win, door, lit, beams, chimney, hip (0 bis 1),
+ *    over (Dachüberstand), arches (Bogengang), trim (Farbe der Giebelbretter), courses
+ */
+export function gableHouse(p, x, y, w, h, m, roof, o = {}) {
+  const rh = o.rh ?? h * 0.9, dep = o.dep ?? (o.gable ? w * 1.3 : Math.max(2, Math.min(w * 0.62, 5.2))), e = w / 2, ov = o.over ?? 0.45;
+  body(p, x, y, (b) => {
+    const P = [[-e, 0], [e, 0], [e, -dep], [-e, -dep]], walls = [[0, 1, "s"], [1, 2, "e"], [2, 3, "n"], [3, 0, "w"]];
+    const alongX = !o.gable;
+    let l = 2;
+    for (const [i, j, side] of walls) {
+      const f = face(p, b, l, P[i], P[j], 0, h, m);
+      if (!f) continue;
+      const end = alongX ? side === "e" || side === "w" : side === "s" || side === "n"; // Giebelwand
+      if (end && !(o.hip > 0.12)) { // Giebeldreieck
+        shape(p, l, f.bright ? m.l : m.d, [f.q(0, h - 0.05), f.q(0.5, h + rh), f.q(1, h - 0.05)], INK * 0.8);
+        if (o.trim) line(p, l + 2, o.trim, [f.q(0, h), f.q(0.5, h + rh), f.q(1, h)], 0.24);
+      }
+      if (f.bright) p.add(l + 2, m.d, [f.q(0, h), f.q(1, h), f.q(1, h * 0.84), f.q(0, h * 0.84)]); // Schatten unter der Traufe
+      if (f.wide < 0.8) { l += 1; continue; }
+      if (o.courses) for (let k = 0; k < f.len * h * 0.3; k++) { const t = p.rng() * 0.86, z = h * (0.12 + p.rng() * 0.7); p.add(l + 3, T.HATCH, [f.q(t, z), f.q(t + 0.9 / f.len, z), f.q(t + 0.9 / f.len, z - 0.09), f.q(t, z - 0.09)]); }
+      if (o.beams) {
+        for (const t of [0.03, 0.34, 0.66, 0.97]) line(p, l + 3, T.BARK_D, [f.q(t, 0), f.q(t, h)], 0.2);
+        line(p, l + 3, T.BARK_D, [f.q(0, h * 0.5), f.q(1, h * 0.5)], 0.18);
+      }
+      if (o.arches) {
+        const n = Math.max(1, Math.round(f.len / (o.glass ? 1.25 : 1.7))), bay = f.len / n;
+        for (let k = 0; k < n; k++) hole(p, l + 4, f, (k + 0.5) / n, 0, archRing(0, 0, bay * (o.glass ? 0.72 : 0.56), o.glass ? h * 0.82 : Math.min(h * 0.62, 1.7), o.pointed), k % 3 === 1 && !o.glass ? T.WINDOW : o.glass ?? T.INK, null);
+      } else {
+        const door = o.door !== false && (side === "s" || (side === "n" && w > 7)), n = o.win === 0 ? 0 : end && !alongX ? 2 : Math.max(1, Math.round(f.len / 2.6)), s = Math.min(0.42, h * 0.16);
+        if (door) hole(p, l + 4, f, 0.5, 0, archRing(0, 0, Math.min(1.2, f.len * 0.24), h * 0.62), T.BARK_D);
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n;
+          if (door && Math.abs(t - 0.5) * f.len < 1.1) continue;
+          hole(p, l + 4, f, t, h * 0.52, o.round ? oval(0, 0, s, s, 10) : [[-s, -s], [s, -s], [s, s], [-s, s]], o.lit === false ? T.ROCK_D : T.WINDOW);
+        }
+        if (end && rh > 1.6 && w > 3.4) hole(p, l + 4, f, 0.5, h + rh * 0.3, oval(0, 0, 0.3, 0.34, 9), T.INK, null);
+      }
+      l += 1;
+    }
+    l += 6;
+    const ch = o.chimney && alongX ? [e * 0.5, -dep * 0.5] : [0, -dep * 0.7];
+    // Dach: vier Flächen über dem Traufrechteck, die verdeckten fallen weg
+    if (rh > 0) {
+      const X = e + ov, S = ov, N = -dep - ov, z = h - ov * 0.5, top = h + rh, hip = o.hip ?? 0, mid = (S + N) / 2, long = alongX ? X : (S - N) / 2, r = long * (1 - hip);
+      const R = alongX ? [[-r, mid, top], [r, mid, top]] : [[0, mid + r, top], [0, mid - r, top]];
+      const E = [[-X, S, z], [X, S, z], [X, N, z], [-X, N, z]], steep = rh / (alongX ? dep / 2 : e);
+      const planes = alongX
+        ? [[[0, 1, steep], [E[0], E[1], R[1], R[0]], 1], [[0, -1, steep], [E[2], E[3], R[0], R[1]], 1], [[1, 0, 0.5], [E[1], E[2], R[1]], hip], [[-1, 0, 0.5], [E[3], E[0], R[0]], hip]]
+        : [[[1, 0, steep].map((v, i) => (i < 2 ? v : 1 / Math.max(0.2, steep))), [E[1], E[2], R[1], R[0]], 1], [[-1, 0, 1 / Math.max(0.2, steep)], [E[3], E[0], R[0], R[1]], 1], [[0, 1, 0.5], [E[0], E[1], R[0]], hip], [[0, -1, 0.5], [E[2], E[3], R[1]], hip]];
+      if (alongX) for (const i of [0, 1]) planes[i][0][2] = 1 / Math.max(0.2, steep);
+      planes.sort((q, k) => (b.sees([q[0][0], q[0][1]]) ? 1 : 0) - (b.sees([k[0][0], k[0][1]]) ? 1 : 0));
+      for (const [n, pts, on] of planes) {
+        if (!on || !b.sees(n)) continue;
+        const ring = pts.map((q) => b.at(...q)), bright = lit(n);
+        shape(p, l, bright ? roof.l : roof.d, ring, INK * 0.85);
+        if (pts.length === 4) { // Reihen parallel zur Traufe, dazwischen kurze Striche
+          const at = (u, v) => { const [a, c, d, e2] = ring, x0 = lerp(a[0], e2[0], v), y0 = lerp(a[1], e2[1], v), x1 = lerp(c[0], d[0], v), y1 = lerp(c[1], d[1], v); return [lerp(x0, x1, u), lerp(y0, y1, u)]; };
+          for (const v of rh > 2.4 ? [0.25, 0.5, 0.75] : [0.35, 0.68]) line(p, l + 2, T.HATCH, [at(0.01, v), at(0.99, v)], 0.09);
+          for (let k = 0; k < w * 0.9; k++) { const u = p.rng(), v = p.rng() * 0.8; line(p, l + 2, T.HATCH, [at(u, v), at(u, v + 0.17)], 0.09); }
+        }
+        l += 1;
+      }
+      line(p, l + 3, roof.d, [b.at(...R[0]), b.at(...R[1])], 0.2);
+      if (o.trim) for (const q of R) { const [a, c] = b.at(...q); line(p, l + 3, o.trim, [[a - 0.5, c - 0.7], [a + 0.3, c + 0.3]], 0.26, 0.14); line(p, l + 3, o.trim, [[a + 0.5, c - 0.7], [a - 0.3, c + 0.3]], 0.26, 0.14); }
+      if (o.chimney) {
+        const [a, c] = b.at(ch[0], ch[1], top + 0.7), [, d] = b.at(ch[0], ch[1], h + rh * 0.45);
+        shape(p, l + 4, T.ROCK_M, [[a - 0.42, c], [a + 0.42, c], [a + 0.42, d], [a - 0.42, d]], 0.18);
+        p.add(l + 6, T.ROCK_D, [[a + 0.1, c], [a + 0.42, c], [a + 0.42, d], [a + 0.1, d]]);
+        if (o.chimney === "smoke") for (let i = 0; i < 5; i++) p.add(l + 7 + i, T.SMOKE, oval(a + i * 0.45, c - 0.6 - i * 0.95, 0.4 + i * 0.2, 0.32 + i * 0.15, 10));
+      }
+    } else { // Flachdach mit Brüstung
+      const deck = P.map(([a, c]) => b.at(a, c, h));
+      shape(p, l, roof.l, deck, INK * 0.8);
+      if (o.cren) for (let i = 0; i < 4; i++) { const [a, c] = P[i], [d, g] = P[(i + 1) % 4], n = Math.max(2, Math.round(Math.hypot(d - a, g - c) / 1.6)); for (let k = 0; k < n; k++) { const [u, v] = b.at(lerp(a, d, (k + 0.5) / n), lerp(c, g, (k + 0.5) / n), h); shape(p, l + 2, m.l, [[u - 0.35, v], [u - 0.35, v - 0.7], [u + 0.35, v - 0.7], [u + 0.35, v]], INK * 0.6); } }
+    }
+  }, { half: w / 2, up: h + rh });
+}
+
+/** Mauerzug über mehrere Punkte [x, y] der Zeichnung, Höhe h. o: cren, size, thick, ruin (gezackte Krone), arches, closed, gap(i) */
+export function wallRun(p, pts, h, m, o = {}) {
+  const t = p.stage;
+  if (!p.spinning) return;
+  const thick = o.thick ?? 0.8, n = pts.length - (o.closed ? 0 : 1);
+  for (let i = 0; i < n; i++) {
+    if (o.gap?.(i)) continue;
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length], mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const A = t.locate(ax, ay), B = t.locate(bx, by), M = t.locate(mx, my);
+    body(p, mx, my, (b) => {
+      const q = t.open, o0 = t.at(q, M.x, M.d), pa = t.at(q, A.x, A.d), pb = t.at(q, B.x, B.d), ground = b.at(0, 0, 0);
+      const a = [ground[0] + pa[0] - o0[0], ground[1] + pa[1] - o0[1] + M.z - A.z], c = [ground[0] + pb[0] - o0[0], ground[1] + pb[1] - o0[1] + M.z - B.z];
+      const len = Math.hypot(bx - ax, (B.d - A.d) / q.plan) || 1, nx = -(B.d - A.d) / q.plan / len, nd = (bx - ax) / len; // Normale der Südseite
+      const front = b.sees([nx, nd]), side = front ? 1 : -1, bright = lit([nx * side, nd * side]);
+      const o1 = b.at(-nx * side * thick, -nd * side * thick), off = [o1[0] - ground[0], o1[1] - ground[1]]; // Mauerkrone nach hinten
+      const L = a[0] <= c[0] ? [a, c] : [c, a], at = (u, z) => [lerp(L[0][0], L[1][0], u), lerp(L[0][1], L[1][1], u) - z];
+      const cols = Math.max(1, Math.round(len / 1.3)), turn = a[0] > c[0], crown = Array.from({ length: cols + 1 }, (_, k) => (o.crown ? o.crown(turn ? 1 - k / cols : k / cols) : o.ruin ? h * (0.42 + p.rng() * 0.58) : h));
+      const top = crown.map((z, k) => at(k / cols, z));
+      shape(p, 0, m.l, [...top, ...top.map(([x, y]) => [x + off[0], y + off[1]]).reverse()], INK * 0.7);
+      const end = off[0] < 0 ? L[0] : L[1], ez = off[0] < 0 ? crown[0] : crown.at(-1); // Stirnseite
+      if (Math.abs(off[0]) > 0.15 && (o.ends !== false || i === 0 || i === n - 1)) shape(p, 0, m.d, [[end[0], end[1] - ez], [end[0] + off[0], end[1] + off[1] - ez], [end[0] + off[0], end[1] + off[1]], end], INK * 0.7);
+      shape(p, 2, bright ? m.l : m.d, [...top, L[1], L[0]], INK * 0.85);
+      if (bright) p.add(4, m.d, [at(0, h * 0.24), at(1, h * 0.24), L[1], L[0]]);
+      for (let k = 0; k < (len * h) / 3.2; k++) { const u = p.rng() * 0.9, z = h * (0.1 + p.rng() * 0.42); p.add(5, T.HATCH, [at(u, z), at(u + 0.8 / len, z), at(u + 0.8 / len, z - 0.09), at(u, z - 0.09)]); }
+      if (o.holes) for (const [hx, w, z] of o.holes) { const u = (hx - ax) / (bx - ax || 1), v = turn ? 1 - u : u; p.add(6, T.INK, archRing(0, 0, w, z, !o.round).map(([x, y]) => at(v + x / len, -y))); }
+      if (o.arches) for (let k = 0; k < o.arches; k++) { const u = (k + 0.5) / o.arches, w = Math.min(1.8, (len / o.arches) * 0.5); p.add(6, T.INK, archRing(0, 0, w, h * 0.44, o.pointed).map(([x, y]) => at(u + x / len, -y))); }
+      if (o.cren !== false && !o.ruin && !o.crown) {
+        const size = o.size ?? 0.8, k = Math.max(1, Math.round(len / (size * 1.9))), half = Math.max(0.16, (size / 2) * Math.min(1, Math.abs(L[1][0] - L[0][0]) / len + 0.35));
+        for (let j = 0; j < k; j++) { const [x, y] = at((j + 0.5) / k, h); shape(p, 6, bright ? m.l : m.d, [[x - half, y - size], [x + half, y - size], [x + half, y + 0.05], [x - half, y + 0.05]], INK * 0.6); }
+      }
+    }, { half: Math.max(1, Math.abs(bx - ax) / 2), up: h, ground: true });
+  }
+}
+
+/**
+ * Bogenbrücke von A nach B ([x, y] der Zeichnung, Fahrbahn). h: so tief liegt das Wasser unter der Fahrbahn.
+ * o: width, rise, gap [von, bis], rail
+ */
+export function archBridge(p, A, B, h, arches, m, o = {}) {
+  const t = p.stage;
+  if (!p.spinning) return;
+  const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, width = o.width ?? 2.6, rise = o.rise ?? 0;
+  body(p, mx, my, (b) => {
+    const q = t.open, plan = q.plan, dx = B[0] - A[0], dd = (B[1] - A[1]) / plan, len = Math.hypot(dx, dd) || 1, nx = -dd / len, nd = dx / len;
+    const o0 = b.at(0, 0, 0), view = (x, d, z) => [o0[0] + x * b.c + d * b.s, o0[1] + (d * b.c - x * b.s) * plan - z];
+    const at = (f, side, z = 0) => view(dx * (f - 0.5) + (nx * side * width) / 2, dd * (f - 0.5) + (nd * side * width) / 2, z + Math.sin(f * Math.PI) * rise);
+    const near = nd * b.c - nx * b.s >= 0 ? 1 : -1, open = (f) => o.gap && f > o.gap[0] && f < o.gap[1], bright = lit([nx * near, nd * near]);
+    for (let i = 0; i < arches; i++) {
+      const f0 = i / arches, f1 = (i + 1) / arches;
+      if (open((f0 + f1) / 2)) continue;
+      const fs = [0, 0.25, 0.5, 0.75, 1].map((k) => lerp(f0, f1, k)), under = Array.from({ length: 9 }, (_, k) => { const f = lerp(f1 - (f1 - f0) * 0.14, f0 + (f1 - f0) * 0.14, k / 8); return at(f, near, -h - Math.sin(f * Math.PI) * rise + Math.sin((k / 8) * Math.PI) * h * 0.76); });
+      shape(p, 0, bright ? m.l : m.d, [...fs.map((f) => at(f, near)), at(f1, near, -h - Math.sin(f1 * Math.PI) * rise), ...under, at(f0, near, -h - Math.sin(f0 * Math.PI) * rise)], INK * 0.85);
+      shape(p, 2, m.l, [...fs.map((f) => at(f, -1)), ...fs.map((f) => at(f, 1)).reverse()], INK * 0.8);
+      for (let k = 1; k < 6; k++) line(p, 4, T.HATCH, [at(lerp(f0, f1, k / 6), -0.85), at(lerp(f0, f1, k / 6), 0.85)], 0.1);
+      if (o.rail !== false) for (const side of [-near, near]) shape(p, side === near ? 7 : 5, side === near ? (bright ? m.l : m.d) : m.d, [...fs.map((f) => at(f, side, 0.7)), ...fs.map((f) => at(f, side, -0.05)).reverse()], INK * 0.55);
+    }
+  }, { half: Math.abs(B[0] - A[0]) / 2, up: 3, deep: 1 });
+}
+
+/** Pfähle von a nach b, bei weitem Abstand mit Latten dazwischen. */
+export function stakes(p, a, b, h, gap) {
+  const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
+  for (let i = 0; i < n; i++) {
+    const [x, y] = [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)], dx = (b[0] - a[0]) / n, dd = (b[1] - a[1]) / n;
+    body(p, x, y, (q) => {
+      const plan = p.stage.plan, to = [dx, dd / plan], o = q.at(0, 0), f = q.at(...to), k = h * (0.9 + p.rng() * 0.2), e = [f[0], o[1] + ((dd / plan) * q.c - dx * q.s) * plan];
+      if (gap > 1) for (const z of [0.4, 0.8]) line(p, 0, T.BARK_L, [[o[0], o[1] - h * z], [e[0], e[1] - h * z]], 0.18);
+      shape(p, 1, T.BARK_L, [[o[0] - 0.16, o[1]], [o[0] - 0.15, o[1] - k], [o[0], o[1] - k - 0.25], [o[0] + 0.15, o[1] - k], [o[0] + 0.16, o[1]]], 0.09);
+    }, { half: 0.3, up: h });
+  }
+}
+
+/** Ruine eines Raums: die Mauer der Zeichnung und an beiden Enden ein niedriger Rest der Querwand nach hinten. */
+export function ruinRun(p, x0, x1, y, h, m, o = {}) {
+  const plan = p.stage.plan, back = Math.min(4.5, (x1 - x0) * 0.5) * plan, low = { ruin: true, thick: 1, cren: false };
+  if (x1 - x0 > 3) { wallRun(p, [[x0 + 0.5, y - back], [x0 + 0.5, y - 0.1]], h * 0.62, m, low); wallRun(p, [[x1 - 0.5, y - back * 0.6], [x1 - 0.5, y - 0.1]], h * 0.48, m, low); }
+  wallRun(p, [[x0, y], [x1, y]], h, m, { thick: 1.1, ...o });
+}

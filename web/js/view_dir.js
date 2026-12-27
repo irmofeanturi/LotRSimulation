@@ -38,7 +38,8 @@ export function opened(spots, [c, s], x, y, h) {
   for (const [fx, fy, w, base, down] of spots) {
     const dx = x - fx, dy = y - fy, d = dy * c - dx * s, u = dx * c + dy * s, a = Math.abs(u);
     const niche = 0.45 * w * Math.min(1.6, a / w) ** 2 + 1.1 * Math.sin(u * 0.9 + fx) + 0.6 * Math.sin(u * 2.3 + fy); // runde, raue Nische
-    low = Math.min(low, base + 0.6 + 0.72 * Math.max(d - down, 0) + 2.2 * Math.max(niche - d - 3, 0) + 1.1 * Math.max(a - w, 0));
+    const t = Math.max(d - down - 0.3 * w * Math.max(1 - (a / w) ** 2, 0) - 1.7 * Math.sin(u * 0.55 + fy) - 0.9 * Math.sin(u * 1.4 + fx), 0); // vorn läuft der Hang rund und flach aus
+    low = Math.min(low, base + 0.6 + (0.8 * t * t) / (t + 5) + 2.2 * Math.max(niche - d - 3, 0) + 1.1 * Math.max(a - w, 0));
   }
   return low > 60 ? h : h / (1 + (h / low) ** 4) ** 0.25;
 }
@@ -54,7 +55,8 @@ float opened(vec2 p, float h) {
     vec2 q = sheet(p - u_open[i].xy);
     float w = u_open[i].z, a = min(1.6, abs(q.x) / w);
     float niche = 0.45 * w * a * a + 1.1 * sin(q.x * 0.9 + u_open[i].x) + 0.6 * sin(q.x * 2.3 + u_open[i].y);
-    low = min(low, u_open[i].w + 0.6 + 0.72 * max(q.y - u_down[i], 0.0) + 2.2 * max(niche - q.y - 3.0, 0.0) + 1.1 * max(abs(q.x) - u_open[i].z, 0.0));
+    float n = q.x / w, t = max(q.y - u_down[i] - 0.3 * w * max(1.0 - n * n, 0.0) - 1.7 * sin(q.x * 0.55 + u_open[i].y) - 0.9 * sin(q.x * 1.4 + u_open[i].x), 0.0);
+    low = min(low, u_open[i].w + 0.6 + 0.8 * t * t / (t + 5.0) + 2.2 * max(niche - q.y - 3.0, 0.0) + 1.1 * max(abs(q.x) - u_open[i].z, 0.0));
   }
   return low > 60.0 ? h : mix(h, h / sqrt(sqrt(1.0 + pow(h / low, 4.0))), u_sink);
 }`;

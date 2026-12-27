@@ -21,15 +21,16 @@ export function smial(p, x, y, w, h, o = {}) {
   const f = fx({ foot: { y: y + 0.2, len: h * 0.42 } }), j = () => r(p, -0.03, 0.03) * w;
   const mound = chaikin([[x - w * 0.56, y + 0.2], [x - w * 0.45 + j(), y - h * 0.44], [x - w * 0.22 + j(), y - h * 0.86], [x + w * 0.06 + j(), y - h], [x + w * 0.32 + j(), y - h * 0.72], [x + w * 0.56, y + 0.2]], 2);
   if (o.chimney) { // steht hinter der Kuppe im Rasen
-    const cx = x + w * (o.cx ?? 0.2), t = y - h - 0.7; p.group(); if (o.smoke) smoke(p, cx + 0.3, t - 0.7, 0.62); p.group();
+    const cx = x + w * (o.cx ?? 0.2), t = y - h - 0.7; p.group(); if (o.smoke) smoke(p, cx + 0.3, t - 0.7, 0.62); p.card(cx, y - 0.4, () => { p.group();
     shape(p, 0, T.ROOF_RD, [[cx, y - h * 0.6], [cx + 0.05, t], [cx + 0.62, t], [cx + 0.66, y - h * 0.6]], 0.11); p.add(2, T.BARK_D, rect(cx + 0.36, t, cx + 0.62, y - h * 0.6), PALE);
-    for (let i = 0; i < 4; i++) p.add(3, T.HATCH, rect(cx + 0.04, t + 0.3 + i * 0.32, cx + 0.62, t + 0.34 + i * 0.32)); shape(p, 3, T.ROCK_M, rect(cx - 0.1, t - 0.22, cx + 0.74, t), 0.08);
+    for (let i = 0; i < 4; i++) p.add(3, T.HATCH, rect(cx + 0.04, t + 0.3 + i * 0.32, cx + 0.62, t + 0.34 + i * 0.32)); shape(p, 3, T.ROCK_M, rect(cx - 0.1, t - 0.22, cx + 0.74, t), 0.08); });
   }
-  p.group(); p.add(0, T.INK, offset(mound, 0.12), f); p.add(1, o.hill ?? T.HILL_M, mound, f); p.add(2, T.HILL_D, clip(mound, x + w * 0.24, y - h, x + w * 0.12, y), f);
+  p.card(x, y - 0.3, () => { p.group(); p.add(0, T.INK, offset(mound, 0.12), f); p.add(1, o.hill ?? T.HILL_M, mound, f); p.add(2, T.HILL_D, clip(mound, x + w * 0.24, y - h, x + w * 0.12, y), f);
   p.add(2, T.HILL_L, chaikin([[x - w * 0.42, y - h * 0.36], [x - w * 0.2, y - h * 0.8], [x + w * 0.02, y - h * 0.9], [x - w * 0.14, y - h * 0.58]], 2), fx({ soft: true, a: 0.7 }));
-  p.group(); for (let i = 0; i < w * 5; i++) { const u = r(p, -0.44, 0.44), v = r(p, 0.3, 0.92) * (1 - (u * 2) ** 2 * 0.86), gx = x + u * w, gy = y - h * v, k = r(p, 0.25, 0.55); line(p, 0, u > 0.16 ? T.LEAF_D : any(p, [T.LEAF_D, T.GRASS, T.LEAF_M]), [[gx, gy], [gx + 0.05, gy - k * 0.6], [gx + r(p, -0.1, 0.2), gy - k]], 0.09, 0.02, THIN); }
+  p.group(); for (let i = 0; i < w * 5; i++) { const u = r(p, -0.44, 0.44), v = r(p, 0.3, 0.92) * (1 - (u * 2) ** 2 * 0.86), gx = x + u * w, gy = y - h * v, k = r(p, 0.25, 0.55); line(p, 0, u > 0.16 ? T.LEAF_D : any(p, [T.LEAF_D, T.GRASS, T.LEAF_M]), [[gx, gy], [gx + 0.05, gy - k * 0.6], [gx + r(p, -0.1, 0.2), gy - k]], 0.09, 0.02, THIN); } });
   // Front: Ziegelbogen, darin die runde Tür
   const R = o.r ?? Math.min(h * 0.27, 1.7), dy = y - R * 1.02, fw = R * 2.5;
+  p.panel(x, y, () => {
   p.group(); p.add(0, T.INK, offset(archRing(x, y, fw, R * 2.42), 0.09)); p.add(1, T.THATCH_D, archRing(x, y, fw, R * 2.42)); p.add(2, T.BARK, archRing(x, y, fw, R * 2.42).filter(([a]) => a > x + fw * 0.2).concat([[x + fw * 0.2, y]]), PALE);
   for (let i = 1; i < 12; i++) { const a = Math.PI * (i / 12), c = -Math.cos(a), s = Math.sin(a); line(p, 3, T.HATCH, [[x + c * R * 1.02, dy - s * R * 1.02], [x + c * R * 1.24, dy - s * R * 1.36]], 0.06); }
   const door = oval(x, dy, R * 0.8, R * 0.8, 24);
@@ -44,7 +45,7 @@ export function smial(p, x, y, w, h, o = {}) {
     p.add(0, T.BARK_D, oval(wx, wy, wr * 1.42, wr * 1.42, 18)); p.add(1, T.THATCH_D, oval(wx - 0.03, wy - 0.03, wr * 1.26, wr * 1.26, 18)); p.add(2, T.BARK_D, oval(wx, wy, wr, wr, 16)); p.add(3, T.WINDOW, oval(wx, wy, wr * 0.96, wr * 0.96, 16), fx({ a: 0.62 }));
     p.add(4, T.INK, rect(wx - 0.04, wy - wr, wx + 0.04, wy + wr)); p.add(4, T.INK, rect(wx - wr, wy - 0.04, wx + wr, wy + 0.04)); p.add(4, T.SHADOW, clip(oval(wx, wy, wr, wr, 16), wx - wr, wy - wr * 0.2, wx + wr, wy - wr * 0.5));
     shape(p, 5, T.BARK, rect(wx - wr * 1.2, wy + wr * 1.25, wx + wr * 1.2, wy + wr * 1.6), 0.06); border(p, wx - wr * 1.1, wx + wr * 1.1, wy + wr * 1.35, 5);
-  }
+  } }, { front: true, near: 0.3 });
   if (o.bush !== false) { shrub(p, x - w * 0.47, y + 0.35, w * 0.17, w * 0.14); shrub(p, x + w * 0.45, y + 0.4, w * 0.14, w * 0.11, [T.LEAF_D, T.PINE_D, T.LEAF_M, T.PINE_D]); }
   blades(p, x - w * 0.55, x - R * 1.1, y + 0.3, w * 1.2, 0.7); blades(p, x + R * 1.1, x + w * 0.55, y + 0.3, w * 1.2, 0.7);
 }

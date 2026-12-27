@@ -7,6 +7,7 @@
 import { dataToLngLat } from "./proj.js";
 import { TONE, hashXY, placeFx } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
+import { around, layDown, lying, PLAN } from "./hires_space.js";
 import { stoneAt } from "./ranges.js";
 import { shoreOf } from "./shore.js";
 
@@ -24,19 +25,20 @@ export const inDays = (d, day) => !d.days || (day >= d.days[0] && day < d.days[1
 
 /** Zeichnet einen Eintrag in lokalen Koordinaten, (0, 0) ist die Mitte der Grundlinie. */
 export function drawDetail(d, seed, v = seed % 97) {
+  return around(() => {
   const pen = new Pen(seed);
   pen.shore = shoreOf(d.id);
   const stone = stoneAt(d.x, d.ground ?? d.y);
   if (stone) pen.stone = { l: TONE[stone.l], d: TONE[stone.d], hi: TONE[stone.hi] };
+  if (pen.stage) pen.stage.plan = d.plan ?? (pen.shore ? 1 : PLAN);
   d.draw(pen, v);
-  return [...pen.items.values()].sort((a, b) => a.sk - b.sk);
+  return pen;
+  });
 }
 
 /** Zeichenfunktion für hires_worker.js: legt den Eintrag o.d bei (o.x, o.y) ab. */
 function buildDetail(o, out) {
-  for (const { sk, tone, polys, fx: f } of drawDetail(o.d, o.seed, o.v)) {
-    out.raw(o.sort * 1024 + sk, tone, polys.map((r) => r.map(([x, y]) => [o.x + x * o.scale, o.y + y * o.scale])), placeFx(f, o.y, o.scale));
-  }
+  layDown(o.d.flat ? lying(() => drawDetail(o.d, o.seed, o.v)) : drawDetail(o.d, o.seed, o.v), out, (sk) => o.sort * 1024 + sk, o.x, o.y, o.scale, placeFx);
 }
 
 export const detailBox = ({ x, y, scale = 1, half, up, down = 0 }) => [x - half * scale, y - up * scale, x + half * scale, y + down * scale];

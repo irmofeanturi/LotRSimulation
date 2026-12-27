@@ -7,7 +7,8 @@
  */
 
 import { TONE as T, chaikin, fx, lerp } from "./hires_art.js";
-import { shape, line, rect, offset, oval, archRing, nature, tufts, MAT, ROOF } from "./hires_kit.js";
+import { shape, line, rect, offset, oval, archRing, nature, tufts, MAT, ROOF, either } from "./hires_kit.js";
+import { gableHouse } from "./hires_solids.js";
 
 export const isElven = (sprite) => /^village_(galadhrim|silvan|lindon)/.test(sprite);
 
@@ -18,6 +19,9 @@ const span = (p, a, b) => a + p.rng() * (b - a);
 const pick = (p, list) => list[Math.floor(p.rng() * list.length)];
 
 function lantern(p, x, y) {
+  p.card(x, y + 1.6, () => lanternArt(p, x, y));
+}
+function lanternArt(p, x, y) {
   p.group();
   p.add(0, T.GLOW, oval(x, y, 0.7, 0.7, 12));
   p.add(1, T.WINDOW, oval(x, y, 0.26, 0.34, 9));
@@ -35,6 +39,9 @@ function flet(p, x, y, half, m, rail) {
 
 /** Kleines Haus mit geschwungenem, spitzem Dach und Bogentür. */
 function lodge(p, x, y, w, h, m, roof) {
+  either(p, () => lodgeArt(p, x, y, w, h, m, roof), () => gableHouse(p, x, y, w, h, m, roof, { gable: true, rh: w * 0.62, win: 0, dep: w * 1.2 }));
+}
+function lodgeArt(p, x, y, w, h, m, roof) {
   p.group();
   const e = w / 2, t = y - h, top = t - w * 0.72;
   shape(p, 0, m.l, rect(x - e, t, x + e, y), 0.22);
@@ -60,6 +67,7 @@ export function villageGaladhrim(p) {
   const trees = Array.from({ length: n }, (_, i) => [lerp(-wide, wide, n > 1 ? i / (n - 1) : 0.5) + span(p, -1.2, 1.2), span(p, -3.4, 3.4), span(p, 19, 25)])
     .sort((a, b) => a[1] - b[1]);
   for (const [x, y, h] of trees) {
+    p.card(x, y, () => {
     nature(p, `tree_mallorn_${Math.floor(p.rng() * 4)}`, x, y, h * 0.72, h);
     const fy = y - h * span(p, 0.27, 0.34), half = span(p, 3, 3.7);
     ladder(p, x + (p.rng() < 0.5 ? -1 : 1) * half * 0.62, y, fy);
@@ -67,6 +75,7 @@ export function villageGaladhrim(p) {
     lodge(p, x, fy, half * 1.05, 2, MAT.white, pick(p, [ROOF.blue, ROOF.blue, ROOF.gold]));
     lantern(p, x - half * 0.85, fy + 1.7);
     if (p.rng() < 0.6) lantern(p, x + half * 0.85, fy + 1.7);
+    });
   }
 }
 
@@ -80,14 +89,14 @@ export function villageSilvan(p) {
   }
   for (const s of [-1, 1]) {
     const x = s * (wide + span(p, 3.6, 5)), y = span(p, -2.5, 3), h = span(p, 13, 17), lookout = s === 1 || p.rng() < 0.4;
-    things.push([y, () => {
+    things.push([y, () => p.card(x, y, () => {
       nature(p, `tree_mirkwood_${Math.floor(p.rng() * 3)}`, x, y, h * 0.7, h);
       if (!lookout) return;
       const fy = y - h * 0.33;
       ladder(p, x - s * 1.6, y, fy);
       flet(p, x, fy, 2.7, MAT.wood, T.BARK_L);
       lantern(p, x - s * 2.4, fy + 1.6);
-    }]);
+    })]);
   }
   things.sort((a, b) => a[0] - b[0]).forEach((t) => t[1]());
 }
@@ -97,6 +106,7 @@ export function elfTower(p, x, y, w, h) {
   elfSpire(p, x, y, w * 0.72, h * 1.08);
 }
 
+const PEARL = { l: T.WHITE, d: T.WHITE_D };
 const AIR = fx({ a: 0.82 }), GLAZE = fx({ a: 0.32 }), HAIR = fx({ a: 0.55 }), VEIL = fx({ a: 0.45 }), LAMP = fx({ a: 0.8 });
 export const SILVER = { l: T.STONE_L, d: T.STONE, wash: T.ROOF_B }, MOTHER_OF_PEARL = { l: T.WHITE_D, d: T.STONE, wash: T.WATER_L };
 
@@ -138,6 +148,9 @@ function ogee(p, l, x, y, w, h, glass, roof) {
 
 /** Schlanker Turm der Anfurten: der Schaft wächst wie ein Stängel, oben tragen offene Blätter ein Licht. */
 export function elfSpire(p, x, y, w, h) {
+  p.card(x, y, () => elfSpireArt(p, x, y, w, h));
+}
+function elfSpireArt(p, x, y, w, h) {
   const e = w / 2, t = y - h, side = (s) => chaikin([[x + s * e * 1.5, y], [x + s * e * 0.92, y - h * 0.12], [x + s * e * 0.62, y - h * 0.5], [x + s * e * 0.5, t + 0.6], [x + s * e * 0.78, t]], 2, false);
   p.group();
   shape(p, 0, T.WHITE, [...side(-1), ...side(1).reverse()], 0.13);
@@ -152,6 +165,9 @@ export function elfSpire(p, x, y, w, h) {
 
 /** Elbenhalle am Wasser. o: bays, roof, gable (Ziergiebel), rh (Dachhöhe) */
 export function elfHall(p, x, y, w, h, o = {}) {
+  either(p, () => elfHallArt(p, x, y, w, h, o), () => gableHouse(p, x, y, w, h, PEARL, o.roof ?? SILVER, { arches: true, pointed: true, rh: (o.rh ?? Math.min(h * 0.95, w * 0.3)) * 1.25, dep: Math.min(w * 0.7, 5), trim: T.WHITE, over: 0.5, glass: T.ROOF_BD }));
+}
+function elfHallArt(p, x, y, w, h, o = {}) {
   const e = w / 2, t = y - h, rh = o.rh ?? Math.min(h * 0.95, w * 0.3), roof = o.roof ?? SILVER, n = o.bays ?? Math.max(3, Math.round(w / 1.25));
   p.group();
   shape(p, 0, T.STONE_L, [[x - e - 0.35, y], [x - e - 0.2, y - 0.4], [x + e + 0.2, y - 0.4], [x + e + 0.35, y]], 0.12); // Stufe
@@ -167,6 +183,9 @@ export function elfHall(p, x, y, w, h, o = {}) {
 
 /** Rundbau, dessen Dach sich wie eine Knospe aus Blättern schließt. */
 export function elfDome(p, x, y, w, h, o = {}) {
+  p.card(x, y, () => elfDomeArt(p, x, y, w, h, o), { mirror: false });
+}
+function elfDomeArt(p, x, y, w, h, o = {}) {
   const e = w / 2, t = y - h, rh = o.rh ?? w * 0.86, roof = o.roof ?? SILVER;
   p.group();
   shape(p, 0, T.STONE_L, [[x - e - 0.4, y], [x - e - 0.15, y - 0.4], [x + e + 0.15, y - 0.4], [x + e + 0.4, y]], 0.12);
@@ -182,6 +201,9 @@ export function elfDome(p, x, y, w, h, o = {}) {
 
 /** Freistehendes Hafentor: zwei schlanke Pfeiler, ein Kielbogen, durch den man das Wasser sieht. */
 export function elfGate(p, x, y, w, h) {
+  p.panel(x, y, () => elfGateArt(p, x, y, w, h));
+}
+function elfGateArt(p, x, y, w, h) {
   const e = w / 2, half = [[e, 0], [e * 0.92, -h * 0.42], [e * 0.76, -h * 0.62], [e * 0.3, -h * 0.76], [0, -h * 0.94]], inner = half.map(([a, b], i) => [a - [0.75, 0.55, 0.5, 0.3, 0][i], b + [0, 0, 0.35, 0.6, 1.1][i]]);
   const at = (list, s) => chaikin(list.map(([a, b]) => [x + s * a, y + b]), 2, false);
   p.group();

@@ -7,6 +7,7 @@ import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { foliage } from "../../hires_fine.js";
 import { MAT, bridge, clip, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { elfHall, elfSpire } from "../../hires_elves.js";
+import { gableHouse, wallRun } from "../../hires_solids.js";
 import { fallenBlocks, mossy, oldColumn, oldWall } from "../../hires_masonry.js";
 import { HAZE, PALE, SOFT, THIN, any, blades, board, fire, ground, horse, person, r, shade, side, stone, wicker, wisp } from "./nah_kit.js";
 const D = (id, x, y, stage, scale, [up, down, half], name_de, name_en, text_de, text_en, canon, source, draw) => ({ id: `eriador-nah-${id}`, x, y, stage, scale, up, down, half, clear: true, name_de, name_en, text_de, text_en, canon, source, draw });
@@ -35,6 +36,12 @@ const PLASTER = { l: T.WHITE_D, s: T.STONE, hi: T.WHITE };
  * o: tone, dark Dach, rh Dachhöhe, lit erleuchtete Bögen, porch Galerie davor
  */
 function talHaus(p, x, y, w, h, n, o = {}) {
+  if (!p.spinning) return talHausArt(p, x, y, w, h, n, o);
+  const same = p.south(() => talHausArt(p, x, y, w, h, n, o));
+  gableHouse(p, x, y, w, h, { l: PLASTER.l, d: PLASTER.s }, { l: o.tone ?? T.ROOF_RD, d: o.dark ?? T.BARK_D }, { rh: (o.rh ?? 1.7) * 1.05, dep: 3.6, hip: 0.3, arches: true, over: 0.75, lit: Boolean(o.lit) });
+  return same;
+}
+function talHausArt(p, x, y, w, h, n, o = {}) {
   const e = w / 2, rh = o.rh ?? 1.7, over = 0.75, dark = o.dark ?? T.BARK_D; shade(p, x + 0.6, y + 0.1, e * 1.05, 0.5); p.group();
   shape(p, 0, PLASTER.l, rect(x - e, y - h, x + e, y), 0.11); p.add(2, PLASTER.s, rect(x + e * 0.55, y - h, x + e, y), THIN); p.add(2, PLASTER.hi, rect(x - e, y - h, x - e * 0.6, y), PALE); p.add(3, T.SHADOW, rect(x - e, y - h, x + e, y - h + 0.55));
   for (let i = 0; i < n; i++) { const a = x - e + ((i + 0.5) * w) / n, b = Math.min(0.42, (w / n) * 0.24), t = y - h * 0.8, lit = o.lit?.includes(i), arch = (d) => [[a - b - d, y - 0.2 + d * 0.6], [a - b - d, t + 0.75], [a - b * 0.72 - d * 0.7, t + 0.3], [a, t - 0.1 - d], [a + b * 0.72 + d * 0.7, t + 0.3], [a + b + d, t + 0.75], [a + b + d, y - 0.2 + d * 0.6]];
@@ -47,6 +54,10 @@ function talHaus(p, x, y, w, h, n, o = {}) {
 }
 /** Terrasse im Hang: Bruchsteinmauer mit Bewuchs, oben Gras. Der Fuß verliert sich. */
 function terrasse(p, pts, h) {
+  const xs = pts.map((q) => q[0]), front = Math.max(...pts.map((q) => q[1])) + h;
+  p.panel((Math.min(...xs) + Math.max(...xs)) / 2, front, () => terrasseArt(p, pts, h), { front: true });
+}
+function terrasseArt(p, pts, h) {
   const c = chaikin(pts, 2, false), low = Math.max(...c.map((q) => q[1])) + h, f = fx({ foot: { y: low + 0.2, len: h * 0.4 } }); p.group();
   p.add(0, T.INK, [...c, ...c.map(([x, y]) => [x + 0.1, y + h]).reverse()], f); p.add(1, T.STONE, [...c.map(([x, y]) => [x, y + 0.1]), ...c.map(([x, y]) => [x, y + h]).reverse()], f);
   for (let i = 0; i < c.length * 1.6; i++) { const [x, y] = c[Math.floor(p.rng() * c.length)], v = r(p, 0.2, 0.9) * h, w = r(p, 0.3, 0.7); p.add(2, any(p, [T.STONE_L, T.ROCK_M, T.STONE_L]), rect(x - w, y + v - 0.2, x + w * 0.6, y + v + 0.12), fx({ a: 0.7, foot: f.foot })); }
@@ -54,6 +65,9 @@ function terrasse(p, pts, h) {
 }
 /** Wasser, das den Hang in Stufen herabkommt: dunkle Kluft, Felsbänke an jeder Stufe, dazwischen dünne Schleier. q sind die Stufen von oben nach unten, w die Breite unten. */
 export function cascade(p, q, w) {
+  p.card(q.at(-1)[0], q.at(-1)[1], () => cascadeArt(p, q, w));
+}
+function cascadeArt(p, q, w) {
   const m = rockOf(p), n = q.length - 1, W = (i) => lerp(0.35, 1, i / n) * w, way = chaikin(q, 2, false), N = way.length - 1, at = (t) => way[Math.round(t * N)];
   p.group(); const cleft = (k, d) => chaikin([...way.filter((_, i) => i % 3 === 0).map(([x, y], i, l) => [x - lerp(0.5, 1, i / l.length) * w * k * r(p, 0.8, 1.3), y - d]), ...way.filter((_, i) => i % 3 === 0).map(([x, y], i, l) => [x + lerp(0.5, 1, i / l.length) * w * k * r(p, 0.9, 1.6), y - d]).reverse()], 1);
   p.add(0, m.d, cleft(1.9, 0.6), fx({ soft: true, a: 0.75 })); p.add(1, T.TOWER_M, cleft(0.95, 0.2), fx({ soft: true, a: 0.6 })); for (let i = 0; i < 16; i++) { const [x, y] = at(p.rng()), s = side(p), d = s * r(p, 0.8, 1.9) * w; line(p, 2, s < 0 ? m.hi : T.INK, [[x + d, y], [x + d * 1.06, y + r(p, 0.7, 1.7)]], 0.12, 0.03, PALE); }
@@ -67,7 +81,7 @@ export function rivendell(p) {
   cascade(p, [[-17.2, -20], [-16.6, -16.4], [-17, -12.4], [-15.9, -9.4], [-16, -6]], 0.95);
   p.group(); const rill = chaikin([[-16, -6], [-15, -3.6], [-15.6, -1.2], [-13.8, 1.4], [-13.2, 3.4]], 2, false); line(p, 0, T.RIVER_BANK, rill, 0.7, 1.2, THIN); line(p, 1, T.WATER, rill, 0.45, 0.9); line(p, 2, T.FOAM, rill.slice(2, 9), 0.14, 0.05, THIN);
   for (const [x, y, w] of [[-17.2, -5.6, 1.2], [-14.7, -5.4, 0.9], [-16.4, -2.2, 0.8], [-12.6, 1.8, 0.9]]) stone(p, x, y, w, w * 0.6, { moss: true });
-  ground(p, 0, -2.2, 14.6, 5.8, T.HILL_D, fx({ soft: true, a: 0.5 })); p.group(); p.add(0, T.HILL_D, chaikin([[-12.4, -5.6], [-6, -8.4], [6, -8.6], [13, -6.6], [13.4, -0.6], [7, 1.6], [-7, 1.8], [-12.6, 0]], 2), fx({ feather: 1.4, a: 0.96 })); // Rasen, unter ihm endet der Lauf der Karte
+  ground(p, 0, -2.2, 14.6, 5.8, T.HILL_D, fx({ soft: true, a: 0.5 })); p.flat(() => p.add(0, T.HILL_D, chaikin([[-12.4, -5.6], [-6, -8.4], [6, -8.6], [13, -6.6], [13.4, -0.6], [7, 1.6], [-7, 1.8], [-12.6, 0]], 2), fx({ feather: 1.4, a: 0.96 }))); // Rasen, unter ihm endet der Lauf der Karte
   // Wald zwischen Haus und Hang
   for (const [k, x, y, h] of [["tree_pine_1", -10.4, -9.8, 6.8], ["tree_pine_2", -6.2, -10.8, 7.4], ["tree_pine_1", -1.6, -11.2, 6.6], ["tree_pine_2", 3.4, -11.4, 7.6], ["tree_pine_1", 8.6, -10.4, 7], ["tree_pine_2", 12.8, -8.8, 6.2], ["tree_pine_1", -13.4, -8, 6], ["tree_pine_2", 15.6, -6.4, 5.4]]) tree(p, k, x, y, h);
   p.group(); for (const [x, y, w, h, a, b] of [[-8.2, -10, 1.9, 1.5, T.GOLD_D, T.GOLD], [6.2, -10.4, 1.8, 1.5, T.ROOF_R, T.GOLD_D], [11, -8.8, 1.6, 1.4, T.GOLD_D, T.THATCH]]) foliage(p, 0, [[x, y, w, h]], [a, T.BARK, b, T.BARK_D], p.rng);
@@ -115,6 +129,7 @@ function spur(p, out, ribs, base) {
 }
 export function weathertop(p) {
   const y0 = -15.2;
+  p.card(0, 3, () => {
   spur(p, [[-25, 3.4], [-21.4, 2.6], [-18, 0.4], [-14.2, -0.8], [-12.6, -3.8], [-9.8, -5.4], [-9.2, -9.4], [-7.4, -11.4], [-7, -14], [-5.8, y0 - 0.2], [-2.4, y0 - 0.9], [1.2, y0 - 0.4], [4.6, y0 - 0.8], [6.4, y0 + 0.2], [7.2, -12.6], [9.8, -10.4], [10.2, -7], [13.6, -4.6], [14.6, -1.8], [19, -0.2], [21.4, 2.2], [26, 3.2], [19, 4.4], [15, 3.6], [10.4, 6], [5, 5], [0.4, 7], [-4.4, 5.4], [-9.4, 6.4], [-14.6, 4.2], [-19, 4.8]], [
     [[[-5.8, y0 + 0.8], [-8, -10.6], [-8.6, -8], [-11.6, -4.6], [-13.4, -1.4], [-17.6, 1.2], [-20.4, 3]], 2.3], [[[-2.6, y0 + 0.2], [-3.6, -11.8], [-2.8, -9.6], [-5, -6.6]], 1.5], [[[-4.6, -7.4], [-7, -3.6], [-6.4, -0.6], [-10, 4.6]], 2.4],
     [[[2.6, y0 + 0.4], [2.2, -11.6], [4, -8.8], [3.2, -5.2], [6, -2], [5.4, 1.2], [8, 4.8]], 3.1], [[[6, y0 + 1.2], [7.4, -10.8], [9.4, -8], [11.8, -4], [13.8, -2.6]], 2], [[[0.2, -5.6], [-0.6, -2.4], [1.2, 0.2], [0.2, 4.6]], 1.6],
@@ -122,14 +137,15 @@ export function weathertop(p) {
   p.group(); for (let i = 0; i < 190; i++) { const v = p.rng() ** 0.8, y = lerp(-13.6, 3.6, v), w = lerp(6.6, 19, ((y + 14) / 18) ** 1.5), u = r(p, -0.95, 0.95), x = u * w, l = r(p, 0.7, 1.9), t = u > 0.12 ? [T.INK, T.ROCK_D, T.HILL_D] : [T.HATCH, T.GRASS_L, T.STONE_L]; line(p, 0, v > 0.5 && p.rng() < 0.5 ? any(p, DRY) : any(p, t), [[x, y], [x + u * l * 0.35 + 0.05, y + l * 0.55], [x + u * l * 0.8, y + l]], 0.13, 0.03, PALE); }
   // Gras steigt in den Rinnen auf
   p.group(); for (let i = 0; i < 60; i++) { const v = p.rng() ** 0.7, y = lerp(-9, 4.4, v), w = lerp(8, 19, ((y + 15) / 20) ** 1.2), x = r(p, -w, w) * 0.9; line(p, 0, any(p, DRY), [[x, y], [x + x * 0.02, y - r(p, 0.4, 0.9)]], 0.12, 0.03, THIN); }
-  for (const [x, y, w] of [[-7.4, -9.8, 1.6], [-4.2, -11.4, 1.3], [3.8, -11, 1.6], [7.6, -8.4, 1.7], [-9.6, -5, 1.2], [1.2, -7.4, 1.1], [10.6, -3.6, 1.3]]) stone(p, x, y, w, w * 0.6, { m: T.ROCK_M });
+  for (const [x, y, w] of [[-7.4, -9.8, 1.6], [-4.2, -11.4, 1.3], [3.8, -11, 1.6], [7.6, -8.4, 1.7], [-9.6, -5, 1.2], [1.2, -7.4, 1.1], [10.6, -3.6, 1.3]]) stone(p, x, y, w, w * 0.6, { m: T.ROCK_M }); });
   // Steig in Kehren, nur ein Streifen heller Erde
-  p.group(); const way = chaikin([[-12, 4.2], [-6, 2.6], [2, 0.6], [6.6, -2], [4.2, -4.6], [-1.4, -6.4], [-5, -8.6], [-4.2, -11], [-1.6, -13], [-0.6, y0]], 2, false); line(p, 0, T.ROCK_D, way.map(([x, y]) => [x + 0.1, y + 0.2]), 0.72, 0.34, PALE); line(p, 1, T.SAND_D, way, 0.56, 0.26, THIN);
+  p.panel(0, 3, () => { const way = chaikin([[-12, 4.2], [-6, 2.6], [2, 0.6], [6.6, -2], [4.2, -4.6], [-1.4, -6.4], [-5, -8.6], [-4.2, -11], [-1.6, -13], [-0.6, y0]], 2, false); line(p, 0, T.ROCK_D, way.map(([x, y]) => [x + 0.1, y + 0.2]), 0.72, 0.34, PALE); line(p, 1, T.SAND_D, way, 0.56, 0.26, THIN); }, { front: true, near: 0.5 });
   // Ring von Amon Sûl: hinten höher, vorn Grundsteine
-  p.group(); p.add(0, T.STONE, blob(0.2, y0 - 0.1, 5.8, 1, 22, p.rng, 0.05), fx({ a: 0.7, feather: 0.4 }));
+  p.on(18.2, () => {
+  p.flat(() => p.add(0, T.STONE, blob(0.2, y0 - 0.1, 5.8, 1, 22, p.rng, 0.05), fx({ a: 0.7, feather: 0.4 })));
   oldWall(p, -5.8, -2.4, y0 - 0.7, [[0, 1.6], [0.3, 3.6], [0.7, 3], [1, 1.2]], { course: 0.42, arches: [[-4.2, 0.9, 1.7]] }); oldWall(p, -1.5, 1.6, y0 - 1, [[0, 0.7], [0.4, 1.3], [0.7, 0.8], [1, 1.1]], { course: 0.4 }); oldWall(p, 2.4, 6, y0 - 0.7, [[0, 1], [0.35, 2.3], [0.62, 3], [1, 1.8]], { course: 0.42, arches: [[4.3, 0.9, 1.6]] });
   oldColumn(p, -1.7, y0 - 0.2, 0.5, 1.7); oldColumn(p, 2.2, y0 - 0.3, 0.5, 1); fire(p, 0.4, y0 + 0.2, 0.5);
-  oldWall(p, -6.2, -3, y0 + 0.8, [[0, 1.1], [0.4, 0.7], [0.7, 1], [1, 0.4]], { course: 0.4 }); oldWall(p, 3.4, 6.4, y0 + 0.8, [[0, 0.4], [0.4, 0.9], [1, 1.2]], { course: 0.4 }); fallenBlocks(p, 0.4, y0 + 1.2, 3.4, 6); fallenBlocks(p, -7.6, -6.8, 1.6, 4); fallenBlocks(p, 8.6, -5.4, 1.6, 3);
+  oldWall(p, -6.2, -3, y0 + 0.8, [[0, 1.1], [0.4, 0.7], [0.7, 1], [1, 0.4]], { course: 0.4 }); oldWall(p, 3.4, 6.4, y0 + 0.8, [[0, 0.4], [0.4, 0.9], [1, 1.2]], { course: 0.4 }); fallenBlocks(p, 0.4, y0 + 1.2, 3.4, 6); }, 4); fallenBlocks(p, -7.6, -6.8, 1.6, 4); fallenBlocks(p, 8.6, -5.4, 1.6, 3);
   blades(p, -19, -7, 3.8, 30, 1, DRY); blades(p, 4, 18, 4, 34, 1, DRY); nature(p, "bush_1", 15.4, 3.6, 2.4, 1.9); nature(p, "bush_2", -16.6, 3.4, 2.2, 1.8); for (const [x, y, w] of [[-11, 4, 1.4], [9.6, 4.4, 1.2], [12.6, 3.8, 0.9]]) stone(p, x, y, w, w * 0.6, { moss: true });
 }
 
@@ -147,10 +163,11 @@ function grimTower(p, x, y, w, h, o = {}) {
 /** Carn Dûm: Bergfeste auf dem Felssims, die Mauern laufen beiderseits in den Hang. Keine eigenen Felszacken, der Kamm steht dahinter. */
 export function carnDum(p) {
   p.group(); p.add(0, T.SHADOW, oval(1, 2.2, 14, 2, 24), HAZE); p.add(1, T.TOWER_M, chaikin(blob(0, 2, 13, 1.5, 16, p.rng, 0.16), 1), fx({ soft: true, a: 0.35 }));
-  grimTower(p, -8.4, -1.6, 3.4, 9.4, { slits: [0.7] }); grimTower(p, 7.6, -1.8, 3.6, 11.6, { slits: [0.6, 0.78] });
-  grimTower(p, -3.6, -2.4, 3.8, 14.4, { slits: [0.56, 0.76] }); grimTower(p, 3, -2.6, 4, 16.6, { slits: [0.5, 0.7, 0.84], lit: true }); grimTower(p, -0.4, -1.6, 5.4, 12.6, { slits: [0.52, 0.72], lit: true });
-  const curtain = (x0, x1, y, crown, fade) => { const f = fx({ foot: { y: y + 0.7, len: fade } }), top = crown.map(([u, h]) => [lerp(x0, x1, u), y - h]), ring = [...top, [x1, y + 0.6], [x0, y + 0.6]]; p.group(); p.add(0, T.INK, offset(ring, 0.1), f); p.add(1, GRIM.d, ring, f); p.add(1, GRIM.l, ring.map(([x, y], i) => [x - 0.1, y + (i < top.length ? 0.35 : 0)]), fx({ a: 0.55, foot: f.foot })); for (let i = 0; i < Math.abs(x1 - x0) / 1.05; i++) { const x = Math.min(x0, x1) + 0.3 + i * 1.05, u = (x - x0) / (x1 - x0), k = top.findIndex((_, a) => a && crown[a][0] >= u); if (k < 1 || p.rng() < 0.3) continue; const v = (u - crown[k - 1][0]) / (crown[k][0] - crown[k - 1][0]), t = y - lerp(crown[k - 1][1], crown[k][1], v); shape(p, 2, GRIM.d, [[x - 0.26, t + 0.3], [x - 0.24, t - r(p, 0.4, 0.8)], [x + 0.2, t - r(p, 0.4, 0.8)], [x + 0.26, t + 0.3]], 0.06); } for (let i = 0; i < Math.abs(x1 - x0) * 2; i++) { const u = r(p, 0.02, 0.92), v = r(p, 0.1, 0.8), x = lerp(x0, x1, u), H = 5 * v; if (H < crown[0][1] * 0.8) p.add(2, any(p, [GRIM.m, GRIM.d, GRIM.d]), rect(x, y - H - 0.3, x + r(p, 0.4, 1), y - H), fx({ a: 0.55, foot: f.foot })); } line(p, 3, T.ASH, top, 0.16, 0.12, THIN); };
-  curtain(-14.6, -3, 1.4, [[0, 0.6], [0.12, 2.4], [0.2, 2.2], [0.26, 3.4], [0.42, 3.8], [0.46, 3.2], [0.6, 4.4], [0.8, 4.8], [1, 5]], 2.6); curtain(3, 15, 1.2, [[0, 5.2], [0.2, 5], [0.24, 4.2], [0.44, 4.4], [0.58, 3.8], [0.66, 2.6], [0.8, 2.8], [0.92, 1.4], [1, 0.4]], 2.6);
+  p.more(() => wallRun(p, [[-14.4, 1.4], [-11.6, -4.4], [-4, -7], [5, -7], [12, -4.6], [14.8, 1.2]], 4.6, { l: T.ROCK_D, d: T.TOWER_D }, { ruin: true, thick: 1.2 }));
+  p.on(-1.6, () => { grimTower(p, -8.4, -1.6, 3.4, 9.4, { slits: [0.7] }); grimTower(p, 7.6, -1.8, 3.6, 11.6, { slits: [0.6, 0.78] }); });
+  p.on(-2.6, () => { grimTower(p, -3.6, -2.4, 3.8, 14.4, { slits: [0.56, 0.76] }); grimTower(p, 3, -2.6, 4, 16.6, { slits: [0.5, 0.7, 0.84], lit: true }); }); grimTower(p, -0.4, -1.6, 5.4, 12.6, { slits: [0.52, 0.72], lit: true });
+  const curtain = (x0, x1, y, crown, fade) => p.panel((x0 + x1) / 2, y + 0.6, () => { const f = fx({ foot: { y: y + 0.7, len: fade } }), top = crown.map(([u, h]) => [lerp(x0, x1, u), y - h]), ring = [...top, [x1, y + 0.6], [x0, y + 0.6]]; p.group(); p.add(0, T.INK, offset(ring, 0.1), f); p.add(1, GRIM.d, ring, f); p.add(1, GRIM.l, ring.map(([x, y], i) => [x - 0.1, y + (i < top.length ? 0.35 : 0)]), fx({ a: 0.55, foot: f.foot })); for (let i = 0; i < Math.abs(x1 - x0) / 1.05; i++) { const x = Math.min(x0, x1) + 0.3 + i * 1.05, u = (x - x0) / (x1 - x0), k = top.findIndex((_, a) => a && crown[a][0] >= u); if (k < 1 || p.rng() < 0.3) continue; const v = (u - crown[k - 1][0]) / (crown[k][0] - crown[k - 1][0]), t = y - lerp(crown[k - 1][1], crown[k][1], v); shape(p, 2, GRIM.d, [[x - 0.26, t + 0.3], [x - 0.24, t - r(p, 0.4, 0.8)], [x + 0.2, t - r(p, 0.4, 0.8)], [x + 0.26, t + 0.3]], 0.06); } for (let i = 0; i < Math.abs(x1 - x0) * 2; i++) { const u = r(p, 0.02, 0.92), v = r(p, 0.1, 0.8), x = lerp(x0, x1, u), H = 5 * v; if (H < crown[0][1] * 0.8) p.add(2, any(p, [GRIM.m, GRIM.d, GRIM.d]), rect(x, y - H - 0.3, x + r(p, 0.4, 1), y - H), fx({ a: 0.55, foot: f.foot })); } line(p, 3, T.ASH, top, 0.16, 0.12, THIN); });
+  p.group(); curtain(-14.6, -3, 1.4, [[0, 0.6], [0.12, 2.4], [0.2, 2.2], [0.26, 3.4], [0.42, 3.8], [0.46, 3.2], [0.6, 4.4], [0.8, 4.8], [1, 5]], 2.6); curtain(3, 15, 1.2, [[0, 5.2], [0.2, 5], [0.24, 4.2], [0.44, 4.4], [0.58, 3.8], [0.66, 2.6], [0.8, 2.8], [0.92, 1.4], [1, 0.4]], 2.6);
   // Torbau: tiefer Schlund, darüber eine Reihe eiserner Dornen
   p.group(); const gate = [[-4.2, 2.4], [-3.5, -6.2], [-2.9, -7.1], [-2.3, -6.4], [-1.5, -7], [-0.6, -6.5], [0.5, -7.2], [1.4, -6.4], [2.5, -6.9], [3.4, -5.8], [4.2, 2.4]], g = fx({ foot: { y: 2.7, len: 1.4 } }); p.add(0, T.INK, offset(gate, 0.12), g); p.add(1, GRIM.d, gate, g); p.add(1, GRIM.l, gate, fx({ a: 0.5, foot: g.foot })); p.add(2, GRIM.d, clip(gate, 1.2, -7, 1, 3), g); p.add(2, GRIM.m, [[-3.3, -5], [-2.2, -6.4], [-1.2, -6.5], [-2.4, -4.6], [-3, 0]], THIN);
   p.add(3, T.INK, chaikin([[-1.9, 2.4], [-1.9, -2.4], [0, -4.6], [1.9, -2.4], [1.9, 2.4]], 1)); for (const x of [-1.2, -0.6, 0, 0.6, 1.2]) line(p, 4, T.ASH, [[x, -2.9 + Math.abs(x) * 0.8], [x, -0.4]], 0.1, 0.03, THIN); for (let i = 0; i < 26; i++) { const x = r(p, -3.2, 2.8), y = r(p, -5.8, 1.6); if (Math.abs(x) > 2.1 || y < -4.6) line(p, 4, i % 3 ? T.INK : GRIM.m, [[x, y], [x + r(p, 0.4, 0.9), y + 0.04]], 0.08, 0.04, THIN); }
@@ -199,8 +216,9 @@ export function harlond(p) {
   // Westufer: zwei Stufen vom Hang zum Wasser, das Licht steht auf der oberen
   terrasse(p, [[-19, -4.4], [-16.4, -6.4], [-13, -7], [-10.4, -6.2]], 1.5); tree(p, "tree_leaf_2", -18, -6, 6); elfSpire(p, -13.6, -6.4, 1.5, 10.4); hall(-16.4, -1.6, 6, 2.2, { roof }); terrasse(p, [[-19.6, 0.2], [-15.6, -0.8], [-12, -0.6], [-9.6, 0.6]], 1.4);
   hall(13.4, -4.4, 7.6, 2.4, { roof }); hall(11.4, 1.6, 9.4, 3, { gable: true, bays: 7 });
-  p.group(); const edge = chaikin(inlet, 2, false), out = edge.map(([x, y]) => { const dx = x + 1.6, dy = (y + 6) * 0.45, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 1.5, y + (dy / l) * 1.5]; });
-  shape(p, 0, T.STONE_L, [...edge, ...out.slice().reverse()], 0.13); for (let i = 1; i < edge.length - 1; i++) line(p, 2, T.STONE, [edge[i], out[i]], 0.09, 0.05); line(p, 3, T.WHITE, edge, 0.26, 0.26); line(p, 3, T.TOWER_D, edge.map(([x, y]) => [x - (x + 1.6) * 0.05, y - 0.25]), 0.14, 0.14);
+  const edge = chaikin(inlet, 2, false), out = edge.map(([x, y]) => { const dx = x + 1.6, dy = (y + 6) * 0.45, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 1.5, y + (dy / l) * 1.5]; });
+  p.flat(() => { p.group(); shape(p, 0, T.STONE_L, [...edge, ...out.slice().reverse()], 0.13); for (let i = 1; i < edge.length - 1; i++) line(p, 2, T.STONE, [edge[i], out[i]], 0.09, 0.05); line(p, 3, T.WHITE, edge, 0.26, 0.26); line(p, 3, T.TOWER_D, edge.map(([x, y]) => [x - (x + 1.6) * 0.05, y - 0.25]), 0.14, 0.14); });
+  p.group();
   for (const i of [6, 14, 26, 34]) if (edge[i]) { const [x, y] = out[i]; line(p, 4, T.INK, [[x, y], [x, y - 0.8]], 0.34, 0.28); line(p, 5, T.STONE_L, [[x, y], [x, y - 0.75]], 0.22, 0.18); } // Poller
   bridge(p, -3.6, 0.6, 3, 1.6, 1, MAT.white, { rise: 0.6 }); hall(-9.4, 7.2, 8.8, 2.8, { gable: true }); hall(6.6, 7.6, 7.4, 2.5, { roof });
   for (const [k, x, y, h] of [[5, 18.4, 3.2, 6], [3, -15.6, 8.4, 5.6], [1, 1.4, 9.4, 4.6]]) tree(p, `tree_leaf_${k}`, x, y, h); blades(p, -18, -10, 3, 26, 0.9, GREEN); blades(p, 5, 17, 9, 26, 0.9, GREEN);

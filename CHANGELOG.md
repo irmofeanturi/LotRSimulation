@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.15.0 (2026-12-28) Orte und Funde zeigen echte Seitenansichten
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Orte und Elemente sollen beim Drehen eine echte Ansicht von Osten, Westen und Norden zeigen. Was am Boden liegt, etwa Cair Andros, soll fest auf der Karte bleiben und sich nicht verzerren. Nichts soll wie aufgedruckt wirken.
+- **Warum:** Jede Zeichnung war ein einziges Bild von Süden. Gedreht stand es immer gleich zur Kamera, auch Inseln, Mauerringe und Teiche.
+- **Änderung:**
+  - Neues Modul `hires_space.js`: Jede Zeichnung wird in ihre Teile zerlegt und für die Blickrichtung neu aufgestellt. Boden, Wasser und Wege liegen fest auf der Karte. Bäume, Türme und Figuren stehen aufrecht an ihrem Platz im Grundriss. Wände, Zäune und Tore drehen sich weg.
+  - `hires_solids.js`: Häuser mit Giebel und Dach, Mauerringe, Bogenbrücken und Ruinen mit echten Seiten.
+  - Alle 80 benannten Orte überarbeitet, viele davon von Hand, zum Beispiel Cair Andros, Edoras, Thal, Seestadt, Isengart, Dol Amroth, Carn Dûm, Dunharg und die Smials im Auenland. 649 Funde, Dörfer, Ruinen, Lager und Sümpfe folgen denselben Regeln.
+  - Schlagschatten für alles, was steht. Die Sonne steht fest im Westen (`hires_layer.js`). Das Schattenbild entsteht vor der Karte, mitten im Bild kostete es rund 7 ms.
+  - Die Ansicht zieht schon während des Drehens nach, nicht erst am Ende.
+  - Der abgesenkte Hang vor Orten läuft rund aus statt an einer geraden Kante (`view_dir.js`).
+  - Prüfbogen `/js/ansichten.html`: Orte und Funde aus vier Richtungen nebeneinander. Anleitung für neue Zeichnungen in `web/js/areas/README.md`.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte bestanden (Schieben 6,66 ms, Zoomen 9,89 ms). Alle 16 Schaukästen mit 0 Fehlern. Alle Orte und Funde in acht Richtungen gezeichnet, ohne Absturz oder ungültige Punkte. Dabei fielen zwei Abstürze auf (Feuerturm, Passwacht), beide sind behoben. Von Norden gesehen, also in der bisherigen Ansicht, sind alle Punkte der Orte und Funde gleich wie in v3.14.0. Neu sind dort nur die Schatten. Alle Orte und 630 der 649 Funde im Prüfbogen aus vier Richtungen angesehen, die Funde klein. Karte gedreht in allen drei Stilen und mehreren Zoomstufen angesehen. Rechenzeit je Bild 8 bis 13 ms (Mac), v3.14.0 lag bei rund 12 ms. Nicht geprüft: echtes iPhone und iPad, Safari, die Karte ohne `gebirge.bin`.
+- **Offen:** Bei schneller Drehung springt die Ansicht in Stufen von etwa 12 Grad oder mehr nach. Unter 3,3-fach zeigen die kleinen Bilder der Übersicht weiter die Südseite. Ruinen wie Tharbad und Ost-in-Edhil wirken von der Seite etwas verstreut.
+
 ## v3.14.0 (2026-12-27) Orte aus jeder Richtung sichtbar, Fels mit Absätzen und Firn
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

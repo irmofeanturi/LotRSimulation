@@ -22,6 +22,9 @@ const any = (p, a, b) => a + p.rng() * (b - a);
 
 /** Wasserfläche: Abbruchkante am hinteren Ufer, dunkle Tiefe, Himmel im vorderen Teil. */
 function pool(p, c, ring) {
+  return p.flat(() => poolArt(p, c, ring), "moor");
+}
+function poolArt(p, c, ring) {
   p.base = 0;
   p.add(1, c.bank, offset(ring, 0.75).map(([x, y]) => [x, y - 0.35]), BANK);
   p.add(2, c.water, ring, POOL);
@@ -94,6 +97,9 @@ function layout(p, c, w, h) {
 }
 
 function ground(p, c, w, h) {
+  p.flat(() => groundArt(p, c, w, h), "moor");
+}
+function groundArt(p, c, w, h) {
   p.bed = true;
   p.add(0, c.bed[p.rng() < 0.4 ? 0 : 1], chaikin(blob(0, 0.4, w * 2.3, h * 3, 15, p.rng, 0.2), 1), WIDE); // reicht bis unter die Nachbarn
   p.add(0, c.bed[0], chaikin(blob(0, 0.4, w * 1.35, h * 1.5, 15, p.rng, 0.18), 1), BED);
@@ -136,6 +142,9 @@ export function marsh(p, v, o) {
 
 /** Gesicht unter Wasser, nur als Schimmer. */
 function corpse(p, x, y, k) {
+  p.flat(() => corpseArt(p, x, y, k));
+}
+function corpseArt(p, x, y, k) {
   p.group();
   p.add(0, T.STONE_L, oval(x, y, 1.9 * k, 0.95 * k, 16), PALE); p.add(1, T.STONE_L, oval(x, y, k, 0.56 * k, 14), WET);
   for (const s of [-0.36, 0.36]) p.add(2, T.TOWER_D, oval(x + s * k, y - 0.08 * k, 0.2 * k, 0.1 * k, 7), WET);

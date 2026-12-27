@@ -1,6 +1,6 @@
 /** Neue Entdeckungen für die Nähe, östliche Hälfte: Düsterwald, Dol Guldur, Erebor, Eisenberge, Ostebene. */
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { TAU, line, oval, rect, shape } from "../../hires_kit.js";
+import { TAU, line, oval, passOn, rect, shape } from "../../hires_kit.js";
 import { THIN, axe, basket, beast, bird, blades, bowAt, cask, crate, elb, fire, gleam, ground, hammer, hull, human, lamp, limb, ork, place, reek, rope, shade, shaft, skull, snag, stone, stones, sword, targe, wheel, wing, zwerg } from "./nah_kit.js";
 import { LAUB, baum, farn, fels, fichte, halle, kahl, krone, schilf, stamm, zaun } from "./nah_bau.js";
 const HAZE = fx({ soft: true, a: 0.8 });
@@ -30,7 +30,7 @@ function bombur(p) {
 }
 function wipfel(b) { // ein Baum, der über alle anderen ragt
   stamm(b, 0, 0.4, 2.6, 17, T.BARK, T.BARK_D, [[-1, 0.98], [-0.4, 1.1], [0.5, 1.1], [1, 0.96]], 6); shade(b, 0, 0.4, 6, 0.9);
-  const p = { rng: b.rng, group: () => b.group(), add: (l, t, ring, f) => b.add(l, t, ring.map(([x, y]) => [x, y - 14]), f) }; // alles Weitere sitzt oben in der Krone
+  const p = passOn({ rng: b.rng, group: () => b.group(), add: (l, t, ring, f) => b.add(l, t, ring.map(([x, y]) => [x, y - 14]), f) }); // alles Weitere sitzt oben in der Krone
   krone(p, [[-9, -4, 7, 3.6], [9.4, -4.4, 7, 3.6], [0, -5, 8, 4.2], [-3.4, -2.4, 7, 3], [5, -2.2, 7, 3]], LAUB.wald); p.group(); for (const [a, b] of [[[-1.2, -6], [-2.2, -13]], [[1.8, -6], [2.6, -12]]]) line(p, 0, T.BARK, [a, b], 0.5, 0.2);
   human(p, 0, -8, 0.72, 1, { afloat: true, hem: null, coat: T.ROOF_RD, hair: T.BARK_L, legs: T.BARK, at: { hv: [2.8, -8], hh: [-2.4, -7.6], fv: [0.6, 0], fh: [-0.6, 0] } }); krone(p, [[-0.4, -4.8, 4.6, 2.2]], LAUB.hell);
   for (const [x, y, k, r] of [[-7, -12, 0.8, 0.4], [-4, -15, 0.7, -0.3], [4.6, -14, 0.85, 0.2], [7.8, -11, 0.7, -0.5], [10.6, -13.6, 0.6, 0.6], [-10.6, -9.6, 0.66, 0.1], [2, -17.4, 0.6, -0.6], [-1.6, -11.6, 0.55, 0.8]]) falter(p, x, y, k, r); p.group(); p.add(0, T.GLOW, oval(0, -12, 11, 6, 20), fx({ soft: true, a: 0.35 }));

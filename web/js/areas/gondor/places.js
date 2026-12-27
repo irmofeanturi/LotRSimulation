@@ -7,6 +7,7 @@ import {
   rubble, path, fence, offset, boat, bridge, ROCK_OF,
 } from "../../hires_kit.js";
 import { buildMassif } from "../../hires_mountains.js";
+import { body, facet } from "../../hires_solids.js";
 import { bank, drowned, jetty, pavement, quay, shoreY } from "../../hires_harbour.js";
 import { TOWNS } from "./towns.js";
 import { courtTree, flame, healGarden } from "./draw_gondor.js";
@@ -33,6 +34,7 @@ function minasTirith(p) {
   };
   for (let i = L - 1; i >= 0; i--) {
     const { rx, y, ry, h } = lv(i);
+    p.on(-y, () => {
     if (i === L - 1) {
       // Zitadelle mit dem Weißen Turm
       house(p, -2.5, y - 0.6, 3.4, 1.8, MAT.white, ROOF.blue, { rh: 1.2, win: 2, door: false });
@@ -43,33 +45,41 @@ function minasTirith(p) {
     }
     // Dächer hinter der Mauer, zur nächsten Stufe hin
     const n = Math.round(rx * 0.95);
-    for (let k = 0; k < n; k++) {
+    p.more(() => p.on(h * 0.55, () => { for (let k = 0; k < n; k++) { const a = Math.PI * (1.07 + (0.86 * (k + 0.5)) / n); house(p, -Math.cos(a) * rx * 0.9, y + Math.sin(a) * ry * 0.9 - h * 0.55, 1.5, 1.6, MAT.white, k % 3 ? MAT.stone : ROOF.blue, { rh: 0.7, win: 1, door: false, gable: k % 2 > 0 }); } }));
+    p.on(h * 0.55, () => { for (let k = 0; k < n; k++) {
       const a = Math.PI * (0.07 + (0.86 * (k + 0.5)) / n);
       if (Math.abs(Math.cos(a)) * rx < 1.8) continue;
       const hx = -Math.cos(a) * rx * 0.93, hy = y + Math.sin(a) * ry - h * 0.55;
       if (p.rng() < 0.14) tower(p, hx, hy, 0.95, 2.6 + p.rng(), MAT.white, { roof: ROOF.blue, roofH: 1.2, win: 1 });
       else house(p, hx, hy, 1.2 + p.rng() * 0.6, 1.3 + p.rng() * 0.6, MAT.white, p.rng() < 0.3 ? ROOF.blue : MAT.stone, { rh: 0.7, win: 1, door: false, gable: p.rng() < 0.4, lit: p.rng() < 0.6 });
-    }
+    } });
     const at = ringWall(p, 0, y, rx, ry, h, i === 0 ? MAT.stone : MAT.white, { size: 0.55, n: 26 });
     if (i === L - 1) courtTree(p, 0, y - 0.6); // Brunnenhof mit dem Weißen Baum
     if (i === L - 2) healGarden(p, 4.6, y - 0.8); // Garten der Heiler im sechsten Ring
     // Tore wechseln je Ring die Seite, im untersten Ring steht das Große Tor
     if (i > 0 && i < L - 1) {
       const q = at(Math.PI * (i % 2 ? 0.34 : 0.67));
-      p.group(); opening(p, 0, q[0], q[1], 0.9, 1.6, T.INK, false, T.WHITE_D);
+      p.panel(q[0], q[1], () => { p.group(); opening(p, 0, q[0], q[1], 0.9, 1.6, T.INK, false, T.WHITE_D); }, { front: true, near: 0.6 });
     }
+    });
   }
   // Felskiel, der die Stadt teilt
   const t = lv(L - 1), b = lv(0);
   p.group();
   const front = (l) => l.y + l.ry;
+  p.more(() => body(p, 0, front(b), (q) => { // von der Seite ein Bug, der aus der Stadt ragt
+    const k = 1 / q.g, top = (x, f) => [x, (t.ry - b.ry - 0.6 * f) * k, -t.y + 2.6 + 0.4 * (1 - f)], foot = (x) => [x, 0, x ? 0.6 : 1.2];
+    for (const s of [-1, 1]) facet(p, q, 0, [top(0, 0), top(s * 0.9, 1), [s * 2.5, -3 * k, 0], foot(s * 2.5), foot(0)], [s, 0.35, 0.1], MAT.white, 0.3);
+  }, { near: 0.8 }));
+  p.south(() => {
   shape(p, 0, T.WHITE, [[-0.9, front(t) - 2.6], [0, front(t) - 3], [0, front(b) - 1.2], [-2.5, front(b) - 2.6]], 0.3);
   shape(p, 0, T.WHITE_D, [[0.9, front(t) - 2.6], [0, front(t) - 3], [0, front(b) - 1.2], [2.5, front(b) - 2.6]], 0.3);
   for (let i = 1; i < 14; i++) p.add(2, T.HATCH, rect(-lerp(0.8, 2, i / 14), lerp(front(t) - 2, front(b) - 3, i / 14), lerp(0.4, 1.2, p.rng()), lerp(front(t) - 2, front(b) - 3, i / 14) + 0.1));
+  });
   // Großes Tor
   for (const s of [-1, 1]) tower(p, s * 2.5, b.y + b.ry + 0.4, 2, 4.4, MAT.stone, { win: 1 });
   wall(p, -1.7, 1.7, b.y + b.ry + 0.4, 3.4, MAT.stone, { size: 0.5 });
-  p.group(); opening(p, 0, 0, b.y + b.ry + 0.4, 1.7, 2.5, T.BARK_D, false, T.INK);
+  p.panel(0, b.y + b.ry + 0.4, () => { p.group(); opening(p, 0, 0, b.y + b.ry + 0.4, 1.7, 2.5, T.BARK_D, false, T.INK); }, { front: true, near: 0.5 });
   path(p, [[0, b.y + b.ry + 0.4], [1, 8.2], [4, 9.4], [9, 9.6]], 1.4, 0.8);
 }
 
@@ -174,7 +184,8 @@ function cityGondor(p, o) {
 function dolAmroth(p) {
   const slate = { l: T.STONE, d: T.ROCK_D };
   pond(p, -2, 4, 25, 6.4);
-  cliff(p, [[-19, 4], [-17.5, -3], [-12, -5], [-8, -10], [3, -11.5], [13, -9], [19, -5], [23, 3], [12, 5.6], [-4, 6]], 6);
+  p.under(() => cliff(p, [[-19, 4], [-17.5, -3], [-12, -5], [-8, -10], [3, -11.5], [13, -9], [19, -5], [23, 3], [12, 5.6], [-4, 6]], 6));
+  p.on(9, () => {
   // Palas und Häuser hinter der Ringmauer, niedrig und grau gedeckt
   house(p, -2.5, -11, 9, 4.6, MAT.stone, slate, { rh: 2.2, win: 4, door: false });
   house(p, 6.6, -10, 5.4, 3.4, MAT.stone, slate, { rh: 1.6, win: 2, door: false, gable: true });
@@ -194,7 +205,7 @@ function dolAmroth(p) {
   p.group(); line(p, 0, T.BARK_D, [[1.6, -23.6], [1.6, -30]], 0.3);
   shape(p, 1, T.ROOF_BD, [[1.8, -29.8], [8, -29.2], [7.2, -27.6], [8.2, -26], [1.8, -25.6]], 0.12);
   line(p, 3, T.WHITE, chaikin([[3.2, -27], [4.6, -26.6], [5.6, -27.2], [5.3, -28.4], [6.1, -28.6]], 2, false), 0.42, 0.14);
-  p.add(3, T.WHITE, [[3.2, -27.1], [4.2, -28.4], [4.8, -26.9]]);
+  p.add(3, T.WHITE, [[3.2, -27.1], [4.2, -28.4], [4.8, -26.9]]); }, 2);
   // Landseite: der Fels läuft in Geröll und Wiese aus
   tufts(p, 16, 4.4, 8, 2.2); rubble(p, 15, 4.6, 6, 9, MAT.stone);
   nature(p, "bush_1", 20.6, 4.6, 3.4, 2.8); nature(p, "rock_1", 11.4, 6, 3, 2.4);
@@ -202,7 +213,7 @@ function dolAmroth(p) {
   bank(p, [[5.9, 5], [6.8, 8], [6.9, 10.6], [5.7, 13.6]], { side: -1, reeds: 0, stones: 8 });
   quay(p, [[-9, 5.4], [-3, 6], [2, 6.4], [6, 7.6]], { face: 1.8, back: [0, -1.5] });
   const ship = (pts) => pts.map(([x, y]) => [x + 7.6, y + 5]);
-  p.group();
+  p.card(-11.4, 14, () => { p.group();
   shape(p, 0, T.WHITE, ship([[-24.6, 7], [-22.6, 9.6], [-16, 9.8], [-12.6, 7], [-13.8, 6.6], [-16, 7.8], [-22, 7.8]]), 0.16);
   p.add(2, T.WHITE_D, ship([[-23.4, 8.6], [-22.6, 9.6], [-16, 9.8], [-14.6, 8.6]]));
   const neck = chaikin(ship([[-23.4, 7.8], [-25.4, 6.4], [-25.6, 4], [-24.2, 2.8], [-22.9, 3.4]]), 2, false);
@@ -210,7 +221,7 @@ function dolAmroth(p) {
   line(p, 3, T.BARK_D, ship([[-19, 8], [-19, -0.6]]), 0.3); line(p, 3, T.BARK_D, ship([[-22.4, 0.4], [-15.6, 0.4]]), 0.26);
   shape(p, 4, T.WHITE_D, ship([[-22.2, 0.6], [-15.8, 0.6], [-15.2, 3], [-16, 5.6], [-19, 6.2], [-22, 5.6], [-22.8, 3]]), 0.14);
   p.add(6, T.ROOF_BD, ship([[-19.8, 2], [-18.2, 2], [-18.4, 4.6], [-19.6, 4.6]]));
-  line(p, 6, T.FOAM, ship([[-25, 9.9], [-19, 10.3], [-12.6, 9.7]]), 0.24, 0.1);
+  line(p, 6, T.FOAM, ship([[-25, 9.9], [-19, 10.3], [-12.6, 9.7]]), 0.24, 0.1); });
   // Brandung nur dort, wo der Fels wirklich im Meer steht
   p.group(); for (let i = 0; i < 15; i++) { const u = i / 14, x = -20.6 + u * 12; p.add(0, T.FOAM, blob(x, 4.2 + u * 1.6 + Math.sin(i * 1.7) * 0.5, 0.5 + p.rng() * 0.8, 0.22 + p.rng() * 0.22, 8, p.rng, 0.25)); }
 }
@@ -272,6 +283,7 @@ function edoras(p) {
   cliff(p, [[-9.6, -7.6], [-8.6, -9.2], [-7.4, -9.6], [-3, -9], [-2.4, -7.8], [-5, -7]], -5); cliff(p, [[9.6, -7.4], [8.8, -9], [7.4, -9.6], [3, -9], [2.6, -7.8], [6, -6.8]], 6);
   path(p, [[0, 6.4], [-4, 3], [5, 0], [-3.6, -3.4], [1.6, -6.4], [0, -9]], 1.7, 0.9);
   // Goldene Halle
+  p.on(10.6, () => {
   p.group(); shape(p, 0, T.STONE, [[-7.4, -9], [-6.6, -10.4], [6.6, -10.4], [7.4, -9]]);
   for (let i = 0; i < 3; i++) p.add(2, T.HATCH, rect(-7, -10 + i * 0.4, 7, -9.9 + i * 0.4));
   house(p, 0, -10.4, 11.4, 3.2, MAT.wood, ROOF.gold, { rh: 4.8, win: 6, door: 0 });
@@ -281,7 +293,7 @@ function edoras(p) {
     line(p, 1, T.GOLD, [[s * 4.2, -18], [s * 5.2, -19.6], [s * 6.1, -19.4]], 0.38, 0.2);
   }
   for (let i = 0; i < 6; i++) { const x = -4.8 + i * 1.92; if (Math.abs(x) > 0.5) shape(p, 2, T.GOLD, rect(x - 0.16, -13.4, x + 0.16, -10.4), 0.1); }
-  smoke(p, 1, -18.4, 0.9);
+  smoke(p, 1, -18.4, 0.9); }, 1.5);
   for (const [x, y, w, g] of [[-9, -5.4, 4, 1], [9, -5, 4.2, 0], [-12, -1.2, 4.2, 0], [-6.6, -1.8, 3.6, 1], [7.6, -0.6, 4, 1], [12.4, -0.4, 4, 0], [-9.6, 2.4, 4, 0], [9.6, 3, 4.2, 0], [-5.2, -5.6, 3, 0], [5.4, -4.4, 3, 1]]) {
     house(p, x, y, w, 1.6, MAT.wood, ROOF.thatch, { rh: 2.1, win: 2, gable: Boolean(g), chimney: p.rng() < 0.4 ? "smoke" : false });
   }
@@ -334,7 +346,7 @@ function isengard(p) {
   // hintere Ringhälfte
   p.group();
   const back = Array.from({ length: 23 }, (_, i) => [-Math.cos((i / 22) * Math.PI) * 18.5, -1 - Math.sin((i / 22) * Math.PI) * 6.6]);
-  shape(p, 0, T.ROCK_D, back.map(([x, y]) => [x, y - 2.2]).concat(back.slice().reverse()));
+  p.south(() => shape(p, 0, T.ROCK_D, back.map(([x, y]) => [x, y - 2.2]).concat(back.slice().reverse())));
   p.group(); p.add(0, T.EARTH, oval(0, -0.6, 17.4, 6.2, 30)); p.add(1, T.HATCH, oval(0, -0.6, 7, 2.4, 24)); p.add(2, T.EARTH, oval(0, -0.6, 6.4, 2.1, 24));
   p.group();
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.2; line(p, 0, T.HATCH, [[Math.cos(a) * 6.6, -0.6 + Math.sin(a) * 2.2], [Math.cos(a) * 16.4, -0.6 + Math.sin(a) * 5.8]], 0.4, 0.55); }
@@ -360,7 +372,7 @@ function isengard(p) {
   // vordere Ringhälfte mit Tor
   ringWall(p, 0, 0, 18.8, 6.8, 2.8, MAT.grey, { cren: false, n: 30 });
   for (const s of [-1, 1]) tower(p, s * 2.4, 7.4, 2.2, 5, MAT.grey, {});
-  p.group(); opening(p, 0, 0, 7.2, 2.2, 2.9, T.INK, false, T.ROCK_D);
+  p.panel(0, 7.3, () => { p.group(); opening(p, 0, 0, 7.2, 2.2, 2.9, T.INK, false, T.ROCK_D); }, { near: 0.5, d: 7.3, z: 0 });
 }
 
 /** Entthing in Derndingel: Ents, hoch wie junge Bäume und kaum von ihnen zu unterscheiden, im Kreis; am Rand zwei Hobbits. */
@@ -401,10 +413,11 @@ function erech(p) {
   p.group();
   const hill = chaikin([[-17, 3], [-10, -2.6], [-4, -5], [4, -5], [10, -2.6], [17, 3], [0, 5]], 2);
   shape(p, 0, T.HILL_M, hill); p.add(2, T.HILL_D, clip(hill, 5, -6, 2, 6), p.foot); p.add(3, T.HILL_L, chaikin([[-10, -1.8], [-4, -4.4], [1, -4.6], [-4, -2.4]], 2), p.foot);
+  p.on(5, () => {
   p.group(); p.add(0, T.SHADOW, oval(0.8, -3.6, 5, 1.1)); p.add(0, T.MIST, oval(0, -8, 7.4, 7)); p.add(1, T.MIST, oval(0, -8, 6, 5.8));
   p.group();
   const ball = domeRing(0, -6, 4.2, 5, 20).concat([[4, -4.6], [2.6, -3.6], [-2.6, -3.6], [-4, -4.6]]);
-  shape(p, 0, T.TOWER_M, ball); p.add(2, T.TOWER_D, clip(ball, 1.8, -12, 0.4, -3)); p.add(3, T.ASH, chaikin([[-3, -7.4], [-1.8, -9.8], [-0.6, -10.2], [-1.8, -8]], 2));
+  shape(p, 0, T.TOWER_M, ball); p.add(2, T.TOWER_D, clip(ball, 1.8, -12, 0.4, -3)); p.add(3, T.ASH, chaikin([[-3, -7.4], [-1.8, -9.8], [-0.6, -10.2], [-1.8, -8]], 2)); }, 1);
   path(p, [[-7, 4], [2, 2], [-3, -0.4], [0, -3.4]], 1.1, 0.6);
   p.group(); for (const [x, y, h] of [[-12, 1.4, 3], [-8, -0.8, 3.6], [8, -0.8, 3.4], [12.4, 1.4, 2.8]]) { shape(p, 0, T.STONE_L, [[x - 0.8, y], [x - 0.5, y - h], [x + 0.4, y - h - 0.3], [x + 0.8, y]], 0.22); p.add(2, T.ROCK_D, [[x + 0.15, y], [x + 0.1, y - h - 0.2], [x + 0.4, y - h - 0.3], [x + 0.8, y]]); }
   nature(p, "dead_tree_1", 15, 3.4, 4, 5.6);
@@ -416,23 +429,24 @@ function amonHen(p) {
   const hill = chaikin([[-17, 3], [-11, -4], [-5, -7.6], [5, -7.8], [11, -4], [17, 3], [0, 5]], 2);
   shape(p, 0, T.HILL_M, hill); p.add(2, T.HILL_D, clip(hill, 6, -9, 2, 6), p.foot);
   for (const [x, y] of [[-12, -1], [-8.4, -3.6], [9, -3.6], [12.6, -0.6]]) nature(p, "tree_leaf_1", x, y, 5, 7);
-  p.group(); p.add(0, T.INK, oval(0, -6.6, 6.4, 1.7, 24)); p.add(1, T.STONE_L, oval(0, -6.6, 6.1, 1.45, 24));
-  p.group();
+  p.on(7.2, () => {
+  p.flat(() => { p.add(0, T.INK, oval(0, -6.6, 6.4, 1.7, 24)); p.add(1, T.STONE_L, oval(0, -6.6, 6.1, 1.45, 24)); });
+  p.card(0, -6.9, () => {
   shape(p, 0, T.STONE, rect(-2.2, -12.6, 2.2, -7)); p.add(2, T.ROCK_D, rect(0.8, -12.6, 2.2, -7)); shape(p, 3, T.STONE_L, [[-2.6, -8.4], [2.6, -8.4], [3, -6.6], [-3, -6.6]], 0.22);
-  for (const s of [-1, 1]) shape(p, 5, s < 0 ? T.STONE_L : T.STONE, rect(s * 2.4 - 0.5, -10, s * 2.4 + 0.5, -6.8), 0.2);
-  for (let i = 0; i < 9; i++) shape(p, 7, i % 2 ? T.STONE : T.STONE_L, rect(-1.3 - i * 0.14, -6 + i * 0.95, 1.3 + i * 0.14, -5 + i * 0.95), 0.14);
-  p.group(); for (const [x, h] of [[-5.4, 3.4], [-4, 5], [4, 4.2], [5.4, 2]]) column(p, x, -6.2, 0.8, h, MAT.stone);
+  for (const s of [-1, 1]) shape(p, 5, s < 0 ? T.STONE_L : T.STONE, rect(s * 2.4 - 0.5, -10, s * 2.4 + 0.5, -6.8), 0.2); });
+  p.group(); for (const [x, h] of [[-5.4, 3.4], [-4, 5], [4, 4.2], [5.4, 2]]) column(p, x, -6.2, 0.8, h, MAT.stone); }, 1);
+  p.panel(0, 2.6, () => { for (let i = 0; i < 9; i++) shape(p, 7, i % 2 ? T.STONE : T.STONE_L, rect(-1.3 - i * 0.14, -6 + i * 0.95, 1.3 + i * 0.14, -5 + i * 0.95), 0.14); }, { front: true, near: 3 });
   ruinWall(p, -15, -10, 3, 2.8, MAT.stone, { ivy: true }); ruinWall(p, 9, 14, 3.2, 2.6, MAT.stone, { fall: true }); rubble(p, 0, 4, 9, 8);
 }
 
 function dunharrow(p) {
   // Terrasse über dem Hargtal: eine Felsstufe, darauf das Firienfeld. Die Berge dahinter macht das Gelände.
   hillStone(p, 3690, 1728);
-  cliff(p, [[-24, 3.4], [-21, 0.6], [-18.4, -1.4], [-16.8, -5.4], [-13.6, -7.2], [-7, -7], [0, -7.6], [7, -7], [13.4, -7.4], [17, -5], [19.6, -2.2], [24, -0.4], [26, 3.4]], 4);
-  p.group(); p.add(0, T.GRASS, chaikin([[-16.6, -6], [-12, -9.8], [-4, -12], [6, -12.2], [14, -10], [17.4, -5.4], [12.6, -6.8], [6, -6.4], [-1, -7], [-7, -6.4], [-13, -6.6]], 2), fx({ feather: 1.4 }));
-  for (const [x, y, r] of [[-7, -8.4, 0], [-3.4, -8.8, 1], [0.4, -9, 0], [4.4, -8.6, 1], [8, -8.2, 0]]) house(p, x, y, 2, 0.5, MAT.white, r ? ROOF.green : MAT.white, { gable: true, rh: 1.8, win: 0, door: 0 });
-  path(p, [[-11, 4], [11, 2], [-9, -0.4], [9, -2.6], [-6, -4.6], [5, -6.4], [0, -8]], 1.2, 0.6);
-  p.group(); for (const [x, y] of [[11.6, 2], [-9.8, -0.6], [9.8, -3], [-6.8, -5]]) { shape(p, 0, T.STONE, chaikin([[x - 0.7, y], [x - 0.6, y - 1.6], [x - 0.3, y - 2.5], [x + 0.3, y - 2.5], [x + 0.6, y - 1.6], [x + 0.7, y]], 1), 0.18); }
+  p.card(0, 1, () => cliff(p, [[-24, 3.4], [-21, 0.6], [-18.4, -1.4], [-16.8, -5.4], [-13.6, -7.2], [-7, -7], [0, -7.6], [7, -7], [13.4, -7.4], [17, -5], [19.6, -2.2], [24, -0.4], [26, 3.4]], 4), { slim: 0.8 });
+  p.on(9.6, () => { p.flat(() => p.add(0, T.GRASS, chaikin([[-16.6, -6], [-12, -9.8], [-4, -12], [6, -12.2], [14, -10], [17.4, -5.4], [12.6, -6.8], [6, -6.4], [-1, -7], [-7, -6.4], [-13, -6.6]], 2), fx({ feather: 1.4 })));
+  for (const [x, y, r] of [[-7, -8.4, 0], [-3.4, -8.8, 1], [0.4, -9, 0], [4.4, -8.6, 1], [8, -8.2, 0]]) house(p, x, y, 2, 0.5, MAT.white, r ? ROOF.green : MAT.white, { gable: true, rh: 1.8, win: 0, door: 0 }); }, 2);
+  p.panel(0, 1, () => { path(p, [[-11, 4], [11, 2], [-9, -0.4], [9, -2.6], [-6, -4.6], [5, -6.4], [0, -8]], 1.2, 0.6);
+  p.group(); for (const [x, y] of [[11.6, 2], [-9.8, -0.6], [9.8, -3], [-6.8, -5]]) { shape(p, 0, T.STONE, chaikin([[x - 0.7, y], [x - 0.6, y - 1.6], [x - 0.3, y - 2.5], [x + 0.3, y - 2.5], [x + 0.6, y - 1.6], [x + 0.7, y]], 1), 0.18); } }, { front: true, near: 0.5, d: 1, z: 0 });
 }
 
 /** Das Dunkle Tor: eine Schlucht im Fuß des Dwimorbergs, davor die Reihe der Steine. */
@@ -440,11 +454,12 @@ function ghostGate(p) {
   const dim = (tone, ring, a) => p.add(1, tone, ring, fx({ soft: true, a }));
   p.stone = { l: T.ROCK_D, d: T.MORD_M, hi: T.ROCK_M };
   // Schlucht im Fuß des Berges: zwei niedrige Felsnasen, dahinter steigt das Gelände von selbst an
-  p.group(); p.add(0, T.HATCH, blob(0, -11.4, 11, 8.4, 26, p.rng, 0.14), fx({ feather: 4, a: 0.72 })); // dunkler Hang statt der hellen Lichtung um den Ort
-  p.group(); p.add(0, T.INK, [[-5.8, 3], [-5, -5], [-3, -10.4], [-0.6, -14.6], [1.6, -11.4], [4.4, -6.4], [5.6, 3]], fx({ feather: 0.7 }));
-  cliff(p, [[-19, 3.8], [-16.4, 0.4], [-13.4, -2.4], [-11, -6.6], [-7.8, -9.4], [-5.4, -13], [-3.4, -10.8], [-3, -6.4], [-4.4, -3], [-4.8, 3.2]], -8.6);
-  cliff(p, [[20, 3.8], [16.6, 1], [14.4, -3], [10.6, -5.4], [8.2, -9.2], [5, -11.4], [2.8, -9.6], [2.8, -6], [4.4, -3], [4.8, 3.2]], 7);
-  p.group(); // Tor aus drei Blöcken, dahinter nur fahler Schein
+  p.more(() => p.card(0, 0.6, () => cliff(p, [[-9, 3.4], [-7, -3], [-4.4, -8.6], [-1, -12.4], [2.4, -10.6], [5.6, -7.4], [7.6, -2], [9, 3.4]], 1.4))); // von hinten nur Berg
+  p.south(() => { p.group(); p.add(0, T.HATCH, blob(0, -11.4, 11, 8.4, 26, p.rng, 0.14), fx({ feather: 4, a: 0.72 })); // dunkler Hang statt der hellen Lichtung um den Ort
+  p.group(); p.add(0, T.INK, [[-5.8, 3], [-5, -5], [-3, -10.4], [-0.6, -14.6], [1.6, -11.4], [4.4, -6.4], [5.6, 3]], fx({ feather: 0.7 })); });
+  p.card(-11, 2, () => cliff(p, [[-19, 3.8], [-16.4, 0.4], [-13.4, -2.4], [-11, -6.6], [-7.8, -9.4], [-5.4, -13], [-3.4, -10.8], [-3, -6.4], [-4.4, -3], [-4.8, 3.2]], -8.6), { slim: 0.8 });
+  p.card(11, 2, () => cliff(p, [[20, 3.8], [16.6, 1], [14.4, -3], [10.6, -5.4], [8.2, -9.2], [5, -11.4], [2.8, -9.6], [2.8, -6], [4.4, -3], [4.8, 3.2]], 7), { slim: 0.8 });
+  p.panel(0, 2.6, () => { p.group(); // Tor aus drei Blöcken, dahinter nur fahler Schein
   shape(p, 0, T.ROCK_D, [[-3.9, 2.4], [-3.5, -7.4], [-2, -7.4], [-2.2, 2.4]], 0.24); shape(p, 0, T.MORD_M, [[2.2, 2.4], [2, -7.4], [3.5, -7.4], [3.9, 2.4]], 0.24);
   shape(p, 2, T.ROCK_D, [[-4.5, -7], [-4.2, -9.4], [0.2, -10.2], [4.3, -9.2], [4.5, -7]], 0.24); p.add(4, T.ROCK_M, [[-4.1, -8.8], [0.2, -9.8], [4, -8.8], [0.2, -9.2]]);
   p.add(4, T.INK, [[-2.2, 2.4], [-2, -7], [2, -7], [2.2, 2.4]]);
@@ -455,7 +470,7 @@ function ghostGate(p) {
   for (const [x, y, s] of [[-1.1, 1.8, 0.8], [1, 2, 0.84], [0, 3.4, 1.05]]) {
     p.add(0, T.GHOST, chaikin([[x - 1.05 * s, y], [x - 0.8 * s, y - 2.4 * s], [x - 0.42 * s, y - 3.4 * s], [x, y - 3.9 * s], [x + 0.42 * s, y - 3.4 * s], [x + 0.8 * s, y - 2.4 * s], [x + 1.05 * s, y]], 1), fade);
     line(p, 1, T.GHOST, [[x + 0.95 * s, y], [x + 1.05 * s, y - 5.4 * s]], 0.14);
-  }
+  } }, { front: true, near: 0.5 });
   p.group(); // die Steine am Weg, alt und schief
   for (const [i, k] of [0, 0.3, 0.62, 1].entries()) for (const s of [-1, 1]) {
     const x = s * lerp(3.6, 9.6, k), y = lerp(2.8, 6, k), h = lerp(1.8, 3.4, k) * (0.8 + p.rng() * 0.4), w = h * 0.3, t = (p.rng() - 0.5) * 0.8;
@@ -481,13 +496,15 @@ function hennethAnnun(p) {
 function cairAndros(p) {
   water(p, [], 0, 0, 1, 1); // keine eigene Wasserfläche, siehe shore.js
   const hull = chaikin([[-1.4, -24], [1.6, -19], [5.6, -12], [8.6, -3], [9, 6], [7.4, 14], [4.4, 20], [2, 20.6], [-2.6, 15], [-6.4, 7], [-7.6, -2], [-6, -11], [-3.4, -19]], 2);
-  p.group(); // Brandung, Felssockel, Wiese
+  p.flat(() => { p.group(); // Brandung, Felssockel, Wiese
   p.add(0, T.WATER_L, offset(hull, 1.1), fx({ a: 0.55, feather: 1 }));
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) line(p, 1, T.FOAM, [[-1.4 + s * (0.8 + i * 1.1), -25 + i * 1.6], [-1.2 + s * (3.6 + i * 1.2), -19 + i * 2.2], [-0.6 + s * (6 + i), -13 + i * 2.6]], 0.28, 0.06);
-  shape(p, 2, T.ROCK_M, hull.map(([x, y]) => [x, y + 2.2]), 0.3);
+  });
+  p.more(() => p.shelf(hull, 2.2, T.ROCK_M, T.HILL_D));
+  p.south(() => { shape(p, 2, T.ROCK_M, hull.map(([x, y]) => [x, y + 2.2]), 0.3);
   p.add(4, T.ROCK_D, clip(hull.map(([x, y]) => [x, y + 2.2]), 2, 24, 0, -24));
   for (let i = 0; i < hull.length; i += 2) { const [x, y] = hull[i]; if (y > -12) line(p, 5, T.HATCH, [[x, y - 0.4], [x + 0.2, y + 1.9]], 0.2, 0.08); }
-  p.add(6, T.HILL_D, hull); p.add(7, T.HILL_M, offset(hull, -0.7).map(([x, y]) => [x - 0.3, y - 0.2]));
+  }); p.flat(() => { p.add(6, T.HILL_D, hull); p.add(7, T.HILL_M, offset(hull, -0.7).map(([x, y]) => [x - 0.3, y - 0.2])); });
   cliff(p, [[-3.4, -16.4], [-2.4, -21.6], [-1.2, -26.4], [0.2, -22.6], [2.4, -19], [3.4, -15.6], [0, -14.6]], -0.6); // Bug
   cliff(p, [[-5.2, -11.6], [-4.4, -15.4], [-2.6, -17.6], [-0.6, -15], [1.6, -16.2], [4.6, -11.8], [0, -10.6]], -1.6);
   for (const [x, y, h] of [[3.6, -9.6, 5], [-4.4, -8.4, 4.6], [5.8, -6, 4.4]]) nature(p, "tree_leaf_1", x, y, h * 0.8, h);
@@ -497,9 +514,9 @@ function cairAndros(p) {
   tower(p, 0.6, -1.6, 3, 8.4, MAT.white, { lit: true, flag: T.INK });
   wall(p, -5.6, 6.8, 3.4, 2.8, MAT.white, {});
   for (const x of [-5.6, 6.8]) tower(p, x, 3.8, 2, 4.8, MAT.white, {});
-  p.group(); opening(p, 0, 0.6, 3.4, 1.4, 1.9, T.BARK_D, false, T.WHITE_D);
+  p.panel(0.6, 3.4, () => { p.group(); opening(p, 0, 0.6, 3.4, 1.4, 1.9, T.BARK_D, false, T.WHITE_D); }, { front: true, near: 0.4 });
   for (const [x, y, h] of [[-3.6, 10, 5], [5.4, 9, 4.6], [-0.6, 14, 5.2], [3.8, 15.6, 5], [1.8, 19, 4]]) nature(p, "tree_leaf_2", x, y, h * 0.8, h); // Heck
-  p.group(); shape(p, 0, T.BARK, [[7.6, 11], [12.6, 11.4], [12.6, 12.2], [7.6, 12]], 0.16); for (const x of [9.4, 12.2]) line(p, 0, T.BARK_D, [[x, 11.6], [x, 13.4]], 0.4); // Steg
+  p.flat(() => { p.group(); shape(p, 0, T.BARK, [[7.6, 11], [12.6, 11.4], [12.6, 12.2], [7.6, 12]], 0.16); }); p.south(() => { for (const x of [9.4, 12.2]) line(p, 0, T.BARK_D, [[x, 11.6], [x, 13.4]], 0.4); }); // Steg
   boat(p, 13, 14.6, 0.42);
   for (const [x, y] of [[-4.6, -21], [2.6, -23.4], [-8.4, -13]]) { p.group(); shape(p, 0, T.ROCK_M, blob(x, y, 0.8, 0.55, 8, p.rng, 0.25), 0.18); line(p, 2, T.FOAM, [[x - 1.3, y + 0.6], [x, y + 0.8], [x + 1.3, y + 0.5]], 0.2, 0.06); }
 }
@@ -547,7 +564,7 @@ function harlond(p) {
 
 /** Schlüssel: Bild aus dem Export oder englischer Name eines Ortes, der sonst eine Standard-Zeichnung hätte. */
 export const PLACES = {
-  landmark_minas_tirith: { draw: minasTirith, scale: 0.85, up: 49, down: 9 },
+  landmark_minas_tirith: { draw: minasTirith, plan: 0.32, scale: 0.85, up: 49, down: 9 },
   landmark_osgiliath: { draw: osgiliath, scale: 0.58, up: 14, down: 7 },
   landmark_argonath: { draw: argonath, scale: 0.8, up: 29, down: 7 },
   landmark_dol_amroth: { draw: dolAmroth, scale: 0.85, up: 32, down: 10 },
@@ -559,7 +576,7 @@ export const PLACES = {
   closeup_entmoot: { draw: entmoot, scale: 0.8, up: 34, down: 13, half: 33 },
   icon_ruin: { draw: eorlsMound, scale: 0.6, up: 15, down: 5 },
   icon_harbor_ship: { draw: harlond, scale: 0.55, up: 9, down: 9 },
-  closeup_henneth_annun: { draw: hennethAnnun, scale: 0.55, up: 18, down: 8 },
+  closeup_henneth_annun: { rocky: true, draw: hennethAnnun, scale: 0.55, up: 18, down: 8 },
   "Aldburg": { draw: rohanTown, scale: 0.62, up: 14, down: 6 },
   "Dunharrow": { draw: dunharrow, scale: 0.62, up: 13, down: 6 },
   "Erech": { draw: erech, scale: 0.62, up: 13, down: 6 },

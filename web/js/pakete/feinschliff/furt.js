@@ -91,6 +91,7 @@ function voussoirs(p, x, y, r, d, a0, a1, n) {
 /** Flache Stelle im Anduin am Waldweg. Stromauf stehen Widerlager und Pfeilerstumpf der verschwundenen Brücke. */
 export function brokenBridgeFord(p) {
   const wet = fx({ a: 0.62 }), worn = fx({ a: 0.72 }), under = fx({ a: 0.55 });
+  p.flat(() => { // alles bis zu den Radspuren liegt am Boden
   // ausgefahrene Ufer, der Weg wird zum Wasser hin breit
   p.group();
   p.add(0, T.SAND_D, chaikin([[-7.6, -0.5], [-4.4, -1.1], [-2.0, -1.9], [-0.6, -1.7], [-1.4, 2.3], [-3.0, 2.0], [-4.8, 0.9], [-7.4, 0.4]], 2), worn);
@@ -113,6 +114,7 @@ export function brokenBridgeFord(p) {
   for (const [x, y, l] of [[0.9, -1.35, 0.8], [-0.4, 1.35, 1.1], [0.3, 1.9, 0.7], [-1.7, 1.2, 0.6], [1.5, 1.2, 0.8], [1.3, -2.1, 0.6]]) line(p, 4, T.FOAM, [[x + l, y - 0.15], [x, y + 0.06], [x - l, y + 0.02]], 0.05, 0.15);
   // Radspuren am Ufer
   for (const l of [[[-7.4, -0.3], [-5.4, -0.4], [-3.8, -0.8]], [[-7.2, 0.2], [-5.2, 0.35], [-3.6, 0.9]], [[7.6, 0.6], [5.4, 0.1], [3.8, -0.4]], [[7.4, 1.0], [5.2, 0.8], [3.4, 1.3]]]) line(p, 1, T.HATCH, l, 0.18, 0.1);
+  });
 
   // Brücke: Westliches Widerlager mit dem Ansatz des ersten Bogens
   dryWall(p, [-7.4, -2.0], [-2.3, -2.3], [0.5, 1.3, 2.0, 2.7, 2.9, 2.8]);

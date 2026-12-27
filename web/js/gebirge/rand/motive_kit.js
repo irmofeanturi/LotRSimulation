@@ -4,7 +4,7 @@
  * Gesichter gibt es nicht, Haltung und Umriss tragen.
  */
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { TAU, cliff, line, oval, shape } from "../../hires_kit.js";
+import { TAU, cliff, line, oval, passOn, shape } from "../../hires_kit.js";
 
 export const SOFT = fx({ soft: true, a: 0.75 }), FAINT = fx({ soft: true, a: 0.45 }), GLEAM = fx({ soft: true, a: 0.9 }), THIN = fx({ a: 0.55 }), VEIL = fx({ a: 0.3 });
 export const GREY = { l: T.STONE, d: T.ROCK_D, hi: T.STONE_L }, WARM = { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L };
@@ -35,7 +35,7 @@ export function gleam(p, x, y, rx, ry) { p.group(); p.add(0, T.GLOW, oval(x, y, 
 /** Farbe des Hangs unter dem Motiv, außerhalb der Gebirge die eigene Palette. */
 export const hang = (p, m = GREY) => p.stone ?? m;
 /** Derselbe Stift, versetzt und skaliert um den Nullpunkt: Teile eines Motivs rücken an ihren Hang. */
-export const versetzt = (p, dx, dy, k = 1) => ({ rng: () => p.rng(), stone: p.stone, range: p.range, shore: p.shore, group() { p.group(); return this; }, add: (l, tone, ring, f) => p.add(l, tone, ring?.map(([x, y]) => [x * k + dx, y * k + dy]), f) });
+export const versetzt = (p, dx, dy, k = 1) => Object.assign(passOn({ rng: () => p.rng(), stone: p.stone, range: p.range, shore: p.shore, group() { p.group(); return this; }, add: (l, tone, ring, f) => p.add(l, tone, ring?.map(([x, y]) => [x * k + dx, y * k + dy]), f) }), { card: (x, y, f, o) => p.card(x * k + dx, y * k + dy, f, o), panel: (x, y, f, o) => p.panel(x * k + dx, y * k + dy, f, o), flat: (f, key) => p.flat(f, key) });
 /** Schuttfuß in Hangfarbe: weicher Boden und lose Steine, damit ein Motiv im Hang sitzt. */
 export function schutt(p, x, y, rx, n = 7, m = GREY, r = 0.9) {
   const s = hang(p, m);

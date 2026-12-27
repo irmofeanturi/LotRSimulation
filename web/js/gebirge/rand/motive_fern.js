@@ -202,6 +202,9 @@ export function karawane(p) {
 
 /** Wasserfall in mehreren Stufen, im Nebelwald der Gelben Berge. */
 export function nebelfall(p) {
+  p.card(0, 1, () => nebelfallArt(p)); // ein Fall ist eine stehende Wand aus Wasser
+}
+function nebelfallArt(p) {
   waterfall(p, -1, -29.6, -19, 2.2); p.group(); shape(p, 0, T.WATER, smooth([[-4.6, -18.4], [-1, -19.4], [3.4, -18.6], [2, -17.2], [-3, -17]], 2), 0.16); waterfall(p, 0.8, -17.8, -8.4, 3); p.group(); shape(p, 0, T.WATER, smooth([[-5, -7.8], [0, -9], [6.4, -8], [4.4, -6], [-3, -5.8]], 2), 0.16); waterfall(p, -0.8, -6.8, 0, 3.8); p.group(); shape(p, 0, T.WATER, smooth([[-9, 0.8], [-2, -1], [6, -0.8], [10, 1.4], [3, 3], [-6, 2.8]], 2), 0.2);
   for (const [x, y, k, s] of [[-12, -4, 1.1, 1], [12, -3.4, 1, -1], [-10.4, -14, 0.9, 1], [10.4, -13, 0.9, -1], [-7, -23, 0.7, 1], [7.4, -23.6, 0.7, -1], [-13, 1.8, 1.2, 1], [13, 1.8, 1.1, -1]]) { // Baumfarne
     p.group(); if (k > 0.75) shape(p, 0, T.BARK_D, limb([[x, y, 1 * k], [x + 0.3 * s, y - 3.4 * k, 0.7 * k]]), 0.12); const X = x + 0.3 * s, Y = y - 3.4 * k;

@@ -1,6 +1,6 @@
 /** Runde 2: neue Entdeckungen dort, wo zwischen den Orten noch nichts war. Zeilenformat wie in nah_west.js und nah_ost.js. */
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { line, oval, rect, shape } from "../../hires_kit.js";
+import { line, oval, passOn, rect, shape } from "../../hires_kit.js";
 import { axe, beast, bird, blades, cask, crate, elb, fire, ground, human, lamp, limb, place, reek, rope, shade, shaft, snag, stone, stones, targe, zwerg } from "./nah_kit.js";
 import { farn, fels, fichte, stamm } from "./nah_bau.js";
 import { pilz } from "./nah_ost.js";
@@ -46,7 +46,7 @@ function eilmarsch(p) { // Dáins Zwerge gönnen sich eine kurze Rast: große Pa
   fire(p, -4, 1.6, 1.2); zwerg(p, -8.6, 2.2, 1.05, 1, { pose: "sit", coat: T.STONE, beard: T.STONE }); zwerg(p, 0.8, 2.4, 1.05, -1, { pose: "sit", coat: T.ROOF_RD, beard: T.BARK }); targe(p, -13, 1.4, 2, T.ROOF_BD, 0.9, T.GOLD_D); targe(p, 5.4, 2, 1.9, T.TOWER_M, 0.9, T.STONE_L); hacke(9, 3, 6, 1.35); stones(p, 15, 2.6, 4, 6, 0.8); blades(p, 0, 3.6, 20, 0.5, 14, 1.1);
 }
 function faelle(q) { // der Eilend fällt aus dem See: Felsstufe, Gischt, daneben Treppe und Träger mit einem Boot
-  const p = { rng: q.rng, group: () => q.group(), add: (l, tone, ring, f) => q.add(l, tone, ring.map(([x, y]) => [Math.abs(x) <= 6.4 ? x * 1.8 : x + Math.sign(x) * 5.1, y]), f) }; // der Fall so breit wie der Fluss der Karte
+  const p = passOn({ rng: q.rng, group: () => q.group(), add: (l, tone, ring, f) => q.add(l, tone, ring.map(([x, y]) => [Math.abs(x) <= 6.4 ? x * 1.8 : x + Math.sign(x) * 5.1, y]), f) }); // der Fall so breit wie der Fluss der Karte
   p.group(); p.add(0, T.HILL_D, chaikin(blob(4, 2, 21, 5, 20, p.rng, 0.08), 2), FAINT); fels(p, [[-17, 5], [-16.6, -4], [-13, -7.4], [-6.4, -8], [-4.6, -7], [4.6, -7], [6.4, -8.2], [12, -7.4], [17, -4.4], [20, 1], [21, 5]], 8, { n: 10, tone: T.STONE, dark: T.ROCK_D, lit: T.STONE_L }); p.group(); shape(p, 0, T.WATER, chaikin([[-5, -7.4], [4.8, -7.4], [5.4, -1], [6.4, 5.4], [-6.4, 5.4], [-5.6, -1]], 1), 0.12); for (let i = 0; i < 15; i++) { const x = -4.6 + i * 0.66, y = -7 + p.rng() * 3; line(p, 2, i % 3 ? T.WATER_L : T.WHITE, [[x, y], [x * 1.12, y + 5 + p.rng() * 5]], 0.3, 0.12); } line(p, 3, T.WHITE, [[-5, -7.3], [4.8, -7.3]], 0.3);
   p.group(); for (let i = 0; i < 9; i++) p.add(0, T.FOAM, blob(-6.4 + i * 1.6, 5 + (i % 2) * 0.5, 1.7, 0.9, 10, p.rng, 0.2), HAZE); for (const [x, y, r] of [[-7, 5.6, 1.5], [-1, 6.4, 1.1], [7, 5.8, 1.6]]) stone(p, x, y, r); p.group(); p.add(0, T.FOAM, oval(0, 2.4, 9, 4, 18), FAINT);
   p.group(); for (let i = 0; i < 9; i++) shape(p, i, i % 2 ? T.STONE_L : T.WHITE_D, [[7.8 + i * 1.15, -7.6 + i * 1.4], [11.2 + i * 1.15, -7.6 + i * 1.4], [11.6 + i * 1.15, -6.3 + i * 1.4], [8.2 + i * 1.15, -6.3 + i * 1.4]], 0.12); // Treppe

@@ -29,6 +29,7 @@ const EDGE = 0.12;         // ab hier wird schon während der Bewegung nachbeste
 const PRELOAD_ZOOM = 1;    // vor dem Einblenden rechnen
 const MORE_ZOOM = [6.5, 7.1]; // Einzelbäume, Hügel und Felder zwischen den Objekten der Übersicht
 const LATE_ZOOM = [7.1, 7.7]; // Steine, Büsche und Gras kommen zuletzt dazu
+const CAST = { papier: 0.3, farbe: 0.42, nacht: 0.5 }; // Kraft der Schlagschatten
 const UPLOAD_BYTES = 2.5e6; // je Bild, solange der alte Ausschnitt noch alles Sichtbare zeigt
 
 const VS = `#version 300 es
@@ -36,9 +37,11 @@ layout(location=0) in vec2 a_pos;
 layout(location=1) in vec4 a_tone; // Ton, Stufe, Deckkraft, Abstand über dem Fuß
 uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
-layout(location=3) in vec2 a_ground; // Fuß auf der Karte: y, x in Viertel-Pixeln
+layout(location=3) in vec2 a_ground; // Fuß auf der Karte: y, x in Schritten von u_step
 layout(location=4) in float a_lift;
-layout(location=5) in float a_kind;  // 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden
+layout(location=5) in float a_kind;  // 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden, 3 liegt flach am Hang
+uniform float u_step;
+uniform float u_cast; // 1: Schlagschatten statt der Zeichnung
 ${DIR_GLSL}
 flat out float v_ground;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
@@ -53,13 +56,21 @@ void main() {
   v_col = texelFetch(u_pal, ivec2(int(a_tone.x), int(a_row)), 0) * u_alpha[int(a_tone.y)] * a_tone.z / 255.0;
   v_pos = vec3(a_pos + u_origin, a_tone.w / 40.0);
   v_ink = a_tone.x < 0.5 || abs(a_tone.x - 40.0) < 0.5 ? 1.0 : 0.0; // Kontur und Schraffur
-  v_mat = u_mat[int(a_tone.x)];
-  vec2 foot = a_ground.yx / 4.0 - 64.0, at = sheet(a_pos);
-  bool turned = u_dir.x < 0.99999;
-  if (a_kind > 0.5) at = turned ? sheet(foot) - vec2(0.0, a_lift / 8.0) + a_pos - vec2(foot.x, foot.y - a_lift / 8.0) : a_pos; // steht immer aufrecht
-  v_ground = a_kind > 1.5 || turned ? sheet((a_kind < 0.5 ? a_pos : foot) + u_origin).y : -1e5;
+  float mat = u_mat[int(a_tone.x)];
+  v_mat = mod(mat, 100.0);
+  if (abs(a_tone.x - 25.0) < 0.5) v_col *= 0.6; // der gezeichnete Schatten am Fuß, den Rest wirft die Sonne
+  float lift = a_lift / 8.0;
+  vec2 foot = a_ground.yx * u_step - 64.0, at = a_kind > 2.5 ? sheet(a_pos + vec2(0.0, lift)) - vec2(0.0, lift) : sheet(a_pos);
+  bool turned = u_dir.x < 0.99999, stands = a_kind > 0.5 && a_kind < 2.5;
+  if (stands) at = turned ? sheet(foot) - vec2(0.0, a_lift / 8.0) + a_pos - vec2(foot.x, foot.y - a_lift / 8.0) : a_pos; // steht immer aufrecht
+  v_ground = a_kind > 1.5 || turned ? sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y : -1e5;
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
-  if (turned && a_kind > 0.5) v_ground += max(0.0, a_pos.y - foot.y + a_lift / 8.0) + 1.5;
+  if (turned && stands) v_ground += max(0.0, a_pos.y - foot.y + a_lift / 8.0) + 1.5;
+  if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
+    float low = a_pos.y - foot.y + lift;
+    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x, max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
+    else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
+  }
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -71,6 +82,7 @@ flat in float v_mat;
 flat in float v_ground;
 uniform sampler2D u_image;
 uniform float u_terrain;
+uniform float u_shade; // über 0: Schattenbild, um diesen Faktor kleiner als die Karte
 out vec4 o_col;
 ${NOISE_TEX}
 ${GROUND_AT}
@@ -98,6 +110,12 @@ vec3 fine(vec3 c, vec2 p, float spot, float speck) {
 }
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
+  if (u_shade > 0.0) {
+    if (v_col.a < 0.3) discard;
+    if (u_terrain > 0.5 && v_ground > -9e4) { vec2 g = groundAt(ivec2(gl_FragCoord.xy * u_shade)); if (g.x - v_ground > 3.0 && g.y > 0.6) discard; }
+    o_col = vec4(min(1.0, v_col.a * 1.2) * foot);
+    return;
+  }
   vec4 rock = vec4(0.0);
   if (u_terrain > 0.5 && v_ground > -9e4) { // Der Berg davor verdeckt, der Boden darunter färbt ab
     vec2 g = groundAt(ivec2(gl_FragCoord.xy));
@@ -116,6 +134,69 @@ void main() {
   c = mix(c, rock.rgb * v_col.a, rock.a * (0.16 + 0.5 * smoothstep(1.6, 0.0, v_pos.z)));
   o_col = min(vec4(c, v_col.a), v_col.aaaa) * foot;
 }`;
+
+const SHADE = 2;            // das Schattenbild ist halb so groß
+const SHADE_FS = `#version 300 es
+precision mediump float;
+in vec2 v_uv;
+uniform sampler2D u_image;
+uniform vec2 u_texel;
+uniform float u_fade;
+out vec4 o_col;
+void main() { // weicher Rand
+  float a = texture(u_image, v_uv).a * 0.28;
+  for (int i = 0; i < 4; i++) {
+    vec2 d = vec2(i < 2 ? 1.0 : -1.0, i % 2 == 0 ? 1.0 : -1.0) * u_texel;
+    a += texture(u_image, v_uv + d * 0.8).a * 0.1 + texture(u_image, v_uv + d * 1.7).a * 0.08;
+  }
+  o_col = vec4(vec3(0.07, 0.075, 0.12), 1.0) * a * u_fade;
+}`;
+
+/** Bild, in das alle Schlagschatten zusammen gezeichnet werden. Wo sich zwei überdecken, wird es nicht dunkler. */
+function shadeImage(gl) {
+  const prog = program(gl, FADE_VS, SHADE_FS), empty = gl.createVertexArray(), fbo = gl.createFramebuffer(), tex = gl.createTexture();
+  const u = Object.fromEntries(["u_image", "u_texel", "u_fade"].map((k) => [k, gl.getUniformLocation(prog, k)]));
+  let w = 0, h = 0, back = null;
+  return {
+    begin() {
+      const W = Math.ceil(gl.drawingBufferWidth / SHADE), H = Math.ceil(gl.drawingBufferHeight / SHADE);
+      back = [gl.getParameter(gl.FRAMEBUFFER_BINDING), gl.getParameter(gl.VIEWPORT)];
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (W !== w || H !== h) {
+        [w, h] = [W, H];
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendEquation(gl.MAX);
+    },
+    end() {
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, back[0]);
+      gl.viewport(...back[1]);
+    },
+    /** Legt das fertige Bild auf die Karte. */
+    put(fade) {
+      gl.useProgram(prog);
+      gl.bindVertexArray(empty);
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(u.u_image, 7);
+      gl.uniform2f(u.u_texel, 1 / w, 1 / h);
+      gl.uniform1f(u.u_fade, fade);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    },
+    remove() { gl.deleteProgram(prog); gl.deleteVertexArray(empty); gl.deleteFramebuffer(fbo); gl.deleteTexture(tex); },
+  };
+}
 
 /** Legt das fertige Bild der Ebene als Ganzes durchscheinend auf die Karte. */
 const FADE_VS = `#version 300 es
@@ -379,7 +460,8 @@ export function initHiresLayer(map) {
     onAdd(_map, gl) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
-      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.shade = shadeImage(gl);
+      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain", "u_step", "u_cast", "u_shade"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
@@ -389,20 +471,38 @@ export function initHiresLayer(map) {
     },
     onRemove(_map, gl) {
       this.fade.remove();
+      this.shade.remove();
       gl.deleteTexture(this.palette);
       gl.deleteTexture(this.noise);
       this.front.remove();
       this.back.remove();
       gl.deleteProgram(this.prog);
     },
-    render(gl) {
-      const zoom = map.getZoom();
-      if (!mesh || zoom <= HIRES_MIN_ZOOM || appState.layers?.symbols === false) return;
+    hidden: () => !mesh || map.getZoom() <= HIRES_MIN_ZOOM || appState.layers?.symbols === false,
+    /** Vor der Karte entsteht das Schattenbild. Mitten im Bild müsste die Grafikkarte die halbfertige Karte zwischenspeichern, das kostet mehrere Millisekunden. */
+    prerender(gl) {
+      if (this.hidden()) return;
       gl.bindVertexArray(null);
       this.upload();
-      const shown = this.front.mesh;
-      const alpha = ramp(zoom, HIRES_MIN_ZOOM, HIRES_FULL_ZOOM);
+      this.shade.begin();
+      this.paint(gl, true);
+      this.shade.end();
+    },
+    render(gl) {
+      if (this.hidden() || !this.front.mesh) return;
+      const alpha = ramp(map.getZoom(), HIRES_MIN_ZOOM, HIRES_FULL_ZOOM);
       if (alpha < 1) this.fade.begin(); else this.fade.drop();
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.STENCIL_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      this.shade.put(CAST[appState.style] ?? 0.4);
+      this.paint(gl, false);
+      if (alpha < 1) this.fade.end(alpha);
+    },
+    paint(gl, cast) {
+      const zoom = map.getZoom(), shown = this.front.mesh;
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.front.vao);
       const c = map.getCanvas(); // nicht der Rahmen: map.project() rechnet mit der Größe der Leinwand
@@ -433,9 +533,11 @@ export function initHiresLayer(map) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(this.u.u_step, shown.step);
+      gl.uniform1f(this.u.u_cast, cast ? 1 : 0);
+      gl.uniform1f(this.u.u_shade, cast ? SHADE : 0);
       gl.drawElements(gl.TRIANGLES, shown.index.length, gl.UNSIGNED_INT, 0);
       gl.bindVertexArray(null);
-      if (alpha < 1) this.fade.end(alpha);
     },
     /** Bringt den neuesten Ausschnitt in den hinteren Puffer und tauscht, sobald alles da ist. */
     upload() {
@@ -507,7 +609,7 @@ export function initHiresLayer(map) {
     } else if (data.type === "built") {
       // Auch ein schon überholter Ausschnitt zeigt beim Schieben mehr als der alte
       if (mesh && data.id < mesh.id) return;
-      mesh = { id: data.id, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
+      mesh = { id: data.id, step: data.step, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
       stats.features = data.features;
       stats.triangles = mesh.index.length / 3;
       stats.ms = data.ms;
@@ -547,6 +649,10 @@ export function initHiresLayer(map) {
   worker.postMessage({ type: "init", origin: window.location.origin, peaks: beaconPeaks(appState.world), labels: appState.world?.labels, cities: appState.world?.cities });
   let turned = 0;
   map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
+  map.on("rotate", () => { // schon beim Drehen nachziehen, sobald der Hintergrund-Prozess frei ist
+    const off = Math.abs(((map.getBearing() - facing + 540) % 360 + 360) % 360 - 180);
+    if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo();
+  });
   map.on("rotateend", faceTo);
   map.on("moveend", faceTo);
   map.on("move", refresh);

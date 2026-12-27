@@ -69,6 +69,21 @@ Streu-Elemente der Stufe 5 und 6 nur in kleinen Ellipsen dort, wo man hinzoomt. 
 Teile einer Zeichnung, die am Bildschirm kleiner als ein Bildpunkt wären, lässt die Karte weg. Feines an einem Ort erscheint also von selbst erst nah dran.
 Schaukasten nur mit dem Neuen: `/bereich.html?area=<bereich>&neu`. Geprüft wird dabei trotzdem alles.
 
+## Zeichnungen aus jeder Richtung
+
+Die Karte lässt sich drehen. Von Süden entsteht jede Zeichnung wie bisher. Aus anderen Richtungen stellt `hires_space.js` ihre Teile neu auf: Jede Gruppe (`p.group()`) steht aufrecht an ihrem Platz im Grundriss, Boden und Wasser drehen sich mit der Karte. Meist reicht das. Wo nicht, helfen diese Werkzeuge am Stift:
+
+| Aufruf | Wirkung |
+|---|---|
+| `p.flat(f)` | liegt am Boden: Weg, Teich, Hof |
+| `p.card(x, y, f)` | steht aufrecht und sieht von allen Seiten ähnlich aus: Baum, Turm, Mensch |
+| `p.panel(x, y, f, { front })` | flache Wand oder Zaun, dreht sich weg. `front: true`: nur von vorn zu sehen, etwa ein Tor |
+| `p.on(z, f)` | steht auf etwas, das `z` hoch ist |
+| `p.hill(form, f)` | sitzt auf einem Hügel |
+
+Häuser, Mauerringe und Brücken mit echten Seiten kommen aus `hires_solids.js` (`gableHouse`, `wallRun`, `archBridge`). Wer einen Stift aus `add`, `group` und `rng` selbst baut, gibt ihn durch `passOn()` aus `hires_kit.js`.
+Prüfen: `/js/ansichten.html?name=<englischer Ortsname>` oder `?was=funde&name=<id>`.
+
 ## Benannte Orte (`places.js`)
 
 `PLACES` ordnet einem Bild aus dem Export oder dem englischen Namen eines Ortes eine Zeichnung zu. Orte ohne Eintrag haben eine Standard-Zeichnung aus `hires_places.js`. Ein Eintrag mit dem englischen Namen, etwa `"Bywater"`, ersetzt sie.
