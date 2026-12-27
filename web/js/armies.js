@@ -13,6 +13,7 @@
 import { appState } from "./bus.js";
 import { paintParts } from "./map_tokens.js";
 import { cssPxPerDataUnit, dataToLngLat } from "./proj.js";
+import { dirOf, turn } from "./view_dir.js";
 import { ringRadius, sizeAt as tokenSize } from "./map_groups.js";
 import { MUSTER } from "./film_times.js";
 
@@ -312,9 +313,9 @@ export function drawArmies(map, ctx, ratio, wide, high) {
   drawn = [];
   appState.armyBoxes = boxes; // Ortsnamen weichen aus (overlay_fx.js)
   if (!now.length) return;
-  // Die Karte ist weder gedreht noch geneigt: ein Bezugspunkt genügt
-  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = sizeAt(zoom), zero = map.project(dataToLngLat(0, 0));
-  const sx = (x) => zero.x + x * px, sy = (y) => zero.y + y * px;
+  // Die Karte ist gedreht, aber nie geneigt: Hier zählt nur die Ansicht, also dreht sich jeder Punkt mit
+  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing());
+  const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + turn(dir, x, y)[1] * px;
   const spots = (appState.sealSpots || []).map(({ lngLat, r }) => { const p = map.project(lngLat); return [p.x, p.y, r]; });
   ctx.save();
   // Zeichen der Reisenden liegen vor dem Heer
@@ -323,7 +324,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
   for (const [x, y, r] of spots) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2, true); }
   ctx.clip();
   const names = [], time = performance.now(), units = [];
-  const put = (x, y, kind, o) => units.push({ x: sx(x), y: sy(y), kind, tall: size * (o.flag ? BANNER : 1), pace: 0, facing: 1, lie: 0, uy: 0, ...o });
+  const put = (x, y, kind, o) => units.push({ x: sx(x, y), y: sy(x, y), kind, tall: size * (o.flag ? BANNER : 1), pace: 0, facing: 1, lie: 0, uy: 0, ...o });
   const walk = (a, s) => { // Schrittwechsel nach zurückgelegtem Weg, aber nie schneller als STEP_MS
     if (a.walked == null || (Math.abs(s - a.walked) * px > 9 * size && time - a.at > STEP_MS)) { a.stride = (a.stride || 0) + 1; a.walked = s; a.at = time; }
     return a.stride;
@@ -344,7 +345,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
     const calm = 1 - spread * 0.6;
     if (s * px > 14) {
       ctx.beginPath();
-      trail(a, s, (riders ? 26 : 24) * size, px).forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))));
+      trail(a, s, (riders ? 26 : 24) * size, px).forEach(([x, y], i) => (i ? ctx.lineTo(sx(x, y), sy(x, y)) : ctx.moveTo(sx(x, y), sy(x, y))));
       ctx.closePath();
       ctx.fillStyle = COLOR[a.kind]; ctx.globalAlpha = alpha * 0.42 * calm; ctx.fill();
       ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.globalAlpha = alpha * 0.55 * calm; ctx.stroke();
@@ -362,7 +363,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const side = flag ? 0 : (((j - (a.files - 1) / 2) * (riders ? 15 : 13) + (noise(seed + 9) - 0.5) * 3) * size) / px;
         const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 2 ? "troll" : a.kind;
         // Quer zum Weg, in der Senkrechten gestaucht, weil die Karte schräg von oben gezeichnet ist
-        put(q.x - q.uy * side, q.y + q.ux * side * 0.8, kind, { flag, pace: (stride + (seed % 2)) % 2, facing: way.ux < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: q.uy });
+        put(q.x - q.uy * side, q.y + q.ux * side * 0.8, kind, { flag, pace: (stride + (seed % 2)) % 2, facing: turn(dir, way.ux, way.uy)[0] < 0 ? -1 : 1, alpha: alpha * seen, battle, uy: turn(dir, q.ux, q.uy)[1] });
       }
       return units[units.length - 1];
     };

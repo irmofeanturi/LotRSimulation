@@ -5,7 +5,7 @@
  */
 
 import { appState, bus, EV } from "./bus.js";
-import { cssPxPerDataUnit, lngLatToData } from "./proj.js";
+import { DIR_GLSL, viewOf } from "./view_dir.js";
 import { bakeMoods, FIELD } from "./moods.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 
@@ -18,10 +18,13 @@ const on = () => appState.layers?.atmosphere !== false && appState.layers?.symbo
 
 const VS = `#version 300 es
 uniform vec4 u_box;
+${DIR_GLSL}
 out vec2 v_pos;
+out vec2 v_up; // aufrecht auf dem Schirm: Flocken fallen immer nach unten
 void main() {
   vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  v_pos = mix(u_box.xy, u_box.zw, q);
+  v_pos = unsheet(mix(u_box.xy, u_box.zw, q));
+  v_up = mix(u_box.xy, u_box.zw, q);
   gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, 0.0, 1.0);
 }`;
 const FIELD_AT = `vec2(${(FIELD.cell * FIELD.w).toFixed(1)}, ${(FIELD.cell * FIELD.h).toFixed(1)})`;
@@ -43,6 +46,7 @@ void main() {
 const AIR_FS = `#version 300 es
 precision highp float;
 in vec2 v_pos;
+in vec2 v_up;
 out vec4 o_col;
 ${NOISE_TEX}
 uniform sampler2D u_fog;
@@ -84,7 +88,7 @@ void main() {
     over(o_col, mix(fog.rgb, fog.rgb * vec3(0.42, 0.48, 0.62), u_look.z), fog.a * (0.1 + 0.72 * m));
   }
   float near = smoothstep(1.2, 3.2, u_px); // Teilchen erst in der Nähe
-  vec2 q = v_pos - u_mid;
+  vec2 q = v_up - u_mid;
   if (near > 0.0) {
     if (air.r > 0.02) {
       over(o_col, vec3(0.16, 0.14, 0.13), specks(q, 34.0, vec2(9.0, 7.0), 1.7, 0.6) * 0.6 * air.r * near);
@@ -125,14 +129,14 @@ export function initMoodLayer(map) {
   const field = bakeMoods(), look = () => LOOK[appState.style] ?? LOOK.farbe;
   /** Sichtbarer Ausschnitt, Maßstab und Einblendung: in der Übersicht zurückhaltend, ab etwa 2x voll. */
   const view = () => {
-    const c = map.getContainer(), s = cssPxPerDataUnit(map.getZoom()), [cx, cy] = lngLatToData(...map.getCenter().toArray()), hw = c.clientWidth / s / 2, hh = c.clientHeight / s / 2;
-    return { box: [cx - hw, cy - hh, cx + hw, cy + hh], mid: [cx, cy], s, fade: 0.5 + 0.5 * Math.min(1, Math.max(0, (s - 0.4) / 0.6)), w: c.clientWidth, h: c.clientHeight };
+    const v = viewOf(map);
+    return { ...v, fade: 0.5 + 0.5 * Math.min(1, Math.max(0, (v.s - 0.4) / 0.6)) };
   };
 
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
-      Object.assign(this, build(gl, LIGHT_FS, ["u_box", "u_noise", "u_light", "u_look"]));
+      Object.assign(this, build(gl, LIGHT_FS, ["u_box", "u_dir", "u_noise", "u_light", "u_look"]));
       this.noise = noiseTexture(gl);
       this.light = fieldTexture(gl, field.light);
     },
@@ -141,7 +145,7 @@ export function initMoodLayer(map) {
       if (!on()) return;
       const v = view(), l = look();
       gl.useProgram(this.prog); gl.bindVertexArray(this.vao);
-      gl.uniform4f(this.u.u_box, ...v.box);
+      gl.uniform4f(this.u.u_box, ...v.box); gl.uniform2f(this.u.u_dir, ...v.dir);
       gl.uniform3f(this.u.u_look, l.light, l.gray, v.fade);
       bind(gl, 0, this.light, this.u.u_light); bind(gl, 1, this.noise, this.u.u_noise);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND);
@@ -164,7 +168,7 @@ export function initMoodLayer(map) {
   const setup = () => {
     gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) return;
-    air = build(gl, AIR_FS, ["u_box", "u_noise", "u_fog", "u_air", "u_time", "u_px", "u_look", "u_mid"]);
+    air = build(gl, AIR_FS, ["u_box", "u_dir", "u_noise", "u_fog", "u_air", "u_time", "u_px", "u_look", "u_mid"]);
     noise = noiseTexture(gl); fog = fieldTexture(gl, field.fog); specks = fieldTexture(gl, field.air);
   };
   const draw = () => {
@@ -176,7 +180,7 @@ export function initMoodLayer(map) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     gl.useProgram(air.prog); gl.bindVertexArray(air.vao);
-    gl.uniform4f(air.u.u_box, ...v.box);
+    gl.uniform4f(air.u.u_box, ...v.box); gl.uniform2f(air.u.u_dir, ...v.dir);
     gl.uniform1f(air.u.u_time, clock);
     gl.uniform1f(air.u.u_px, v.s);
     gl.uniform4f(air.u.u_look, l.air, l.gray, l.night, v.fade);

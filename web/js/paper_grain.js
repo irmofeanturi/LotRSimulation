@@ -5,7 +5,7 @@
  */
 
 import { appState } from "./bus.js";
-import { cssPxPerDataUnit, lngLatToData } from "./proj.js";
+import { DIR_GLSL, viewOf } from "./view_dir.js";
 import { SHEET } from "./map_table.js";
 
 const LAYER_ID = "paper-grain";
@@ -54,10 +54,11 @@ export function noiseTexture(gl) {
 
 const VS = `#version 300 es
 uniform vec4 u_box; // sichtbarer Kartenausschnitt: links, oben, rechts, unten
+${DIR_GLSL}
 out vec2 v_pos;
 void main() {
   vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  v_pos = mix(u_box.xy, u_box.zw, q);
+  v_pos = unsheet(mix(u_box.xy, u_box.zw, q));
   gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -96,7 +97,7 @@ export function initPaperGrain(map) {
         gl.attachShader(this.prog, s);
       }
       gl.linkProgram(this.prog);
-      this.u = Object.fromEntries(["u_box", "u_sheet", "u_px", "u_strength"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_sheet", "u_px", "u_strength"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
     },
     onRemove(_map, gl) {
@@ -105,12 +106,11 @@ export function initPaperGrain(map) {
     },
     render(gl) {
       const c = map.getContainer();
-      const s = cssPxPerDataUnit(map.getZoom());
-      const [cx, cy] = lngLatToData(...map.getCenter().toArray());
-      const hw = c.clientWidth / s / 2, hh = c.clientHeight / s / 2;
+      const { s, box, dir } = viewOf(map);
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
-      gl.uniform4f(this.u.u_box, cx - hw, cy - hh, cx + hw, cy + hh);
+      gl.uniform4f(this.u.u_box, ...box);
+      gl.uniform2f(this.u.u_dir, ...dir);
       gl.uniform4f(this.u.u_sheet, ...SHEET);
       gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / c.clientWidth));
       gl.uniform1f(this.u.u_strength, STRENGTH[appState.style] ?? 1);

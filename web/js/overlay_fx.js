@@ -11,15 +11,17 @@
 import { drawArmies } from "./armies.js";
 import {
   dataToLngLat,
+  lngLatToData,
   mapZoomToKarteZoom,
   cssPxPerDataUnit,
   DATA_W,
   DATA_H,
 } from "./proj.js";
-import { BARAD_DUR_CROWN_DY } from "./hires_art.js";
+import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT } from "./hires_art.js";
 import { LAVA_RUNS } from "./hires_doom.js";
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
+import { dirOf, standing, turn } from "./view_dir.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
 const OVERVIEW_1X_CITIES = new Set([
@@ -165,9 +167,31 @@ function getPxPerData() {
   return (viewW || 1126) / 2210.0 * getCurrentKZoom();
 }
 
+/** Umgriff eines Kartenrechtecks auf dem Bildschirm, auch wenn die Karte gedreht ist. */
+function boxOnScreen([x0, y0, x1, y1]) {
+  const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((q) => projectData(...q)), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 function projectData(x, y) {
   const p = mapRef.project(dataToLngLat(x, y));
   return [p.x, p.y];
+}
+
+/** Schräge Namen drehen sich mit der Karte und bleiben von links lesbar. */
+function upright(angle) {
+  if (!angle) return angle;
+  const a = (((angle - mapRef.getBearing() + 90) % 180) + 180) % 180 - 90;
+  return Math.abs(a) < 2 ? 0 : a;
+}
+
+/** Flusslauf in der gedrehten Ansicht. Gemerkt, solange sich die Richtung nicht ändert. */
+const turnedRivers = new WeakMap();
+function turnedRiver(river, dir) {
+  if (dir[1] === 0 && dir[0] === 1) return river.pts;
+  let t = turnedRivers.get(river);
+  if (t?.dir[0] !== dir[0] || t.dir[1] !== dir[1]) turnedRivers.set(river, (t = { dir, pts: river.pts.map(([x, y]) => turn(dir, x, y)) }));
+  return t.pts;
 }
 
 function projectLngLat(ll) {
@@ -1029,8 +1053,7 @@ function isLngLatInView(ll, padPx = 90) {
 
 function isDataBoxInView(box1x, padPx = 50) {
   if (!mapRef || !box1x || viewW <= 0 || viewH <= 0) return false;
-  const [sx0, sy0] = projectData(box1x[0], box1x[1]);
-  const [sx1, sy1] = projectData(box1x[2], box1x[3]);
+  const [sx0, sy0, sx1, sy1] = boxOnScreen(box1x);
   const x0 = Math.min(sx0, sx1);
   const x1 = Math.max(sx0, sx1);
   const y0 = Math.min(sy0, sy1);
@@ -1144,8 +1167,7 @@ function syncAnimLoop() {
 // --- Zeichnen: Atmosphären-Effekte (unter den Labels) ---
 function drawTexturedCloud(sprite, box1x, alpha) {
   if (!sprite || alpha <= 0.005) return;
-  const [sx0, sy0] = projectData(box1x[0], box1x[1]);
-  const [sx1, sy1] = projectData(box1x[2], box1x[3]);
+  const [sx0, sy0, sx1, sy1] = boxOnScreen(box1x);
   const x = Math.min(sx0, sx1);
   const y = Math.min(sy0, sy1);
   const w = Math.abs(sx1 - sx0);
@@ -1405,7 +1427,8 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
   if (day > dEnd && eruptStrength <= 0.01) return;
 
   const vivid = style === "farbe" || style === "nacht";
-  const [sx, sy] = projectLngLat(vivid ? prepared.erLngLatFarbe : prepared.erLngLat);
+  const dir = dirOf(mapRef.getBearing()), upright = ([x, y]) => projectData(...standing(dir, DOOM_FOOT, x, y));
+  const [sx, sy] = upright(lngLatToData(...(vivid ? prepared.erLngLatFarbe : prepared.erLngLat)));
   const u = Math.max(0.55, pxPerData); // eine Einheit der Zeichnung in Bildschirm-Punkten
   if (sx < -90 * u || sx > viewW + 90 * u || sy < -90 * u || sy > viewH + 110 * u) return;
   const s = eruptStrength, ink = vivid ? 1 : 0.6, breath = breathe(now);
@@ -1437,7 +1460,7 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
   // Lava: Hitze wandert langsam in den gezeichneten Rinnen talwärts
   if (kZoom >= 1.4) {
     LAVA_RUNS.forEach(([path, w], n) => {
-      const line = path.map(([x, y]) => projectData(x, y));
+      const line = path.map(upright);
       ctx.beginPath();
       line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.lineCap = ctx.lineJoin = "round";
@@ -1583,7 +1606,7 @@ function drawEyeOfSauron(kZoom, now) {
   const cCore = eCols.glow_core || [255, 118, 36];
   const cAsh = eCols.ash || [74, 62, 58];
 
-  const [bdX, bdY] = projectLngLat(prepared.baradCrownLngLat);
+  const [bdX, bdY] = projectData(...standing(dirOf(mapRef.getBearing()), [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], ...prepared.baradCrown));
   const scaleZ = clamp(0.75 + kZoom * 0.28, 0.75, 1.75);
 
   if (eyeActiveState.kind === "extinction") {
@@ -2147,7 +2170,12 @@ function drawTypographyLayer(day, kZoom, style, lang) {
   function renderCity(c, forceMinZoom) {
     if (c.vanishAfterFall && day >= FALL_VANISH_DAY) return;
     if (kZoom < forceMinZoom) return;
-    const [sx, sy] = projectLngLat(c.lngLat);
+    let [sx, sy] = projectLngLat(c.lngLat);
+    const pivot = mapRef.getBearing() && appState.hiresStats?.pivots?.[c.nameDe];
+    if (pivot) { // die Zeichnung steht aufrecht auf ihrem Fuß, der Name bleibt an ihr
+      const unit = cssPxPerDataUnit(mapRef.getZoom()), [px, py] = projectLngLat(dataToLngLat(c.x + pivot[0], c.y + pivot[1]));
+      sx = px - pivot[0] * unit; sy = py - pivot[1] * unit;
+    }
     if (sx < -120 || sx > viewW + 120 || sy < -60 || sy > viewH + 60) return;
 
     const txt = lang === "en" ? c.nameEn : c.nameDe;
@@ -2238,7 +2266,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
     const px = cssPxPerDataUnit(mapRef.getZoom());
-    const { pts, spots } = river, track = sz * 0.1;
+    const { spots } = river, track = sz * 0.1, dir2 = dirOf(mapRef.getBearing()), pts = turnedRiver(river, dir2);
     const widths = [...text].map((ch) => ctx.measureText(ch).width + track), total = widths.reduce((a, b) => a + b, 0);
     const soft = Math.max(1, Math.round((sz * 0.9) / px / LABEL_PITCH));
     const at = (t) => { // geglätteter Punkt auf dem Lauf
@@ -2253,7 +2281,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     };
     for (const s of spots) {
       if (px < s.minPx) continue;
-      const [mx, my] = projectLngLat(dataToLngLat(...pts[s.at]));
+      const [mx, my] = projectLngLat(dataToLngLat(...river.pts[s.at]));
       if (mx < -total || mx > viewW + total || my < -total || my > viewH + total) continue;
       const step = 1 / (px * LABEL_PITCH), back = at(s.at - total * 0.5 * step), ahead = at(s.at + total * 0.5 * step);
       const dir = ahead[0] < back[0] || (Math.abs(ahead[0] - back[0]) < 0.15 * Math.abs(ahead[1] - back[1]) && ahead[1] > back[1]) ? -1 : 1; // immer von links lesbar
@@ -2370,7 +2398,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       fontSize: sz,
       fg,
       halo,
-      angleDeg: spot?.[2] ?? lb.angle,
+      angleDeg: upright(spot?.[2] ?? lb.angle),
       curve: lb.curve,
       tracking: track,
       align: "center",
@@ -2495,10 +2523,9 @@ function drawFrame() {
   // 2. Messerscharfe Typografie (oberste Ebene, 0 Überlappungen, keine City-Icons!)
   // Die Schrift endet am gedruckten Rahmen, nicht auf dem Tisch
   ctx.save();
-  const [ax, ay] = projectLngLat(dataToLngLat(0, 0));
-  const [bx, by] = projectLngLat(dataToLngLat(DATA_W, DATA_H));
   ctx.beginPath();
-  ctx.rect(ax, ay, bx - ax, by - ay);
+  for (const [x, y] of [[0, 0], [DATA_W, 0], [DATA_W, DATA_H], [0, DATA_H]]) ctx.lineTo(...projectData(x, y));
+  ctx.closePath();
   ctx.clip();
   drawTypographyLayer(day, kZoom, style, lang);
   ctx.restore();

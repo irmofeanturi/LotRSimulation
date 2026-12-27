@@ -6,6 +6,7 @@
 
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, DATA_H, DATA_PER_WORLD, DATA_W, lngLatToData } from "./proj.js";
+import { DIR_GLSL, viewOf } from "./view_dir.js";
 import { FINE_GLSL } from "./hires_fine.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 
@@ -27,10 +28,11 @@ async function landImage() {
 
 const VS = `#version 300 es
 uniform vec4 u_box;
+${DIR_GLSL}
 out vec2 v_pos;
 void main() {
   vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  v_pos = mix(u_box.xy, u_box.zw, q);
+  v_pos = unsheet(mix(u_box.xy, u_box.zw, q));
   gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -39,6 +41,7 @@ in vec2 v_pos;
 out vec4 o_col;
 ${NOISE_TEX}
 ${FINE_GLSL}
+${DIR_GLSL}
 uniform sampler2D u_land;
 uniform float u_fade;
 uniform float u_night;
@@ -71,16 +74,17 @@ float pebble(vec2 p, float cell) {
   return (1.0 - smoothstep(0.75, 1.15, length(q))) * (-0.25 - q.y) * smoothstep(9.0, 18.0, cell * u_px);
 }
 void main() {
+  vec2 up = sheet(v_pos); // Gras und Steine stehen aufrecht, auch wenn die Karte gedreht ist
   vec3 col = texture(u_land, (v_pos - vec2(${LAND_AT.map((v) => v.toFixed(1)).join(", ")})) / ${LAND_SPAN.toFixed(1)}).rgb;
   float lum = dot(col, vec3(0.3, 0.59, 0.11)), dg = col.g - col.r;
   float meadow = smoothstep(-0.14, -0.02, dg) * smoothstep(0.22, 0.36, lum) * (1.0 - smoothstep(0.52, 0.66, col.b));
   float lush = smoothstep(-0.02, 0.08, dg) * meadow;
   float e = 1.1, h = land(v_pos), slope = (land(v_pos + vec2(e, e * 0.8)) - h) / e;       // positiv: Hang schaut zum Licht
   float shade = clamp(slope * 1.3, -0.15, 0.11);
-  float strokes = smoothstep(0.035, 0.12, -slope) * hatch(v_pos, 0.62, 0.9, 0.07) * 0.13;
-  float tufts = meadow < 0.05 ? 0.0 : max(grass(v_pos, 1.5, 1.06 - 0.26 * meadow), grass(v_pos + 40.3, 2.4, 1.12 - 0.24 * meadow)) * 0.3;
-  tufts = max(tufts, meadow < 0.05 ? 0.0 : grass(v_pos + 11.7, 0.8, 1.02 - 0.3 * meadow) * 0.2);                 // kurzer Rasen, nur ganz nah
-  float grit = pebble(v_pos, 1.1) * mix(0.16, 0.09, meadow);
+  float strokes = smoothstep(0.035, 0.12, -slope) * hatch(up, 0.62, 0.9, 0.07) * 0.13;
+  float tufts = meadow < 0.05 ? 0.0 : max(grass(up, 1.5, 1.06 - 0.26 * meadow), grass(up + 40.3, 2.4, 1.12 - 0.24 * meadow)) * 0.3;
+  tufts = max(tufts, meadow < 0.05 ? 0.0 : grass(up + 11.7, 0.8, 1.02 - 0.3 * meadow) * 0.2);                 // kurzer Rasen, nur ganz nah
+  float grit = pebble(up, 1.1) * mix(0.16, 0.09, meadow);
   float fleck = (noise(v_pos * 1.7) - 0.5) * 0.05 + (noise(v_pos * 0.31 + 11.0) - 0.5) * 0.06;
   vec3 warm = (vec3(0.03, 0.004, -0.03) * (noise(v_pos / 17.0 + 5.0) - 0.45) * 2.0 - vec3(0.004, 0.026, 0.012) * lush) * meadow; // trockene und saftige Stellen
   // Bei Nacht ist der Boden fast schwarz: Wellen kräftiger, Gras fängt Mondlicht statt Schatten zu werfen
@@ -116,7 +120,7 @@ export function initGroundLayer(map) {
         gl.attachShader(this.prog, s);
       }
       gl.linkProgram(this.prog);
-      this.u = Object.fromEntries(["u_box", "u_px", "u_fade", "u_noise", "u_land", "u_night"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_px", "u_fade", "u_noise", "u_land", "u_night"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       this.noise = noiseTexture(gl);
     },
@@ -125,10 +129,11 @@ export function initGroundLayer(map) {
       const s = cssPxPerDataUnit(map.getZoom()), fade = Math.min(1, Math.max(0, (s - 0.75) / 0.6));
       if (!fade || !land) return;
       this.land ??= landTexture(gl, land);
-      const c = map.getContainer(), [cx, cy] = lngLatToData(...map.getCenter().toArray()), hw = c.clientWidth / s / 2, hh = c.clientHeight / s / 2;
+      const c = map.getContainer(), { box, dir } = viewOf(map);
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
-      gl.uniform4f(this.u.u_box, cx - hw, cy - hh, cx + hw, cy + hh);
+      gl.uniform4f(this.u.u_box, ...box);
+      gl.uniform2f(this.u.u_dir, ...dir);
       gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / c.clientWidth));
       gl.uniform1f(this.u.u_fade, fade);
       gl.uniform1f(this.u.u_night, appState.style === "nacht" ? 1 : 0);

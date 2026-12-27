@@ -48,6 +48,7 @@ import { initHiresLayer } from "./hires_layer.js";
 import { ARMY_UNITS, hitArmy } from "./armies.js";
 import { STAGE_ZOOM } from "./hires_details.js";
 import { TABLE_BOUNDS, SHEET, boundsOf } from "./map_table.js";
+import { initViewCompass } from "./view_compass.js";
 
 const BATTLE_ACTIVE_BEFORE_DAYS = 1.5;
 const BATTLE_ACTIVE_AFTER_DAYS = 2.0;
@@ -660,6 +661,7 @@ function handleCameraCmd(cmd) {
     const targetZ = clampZoom(karteZoomToMapZoom(1.0, viewW));
     mapInstance.flyTo({
       center: dataToLngLat(JOURNEY_CX, JOURNEY_CY),
+      bearing: 0,
       zoom: targetZ,
       duration: cmd.duration ?? 720,
       essential: true,
@@ -835,7 +837,8 @@ export function initMapEngine() {
     minZoom: 2.0, // weit draußen hält der Tischrand (maxBounds) die Kamera auf
     maxZoom: karteZoomToMapZoom(MAX_KARTE_ZOOM, viewW), // näher dran fehlt noch eigenes Detail
     maxBounds: TABLE_BOUNDS,
-    dragRotate: false,
+    dragRotate: true, // rechte Maustaste, siehe view_compass.js
+    maxPitch: 0,
     pitchWithRotate: false,
     touchPitch: false,
     attributionControl: false,
@@ -852,6 +855,7 @@ export function initMapEngine() {
 
   mapInstance = map;
   appState.hiresStats = initHiresLayer(map);
+  initViewCompass(map);
 
   map.on("move", emitCameraMove);
   map.on("zoom", () => {

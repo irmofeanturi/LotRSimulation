@@ -15,16 +15,17 @@ from PIL import Image, ImageFilter
 # Flanken, neig: Schlagseite nach rechts, stufe: Höhe von Felsbändern, dicht: Abstand der Berge, sattel: Höhe der
 # Verbindung zum Nachbarn, zwilling: Anteil der Berge mit zweitem Gipfel, platt: Tafel ab diesem Anteil der Höhe,
 # rund: wie stark der Gipfel verwittert ist, klein: Anteil kleiner Vorberge, max: höchster Berg
+# arten: wie oft ein Berg einer dieser Arten ist: Gipfel, lange Mauer mit vielen Spitzen, Kar, Nadeln, Dom
 STIL = {
-    "horn":   dict(zwilling=0.30, platt=0, rund=0, breit=0.92, tief=0.56, e=1.35, grate=5, rippen=4, zack=0.24, bieg=0.35, hang=1.9, neig=0.0, stufe=0, dicht=1.0, sattel=0.30, klein=0.7, max=24),
-    "alp":    dict(zwilling=0.40, platt=0, rund=0, breit=1.18, tief=0.60, e=1.05, grate=5, rippen=5, zack=0.15, bieg=0.45, hang=1.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.42, klein=0.9, max=22),
-    "alt":    dict(zwilling=0.25, platt=0, rund=0.55, breit=1.65, tief=0.66, e=0.75, grate=5, rippen=3, zack=0.04, bieg=0.55, hang=0.95, neig=0.0, stufe=0, dicht=1.1, sattel=0.35, klein=0.8, max=15),
-    "zahn":   dict(zwilling=0.45, platt=0, rund=0, breit=0.66, tief=0.55, e=1.25, grate=4, rippen=3, zack=0.36, bieg=0.20, hang=2.7, neig=0.25, stufe=0, dicht=1.05, sattel=0.38, klein=0.5, max=23),
-    "tafel":  dict(zwilling=0.15, platt=0.74, rund=0, breit=1.25, tief=0.62, e=0.85, grate=6, rippen=2, zack=0.04, bieg=0.30, hang=1.5, neig=0.0, stufe=2.3, dicht=1.1, sattel=0.25, klein=0.6, max=14),
-    "eis":    dict(zwilling=0.20, platt=0, rund=0, breit=1.02, tief=0.56, e=1.20, grate=4, rippen=3, zack=0.18, bieg=0.25, hang=1.7, neig=-0.15, stufe=0, dicht=1.1, sattel=0.30, klein=0.5, max=23),
-    "wand":   dict(zwilling=0.50, platt=0.88, rund=0, breit=1.05, tief=0.50, e=0.80, grate=6, rippen=5, zack=0.11, bieg=0.20, hang=2.3, neig=0.0, stufe=4.0, dicht=0.95, sattel=0.45, klein=0.6, max=21),
-    "huegel": dict(zwilling=0.35, platt=0, rund=0.75, breit=2.7, tief=0.62, e=0.8, grate=4, rippen=1, zack=0.0, bieg=0.5, hang=0.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.0, klein=0, max=7),
-    "pult":   dict(zwilling=0.15, platt=0, rund=0, breit=1.15, tief=0.58, e=1.00, grate=4, rippen=4, zack=0.12, bieg=0.30, hang=1.6, neig=0.55, stufe=0, dicht=1.0, sattel=0.35, klein=0.7, max=17),
+    "horn":   dict(arten=(0.38, 0.17, 0.22, 0.23, 0), zwilling=0.30, platt=0, rund=0, breit=0.92, tief=0.56, e=1.35, grate=5, rippen=4, zack=0.24, bieg=0.35, hang=1.9, neig=0.0, stufe=0, dicht=1.0, sattel=0.30, klein=0.7, max=24),
+    "alp":    dict(arten=(0.33, 0.25, 0.26, 0.06, 0.1), zwilling=0.40, platt=0, rund=0, breit=1.18, tief=0.60, e=1.05, grate=5, rippen=5, zack=0.15, bieg=0.45, hang=1.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.42, klein=0.9, max=22),
+    "alt":    dict(arten=(0.36, 0.3, 0.1, 0, 0.24), zwilling=0.25, platt=0, rund=0.55, breit=1.65, tief=0.66, e=0.75, grate=5, rippen=3, zack=0.04, bieg=0.55, hang=0.95, neig=0.0, stufe=0, dicht=1.1, sattel=0.35, klein=0.8, max=15),
+    "zahn":   dict(arten=(0.34, 0.18, 0.04, 0.44, 0), zwilling=0.45, platt=0, rund=0, breit=0.66, tief=0.55, e=1.25, grate=4, rippen=3, zack=0.36, bieg=0.20, hang=2.7, neig=0.25, stufe=0, dicht=1.05, sattel=0.38, klein=0.5, max=23),
+    "tafel":  dict(arten=(0.45, 0.33, 0, 0, 0.22), zwilling=0.15, platt=0.74, rund=0, breit=1.25, tief=0.62, e=0.85, grate=6, rippen=2, zack=0.04, bieg=0.30, hang=1.5, neig=0.0, stufe=2.3, dicht=1.1, sattel=0.25, klein=0.6, max=14),
+    "eis":    dict(arten=(0.38, 0.17, 0.33, 0.12, 0), zwilling=0.20, platt=0, rund=0, breit=1.02, tief=0.56, e=1.20, grate=4, rippen=3, zack=0.18, bieg=0.25, hang=1.7, neig=-0.15, stufe=0, dicht=1.1, sattel=0.30, klein=0.5, max=23),
+    "wand":   dict(arten=(0.28, 0.5, 0.17, 0.05, 0), zwilling=0.50, platt=0.88, rund=0, breit=1.05, tief=0.50, e=0.80, grate=6, rippen=5, zack=0.11, bieg=0.20, hang=2.3, neig=0.0, stufe=4.0, dicht=0.95, sattel=0.45, klein=0.6, max=21),
+    "huegel": dict(arten=(1, 0, 0, 0, 0), zwilling=0.35, platt=0, rund=0.75, breit=2.7, tief=0.62, e=0.8, grate=4, rippen=1, zack=0.0, bieg=0.5, hang=0.5, neig=0.0, stufe=0, dicht=1.0, sattel=0.0, klein=0, max=7),
+    "pult":   dict(arten=(0.45, 0.3, 0.18, 0.07, 0), zwilling=0.15, platt=0, rund=0, breit=1.15, tief=0.58, e=1.00, grate=4, rippen=4, zack=0.12, bieg=0.30, hang=1.6, neig=0.55, stufe=0, dicht=1.0, sattel=0.35, klein=0.7, max=17),
 }
 
 
@@ -68,8 +69,18 @@ def berg(h, x0, y0, x, y, hoch, r, st, rng, e=None):
     benannt = e is not None
     e = e or st["e"] * rng.uniform(0.78, 1.25)
     st = {**st, "neig": float(np.clip(st["neig"] + (0 if benannt else rng.normal(0, 0.28)), -0.8, 0.8))}
-    koerper(h, x0, y0, x, y, hoch, r, st, rng, e)
-    if hoch > 7 and not benannt:
+    art = 0 if benannt or hoch < 7 else int(rng.choice(5, p=np.array(st["arten"]) / sum(st["arten"])))
+    if art == 1:
+        mauer(h, x0, y0, x, y, hoch, r, st, rng, e)
+    elif art == 3:
+        nadeln(h, x0, y0, x, y, hoch, r, st, rng, e)
+    else:
+        koerper(h, x0, y0, x, y, hoch, r, st, rng, e)
+    if art == 2:
+        kar(h, x0, y0, x, y, hoch, r, st, rng)
+    if art == 4:
+        st = {**st, "rund": max(0.5, st["rund"])}
+    if hoch > 7 and not benannt and art in (0, 2):
         s = rng.choice([-1, 1])
         if rng.random() < st["zwilling"]:
             koerper(h, x0, y0, x + s * r * rng.uniform(0.36, 0.58), y + rng.uniform(-0.10, 0.22) * r, hoch * rng.uniform(0.66, 0.88), r * rng.uniform(0.55, 0.75), st, rng, e)
@@ -81,6 +92,38 @@ def berg(h, x0, y0, x, y, hoch, r, st, rng, e=None):
     if st["platt"] and hoch > 4:
         kante = hoch * st["platt"] * (1 if benannt else rng.uniform(0.85, 1.1))
         h[:] = np.where(h > kante, kante + (h - kante) * 0.16, h)
+
+
+def mauer(h, x0, y0, x, y, hoch, r, st, rng, e):
+    """Ein langer Bergzug: mehrere Spitzen auf einem Kamm, jede anders hoch, davor Pfeiler."""
+    n, a = int(rng.integers(3, 6)), rng.normal(0, 0.28)
+    lagen = np.linspace(-1.05, 1.05, n) + rng.normal(0, 0.09, n)
+    hoehen = hoch * rng.uniform(0.62, 0.96, n)
+    hoehen[rng.integers(0, n)] = hoch
+    pts = [(x + np.cos(a) * r * q, y + np.sin(a) * r * q * st["tief"] + rng.normal(0, 0.06) * r, z) for q, z in zip(lagen, hoehen)]
+    for (px, py, pz) in pts:
+        koerper(h, x0, y0, px, py, pz, r * rng.uniform(0.46, 0.64), {**st, "grate": 4, "rippen": max(1, st["rippen"] - 1)}, rng, e)
+    kamm = []
+    for p, q in zip(pts, pts[1:]):  # Scharten zwischen den Spitzen, mal flach, mal tief
+        kamm += [(p[0], p[1], p[2] * 0.94), ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + rng.normal(0, 0.05) * r, min(p[2], q[2]) * rng.uniform(0.62, 0.88))]
+    zelt(h, x0, y0, kamm + [(pts[-1][0], pts[-1][1], pts[-1][2] * 0.94)], max(st["hang"], 1.2), st["tief"])
+
+
+def nadeln(h, x0, y0, x, y, hoch, r, st, rng, e):
+    """Eine Gruppe schlanker Türme auf gemeinsamem Sockel."""
+    koerper(h, x0, y0, x, y, hoch * 0.5, r * 0.95, st, rng, max(e, 1.0))
+    schlank = {**st, "grate": 4, "rippen": 1, "hang": st["hang"] * 1.35, "zack": st["zack"] * 0.8}
+    for k in range(int(rng.integers(4, 8))):
+        w, q = rng.uniform(0, 2 * np.pi), rng.uniform(0.12, 0.72) if k else 0.0
+        koerper(h, x0, y0, x + np.cos(w) * q * r, y + np.sin(w) * q * r * st["tief"], hoch * (1 if k == 0 else rng.uniform(0.5, 0.92)), r * rng.uniform(0.26, 0.38), schlank, rng, e)
+
+
+def kar(h, x0, y0, x, y, hoch, r, st, rng):
+    """Ein Gletscher hat vorn einen Kessel ausgeschürft: steile Rückwand, flacher Boden, zwei Arme."""
+    cx, cy, rad = x + rng.normal(0, 0.16) * r, y + r * st["tief"] * rng.uniform(0.42, 0.6), r * rng.uniform(0.34, 0.48)
+    j, i = np.ogrid[0:h.shape[0], 0:h.shape[1]]
+    q = np.hypot((i + x0 + 0.5 - cx) / rad, (j + y0 + 0.5 - cy) / (rad * 0.8))
+    np.minimum(h, hoch * (rng.uniform(0.16, 0.30) + 0.62 * q ** 2.6), out=h)
 
 
 def koerper(h, x0, y0, x, y, hoch, r, st, rng, e):
@@ -130,8 +173,14 @@ def setzen(ziel, frei, kern, stil_an, fest_gipfel, d, rng):
         if h > 20 and kern[int(y / d), int(x / d)] < 0.05:  # ein einsamer Berg wie der Erebor
             deckel[np.hypot(ii * d - x, (jj * d - y) * 1.3) < r * 2.6] = 0
         aus.append((x, y, h, r, st, e))
+    def felder(schritt):  # weiche Zufallswerte 0 bis 1 über viele Berge hinweg
+        g = rng.random((H // schritt + 3, W // schritt + 3)).astype(np.float32)
+        return np.asarray(Image.fromarray(g).resize((W, H), Image.BICUBIC))
+
+    # Ein Gebirge hat Hauptstöcke und Lücken: hier wenige große Berge, dort viele kleine
+    wucht, weite = 0.70 + 0.34 * felder(34) + 0.24 * felder(13), 0.80 + 0.50 * felder(26)
     for unten, oben, eng in ((10, 99, 1.05), (6, 10, 1.0), (3, 6, 1.15)):
-        wert = np.minimum(ziel * (1.5 + 0.55 * kern), frei + 6 * kern, deckel) * (1 - belegt)  # zum Kern hin wird es höher
+        wert = np.minimum(ziel * (1.5 + 0.55 * kern) * wucht, frei + 6 * kern, deckel) * (1 - belegt)  # zum Kern hin wird es höher
         ys, xs = np.nonzero((wert > unten) & (rng.random(wert.shape) < 0.3))
         streu = wert[ys, xs] * rng.uniform(0.72, 1.0, len(ys))
         for k in np.argsort(-streu):
@@ -145,7 +194,7 @@ def setzen(ziel, frei, kern, stil_an, fest_gipfel, d, rng):
                 continue
             h = min(float(wert[j, i]) * rng.uniform(0.9, 1.08), st["max"] * (0.85 + 0.35 * float(kern[j, i])), oben * 1.1)
             r = max(4.5, h * st["breit"] * rng.uniform(0.88, 1.15))
-            eng_ = eng * (1.38 - 0.68 * float(np.clip(kern[j, i] * 1.5, 0, 1)))  # außen einzeln, innen dicht an dicht
+            eng_ = eng * weite[j, i] * (1.38 - 0.68 * float(np.clip(kern[j, i] * 1.5, 0, 1)))  # außen einzeln, innen dicht an dicht
             merken(x, y, r * eng_ * st["dicht"] * 1.05, max(r * st["tief"] * 0.95, h * 0.66) * eng_ * st["dicht"])
             aus.append((x, y, h, r, st, None))
     # Vorposten: Vor dem Gebirge stehen einzelne Berge, je weiter draußen, desto kleiner und seltener

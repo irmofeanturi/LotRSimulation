@@ -32,8 +32,13 @@ Jedes Gebirge hat einen Ordner. `gebirge.js` enthält nur Daten und hat **keine 
 | `rough` | Stärke der Rinnen, bis 2 | 1 |
 | `facet` | 0 weich verwittert, 1 kantige Platten | 0.6 |
 | `ember` | Glut in den Rinnen | 0 |
+| `strata` | Schichten im Fels, von nahem sichtbar. Viel davon dämpft die Rinnen | 0.2 |
+| `relief` | Abstand der Schichten: groß heißt dünne Bänke | 1 |
+| `grain` | Körnung des Felses, erst ab etwa 8-fach | 1 |
 
-Alle Werte mischen sich am Rand mit den Nachbarn. `relief`, `grain` und `strata` stehen noch in den Dateien, wirken seit dem neuen Gelände aber nicht mehr.
+Alle Werte mischen sich am Rand mit den Nachbarn.
+
+Ab etwa 4-fach falten sich weitere Stufen auf, die nicht im Höhenmodell stehen: Rinnen und Rippen den Hang hinab (ab 4-, 7-, 12- und 20-fach je halb so groß), Blöcke im Schutt, einzelne Nadelbäume auf den Matten. Sie rechnet `CRAG` in `relief_layer.js` auf der Grafikkarte.
 
 ### TERRAIN: Form des Geländes
 
@@ -69,3 +74,11 @@ Nach jeder Änderung an `TERRAIN` den Ausschnitt neu rechnen: `export_gebirge.py
 ## Daten
 
 `tools/web_export/export_gebirge.py` schreibt `gebirge.bin` nach `.mapcache/web_vectors/`, das dauert etwa 50 Sekunden. Fehlt die Datei, warnt die Konsole, und die Karte zeigt die gezeichneten Berge wie bis v3.7.0.
+
+### Bergarten
+
+`arten` in `STIL` (`tools/web_export/berge.py`) sagt je Form, wie oft ein Berg welche Gestalt hat: Gipfel, lange Mauer mit vielen Spitzen, Kar mit ausgeschürftem Kessel, Nadeln, Dom. Eine `gestalt` kann eigene Anteile angeben, zum Beispiel `arten: [0.2, 0.6, 0.2, 0, 0]`. Benannte Berge sind davon ausgenommen.
+
+### Blickrichtung
+
+Die Karte lässt sich drehen. Was rechts und unten auf dem Bildschirm heißt, sagt nur `view_dir.js`. Jede Zeichnung dreht sich um ihren Fuß zum Betrachter. Wer etwas mit festem Abstand zu einer Zeichnung setzt, nimmt `standing`.

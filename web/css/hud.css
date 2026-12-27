@@ -485,6 +485,33 @@ body[data-style="nacht"] #map-stage::after {
   color: var(--ink);
 }
 
+#view-compass {
+  position: absolute;
+  left: calc(14px + var(--safe-l));
+  bottom: 114px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--card-bg, var(--surface));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 16px rgba(24, 14, 4, 0.18);
+  color: var(--ink);
+  font: 700 11px var(--font-ui);
+}
+
+#view-compass .view-needle {
+  padding: 0 3px;
+}
+
+#view-compass span {
+  min-width: 104px;
+  padding: 0 5px;
+  text-align: center;
+}
+
 #pill-zoom-readout {
   font-family: var(--font-ui);
   font-size: 11px;
@@ -558,6 +585,7 @@ body.zen-mode #folio-panel,
 body.zen-mode #timeline-bar,
 body.zen-mode #scale-bar,
 body.zen-mode #map-zoom-pill,
+body.zen-mode #view-compass,
 body.zen-mode #info-card,
 body.zen-mode #drawer-edge-tab,
 body.zen-mode #drawer-backdrop {
@@ -2542,6 +2570,7 @@ body.zen-mode #zen-bar {
   }
 
   body.film-on #map-zoom-pill,
+  body.film-on #view-compass,
   body.film-on #scale-bar {
     display: none;
   }

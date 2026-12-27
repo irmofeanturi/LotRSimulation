@@ -8,13 +8,14 @@
  */
 
 import { appState } from "./bus.js";
-import { cssPxPerDataUnit, DATA_H, DATA_W, lngLatToData } from "./proj.js";
+import { DATA_H, DATA_W, lngLatToData } from "./proj.js";
+import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { landAt } from "./gebirge/index.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
 
-const LAYER_ID = "relief", BEFORE_ID = "bank-damp";
+const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette";
 const TILE = 256, PAD = 4, SIDE = TILE + 2 * PAD, COLS = DATA_W / TILE, ROWS = DATA_H / TILE; // Kacheln des Höhenmodells
 const BLOCK = 64;     // so viele Daten-Pixel breit ist ein Stück des Gitters
 const PEAK = 32;      // höher ragt kein Gipfel, in Daten-Pixeln
@@ -36,18 +37,61 @@ float height(vec2 p) {
   vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, a = i - 0.5 + w1 / g0, b = i + 1.5 + w3 / g1;
   return g0.y * (g0.x * bump(a) + g1.x * bump(vec2(b.x, a.y))) + g1.y * (g0.x * bump(vec2(a.x, b.y)) + g1.x * bump(b));
 }`;
+/**
+ * Feine Rinnen und Rippen, die erst beim Heranzoomen aufgehen. Sie laufen immer den Hang hinab: Streifen längs der
+ * Falllinie, in Zellen gemischt, jede Stufe halb so groß wie die vorige. xy Neigung, z Höhe.
+ */
+const CRAG = `
+vec2 cellHash(vec2 c) {
+  uvec2 q = uvec2(ivec2(c)) * uvec2(1597334677u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334677u; n ^= n >> 15; n *= 2246822519u; n ^= n >> 13;
+  return vec2(n & 0xffffu, n >> 16) / 65535.0;
+}
+vec3 gully(vec2 p, vec2 along) {
+  vec2 ip = floor(p), fp = p - ip; vec3 sum = vec3(0.0); float w = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 o = vec2(i, j), d = fp - o - cellHash(ip + o) * 0.9;
+    float k = exp(-dot(d, d) * 2.6), a = dot(d, along) * 6.2832;
+    sum += vec3(-sin(a) * 6.2832 * along, cos(a)) * k; w += k;
+  }
+  return sum / w;
+}
+vec3 crag(vec2 p, vec2 g, float h, int steps) {
+  float steep = length(g), rise = smoothstep(0.45, 1.3, steep) * smoothstep(2.0, 7.0, h);
+  vec3 sum = vec3(0.0);
+  if (rise < 0.01) return sum;
+  vec2 along = vec2(-g.y, g.x) / steep;
+  float size = 0.40, amp = 0.46, from = 3.5;
+  for (int k = 0; k < steps; k++) {
+    float a = amp * rise * smoothstep(from, from * 2.0, u_px);
+    if (a < 0.002) break;
+    vec3 v = gully(p * size + float(k) * 17.0, along);
+    sum += vec3(v.xy * size, v.z) * a;
+    along = normalize(along + v.xy * vec2(1.0) * 0.05);
+    size *= 2.3; amp *= 0.46; from *= 1.8;
+  }
+  return sum;
+}`;
 const VS = `#version 300 es
 precision highp float;
 layout(location = 0) in vec4 a_block; // linke obere Ecke, Lage, frei
 uniform vec4 u_box;
+${DIR_GLSL}
 uniform float u_n;
 out vec2 v_pos;
 ${HEIGHT.replace("IO", "out")}
+${CRAG}
 void main() {
   vec2 q = vec2(gl_VertexID % (int(u_n) + 1), gl_VertexID / (int(u_n) + 1)) / u_n;
   v_tile = vec3(floor(a_block.xy / ${TILE}.0) * ${TILE}.0, a_block.z);
   v_pos = a_block.xy + q * ${BLOCK}.0;
-  vec2 c = (vec2(v_pos.x, v_pos.y - height(v_pos)) - u_box.xy) / (u_box.zw - u_box.xy);
+  float h = height(v_pos);
+  if (u_px > 5.0 && h > 2.0) { // nah dran brechen die Rinnen auch den Umriss auf
+    const float e = 0.7;
+    vec2 g = vec2(height(v_pos + vec2(e, 0.0)) - height(v_pos - vec2(e, 0.0)), height(v_pos + vec2(0.0, e)) - height(v_pos - vec2(0.0, e))) / (2.0 * e);
+    h += crag(v_pos, g, h, 2).z;
+  }
+  vec2 c = (sheet(v_pos) - vec2(0.0, h) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -57,8 +101,10 @@ in vec2 v_pos;
 layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo; // Lage am Boden (16 Bit), Höhe
 uniform vec4 u_box;
+${DIR_GLSL}
 ${NOISE_TEX}
 ${HEIGHT.replace("IO", "in")}
+${CRAG}
 uniform sampler2DArray u_land;
 uniform float u_night;
 uniform float u_paper;
@@ -67,11 +113,6 @@ uniform vec3 u_snowShade;
 uniform vec3 u_ink;
 const vec2 DATA = vec2(${DATA_W}.0, ${DATA_H}.0);
 vec4 land(int layer) { return texture(u_land, vec3(v_pos / DATA, layer)); }
-vec2 cellHash(vec2 c) {
-  uvec2 q = uvec2(ivec2(c)) * uvec2(1597334677u, 3812015801u);
-  uint n = (q.x ^ q.y) * 1597334677u; n ^= n >> 15; n *= 2246822519u; n ^= n >> 13;
-  return vec2(n & 0xffffu, n >> 16) / 65535.0;
-}
 // Gebrochener Fels: unregelmäßige Platten, jede etwas anders geneigt. xy Neigung, z Fuge
 vec3 plates(vec2 p, float soft) {
   vec2 ip = floor(p), fp = p - ip, best = vec2(9.0), t0 = vec2(0.0), t1 = vec2(0.0);
@@ -83,24 +124,30 @@ vec3 plates(vec2 p, float soft) {
   float gap = sqrt(best.y) - sqrt(best.x), k = smoothstep(0.0, soft, gap);
   return vec3(mix((t0 + t1) * 0.5, t0, k) - 0.5, 1.0 - smoothstep(0.0, soft * 0.8, gap));
 }
+float y0(float y) { return y < 0.12 ? 0.0 : 1.0 - y; } // Stamm, dann Krone
 void main() {
   float e = max(0.7, 0.8 / u_px);
   float h = height(v_pos);
   if (h < 0.05) discard;
   float l = height(v_pos - vec2(e, 0.0)), r = height(v_pos + vec2(e, 0.0)), u = height(v_pos - vec2(0.0, e)), d = height(v_pos + vec2(0.0, e));
-  vec2 g = vec2(r - l, d - u) / (2.0 * e);
+  vec2 raw = vec2(r - l, d - u) / (2.0 * e);
+  vec3 fine = u_px > 3.5 ? crag(v_pos, raw, h, 4) : vec3(0.0);
+  vec2 g = sheet(raw);                                                // Neigung, wie man sie sieht: rechts, unten
   float ridge = (4.0 * h - l - r - u - d) / e;                        // über 0 Kamm, unter 0 Rinne
   vec4 rockL = land(0), rockD = land(1), grass = land(2), wood = land(3), scree = land(4), more = land(5), vein = land(6);
   float snowLine = rockL.a, rough = rockD.a * 2.0, meadow = grass.a, dense = wood.a, ember = more.g, facet = more.b;
+  // Mal zerfurcht, mal glatte Wand, je nach Gebirge und Stelle. Geschichteter Fels hat Bänder statt Rinnen
+  fine *= (0.35 + 1.15 * smoothstep(0.25, 0.70, noise(v_pos / 6.5 + 14.0))) * clamp(0.35 + 0.65 * rough, 0.45, 1.25) * mix(1.1, 0.55, smoothstep(0.3, 0.8, scree.a));
+  float dip = clamp(-fine.z / 0.55, -1.0, 1.0);                       // über 0 in einer Rinne, unter 0 auf einer Rippe
   float steep = length(g), hang = smoothstep(0.35, 1.0, steep), joint = 0.0, top = pow(h / 17.0, 1.1);
-  vec2 s = vec2(v_pos.x, v_pos.y - h);                                // Lage auf dem Blatt
+  vec2 flat_ = sheet(v_pos), s = flat_ - vec2(0.0, h);                                // Lage auf dem Blatt
   // Falllinie auf dem Blatt, in 24 Richtungen gerastet: Striche einer Flanke laufen gleich
   vec2 fall = vec2(-g.x, dot(g, g) - g.y) / max(steep, 0.05);
   float turn = floor(atan(fall.x, max(fall.y, 0.05)) / 0.1309 + 0.5) * 0.1309;
   vec2 down = vec2(sin(turn), cos(turn)), across = vec2(down.y, -down.x);
   float u1 = dot(s, across), v1 = dot(s, down);
   // Ganz nah: Platten und Fugen im Fels
-  vec2 gg = g;
+  vec2 gg = g + sheet(fine.xy) * (1.0 + 0.55 * steep);                // steile Wände brauchen mehr, um Licht und Schatten zu trennen
   float stony = smoothstep(4.0, 10.0, u_px) * hang * rough;
   if (stony > 0.01) {
     vec2 q = vec2(u1, v1 * 0.45) + (vec2(noise(s * 0.7), noise(s * 0.7 + 50.0)) - 0.5) * 0.7;
@@ -116,16 +163,29 @@ void main() {
   float sunny = smoothstep(0.50, 0.60, light + wob) * hang, shade = smoothstep(0.34, 0.20, light + wob), dark = smoothstep(-0.02, -0.16, light + wob);
   vec3 rock = mix(rockD.rgb, rockL.rgb, 0.80 + (patches - 0.5) * 0.30);
   rock = mix(rock, vein.rgb * (0.85 + 0.3 * patches), smoothstep(0.12, -0.12, noise(s / 19.0 + 60.0) * 0.6 + noise(s / 5.0 + 13.0) * 0.4 - 0.12 - vein.a * 0.66) * step(0.004, vein.a) * 0.85);
+  // Jeder Berg hat seinen eigenen Ton, mal wärmer und heller, mal kühler
+  float own = noise(v_pos / 31.0 + 7.0) * 0.65 + noise(v_pos / 12.0 + 90.0) * 0.35 - 0.5;
+  rock *= mix(vec3(0.90, 0.95, 1.03), vec3(1.10, 1.04, 0.95), clamp(0.5 + own * 2.2, 0.0, 1.0)) * (1.0 + own * 0.16);
+  // Schichten im Fels: helle und dunkle Bänder, zu den Seiten leicht geneigt
+  float strata = scree.a, lay = h * (0.62 + 0.3 * more.r) + dot(v_pos, vec2(0.10, 0.03)) + (noise(v_pos / 9.0 + 33.0) - 0.5) * 4.0 + (noise(v_pos / 2.6 + 61.0) - 0.5) * 0.7;
+  float band = noise(vec2(floor(lay) * 5.3, 11.0)) - 0.5, bed = smoothstep(0.80, 0.97, fract(lay)) * smoothstep(1.0, 0.985, fract(lay));
+  float leaf = smoothstep(0.62, 0.9, fract(lay * 3.7 + noise(s / 3.0))) * smoothstep(7.0, 14.0, u_px);
+  float show = smoothstep(0.12, 0.6, strata) * smoothstep(0.7, 1.6, steep) * smoothstep(0.36, 0.56, noise(v_pos / 5.0 + 120.0) + 0.06) * smoothstep(1.6, 4.0, u_px);
+  rock *= 1.0 + show * (band * 0.42 - bed * 0.34 - leaf * 0.13);
+  // Körnung und Flechten, erst aus der Nähe
+  float close2 = smoothstep(7.0, 15.0, u_px);
+  rock *= 1.0 + (noise(s * 5.0) - 0.5) * 0.22 * more.a * 2.0 * close2;
+  rock = mix(rock, mix(grass.rgb, scree.rgb, 0.4) * 0.95, smoothstep(0.62, 0.74, noise(s * 1.3 + 41.0) * 0.6 + noise(s * 4.1) * 0.4 + dip * 0.06) * close2 * 0.42 * smoothstep(1.0, 0.5, top) * step(0.01, meadow));
   // Matten steigen in Zungen den Hang hinauf, dazwischen fällt der Fels als Sporn herab
   float tongue = (noise(vec2(u1 * 0.55, v1 * 0.10 + 5.0)) - 0.5) * 0.30 + (noise(vec2(u1 * 1.7, v1 * 0.3 + 25.0)) - 0.5) * 0.14;
   tongue = mix((patches - 0.5) * 0.16, tongue, smoothstep(0.35, 0.9, steep)); // im flachen Talgrund gibt es keine Falllinie
   vec3 col = mix(mix(grass.rgb, scree.rgb, 0.35 + 0.65 * hang), rock, smoothstep(0.03, 0.16, top + tongue * 0.6 + hang * 0.06) * smoothstep(0.1, 0.5, steep + top));
-  float green = smoothstep(0.03, -0.03, top + max(ridge, 0.0) * 0.05 - meadow * 1.15 + tongue);
-  col = mix(col, grass.rgb * (0.90 + 0.2 * patches), green * smoothstep(0.0, 0.06, meadow) * 0.92);
+  float green = smoothstep(0.03, -0.03, top + max(ridge, 0.0) * 0.05 - meadow * 1.15 + tongue - dip * 0.07);
+  col = mix(col, grass.rgb * (0.90 + 0.2 * patches) * (1.0 + (noise(s * vec2(7.0, 2.6)) - 0.5) * 0.30 * close2), green * smoothstep(0.0, 0.06, meadow) * 0.92);
   float trees = smoothstep(0.05, -0.03, top - meadow * 0.8 + tongue) * smoothstep(0.46, 0.58, noise(s / 11.0 + 3.0) * 0.6 + noise(s * vec2(1.6, 0.9)) * 0.4 + dense * 0.5 - 0.25) * smoothstep(0.0, 0.08, dense) * smoothstep(0.25, 0.8, steep);
   col = mix(col, wood.rgb * (0.78 + 0.44 * noise(s * vec2(2.2, 1.1))), trees * 0.7);
   // Schnee: Kappe mit Zungen in den Rinnen, die Rippen bleiben frei
-  float snow = smoothstep(-0.03, 0.03, pow(h / 21.0, 1.25) - smoothstep(0.9, 2.2, steep) * 0.11 - snowLine * 0.92 + tongue * 1.3 + clamp(-ridge, -0.4, 0.8) * 0.10) * step(snowLine, 0.985);
+  float snow = smoothstep(-0.03, 0.03, pow(h / 21.0, 1.25) - smoothstep(0.9, 2.2, steep) * 0.11 - snowLine * 0.92 + tongue * 1.3 + clamp(-ridge, -0.4, 0.8) * 0.10 + dip * 0.11) * step(snowLine, 0.985);
   col = mix(col, u_snow, snow);
   // Drei Töne wie mit dem Pinsel gelegt
   vec3 cool = mix(vec3(0.60, 0.63, 0.74), vec3(0.64, 0.57, 0.50), u_paper);
@@ -133,18 +193,46 @@ void main() {
   col = mix(col, col * cool, dark * 0.45 * (1.0 - 0.5 * snow));
   col = mix(col, col * 0.84 + vec3(1.0, 0.95, 0.84) * 0.17 * mix(1.0, 0.35, u_night), sunny * (1.0 - snow));
   col *= 1.0 - 0.20 * smoothstep(0.2, 1.4, -ridge) * (1.0 - 0.6 * snow);
-  col *= 1.0 - 0.30 * joint * (1.0 - snow);
+  col *= 1.0 - 0.13 * joint * (1.0 - snow);
+  col *= 1.0 - smoothstep(0.15, 0.9, dip) * mix(0.30, 0.10, snow) * hang;
+  col = mix(col, u_ink, smoothstep(0.62, 0.98, dip) * hang * smoothstep(7.0, 12.0, u_px) * smoothstep(0.35, 0.65, noise(s * 0.9 + 21.0) + 0.1) * 0.42 * (1.0 - snow) * (1.0 - green)); // Tusche in den tiefsten Rinnen
+  // Blöcke im Schutt am Fuß der Wände, dann einzelne Nadelbäume auf den Matten
+  if (u_px > 4.5) {
+    float near = smoothstep(4.5, 8.0, u_px), forest = clamp(trees * 1.3 + green * smoothstep(0.02, 0.3, dense) * 0.42, 0.0, 1.0) * (1.0 - snow);
+    float rubble = smoothstep(9.0, 14.0, u_px) * (1.0 - snow) * smoothstep(0.02, 0.10, top + tongue * 0.6 + 0.05) * smoothstep(0.34, 0.16, top + tongue * 0.6) * smoothstep(1.7, 0.6, steep) * (1.0 - forest);
+    if (rubble > 0.02) {
+      vec2 q = v_pos / 0.62, iq = floor(q), c = cellHash(iq + 400.0), d = sheet((q - iq - 0.25 - 0.5 * c) * 0.62);
+      d.y *= 1.0 + max(g.y, 0.0) * 0.5;
+      float size = 0.07 + 0.15 * c.x * c.y, in_ = smoothstep(size, size * 0.7, length(d * vec2(1.0, 1.25))) * step(cellHash(iq + 90.0).x, rubble * 0.75);
+      col = mix(col, rock * (d.x + d.y * 0.6 > size * 0.15 ? vec3(0.62, 0.63, 0.68) : vec3(1.12, 1.08, 1.0)), in_ * 0.9);
+    }
+    if (forest > 0.02) {
+      vec2 q = v_pos / 1.15, iq = floor(q);
+      float seen = 0.0, back_ = 1e5; vec3 tint = vec3(0.0);
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+        vec2 cell = iq + vec2(i, j), c = cellHash(cell), off = (cell + 0.1 + 0.8 * c - q) * 1.15; // Fuß des Baums, von hier aus
+        if (cellHash(cell + 700.0).x > forest) continue;
+        vec2 at = sheet(off);
+        at.y -= dot(raw, off);
+        float tall = 1.0 + 0.85 * c.y, y = at.y / tall, half_ = (0.05 + 0.24 * y0(y)) * tall * 0.62; // y: 0 am Fuß, 1 an der Spitze
+        if (y < 0.0 || y > 1.0 || -at.y > back_) continue;
+        half_ *= 0.82 + 0.18 * step(0.5, fract(y * 4.0 + c.x));
+        if (abs(at.x) < half_) { seen = 1.0; back_ = -at.y; tint = wood.rgb * (at.x < 0.0 ? 0.66 : 1.12) * (0.80 + 0.35 * c.x) * (0.78 + 0.3 * y); }
+      }
+      col = mix(col, tint * mix(1.0, 0.9, u_night), seen * near * 0.94);
+    }
+  }
   col = mix(col, vec3(0.86, 0.25, 0.08), ember * smoothstep(0.5, 1.4, -ridge) * hang);
   // Tusche: Federstriche die Schattenflanke hinab, einzelne im Licht, und ein Zug auf jedem Grat
   float w = clamp(1.7 / u_px, 0.10, 0.55), pitch = max(0.62, 3.6 / u_px);
   float row = u1 / pitch + (noise(s * 0.35) - 0.5) * 1.2, id = floor(row);
   float cut = noise(vec2(id * 7.3, v1 * 0.22)), pen = smoothstep(w / pitch, w / pitch * 0.35, abs(fract(row) - 0.5) * 1.1);
-  float strokes = pen * (shade * smoothstep(0.40, 0.55, cut + dark * 0.15) + (1.0 - shade) * (1.0 - sunny) * smoothstep(0.66, 0.74, cut) * 0.7) * hang * smoothstep(1.4, 2.6, u_px) * (1.0 - green * 0.6);
+  float strokes = pen * (shade * smoothstep(0.40, 0.55, cut + dark * 0.15) + (1.0 - shade) * (1.0 - sunny) * smoothstep(0.66, 0.74, cut) * 0.7) * hang * smoothstep(1.4, 2.6, u_px) * mix(1.0, 0.35, smoothstep(5.0, 11.0, u_px)) * (1.0 - green * 0.6); // nah dran zeichnen die Rinnen
   float line = smoothstep(0.7, 1.5, ridge) * hang * smoothstep(1.0, 2.4, u_px) * smoothstep(0.30, 0.55, noise(s * 0.5 + 80.0) + 0.12);
   col = mix(col, u_ink, clamp(line * mix(0.34, 0.5, u_paper) + strokes * mix(0.34, 0.5, u_paper), 0.0, 0.8) * (1.0 - 0.5 * snow) * mix(1.0, 0.8, u_night));
   float a = smoothstep(0.10, 1.3, h + (patches - 0.5) * 0.9);          // der Fuß läuft in den Boden der Karte aus
   o_col = vec4(clamp(col, 0.0, 1.0) * a, a);
-  float at = clamp((v_pos.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0), 0.0, 1.0) * 65535.0;
+  float at = clamp((flat_.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(h / 32.0, 0.0, 1.0), 1.0);
 }`;
 /**
@@ -168,6 +256,10 @@ uniform vec3 u_ink;
 uniform vec3 u_mist;
 uniform float u_px;
 uniform float u_line;
+uniform float u_cover;
+uniform vec2 u_side; // linker Rand, Breite in Daten-Pixeln
+uniform sampler2D u_beds;
+${DIR_GLSL}
 ${NOISE_TEX}
 ${GROUND_AT}
 void main() {
@@ -200,10 +292,14 @@ void main() {
   float press = 0.55 + 0.6 * noise(gl_FragCoord.xy / 34.0);
   c.rgb = mix(c.rgb, u_mist * c.a, mist * mist * 0.42);
   c.rgb = mix(c.rgb, u_ink * c.a, clamp(ink * press, 0.0, 1.0) * 0.86 * smoothstep(0.7, 1.6, u_px));
+  if (u_cover > 0.5) { // zweiter Durchgang über Wasser und Wegen: nur Fels, der davor steht, Bäche im Bett bleiben frei
+    vec2 at = unsheet(vec2(u_side.x + gl_FragCoord.x / float(textureSize(u_geo, 0).x) * u_side.y, me.x));
+    c *= smoothstep(0.4, 1.6, me.y) * (1.0 - smoothstep(0.15, 0.5, texture(u_beds, at / vec2(${DATA_W}.0, ${DATA_H}.0)).r));
+  }
   o_col = c;
 }`;
 /** Für hires_layer.js: Zwischenbild mit der Lage des Geländes, damit ein Berg verdeckt, was hinter ihm steht. */
-export const terrain = { geo: null, image: null, span: [0, 1], ready: false };
+export const terrain = { geo: null, image: null, span: [0, 1], left: [0, 1], dir: [1, 0], ready: false };
 
 const rgbOf = (css) => (css[0] === "#" ? [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) : css.match(/[\d.]+/g).slice(0, 3).map(Number));
 
@@ -263,8 +359,17 @@ function halve(src, side, count) {
 }
 
 export function initReliefLayer(map) {
-  let data = null;
-  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; map.triggerRepaint(); })
+  let data = null, bedSheet = null;
+  /** Bachläufe auf ein Blatt in Viertelgröße, in einer ruhigen Minute nach dem Laden: So stockt das erste Drehen nicht. */
+  const drawBeds = () => fetch("/data/water.geojson").then((r) => r.json()).then(({ features }) => {
+    const c = new OffscreenCanvas(DATA_W / 4, DATA_H / 4), ctx = c.getContext("2d");
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.lineJoin = ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const f of features) if (f.properties.kind === "stream") for (const l of f.geometry.coordinates) l.forEach((p, i) => { const [x, y] = lngLatToData(...p); ctx[i ? "lineTo" : "moveTo"](x / 4, y / 4); });
+    ctx.stroke();
+    bedSheet = c;
+  }).catch((err) => console.warn("[relief_layer] Bachbetten fehlen:", err.message));
+  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; map.triggerRepaint(); setTimeout(drawBeds, 3000); })
     .catch((err) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", err.message));
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
@@ -283,10 +388,10 @@ export function initReliefLayer(map) {
       };
       this.prog = program(VS, FS);
       this.sheet = program(SHEET_VS, SHEET_FS);
-      this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
+      this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -301,6 +406,8 @@ export function initReliefLayer(map) {
     onRemove(_map, gl) {
       gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteBuffer(this.blocks);
       for (const m of Object.values(this.meshes)) gl.deleteBuffer(m);
+      for (const t of [this.bedMap, this.none]) if (t) gl.deleteTexture(t);
+      this.bedMap = this.none = null;
       for (const t of [this.noise, this.height, ...Object.values(this.lands)]) gl.deleteTexture(t);
       gl.deleteProgram(this.sheet); gl.deleteVertexArray(this.empty);
       this.drop(gl);
@@ -310,6 +417,28 @@ export function initReliefLayer(map) {
       if (this.buffer) { gl.deleteFramebuffer(this.buffer.fb); gl.deleteTexture(this.buffer.image); gl.deleteTexture(this.buffer.geo); }
       this.buffer = terrain.geo = terrain.image = null;
       terrain.ready = false;
+    },
+    /** Wo Bäche laufen (bedSheet), als Textur. Erst gebraucht, wenn jemand die Karte dreht. */
+    beds(gl) {
+      if (this.bedMap || !bedSheet) return this.bedMap ?? this.blank(gl);
+      this.bedMap = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.bedMap);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, bedSheet);
+      for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
+      for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
+      return this.bedMap;
+    },
+    /** Schwarzer Punkt, solange die Bachbetten noch nicht da sind. */
+    blank(gl) {
+      if (this.none) return this.none;
+      this.none = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.none);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+      for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
+      return this.none;
     },
     /** Zwischenbild in der Größe der Leinwand: Farbe und Lage. */
     target(gl) {
@@ -353,15 +482,16 @@ export function initReliefLayer(map) {
       }
       return this.lands[style];
     },
-    /** Gitter mit n mal n Feldern, Reihe für Reihe von Nord nach Süd. */
-    mesh(gl, n) {
-      if (!this.meshes[n]) {
+    /** Gitter mit n mal n Feldern. Gezeichnet wird von hinten nach vorn, darum hängt die Reihenfolge an der Blickrichtung. */
+    mesh(gl, n, flipX, flipY) {
+      const id = `${n}${flipX}${flipY}`;
+      if (!this.meshes[id]) {
         const a = new Uint16Array(n * n * 6);
-        for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++) { const p = y * (n + 1) + x; for (const v of [p, p + 1, p + n + 1, p + 1, p + n + 2, p + n + 1]) a[o++] = v; }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshes[n] = gl.createBuffer());
+        for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++) { const p = (flipY ? n - 1 - y : y) * (n + 1) + (flipX ? n - 1 - x : x); for (const v of [p, p + 1, p + n + 1, p + 1, p + n + 2, p + n + 1]) a[o++] = v; }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshes[id] = gl.createBuffer());
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW);
       }
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshes[n]);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshes[id]);
     },
     prerender(gl) {
       terrain.ready = false;
@@ -369,9 +499,10 @@ export function initReliefLayer(map) {
       gl.bindVertexArray(null);
       if (!this.height && !this.upload(gl)) return;
       const style = appState.style, land = this.landOf(gl, style), pal = paletteRow(style, 0);
-      const s = cssPxPerDataUnit(map.getZoom()), c = map.getContainer(), px = s * (gl.drawingBufferWidth / c.clientWidth);
-      const [cx, cy] = lngLatToData(...map.getCenter().toArray()), hw = c.clientWidth / s / 2, hh = c.clientHeight / s / 2;
-      const seen = data.blocks.filter(([x, y]) => x < cx + hw && x + BLOCK > cx - hw && y < cy + hh + PEAK && y + BLOCK > cy - hh);
+      const v = viewOf(map), { s, dir, box } = v, px = s * (gl.drawingBufferWidth / v.w), wide = (BLOCK / 2) * (Math.abs(dir[0]) + Math.abs(dir[1]));
+      const flipX = dir[1] > 0, flipY = dir[0] < 0; // unten auf dem Schirm ist (-s, c), dort steht das Vordere
+      const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + PEAK + wide && b > box[1] - wide; });
+      if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       if (!seen.length) return;
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
@@ -380,13 +511,14 @@ export function initReliefLayer(map) {
       gl.colorMask(true, true, true, true);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      const n = s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
+      const n = s > 5 && !matchMedia("(pointer: coarse)").matches ? 176 : s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
-      this.mesh(gl, n);
+      this.mesh(gl, n, flipX, flipY);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.blocks);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seen.flat()), gl.STREAM_DRAW);
-      gl.uniform4f(this.u.u_box, cx - hw, cy - hh, cx + hw, cy + hh);
+      gl.uniform4f(this.u.u_box, ...box);
+      gl.uniform2f(this.u.u_dir, ...dir);
       gl.uniform1f(this.u.u_n, n);
       gl.uniform1f(this.u.u_px, px);
       gl.uniform1f(this.u.u_lod, Math.max(0, Math.min(3, Math.log2(0.9 / px))));
@@ -406,19 +538,23 @@ export function initReliefLayer(map) {
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       gl.bindVertexArray(null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [cy - hh, 2 * hh + PEAK], px, ready: true });
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, ready: true });
     },
-    render(gl) {
+    render(gl) { this.draw(gl, false); },
+    draw(gl, cover) {
       if (!terrain.ready) return;
       const pal = paletteRow(appState.style, 0), rgb = (t) => rgbOf(pal[t]).map((v) => v / 255);
       gl.useProgram(this.sheet);
       gl.bindVertexArray(this.empty);
-      [[terrain.image, "u_image"], [terrain.geo, "u_geo"], [this.noise, "u_noise"]].forEach(([tex, name], i) => {
+      [[terrain.image, "u_image"], [terrain.geo, "u_geo"], [this.noise, "u_noise"], [cover ? this.beds(gl) : this.noise, "u_beds"]].forEach(([tex, name], i) => {
         gl.activeTexture(gl.TEXTURE0 + i);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.uniform1i(this.su[name], i);
       });
       gl.uniform4f(this.su.u_span, ...terrain.span, 0, 0);
+      gl.uniform1f(this.su.u_cover, cover ? 1 : 0);
+      gl.uniform2f(this.su.u_side, ...terrain.left);
+      gl.uniform2f(this.su.u_dir, ...terrain.dir);
       gl.uniform3fv(this.su.u_ink, rgb(TONE.INK));
       gl.uniform3fv(this.su.u_mist, MIST[appState.style] ?? MIST.farbe);
       gl.uniform1f(this.su.u_px, terrain.px);
@@ -430,8 +566,11 @@ export function initReliefLayer(map) {
       gl.bindVertexArray(null);
     },
   };
+  /** Von Süden hält das Gelände Flüsse und Wege frei. Aus anderen Richtungen stehen Berge davor, sie kommen noch einmal darüber. */
+  const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999) layer.draw(gl, true); } };
   map.on("style.load", () => {
-    if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
+    for (const id of [LAYER_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
+    if (map.getLayer(FRONT_BEFORE)) map.addLayer(front, FRONT_BEFORE);
   });
 }

@@ -9,6 +9,7 @@
 
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
+import { DIR_GLSL, dirOf } from "./view_dir.js";
 import { TONES, beaconPeaks } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
@@ -35,7 +36,10 @@ layout(location=0) in vec2 a_pos;
 layout(location=1) in vec4 a_tone; // Ton, Stufe, Deckkraft, Abstand über dem Fuß
 uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
-layout(location=3) in float a_ground;
+layout(location=3) in vec2 a_ground; // Fuß auf der Karte: y, x in Viertel-Pixeln
+layout(location=4) in float a_lift;
+layout(location=5) in float a_kind;  // 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden
+${DIR_GLSL}
 flat out float v_ground;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
 uniform float u_alpha[${3 + STAGE_ZOOM.length}]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen je Stufe
@@ -50,8 +54,11 @@ void main() {
   v_pos = vec3(a_pos + u_origin, a_tone.w / 40.0);
   v_ink = a_tone.x < 0.5 || abs(a_tone.x - 40.0) < 0.5 ? 1.0 : 0.0; // Kontur und Schraffur
   v_mat = u_mat[int(a_tone.x)];
-  v_ground = a_ground < 0.5 ? -1.0 : a_ground / 4.0 - 64.0 + u_origin.y;
-  gl_Position = vec4(a_pos * u_view.zw + u_view.xy, 0.0, 1.0);
+  vec2 foot = a_ground.yx / 4.0 - 64.0, at = sheet(a_pos);
+  bool turned = u_dir.x < 0.99999;
+  if (a_kind > 0.5) at = turned ? sheet(foot) - vec2(0.0, a_lift / 8.0) + a_pos - vec2(foot.x, foot.y - a_lift / 8.0) : a_pos; // steht immer aufrecht
+  v_ground = a_kind > 1.5 || turned ? sheet((a_kind < 0.5 ? a_pos : foot) + u_origin).y : -1e5;
+  gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -90,7 +97,7 @@ vec3 fine(vec3 c, vec2 p, float spot, float speck) {
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
   vec4 rock = vec4(0.0);
-  if (u_terrain > 0.5 && v_ground > 0.0) { // Der Berg davor verdeckt, der Boden darunter färbt ab
+  if (u_terrain > 0.5 && v_ground > -9e4) { // Der Berg davor verdeckt, der Boden darunter färbt ab
     vec2 g = groundAt(ivec2(gl_FragCoord.xy));
     float front = smoothstep(2.0, 4.5, g.x - v_ground) * smoothstep(0.4, 1.4, g.y);
     if (front > 0.98) discard;
@@ -205,13 +212,17 @@ function meshBuffers(gl) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 16, 8);
+  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 20, 8);
   gl.enableVertexAttribArray(2);
-  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 16, 12);
+  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 20, 12);
   gl.enableVertexAttribArray(3);
-  gl.vertexAttribPointer(3, 1, gl.UNSIGNED_SHORT, false, 16, 14);
+  gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, false, 20, 14);
+  gl.enableVertexAttribArray(4);
+  gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 20, 13);
+  gl.enableVertexAttribArray(5);
+  gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 20, 18);
   gl.bindVertexArray(null);
   return {
     vao,
@@ -317,11 +328,22 @@ export function initHiresLayer(map) {
     const c = map.getContainer();
     const px = cssPxPerDataUnit(Math.max(zoom, HIRES_MIN_ZOOM));
     const [cx, cy] = lngLatToData(...map.getCenter().toArray());
-    const hw = (c.clientWidth / px) * (0.5 + pad), hh = (c.clientHeight / px) * (0.5 + pad);
+    const w = (c.clientWidth / px) * (0.5 + pad), h = (c.clientHeight / px) * (0.5 + pad), [co, si] = dirOf(map.getBearing()).map(Math.abs);
+    const hw = w * co + h * si, hh = w * si + h * co; // gedreht reicht der Ausschnitt weiter
     return [cx - hw, cy - hh, cx + hw, cy + hh];
   }
 
   const inside = (v, box) => v[0] >= box[0] && v[1] >= box[1] && v[2] <= box[2] && v[3] <= box[3];
+
+  /** Nach einer Drehung kommen Reihenfolge, Bäche und Wasserfälle für die neue Richtung. */
+  let facing = 0;
+  function faceTo() {
+    const b = Math.round(map.getBearing() * 10) / 10;
+    if (b === facing) return;
+    facing = b;
+    worker.postMessage({ type: "face", bearing: b });
+    refresh();
+  }
 
   function refresh() {
     const zoom = map.getZoom();
@@ -329,10 +351,10 @@ export function initHiresLayer(map) {
     const r = requested;
     const day = Number(appState.day ?? 0), tower = day < BARAD_DUR_FALL_DAY;
     const phase = dayPhase(day);
-    if (r && r.tower === tower && r.phase === phase) {
+    if (r && r.tower === tower && r.phase === phase && r.facing === facing) {
       if (inside(viewBox(EDGE), r.box) && zoom - r.zoom < 0.9) return; // näher dran kommen feinere Striche dazu
     }
-    requested = { box: viewBox(PAD), zoom, tower, phase };
+    requested = { box: viewBox(PAD), zoom, tower, phase, facing };
     const quick = mesh && inside(viewBox(0), mesh.box) ? null : viewBox(QUICK_PAD);
     worker.postMessage({ type: "build", budget: BUDGET, id: ++requestId, quick, box: requested.box, zoom, tower, day, k: mapZoomToKarteZoom(zoom, map.getContainer().clientWidth) });
   }
@@ -344,7 +366,7 @@ export function initHiresLayer(map) {
     onAdd(_map, gl) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
-      this.u = Object.fromEntries(["u_view", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
@@ -375,6 +397,7 @@ export function initHiresLayer(map) {
       const s = cssPxPerDataUnit(zoom);
       const o = map.project(dataToLngLat(shown.box[0], shown.box[1]));
       gl.uniform4f(this.u.u_view, (2 * o.x) / w - 1, 1 - (2 * o.y) / h, (2 * s) / w, (-2 * s) / h);
+      gl.uniform2f(this.u.u_dir, ...dirOf(map.getBearing()));
       gl.uniform2f(this.u.u_origin, shown.box[0], shown.box[1]);
       this.palette ??= paletteTexture(gl, appState.style);
       gl.activeTexture(gl.TEXTURE0);
@@ -451,7 +474,10 @@ export function initHiresLayer(map) {
       dayEdges = data.dayEdges;
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
+      stats.pivots = data.pivots;
       map.getSource("hires-landmarks")?.setData(placesUrl);
+    } else if (data.type === "hits") {
+      map.getSource("hires-landmarks")?.setData((placesUrl = data.url));
     } else if (["water", "springs", "coastline"].includes(data.type)) {
       waterUrls[data.type] = data.url;
       joinWater();
@@ -502,6 +528,8 @@ export function initHiresLayer(map) {
   }).catch((err) => console.warn("[hires_art] Gegenden nicht geladen:", err.message));
   waterWorker.postMessage({ origin: window.location.origin });
   worker.postMessage({ type: "init", origin: window.location.origin, peaks: beaconPeaks(appState.world), labels: appState.world?.labels, cities: appState.world?.cities });
+  map.on("rotateend", faceTo);
+  map.on("moveend", faceTo);
   map.on("move", refresh);
   map.on("moveend", refresh);
   map.on("resize", refresh);

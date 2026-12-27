@@ -8,9 +8,11 @@
 
 import { TONE as T, blob, fx, hashXY, mulberry32 } from "./hires_art.js";
 import { dataToLngLat, lngLatToData } from "./proj.js";
+import { turn } from "./view_dir.js";
 
-/** Ansicht von Süden: Ein Punkt rückt um seine Höhe nach oben. */
-export const onSheet = (x, y, h) => [x, y - h];
+/** Ein Punkt rückt um seine Höhe dorthin, wo auf dem Bildschirm oben ist. dir: view_dir.js, ohne Angabe von Süden. */
+export const onSheet = (x, y, h, dir = SOUTH) => [x + h * dir[1], y - h * dir[0]];
+const SOUTH = [1, 0];
 
 const STEP = 1.2, DROP = 1.1; // Abstand der Stützpunkte, ab dieser Höhe zählt eine Stufe als Wasserfall
 const HAZE = fx({ soft: true, a: 0.5 }), VEIL = fx({ a: 0.85 });
@@ -29,7 +31,7 @@ function profile(line, lift) {
 }
 
 /** Bäche im Gebirge auf ihre Höhe gebracht, dazu die Wasserfälle [{ x, y, up, dx, w }], (x, y) am Fuß. */
-export function flowing(features, lift) {
+export function flowing(features, lift, dir = SOUTH) {
   const falls = [];
   const lifted = features.map((f) => {
     if (f.properties.kind !== "stream") return f;
@@ -38,10 +40,11 @@ export function flowing(features, lift) {
       const pts = profile(line, lift);
       for (let i = 0; i + 3 < pts.length; i++) {
         const a = pts[i], b = pts[i + 3], [top, foot] = a[2] > b[2] ? [a, b] : [b, a], up = top[2] - foot[2];
+        const [tx, ty] = turn(dir, top[0], top[1]), [fx, fy] = turn(dir, foot[0], foot[1]);
         if (up < DROP || falls.some((q) => Math.hypot(q.x - foot[0], q.y - foot[1]) < 7)) continue;
-        if (foot[1] - top[1] > -1.2) falls.push({ x: foot[0], y: foot[1], h: foot[2], up: up + foot[1] - top[1], dx: top[0] - foot[0], w: f.properties.w ?? 0 }); // läuft vom Betrachter weg: verdeckt
+        if (fy - ty > -1.2) falls.push({ x: foot[0], y: foot[1], h: foot[2], up: up + fy - ty, dx: tx - fx, w: f.properties.w ?? 0 }); // läuft vom Betrachter weg: verdeckt
       }
-      return pts.map((p) => dataToLngLat(...onSheet(...p)));
+      return pts.map((p) => dataToLngLat(...onSheet(...p, dir)));
     });
     return { ...f, geometry: { ...f.geometry, coordinates } };
   });
@@ -55,11 +58,15 @@ export function raiseSprings(springs, lift) {
     s.ground = s.y;
     for (const r of s.rills) {
       const [x0, y0] = [s.x, s.y];
-      r.pts = r.pts.map(([x, y]) => onSheet(x, y, Math.max(base, Math.min(lift(x, y), base + Math.hypot(x - x0, y - y0) * 0.7))));
+      r.raw = r.pts.map(([x, y]) => [x, y, Math.max(base, Math.min(lift(x, y), base + Math.hypot(x - x0, y - y0) * 0.7))]);
+      r.pts = r.raw.map((p) => onSheet(...p));
     }
     [s.x, s.y] = onSheet(s.x, s.y, base);
   }
 }
+
+/** Dieselben Quellen, für eine andere Blickrichtung angehoben. */
+export const turnSprings = (springs, dir) => springs.map((s) => ({ ...s, rills: s.rills.map((r) => ({ ...r, pts: r.raw ? r.raw.map((p) => onSheet(...p, dir)) : r.pts })) }));
 
 /** Schleier, helle Fäden und Gischt am Fuß. Fels zeigt das Gelände selbst. */
 export function buildFall(o, out) {

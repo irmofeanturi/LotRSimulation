@@ -1,0 +1,59 @@
+/**
+ * Kompass (view_compass.js): dreht die Karte in Schritten von 45 Grad. Die Nadel zeigt nach Norden, ein Klick darauf stellt
+ * den gewohnten Blick wieder her. Mit der Maus geht es auch frei: rechte Taste halten und ziehen.
+ */
+
+import { appState, bus, EV } from "./bus.js";
+import { facing } from "./view_dir.js";
+
+const TEXT = {
+  de: { left: "Blickrichtung nach links drehen (Q)", right: "Blickrichtung nach rechts drehen (E)", north: "Wieder nach Norden schauen (N)", look: "Blick nach" },
+  en: { left: "Turn the view left (Q)", right: "Turn the view right (E)", north: "Face north again (N)", look: "Facing" },
+};
+
+export function initViewCompass(map) {
+  const pill = document.getElementById("map-zoom-pill");
+  if (!pill) return;
+  const box = document.createElement("div"), button = (cls, html, run) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.innerHTML = html;
+    b.addEventListener("click", run);
+    box.append(b);
+    return b;
+  };
+  box.id = "view-compass";
+  box.setAttribute("role", "group");
+  const to = (bearing) => map.easeTo({ bearing, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900, essential: true });
+  let goal = null; // Ziel der laufenden Drehung, damit zwei schnelle Klicks zwei Schritte sind
+  const step = (n) => { goal = (Math.round((goal ?? map.getBearing()) / 45) + n) * 45; to(goal); };
+  const left = button("pill-z-btn", "↺", () => step(-1));
+  const north = button("pill-z-btn view-needle", '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 1 13.4 10H6.6Z" fill="#a8321f"/><path d="M10 19 6.6 10h6.8Z" fill="currentColor" opacity=".45"/></svg>', () => { goal = null; to(0); });
+  const label = document.createElement("span");
+  box.append(label);
+  const right = button("pill-z-btn", "↻", () => step(1));
+  pill.before(box);
+  const show = () => {
+    const lang = appState.lang === "en" ? "en" : "de", t = TEXT[lang], b = map.getBearing();
+    north.firstChild.style.transform = `rotate(${-b}deg)`;
+    label.textContent = `${t.look} ${facing(b, lang)}`;
+    for (const [el, text] of [[left, t.left], [right, t.right], [north, t.north]]) { el.title = text; el.setAttribute("aria-label", text); }
+  };
+  map.on("rotate", show);
+  map.on("moveend", () => { goal = null; });
+  bus.on(EV.LANG_CHANGE, show);
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === "q") step(-1); else if (k === "e") step(1); else if (k === "n") { goal = null; to(0); }
+  });
+  show();
+  // Sitzt immer über der Zoom-Leiste, die je nach Gerät woanders liegt
+  const sit = () => {
+    if (!pill.offsetParent) return;
+    box.style.left = `${pill.offsetLeft}px`;
+    box.style.bottom = `${pill.offsetParent.clientHeight - pill.offsetTop + 6}px`;
+  };
+  new ResizeObserver(sit).observe(pill);
+  window.addEventListener("resize", sit);
+  sit();
+}

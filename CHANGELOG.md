@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.13.0 (2026-12-27) Die Karte lässt sich drehen, Berge falten sich beim Heranzoomen auf
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Mehr Unterschiede zwischen Bergen und Gebirgsketten, ab etwa 10-facher Vergrößerung immer mehr Einzelheiten, von Weitem trotzdem gut als Gebirge lesbar, und die verschiedenen Blickrichtungen jetzt schon in der Karte zeigen.
+- **Warum:** Das Höhenmodell hat einen Punkt je Daten-Pixel. Nah dran war jeder Hang eine glatte Fläche. Alle Berge einer Gegend folgten derselben Bauart. Und die Karte kannte nur den Blick nach Norden, obwohl das Gelände seit v3.12.0 mehr hergibt.
+- **Änderung:**
+  - Drehen: Kompass über der Zoom-Leiste mit Schritten von 45 Grad, Tasten Q, E und N, rechte Maustaste zum freien Drehen. „1.0×“ und R stellen auch den Blick nach Norden wieder her. Texte auf Deutsch und Englisch (`view_compass.js`, neu).
+  - `view_dir.js` (neu) sagt allen Ebenen, was auf dem Bildschirm rechts und unten ist. Vordere Berge verdecken hintere aus jeder Richtung, auch Flüsse und Wege dahinter. Burgen, Bäume und Klickflächen drehen sich um ihren Fuß zum Betrachter, Bäche und Quellen werden neu angehoben, Wasserfälle stehen dort, wo das Wasser jetzt auf uns zuläuft. Heere, Namen, Lava und Saurons Auge gehen mit.
+  - `berge.py`: Fünf Bergarten statt einer (Gipfel, lange Mauer mit vielen Spitzen, Kar, Nadeln, Dom), je Gebirge anders gemischt. Hauptstöcke mit wenigen großen Bergen wechseln mit Gegenden aus vielen kleinen.
+  - `relief_layer.js`: Beim Heranzoomen kommen Rinnen und Rippen in vier Stufen dazu, dann Blöcke im Schutt, einzelne Nadelbäume, Körnung und Flechten. Jeder Berg hat einen eigenen Ton. Gesteinsschichten sind wieder zu sehen, `strata`, `relief` und `grain` wirken wieder.
+- **Entfernt:** Das Netz aus Fugen im Fels ist stark zurückgenommen, es sah nah dran wie Leder aus.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder und feste Karte ohne Fehler, Leistung der Pygame-Karte allein gemessen bestanden (Schieben 6,88 ms, Zoomen 10,30 ms). Alle 16 Schaukästen mit 0 Fehlern. Web-Karte beim Schieben 57, 60, 60 und 60 Bilder pro Sekunde bei 2-, 5-, 12- und 20-fach, gedreht 60, 60, 60 und 58, beim Drehen 55 bis 60 (Mac). Von 37 031 Bachpunkten im Gebirge liegen von Süden gesehen 143 hinter einem Berg, mit derselben Messung waren es vorher 141 von 36 901. Angesehen in Farbe: Nebelgebirge, Moria, Weißes Gebirge, Mordor, Blaue Berge, Eisenberge, Angmar und Orocarni, dazu Minas Tirith, Edoras, Helms Klamm und Mordor aus mehreren Richtungen, je ein Blick in Papier und Nacht. Klick auf Edoras in der gedrehten Karte. Nicht geprüft: der Film im Ablauf bei gedrehter Karte, freies Drehen mit der rechten Maustaste, iPad, iPhone, Safari und die Karte ohne `gebirge.bin`.
+- **Offen:** Orte werden nur für den Blick nach Norden freigehalten. Aus anderen Richtungen können Berge davor stehen, Minas Tirith etwa verschwindet beim Blick nach Osten hinter dem Mindolluin. Auf Geräten mit Fingerbedienung dreht nur der Kompass, nicht die Zwei-Finger-Geste.
+
 ## v3.12.0 (2026-12-27) Bäche kommen aus den Bergen herunter
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

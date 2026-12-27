@@ -375,10 +375,11 @@ function buildLog(acc, obj, rng) {
 
 // ---------------------------------------------------------------------------------------------- Helden
 export const MOUNT_DOOM_CRATER = Object.freeze([4309.0, 1781.5]);
+export const DOOM_FOOT = Object.freeze([4309.0, 1823.5]); // Mitte seines Fußes, 42 Daten-Pixel darunter (hires_doom.js)
 export const BARAD_DUR_POS = Object.freeze([4380.0, 1802.0]);
 /** Der Turm bleibt unter dem Schicksalsberg (hires_doom.js): rund 38 gegen 42 Daten-Pixel. */
 const BARAD_DUR_SCALE = 0.54;
-const BARAD_DUR_FOOT_DY = 10; // Fuß knapp unter dem Ortspunkt, dahinter der Ausläufer der Ered Lithui
+export const BARAD_DUR_FOOT_DY = 10; // Fuß knapp unter dem Ortspunkt, dahinter der Ausläufer der Ered Lithui
 /** Abstand Kronen-Auge von Barad-dûr zum Zentrum (Daten-Pixel, weltgekoppelt). */
 export const BARAD_DUR_CROWN_DY = 64.5 * BARAD_DUR_SCALE - BARAD_DUR_FOOT_DY;
 

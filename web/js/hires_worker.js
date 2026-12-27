@@ -14,7 +14,7 @@
  */
 
 import { dataToLngLat, lngLatToData } from "./proj.js";
-import { BARAD_DUR_POS, buildHero, buildObject, hashXY, isVectorSprite, MOUNT_DOOM_CRATER, MTN_FOOT, TONE } from "./hires_art.js";
+import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, buildHero, buildObject, hashXY, isVectorSprite, MOUNT_DOOM_CRATER, MTN_FOOT, TONE } from "./hires_art.js";
 import { loadRegions, paletteRow, regionOf, rowAt } from "./regions.js";
 import { offset } from "./hires_kit.js";
 import { triangulate } from "./triangulate.js";
@@ -38,7 +38,8 @@ import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
-import { buildFall, flowing, raiseSprings } from "./hires_flow.js";
+import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
+import { back, dirOf, turn as turnTo } from "./view_dir.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -89,12 +90,16 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 /** Schatten, Nebel und Glut haben nie einen harten Rand. */
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
-const VERTEX_BYTES = 16; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, frei, Lage am Boden (16 Bit)
+const VERTEX_BYTES = 20; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, frei
 const GROUND_PAD = 64; // Lage am Boden: Viertel-Pixel ab Oberkante des Kastens, 0 heißt: steht nie hinter einem Berg
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
+let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
+let streams = null;      // Wasserläufe für eine Blickrichtung
+let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
+let sources = [];        // Quellen
 let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
 let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
 let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten-Pixeln
@@ -130,9 +135,13 @@ async function init(origin, peaks, names) {
   if (water) {
     brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
-    const flow = rockHeight ? flowing(openMouths(water.features, wet).features, lift) : { features: openMouths(water.features, wet).features, falls: [] };
-    falls = flow.falls;
-    postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tideLines(water.features, wet)]) });
+    const open = openMouths(water.features, wet).features, tides = tideLines(water.features, wet);
+    streams = (dir) => {
+      const flow = rockHeight ? flowing(open, lift, dir) : { features: open, falls: [] };
+      falls = flow.falls;
+      postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tides]) });
+    };
+    streams(facing);
   }
   const mordor = [];
   const dunes = [];
@@ -194,14 +203,19 @@ async function init(origin, peaks, names) {
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   for (const [x, y] of peaks) objects.push({ x, y, sprite: "icon_beacon_peak", tier: 0, draw: buildHero });
   const [vx, vy] = MOUNT_DOOM_CRATER;
-  objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildHero, volcano: true });
-  objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildHero, tower: true });
+  objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildHero, volcano: true, foot: DOOM_FOOT[1] });
+  objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildHero, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
   const frames = placeFrames(places);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
+  // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
+  const pivots = { Caradhras: [23, -10] };
+  for (const { props: { name_de: name }, x, y, ground } of places) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
-  postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(details)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
+  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => [q.x, q.y, q.y]), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
+  postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
@@ -223,9 +237,10 @@ async function init(origin, peaks, names) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet);
     if (rockHeight) raiseSprings(springs, lift);
-    for (const f of falls) objects.push({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
+    objects.push(...falls.map(fallObject));
+    sources = springs;
     for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
-    postMessage({ type: "springs", url: toBlobUrl(springFeatures(springs)) });
+    postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(springs, facing))) });
   }
   if (ground && names.labels) postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
   for (const o of objects) {
@@ -350,6 +365,40 @@ function movedPlaces(features) {
     const [dx, dy] = shoreShift(f.properties.name_en), [x, y] = lngLatToData(...f.geometry.coordinates);
     return dx || dy ? [{ x, y, dx, dy, box: placeBox(f.properties, x + dx, y + dy).map((v, i) => v + (i < 2 ? -6 : 6)) }] : [];
   });
+}
+
+/** Eckpunkt einer Klickfläche, die sich mit ihrer Zeichnung zum Betrachter dreht. foot: x, y der Zeichnung, y am Boden. */
+function turnedPoint(p, [fx, fy, ground], dir) {
+  const [x, y] = lngLatToData(...p), [dx, dy] = back(dir, x - fx, y - ground);
+  return dataToLngLat(fx + dx, ground + dy);
+}
+
+const fallObject = (f) => ({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
+
+/** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben, Wasserfälle entstehen, wo das Wasser jetzt auf uns zuläuft. */
+function face(bearing) {
+  const dir = dirOf(bearing);
+  if (dir[0] === facing[0] && dir[1] === facing[1]) return;
+  facing = dir;
+  if (clicks) postMessage({ type: "hits", url: clicks(dir) });
+  if (!streams || !rockHeight) return;
+  streams(dir);
+  postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir))) });
+  for (const [k, cell] of grid) if (cell.some((o) => o.draw === buildFall)) grid.set(k, cell.filter((o) => o.draw !== buildFall));
+  for (const o of falls.map(fallObject)) {
+    o.row = rowAt(o.x, o.y);
+    const k = cellKey(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(o);
+  }
+}
+
+/** Fuß eines Objekts auf der Karte: [x, y, Höhe]. Wege liegen flach und haben keinen. */
+function footOf(o) {
+  if (o.sprite === "weg") return null;
+  const at = o.ground ?? o.d?.ground;
+  if (at !== undefined) return [o.x, at, lift(o.x, at)];
+  return [o.x, o.foot ?? o.y + (o.draw ? 0 : footDy(o.sprite, o.h ?? 0)), 0];
 }
 
 /** Höhe des Geländes in Daten-Pixeln, aus tools/web_export/export_gebirge.py. Fehlt sie, bleiben die gezeichneten Berge. */
@@ -759,6 +808,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   let px = 72 / Math.pow(2, zoom + 0.6);
   const parts = []; // [Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Stufe, Farbzeile]
   let nV = 0, nI = 0;
+  const turned = facing[1] !== 0 || facing[0] < 0, mid = [(x0 + x1) / 2, (y0 + y1) / 2], clamp16 = (v) => Math.max(0, Math.min(65535, Math.round(v)));
   const place = (sk, whole, ox, oy, k, late, row, plant, ground) => {
     if (whole.size * k < (whole.f?.min ?? 0.8) * px) return;
     const p = plant ? coarser(whole, (whole.size * k) / px) : whole;
@@ -768,10 +818,15 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     nI += p.tris.length + (p.rim ? m * 6 : 0);
     parts.push([sk, p, ox, oy, k, late, row, ground]);
   };
+  const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
   const collect = () => { for (const o of list) {
     const late = o.late ?? (o.tier >= 4 ? 2 : o.tier === 3 ? 1 : 0);
-    const plant = /^(tree_|bush)/.test(o.sprite), at = o.ground ?? o.d?.ground, ground = at === undefined ? 0 : Math.max(1, Math.min(65535, Math.round((at - y0 + GROUND_PAD) * 4)));
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk, p, ox, oy, k, late, row, plant, ground));
+    const plant = /^(tree_|bush)/.test(o.sprite), foot = footOf(o);
+    // Fuß: x, y, Höhe, Art (0 flach, 1 steht vor allem, 2 kann hinter einem Berg stehen)
+    const ground = foot ? [clamp16((foot[0] - x0 + GROUND_PAD) * 4), clamp16((foot[1] - y0 + GROUND_PAD) * 4), Math.max(0, Math.min(255, Math.round(foot[2] * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
+    // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
+    const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground));
   } };
   collect();
   for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
@@ -788,11 +843,11 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const first = v, m = ring.length, a = Math.round((f?.a ?? 1) * 255), foot = f?.foot;
     const vertex = (q, alpha) => {
       const x = q[0], y = q[1], b = v * VERTEX_BYTES;
-      f32[v * 4] = ox + x * k - x0; f32[v * 4 + 1] = oy + y * k - y0;
+      f32[v * 5] = ox + x * k - x0; f32[v * 5 + 1] = oy + y * k - y0;
       u8[b + 8] = tone; u8[b + 9] = late; u8[b + 10] = alpha;
       u8[b + 11] = foot ? Math.max(0, Math.min(254, ((foot.y - y) / foot.len) * FOOT_STEPS)) : 255;
       u8[b + 12] = row;
-      u16[v * 8 + 7] = ground;
+      u8[b + 13] = ground[2]; u16[v * 10 + 7] = ground[1]; u16[v * 10 + 8] = ground[0]; u8[b + 18] = ground[3];
       v++;
     };
     for (const q of rim ? rim.core : ring) vertex(q, a);
@@ -827,6 +882,7 @@ onmessage = async ({ data }) => {
         if (data.id === latest) build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
       }
     }
+    if (data.type === "face") face(data.bearing);
     if (data.type === "stamps") await stamps(data.style);
     if (data.type === "cover") cover();
   } catch (err) {
