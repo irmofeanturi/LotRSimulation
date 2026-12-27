@@ -4,8 +4,7 @@ import { ANGMAR, SOFT, HAZE, T, THIN, any, banner, bruch, brocken, fleck, glut, 
 
 /** Altes Zwergentor, von Orks mit Eisen und Holz verbaut. Der Fels darüber gehört zum Berg. */
 function orktor(p) {
-  wand(p, [[-19, -3], [-15, -9], [-11.5, -11], [-8, -17], [-3, -20], [0.5, -18.5], [5, -21], [8, -15], [12, -12], [15, -7], [19, -2]], 0.5, { l: T.STONE, m: T.ASH, d: T.MORD_M });
-  schnee(p, 0, [[-10.5, -11.8], [-8.4, -15.6], [-6.2, -17.6]], 0.5, 0.2);
+  wand(p, [[-13, -3], [-11, -9], [-7, -13], [-2, -15.5], [3, -15], [8, -12], [12, -8], [14, -2]], 0.5, { l: T.STONE, m: T.ASH, d: T.MORD_M });
   // Torbogen der Zwerge: gestufter Rahmen im Fels
   p.group();
   fleck(p, 0, T.MORD_D, 0.8, -4.5, 8.5, 7);
@@ -37,12 +36,12 @@ function orktor(p) {
   p.group(); ork(p, 5, 1.9, -1, { spear: true, s: 0.85 });
   p.group(); ork(p, 1, 4, 1, { s: 0.8 });
   p.group(); glut(p, 7.6, 3.2, 1.1);
-  rauch(p, 5, -21, 1.2); rauch(p, -7.6, -12.5, 0.8);
+  rauch(p, 5, -15, 1.2); rauch(p, -7.6, -12.5, 0.8);
 }
 
 /** Durins Erwachen: eine stille Kammer, halb verschüttet, sieben Stufen und ein leeres Lager aus Stein. */
 function durin(p) {
-  wand(p, [[-13, -1.5], [-10, -6], [-6, -8], [-2, -11.5], [2, -10.5], [6, -12], [9, -7], [13, -2]], 1.5, ANGMAR);
+  wand(p, [[-9, -1.5], [-7, -6], [-3, -9.5], [2, -10], [6, -8.5], [9, -5], [11, -2]], 1.5, ANGMAR);
   fleck(p, 0, T.MORD_D, 0.5, -3.6, 7, 5);
   // Nische mit Stufenrahmen, rechts vom Bergsturz zugedeckt
   p.add(1, T.STONE, bruch(p, [[-5.2, 0.2], [-5, -3.4], [-4.7, -6], [-3.8, -6.2], [-3.6, -7.4], [-1, -7.8], [1.6, -7.2], [2.6, -5.8], [4.2, -5], [4.4, 0]], 0.3));
@@ -58,7 +57,6 @@ function durin(p) {
   p.add(0, T.ASH, bruch(p, [[1.2, 1.6], [2, -2.6], [4.4, -6.4], [7, -5], [10, 0], [9, 2]], 0.4));
   brocken(p, 5.6, -0.4, 4.4, 3.4, 22, { l: T.STONE, m: T.ASH, d: T.MORD_M }, 1);
   brocken(p, -7, 1, 3, 1, 6, { l: T.STONE, m: T.ASH, d: T.MORD_M }, 0.7);
-  schnee(p, 0, [[-9.6, -6.2], [-7.4, -7.5], [-5, -8.4]], 0.7, 0.3);
 }
 
 /** Linien der Zwerge aus dem Krieg gegen die Orks: Steinwall, Schilde, ein Scheiterhaufen ohne Namen. */

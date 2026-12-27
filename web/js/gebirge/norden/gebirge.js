@@ -56,6 +56,10 @@ export const TERRAIN = [
   { kind: "art", at: [4350, 775], r: [130, 50], steil: 1.1, dicht: 0.8, rau: 1.7 }, // Südast: von Drachen zerwühlt
   { kind: "hoch", at: [4110, 722], r: [70, 45], k: 1.15 },
 
+  { kind: "hoch", at: [4304, 692], r: [15, 24], k: 0.35 }, // zwei Scharten im Nordast
+  { kind: "hoch", at: [4246, 690], r: [12, 22], k: 0.5 },
+  { kind: "hoch", at: [4346, 678], r: [22, 24], k: 1.3 },
+
   // Berg Gundabad am Knoten dreier Ketten: Die Kämme sinken zu ihm hin ab, er steht allein darüber
   { kind: "art", at: [3726, 766], r: [48, 36], steil: 1.5, dicht: 0.7, rau: 1.5 },
   { kind: "hoch", at: [3722, 758], r: [62, 42], k: 0.55 },

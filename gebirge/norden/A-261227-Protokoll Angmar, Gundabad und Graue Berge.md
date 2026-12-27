@@ -49,19 +49,19 @@ Die Vorlage (lotrproject.com/map, Ansicht „Drawn“) wurde nur angesehen.
 | `gebirge-norden-unholde` (Stollen der Grabunholde, 3562/708) | 3 | Der Herr der Ringe, Anhang A, I.iii (belegt: Herkunft der Unholde; ergänzt: der Stollen) | buch |
 | `gebirge-norden-wachturm` (Leerer Wachturm, 3638/728) | 2 | Der Herr der Ringe, Anhang A, I.iv (belegt: Ende Angmars 1975; ergänzt: der Turm) | buch |
 | `gebirge-norden-golfimbul` (Golfimbuls leerer Sitz, 3571/834) | 3 | Der Hobbit, Kapitel 1 (belegt: Golfimbul und der Gram-Berg; ergänzt: der Sitz) | buch |
-| `gebirge-norden-trollhoehle` (Trollhöhle in den Ettenöden, 3594/872) | 2 | Der Herr der Ringe, Buch I, Kapitel 12; Der Hobbit, Kapitel 2 (belegt: Trolle der Ettenöden, Versteinerung; ergänzt: diese Höhle) | buch |
+| `gebirge-norden-trollhoehle` (Trollhöhle in den Ettenöden, 3603/869) | 2 | Der Herr der Ringe, Buch I, Kapitel 12; Der Hobbit, Kapitel 2 (belegt: Trolle der Ettenöden, Versteinerung; ergänzt: diese Höhle) | buch |
 | `gebirge-norden-orktor` (Tor der Ork-Hauptstadt, 3731/792) | 1 | Der Hobbit, Kapitel 17 (belegt: Gundabad als Hauptstadt der Orks; ergänzt: Gestalt des Tores) | buch |
 | `gebirge-norden-durins-erwachen` (Durins Erwachen, 3688/768) | 2 | The Peoples of Middle-earth, „Of Dwarves and Men“ (belegt: Gundabad als Ort des Erwachens; ergänzt: die Kammer) | buch |
 | `gebirge-norden-zwergenwall` (Wall der Zwerge, 3764/791) | 3 | Der Herr der Ringe, Anhang A III (belegt: Krieg der Zwerge und Orks; ergänzt: dieser Wall) | buch |
 | `gebirge-norden-fledermaeuse` (Fledermäuse über Gundabad, 3752/758) | 2 | Der Hobbit, Kapitel 17 (belegt: Fledermäuse beim Heer; ergänzt: ihr Schlafplatz) | buch |
 | `gebirge-norden-heerlager` (Sammelplatz der Orks, 3706/808) | 2 | Der Hobbit, Kapitel 17 (belegt: Sammlung bei Gundabad; ergänzt: das Lager) | buch |
 | `gebirge-norden-drachenbau` (Drachenbau über der Dürren Heide, 4306/762) | 1 | Der Hobbit, Kapitel 1 und Karte; Der Herr der Ringe, Anhang A III (ergänzt: dieser Bau) | buch |
-| `gebirge-norden-adlerhorst` (Adlerhorst im hohen Fels, 4086/708) | 2 | Der Hobbit, Kapitel 6 (belegt: Adler der nördlichen Berge; ergänzt: Horst in den Grauen Bergen) | buch |
+| `gebirge-norden-adlerhorst` (Adlerhorst im hohen Fels, 4075/692) | 2 | Der Hobbit, Kapitel 6 (belegt: Adler der nördlichen Berge; ergänzt: Horst in den Grauen Bergen) | buch |
 | `gebirge-norden-zwergenhalle` (Halle des Grauen Volkes, 4126/757) | 1 | Der Herr der Ringe, Anhang A III (ergänzt: Lage und Gestalt der Halle) | buch |
 | `gebirge-norden-karren` (Zurückgelassener Karren, 4212/748) | 4 | Der Herr der Ringe, Anhang A III (belegt: der Auszug; ergänzt: der Karren) | buch |
-| `gebirge-norden-quellfall` (Quelle des Grauquells, 3890/758) | 2 | Nachrichten aus Mittelerde, „Cirion und Eorl“ (belegt: Greylin und Langwell; ergänzt: der Wasserfall) | buch |
-| `gebirge-norden-karsee` (Namenloser Bergsee, 4058/709) | 2 | Frei ergänzt: Bergsee im Hochgebirge, passend zu den Flüssen, die hier entspringen | frei |
-| `gebirge-norden-gletscher` (Gletscher am Nordhang, 4352/672) | 2 | Frei ergänzt: Eis am Rand der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist | frei |
+| `gebirge-norden-quellfall` (Quelle des Grauquells, 3889/750) | 2 | Nachrichten aus Mittelerde, „Cirion und Eorl“ (belegt: Greylin und Langwell; ergänzt: der Wasserfall) | buch |
+| `gebirge-norden-karsee` (Namenloser Bergsee, 4061/703) | 2 | Frei ergänzt: Bergsee im Hochgebirge, passend zu den Flüssen, die hier entspringen | frei |
+| `gebirge-norden-gletscher` (Gletscher unter dem Hochkamm, 4110/744) | 2 | Frei ergänzt: Eis am Rand der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist | frei |
 | `gebirge-norden-brandhain` (Verkohlter Hain, 4386/731) | 2 | Der Hobbit, Karte und Kapitel 1 (belegt: Dürre Heide als Ort der Großen Drachen; ergänzt: der Hain) | buch |
 | `gebirge-norden-schmelzhort` (Geschmolzener Hort, 4244/768) | 3 | Der Herr der Ringe, Buch I, Kapitel 2 (belegt: von Drachen vernichtete Ringe; ergänzt: dieser Hort) | buch |
 | `gebirge-norden-drachenhaut` (Abgestreifte Haut, 4412/738) | 3 | Frei ergänzt: Spur der Drachen an der Dürren Heide (Drachen dort: Der Hobbit, Kapitel 1) | frei |
@@ -116,3 +116,86 @@ Nicht geprüft:
 - **Kante am Gebirgsrand** (etwa 3465/825, 5-fach, Papier und Nacht): Der Bergboden der Ettenöden endet auf einem kurzen Stück gerade. Vorschlag: Maske weichzeichnen.
 - **Grauer Stollen** (4190/758) und **Gram-Berg** (3545/823): harter Umriss und glatte Flächen, sie heben sich vom neuen Gelände ab. Vorschlag: neu zeichnen oder Fuß ausblenden.
 - **Fichten am Nordhang von Angmar** (3540/630, ab 3-fach): stehen dicht auf Fels. Vorschlag: im Bergland ausdünnen.
+
+---
+
+# Runde 2 (27.12.2026): Berge, Täler, Flüsse
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Branch: `runde2/gebirge-norden`
+
+Wo Abschnitte oben dem widersprechen (327 Einträge in `TERRAIN`, Gundabad aus drei Gipfeln, Lage von Bergsee, Gletscher, Horst, Quelle, Trollhöhle), gilt dieser Abschnitt.
+
+## 1. Befund und Lösung
+
+| Ort | Zoom | Befund | Lösung |
+|---|---|---|---|
+| Ganzes Gebiet | 2× | Die 327 kleinen Grate aus Runde 1 machten gleiche Rippen und runde Klötze an den Enden | `TERRAIN` neu, nur noch große Züge. Ausläufer in drei schmaler werdenden Stücken |
+| Gundabad 3726/772 | 2 bis 16× | ging im Kamm unter | `spitze` mit Höhe 25, zwei niedrige Hörner, Ketten ringsum abgesenkt |
+| Nordast 4180 bis 4500/690 | 6× | gerader Kamm, senkrechte Zinken | Kamm springt vor und zurück, Scharten bei 4246 und 4304, höchster Stock bei 4346, Ausläufer schräg |
+| Nordrand 4170 bis 4260/690 | 6× | runde Klötze | weg |
+| Südast 4240 bis 4460/750 | 6× | ein Block | zwei Bergstöcke, dazwischen ein offenes Tal bei 4330/785 |
+| Hochkamm 4020 bis 4200/730 | 6× | gleich hohe Kette | zwei hohe Stöcke (4024/748, 4092/722), drei Seitentäler nach Süden |
+| Ettenöden 3560/850 | 7× | wie jedes andere Gebirge | niedriger, sanfter, viele Täler zwischen langen Rücken |
+| Carn Dûm 3492/670 | 14× | stand vor dem Kamm | Nische im Hang, Grate links und rechts, der Berg dahinter höher |
+| Übergang am Gundabad | 9× | harte Farbgrenze zum Nebelgebirge | eigenes Teilstück mit Mischfarben |
+
+## 2. Quellen
+
+Talschluss jetzt vorhanden: 4268/667, 4298/671, 4410/669, 3909/814, 4460/744.
+Noch als „kein Talschluss“ gemeldet, in meinem Gebiet:
+- 3929/781: Bach im Talboden, der Hang dahinter ist flach.
+- 3525/892: Rücken links ergänzt, Wert 0,9 statt 1.
+
+Die übrigen gemeldeten Stellen im Ausschnitt (3826/791, 3817/825, 3873/864, 3594/896, 4329/891) liegen am Rand zu Nebelgebirge und Erebor. 3826/791 ist an der Grenze und erreicht links 0,9.
+
+## 3. Motive
+
+- **Kein eigener Berg mehr:** Orktor, Durins Erwachen, Halle des Grauen Volkes, Trollhöhle und Stollen der Unholde liegen im Hang. Gezeichnet sind nur Schatten, Klüfte und Bruchkanten. Steine nehmen die Farbe des Hangs an.
+- **Neu gezeichnet:** Quelle des Grauquells (fällt über zwei Felsbänder in den Bach), Drachenbau (hoher Spalt statt flacher Scheibe), Stollen der Unholde (schiefe Stützen, gebrochener Sturz), Adlerhorst (schlanke Nadel), Geschmolzener Hort.
+- **Versetzt:** Quelle 3889/750, Bergsee 4061/703 (der Bach fließt hindurch), Adlerhorst 4075/692 (auf dem Grat), Gletscher 4110/744 (zwischen zwei Graten unter dem Hochkamm, Name, Text und Quelle angepasst), Trollhöhle 3603/869 (am Rücken).
+
+Neu, beide frei ergänzt (jetzt 24 Entdeckungen, 6 davon frei):
+
+| id | Stufe | Quelle | Kanon |
+|---|---|---|---|
+| `gebirge-norden-hirtenhof` (Verlassener Hirtenhof, 3916/777) | 3 | Frei ergänzt (belegt: Land der Éothéod an den Quellen des Anduin, HdR Anhang A II) | frei |
+| `gebirge-norden-drachenspur` (Fährte in der Dürren Heide, 4322/712) | 2 | Frei ergänzt (belegt: Drachen dort, Der Hobbit, Kapitel 1) | frei |
+
+## 4. Fünf schwächste Stellen nach dem ersten Durchgang
+
+1. Nordast bei 4304 blieb eine Mauer: Scharten mit `hoch` gesenkt, jetzt offen.
+2. Wasserfall stand im flachen Tal: an die Wand über der Quelle gesetzt.
+3. Trollhöhle stand frei im Tal: an den Rücken gerückt.
+4. Fährte in der Heide kaum zu sehen: größer und kräftiger.
+5. Horst stand als Stumpf im Talgrund: auf den Grat gesetzt.
+
+Noch nicht gut:
+- Der Schnee am Gundabad ist eine recht glatte Kappe.
+- Der Drachenbau und der Hort sind aus der Nähe dunkler und schärfer als der Fels daneben.
+- Der Nordast hat zwischen 4320 und 4400 noch etliche senkrechte Rippen.
+- Hirtenhof, Gletscher und Hort sind klein, erst ab etwa 12-fach zu lesen.
+- Marmorierung im Fels ab etwa 14-fach, siehe Wünsche oben.
+
+## 5. Geprüft und nicht geprüft
+
+- Schaukasten: Fehler 0, Hinweise 0, „Sichtbarkeit auf der Karte: geprüft“. Unter Last dauerte die Prüfung mehrere Minuten. Alle 24 eigenen Entdeckungen sind zu 100 % sichtbar.
+- `tools/pakete.py pruefen gebirge-norden`: 7 geänderte Dateien, 0 Probleme.
+- `tools/pruefen.py`: 5 von 6 bestanden. Durchgefallen ist A.3 Leistung (Schieben im Mittel 16,99 ms statt unter 9, Zoomen 23,22 ms statt unter 16), bei Last um 20 auf dem Rechner. Das ist die Pygame-Version, an ihr wurde nichts geändert. Ohne Last nicht wiederholt.
+- Gelände einmal vollständig berechnet, `quellen` danach gelesen.
+- Objekte: 85 320, zu Beginn etwa 85 300. Die Karte meldet keinen Fehler.
+- Angesehen im Endstand: Farbe 1,7-fach (ganzer Verlauf) und 7-fach (Nordast, Südast). Kurz davor, vor den drei letzten Scharten: Farbe 13- und 18-fach, Papier 1,7- und 5-fach, Nacht 1,7-, 5- und 10-fach.
+
+Nicht geprüft:
+- Papier und Nacht ab 11-fach auf der Karte.
+- Info-Karten der zwei neuen Entdeckungen nicht angeklickt.
+- Ladezeit und Bildrate nicht gemessen.
+- Quellenangaben aus eigener Kenntnis, nicht am Buchtext nachgeschlagen.
+
+## 6. Wünsche an das Gemeinsame und an die Nachbarn
+
+- **Kaltdrache** (4230/690 im Bild, Symbol 4190/610, ab 5-fach, Gegend Rhovanion): bringt einen eigenen Kegel mit Tor mit und steht vor dem Kamm. Vorschlag: Berg weglassen, nur Drache und Höhlenmund, an den Fuß bei 4240/690 setzen.
+- **Carn Dûm** (3492/670, ab 6-fach, Gegend Eriador): gerade Unterkante und eigene Felszacken. Vorschlag: Fuß in den Hang auslaufen lassen, `p.stone` benutzen. Die Nische im Gelände ist da.
+- **Gram-Berg** (3545/823, ab 7-fach) und **Grauer Stollen** (4190/758): eigener Berg im Motiv. Vorschlag: nur Tore und Schutt.
+- **Gezeichnete Felsblöcke** (4058/712, 4350/655, 4452/655, ab 7-fach): stehen auf Kämmen und Gipfeln, violett in Angmar. Vorschlag: Symbole der Art `rock` und die Findlinge im Gebirge weglassen oder verkleinern.
+- **Grüne Hügel** (4325/805 und 4340/820, ab 5-fach): harte Umrisse südlich der Grauen Berge.

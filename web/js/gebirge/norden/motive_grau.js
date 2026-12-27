@@ -1,22 +1,22 @@
 /** Graue Berge (Ered Mithrin): verlassene Hallen der Zwerge, Eis im Norden, Drachenöde im Osten. */
 
-import { BRAND, GRAU, HAZE, SOFT, T, THIN, any, blob, bruch, brocken, chaikin, fleck, mund, schnee, strich, wand } from "./motive_stift.js";
+import { fx } from "../../hires_art.js";
+import { BRAND, GRAU, HAZE, SOFT, T, THIN, any, blob, bruch, brocken, chaikin, fleck, gestein, mund, schnee, strich, wand } from "./motive_stift.js";
 
 /** Drachenbau: breiter, flacher Spalt im Hang. Davor ist der Fels zu schwarzem Glas zerlaufen, daneben Knochen und Münzen. */
 function drachenbau(p) {
-  fleck(p, 0, T.MORD_M, 0, -2, 17, 8, HAZE);
-  fleck(p, 1, T.MORD_D, 1, -2.4, 11, 5.4);
+  fleck(p, 0, T.MORD_M, 0, -3, 15, 7, HAZE); // Ruß am Hang
   // Schürze aus erstarrter Schmelze, hangab in flache Lappen ausgelaufen
   const rand = chaikin([[-9, -0.5], [-9.6, 2.2], [-7.4, 4.4], [-5.2, 3.6], [-3, 6.6], [-0.4, 7.4], [1, 5], [3.4, 5.6], [5.6, 8.2], [8, 7], [8.4, 3.8], [10.4, 2.2], [9.6, -0.6]], 2, false);
   p.add(2, T.MORD_M, rand, SOFT);
-  p.add(3, T.TOWER_D, rand.map(([x, y]) => [x * 0.84 + 0.2, y * 0.8 - 0.2]), HAZE);
+  p.add(3, T.MORD_D, rand.map(([x, y]) => [x * 0.84 + 0.2, y * 0.8 - 0.2]), HAZE);
   for (const l of [[[-6.6, 1], [-6.4, 2.6], [-5.4, 3]], [[-2.4, 1.6], [-2, 4], [-1, 5.4]], [[2.6, 1.4], [4.4, 3.6], [5.8, 5.8]], [[7, 1], [7.6, 2.4]]]) strich(p, 4, T.STONE, chaikin(l, 2, false), 0.3, 0.05, THIN);
   p.group(); // der Spalt, oben überhängender Fels
-  const lip = bruch(p, [[-9, 0.2], [-7, -3], [-3.4, -4.6], [1.6, -5.4], [5.4, -4], [8.6, -1.6], [10, 0.4]], 0.35);
+  const lip = bruch(p, [[-8.4, 0.4], [-7.4, -2.6], [-5, -6], [-1.4, -7.4], [2.4, -9], [4.6, -6.6], [7.4, -5], [8.4, -1.8], [9.4, 0.6]], 0.45);
   p.add(0, T.TOWER_D, [...lip, [6, 1], [1, 0.5], [-4, 1]]);
-  fleck(p, 1, T.LAVA, 2.4, -1.2, 2.6, 0.9, HAZE);
+  fleck(p, 1, T.LAVA, -0.6, -0.4, 4.6, 0.8, HAZE);
   strich(p, 2, T.STONE, lip.slice(1, Math.ceil(lip.length * 0.62)).map(([a, c]) => [a - 0.1, c - 0.35]), 0.3, 0.7, THIN);
-  for (const [x, y] of [[-5.6, -4.2], [-1.4, -5.6], [3.6, -5.3], [7.2, -3.2]]) strich(p, 2, T.INK, bruch(p, [[x, y], [x + any(p, -1, 0.6), y - any(p, 1.6, 3)]], 0.2), 0.26, 0.05, THIN);
+  for (const [x, y] of [[-5, -6.2], [-1.4, -7.8], [2.6, -9.2], [7.2, -5.2]]) strich(p, 2, T.INK, bruch(p, [[x, y], [x + any(p, -1, 0.6), y - any(p, 1.6, 3)]], 0.2), 0.26, 0.05, THIN);
   brocken(p, -10.5, 1.2, 4, 1.6, 9, BRAND, 0.8);
   brocken(p, 11.6, 1.2, 3.4, 1.4, 8, BRAND, 0.75);
   p.group(); // Rippen eines Zugtiers
@@ -35,20 +35,24 @@ function adler(p, l, x, y, s, k = 1) {
 }
 /** Horst auf einer Felsnadel, ein Adler sitzt, einer kreist. */
 function adlerhorst(p) {
-  wand(p, [[-7, -1], [-5.4, -6], [-3.6, -8], [-2.8, -14], [-1.4, -16], [1.6, -16.2], [2.8, -12], [4, -9], [5.4, -5], [7.6, -1]], 0.4, GRAU);
+  const g = { l: T.STONE_L, m: T.STONE, d: T.ROCK_D }, l = bruch(p, [[-4.6, 0.6], [-3.4, -5], [-2.9, -9], [-2.4, -13], [-1.6, -16]], 0.4), r = bruch(p, [[1.7, -16.2], [2.3, -12.4], [3, -8.4], [4, -4], [5.4, 0.8]], 0.4);
+  p.add(0, g.m, [...l, ...r], NADEL); // schlanke Nadel, unten geht sie in den Grat über
+  p.add(1, g.d, [[0.5, -16.2], ...r, [1.6, 0.6], [0.9, -6], [0.2, -11]], NADEL);
+  for (const [x, y, h] of [[-2.2, -11, 4.4], [-1, -14, 3.4], [-2.6, -5.6, 3.6]]) p.add(2, g.l, [[x, y], [x + 0.9, y - 0.4], [x + 0.7, y + h], [x + 0.1, y + h * 0.7]], THIN);
+  strich(p, 3, g.d, [[-0.8, -13], [-0.4, -8], [-1.2, -3]], 0.4, 0.08, THIN);
+  p.group();
   for (let i = 0; i < 26; i++) { const a = any(p, -2.9, 2.6); strich(p, i % 3, i % 2 ? T.BARK : T.BARK_D, [[a, -16.2 + any(p, -0.7, 0.5)], [a + any(p, 1, 2.2), -16.4 + any(p, -0.8, 0.6)]], 0.22, 0.1); }
   p.group(); // sitzender Vogel: aufrecht, Schwingen angelegt
   p.add(0, T.BARK_D, [[-0.9, -16.4], [-1, -18.6], [-0.5, -20], [0.1, -20.7], [0.7, -20.4], [1.1, -19.9], [0.7, -19.6], [0.8, -18.2], [0.4, -16.8], [0, -15.4], [-0.5, -14.8]]);
   p.add(1, T.BARK, [[-0.8, -18.4], [-0.3, -19.4], [0, -18.2], [-0.2, -16.4], [-0.6, -16]]);
   p.add(2, T.GOLD_D, [[0, -20.5], [0.6, -20.3], [0.5, -19.7], [-0.1, -19.5]]);
-  schnee(p, 3, [[-4.8, -6.8], [-3.6, -8.1], [-3, -10]], 0.6, 0.2);
   p.group(); adler(p, 0, 7, -19.5, 5, 1);
   brocken(p, 0, 0.8, 6, 0.9, 10, GRAU, 0.7);
 }
 
 /** Halle des Grauen Volkes: Pfeilerfront im Fels, ein Flügel eingestürzt, davor die Straße der Karren. */
 function zwergenhalle(p) {
-  wand(p, [[-18, -1], [-15, -7], [-10, -10], [-7, -15], [-1, -16.5], [4, -14.5], [8, -15.5], [12, -9], [15, -6], [18, -1]], 1, GRAU);
+  wand(p, [[-13, -1], [-12, -8], [-8, -12], [-2, -14], [4, -13.5], [9, -10], [12, -6], [14, -1]], 1, GRAU);
   fleck(p, 0, T.ROCK_D, 0, -5, 11, 7);
   p.add(1, T.STONE, [[-9, 0], [-9, -8.6], [-7.4, -8.6], [-7.4, -10], [-4, -10], [-4, -11.2], [3.4, -11.2], [3.4, -10], [6, -10], [5.4, -7.4], [6.4, -4], [5.6, 0]]);
   p.add(2, T.STONE_L, [[-9, -8.6], [-7.4, -8.6], [-7.4, -10], [-4, -10], [-4, -11.2], [3.4, -11.2], [3.4, -10.6], [-3.4, -10.6], [-3.4, -9.3], [-6.8, -9.3], [-6.8, -8], [-9, -8]]);
@@ -81,14 +85,20 @@ function karren(p) {
 
 /** Quelle unter dem Kamm: Schmelzwasser fällt in zwei Stufen über Felsbänder. */
 function quellfall(p) {
-  wand(p, [[-7, -1], [-6, -6], [-3.4, -10], [-1.4, -13.4], [1.8, -13.6], [4.4, -9.4], [6.2, -5], [7, -1]], 0.6, GRAU);
+  // Zwei Felsbänder quer im Hang, das Wasser hat sich eine Kerbe hindurch geschnitten
+  const g = gestein(p, GRAU);
+  for (const [y, h, w] of [[-5.6, 2.6, 4.6], [-0.6, 3.4, 6]]) for (const k of [-1, 1]) {
+    const kante = bruch(p, [[k * 0.7, y - h * 0.8], [k * w * 0.4, y - h], [k * w * 0.75, y - h * 0.6], [k * w, y - h * 0.15]], 0.3);
+    p.add(0, k < 0 ? g.m : g.d, [...kante, [k * w * 0.7, y + 0.2], [k * 0.8, y + 0.4]], SOFT);
+    strich(p, 2, g.l, kante, 0.4, 0.08, THIN);
+  }
   p.group();
-  const lauf = [[0.4, -13], [0.2, -8.4], [1.1, -7.6], [0.7, -3], [-0.4, -1.8], [-1, 1.6]];
+  const lauf = [[0.6, -9.4], [0.3, -8], [0.2, -5.4], [1, -4.6], [0.6, -3.6], [0.4, -0.6], [-0.2, 0.4], [-0.6, 2.2]];
   brocken(p, -2.8, 0.4, 1.4, 1, 6, GRAU, 0.9); brocken(p, 2.6, 0.2, 1.8, 1, 7, GRAU, 0.9);
-  strich(p, 0, T.WATER, lauf, 1.1, 2, THIN);
-  strich(p, 1, T.WATER_L, lauf, 0.8, 1.4);
-  for (const d of [-0.25, 0.05, 0.3]) strich(p, 2, T.FOAM, lauf.slice(0, 4).map(([x, y]) => [x + d + any(p, -0.08, 0.08), y]), 0.18, 0.12);
-  for (const [x, y] of [[0.8, -7.8], [0.1, -1.9], [-0.6, 0.2]]) for (let i = 0; i < 4; i++) p.add(3, T.FOAM, blob(x + any(p, -1, 1), y + any(p, -0.3, 0.3), any(p, 0.25, 0.55), 0.24, 8, p.rng, 0.12), THIN);
+  strich(p, 0, T.WATER, lauf, 0.5, 1.7, THIN);
+  strich(p, 1, T.WATER_L, lauf, 0.3, 1.2);
+  for (const d of [-0.25, 0.05, 0.3]) strich(p, 2, T.FOAM, lauf.slice(1, 6).map(([x, y]) => [x + d + any(p, -0.08, 0.08), y]), 0.18, 0.12);
+  for (const [x, y] of [[0.6, -5], [0.1, 0]]) for (let i = 0; i < 4; i++) p.add(3, T.FOAM, blob(x + any(p, -1, 1), y + any(p, -0.3, 0.3), any(p, 0.25, 0.55), 0.24, 8, p.rng, 0.12), THIN);
 }
 
 /** Bergsee im Kar, halb zugefroren. */
@@ -134,9 +144,9 @@ function brandhain(p) {
 
 /** Schmelze in einer Schatzkammer: Goldader aus geflossenem Schatz, leere Ringfassung, zerdrückte Becher. */
 function schmelzhort(p) {
-  mund(p, -1, -0.6, 6.4, 6.4, BRAND);
-  p.add(0, T.GOLD_D, chaikin([[-4.4, -0.8], [-1, -1.5], [2.8, -1], [3.6, 0.8], [6.2, 2], [3.4, 2.7], [0.8, 1.6], [-2.4, 1.3]], 2));
-  p.add(1, T.GOLD, chaikin([[-3, -0.7], [-0.6, -1.2], [1.8, -0.7], [2.6, 0.8], [1, 0.9], [-1.4, 0.4]], 2), THIN);
+  mund(p, -1, -0.6, 5.6, 6.4, BRAND);
+  p.add(0, T.GOLD_D, chaikin([[-3.6, -0.5], [-1, -1], [1.8, -0.7], [2, 0.6], [3.4, 1.8], [3, 3], [1.9, 2.2], [0.7, 0.8], [-0.4, 1.7], [-1.2, 0.5]], 2));
+  p.add(1, T.GOLD, chaikin([[-2.6, -0.5], [-0.6, -0.8], [1.2, -0.5], [1.7, 0.7], [0.6, 0.3], [-1, 0.1]], 2), THIN);
   strich(p, 2, T.THATCH, [[-2, -0.7], [0.2, -0.8], [1.4, 0.1]], 0.2, 0.06);
   p.add(3, T.STONE_L, [[-3.6, 1.6], [-3.9, 0.2], [-2.4, 0], [-2.3, 1.2], [-2.8, 1.6]]); p.add(4, T.ROCK_D, [[-3.9, 0.2], [-2.4, 0], [-2.6, 0.4], [-3.6, 0.5]]);
   brocken(p, 5, -0.6, 2, 1, 7, BRAND, 0.7); brocken(p, -6.4, 0.6, 2, 0.8, 6, BRAND, 0.7);
@@ -153,7 +163,53 @@ function drachenhaut(p) {
   brocken(p, 6.6, 1.4, 3, 0.7, 8, BRAND, 0.7);
 }
 
+/** Hirtenhof der Éothéod: Steinhütte ohne Dach, Pferch aus Feldsteinen, ein Pfad zum Wasser. */
+function hirtenhof(p) {
+  fleck(p, 0, T.HILL_D, 0.5, 0.6, 11, 3.2, HAZE);
+  strich(p, 1, T.EARTH, chaikin([[-2, 1], [-5, 2.6], [-9, 2.8], [-13, 4.6]], 2, false), 0.9, 0.4, HAZE);
+  p.group();
+  for (let i = 0; i < 26; i++) { // Pferch, vorn offen
+    const a = -2.7 + (i / 25) * 5.2, x = 5.4 + Math.cos(a) * 5, y = 0.4 + Math.sin(a) * 1.9, s = any(p, 0.4, 0.62);
+    p.add(i % 2, i % 3 ? T.STONE : T.STONE_L, blob(x, y - 0.3, s, s * 0.7, 7, p.rng, 0.18)); p.add(i % 2 + 1, T.ROCK_D, blob(x + 0.15, y, s * 0.8, s * 0.25, 7, p.rng, 0.1), THIN);
+  }
+  p.group();
+  p.add(0, T.SHADOW, [[-1, 0.8], [2.6, 1], [2, 0.2], [-0.6, 0]]);
+  p.add(1, T.STONE, bruch(p, [[-5.4, 0.9], [-5.3, -2.2], [-3.6, -2], [-2.6, -4], [-1.4, -2.4], [-0.6, -2.5], [-0.5, 0.8]], 0.2));
+  p.add(2, T.ROCK_D, bruch(p, [[-0.5, 0.8], [-0.6, -2.5], [0.9, -2.2], [1, -0.4], [1.2, 0.4]], 0.15));
+  p.add(3, T.TOWER_D, [[-3.6, 0.9], [-3.5, -1], [-2.5, -1.1], [-2.4, 0.9]]);
+  for (let y = -0.2; y > -2; y -= 0.7) strich(p, 3, T.ROCK_D, [[-5.2, y], [-3.9, y + 0.1]], 0.12, 0.05, THIN);
+  strich(p, 4, T.BARK_D, [[-4.8, -2.2], [-1.2, -0.6]], 0.3, 0.2); strich(p, 4, T.BARK_D, [[-2.6, -4], [0.4, -2.2]], 0.3, 0.16); // eingesunkene Sparren
+}
+
+/** Fährte eines Drachen: Schleifspur des Leibes, beiderseits tiefe Klauenabdrücke, am Rand versengt. */
+function drachenspur(p) {
+  const bahn = chaikin([[-17, 2.6], [-11, 0.6], [-5, 1.4], [1, -0.8], [7, 0], [12, -2.4], [17, -2.6]], 3, false), n = bahn.length - 1;
+  strich(p, 0, T.EARTH, bahn, 3, 1.8, SOFT); strich(p, 1, T.MORD_M, bahn.map(([x, y]) => [x + 0.2, y + 0.25]), 1.6, 0.8, SOFT);
+  strich(p, 2, T.SAND_D, bahn.map(([x, y]) => [x, y - 0.7]), 0.24, 0.1, THIN); // aufgeworfener Rand
+  for (let i = 3; i < n - 1; i += 5) {
+    const [x, y] = bahn[i], k = (i / 5) % 2 < 1 ? 1 : -1, b = y + k * 2.1, s = 1.1 - (i / n) * 0.4;
+    p.add(3, T.MORD_M, blob(x, b, 0.95 * s, 0.42 * s, 9, p.rng, 0.14), SOFT);
+    for (const d of [-0.5, 0, 0.5]) strich(p, 4, T.MORD_D, [[x + 0.4 * s, b + d * 0.7 * s], [x + 1.9 * s, b + d * 1.2 * s - 0.15]], 0.34 * s, 0.05);
+  }
+}
+
+const NADEL = fx({ foot: { y: 1, len: 7 } });
+
 export const GRAUE_FUNDE = [
+  {
+    id: "gebirge-norden-hirtenhof", x: 3916, y: 777, stage: 3, scale: 0.5, up: 5, down: 5.5, half: 14, clear: true,
+    name_de: "Verlassener Hirtenhof", name_en: "Deserted herdsman's steading",
+    text_de: "In den Tälern am oberen Anduin weideten die Éothéod ihre Pferde, bis Eorl sie nach Süden führte. Der Pferch steht noch, das Dach ist eingesunken.",
+    text_en: "In the vales of the upper Anduin the Éothéod grazed their horses until Eorl led them south. The pen still stands, the roof has fallen in.",
+    canon: "frei", source: "Frei ergänzt: der Hof (belegt: Land der Éothéod an den Quellen des Anduin, HdR Anhang A II)", draw: hirtenhof,
+  },
+  {
+    id: "gebirge-norden-drachenspur", x: 4322, y: 712, stage: 2, scale: 0.85, up: 5, down: 5, half: 18, clear: true, flat: true,
+    name_de: "Fährte in der Dürren Heide", name_en: "Trail in the Withered Heath",
+    text_de: "Etwas Schweres hat sich durch den Talgrund zum Wasser geschleppt. Die Ränder der Furche sind hart gebrannt.",
+    text_en: "Something heavy has dragged itself along the valley floor to the water. The edges of the furrow are baked hard.",
+    canon: "frei", source: "Frei ergänzt: Spur der Drachen an der Dürren Heide (Drachen dort: Der Hobbit, Kapitel 1)", draw: drachenspur,
+  },
   {
     id: "gebirge-norden-drachenbau", x: 4306, y: 762, stage: 1, scale: 0.55, up: 11, down: 11, half: 19, clear: true,
     name_de: "Drachenbau über der Dürren Heide", name_en: "Dragon's den above the Withered Heath",
@@ -162,7 +218,7 @@ export const GRAUE_FUNDE = [
     canon: "buch", source: "Der Hobbit, Kapitel 1 und Karte; Der Herr der Ringe, Anhang A III (ergänzt: dieser Bau)", draw: drachenbau,
   },
   {
-    id: "gebirge-norden-adlerhorst", x: 4086, y: 708, stage: 2, scale: 0.5, up: 24, down: 2, half: 12.5, clear: true,
+    id: "gebirge-norden-adlerhorst", x: 4075, y: 692, stage: 2, scale: 0.5, up: 24, down: 2, half: 12.5, clear: true,
     name_de: "Adlerhorst im hohen Fels", name_en: "Eyrie on the high crag",
     text_de: "Auf einer Nadel über dem Schnee horsten Adler des Nordens. Sie meiden die Dörfer der Menschen und sind den Orks feind.",
     text_en: "On a needle above the snow nest eagles of the North. They keep clear of the villages of Men and are foes to the Orcs.",
@@ -183,25 +239,25 @@ export const GRAUE_FUNDE = [
     canon: "buch", source: "Der Herr der Ringe, Anhang A III (belegt: der Auszug; ergänzt: der Karren)", draw: karren,
   },
   {
-    id: "gebirge-norden-quellfall", x: 3890, y: 758, stage: 2, scale: 0.5, up: 14.5, down: 2.5, half: 7, clear: true, on: "any",
+    id: "gebirge-norden-quellfall", x: 3889, y: 750, stage: 2, scale: 0.5, up: 14.5, down: 2.5, half: 7, clear: true, on: "any",
     name_de: "Quelle des Grauquells", name_en: "Springs of the Greylin",
     text_de: "Schmelzwasser der Grauen Berge fällt über Felsbänder ins Tal. Mit dem Langquell vereint wird daraus der Anduin, bei Framsburg im alten Land der Éothéod.",
     text_en: "Meltwater of the Grey Mountains falls over ledges into the vale. Joined by the Langwell it becomes the Anduin, by Framsburg in the old land of the Éothéod.",
     canon: "buch", source: "Nachrichten aus Mittelerde, „Cirion und Eorl“ (belegt: Greylin und Langwell; ergänzt: der Wasserfall)", draw: quellfall,
   },
   {
-    id: "gebirge-norden-karsee", x: 4058, y: 709, stage: 2, scale: 0.55, up: 5.4, down: 5.6, half: 11.7, flat: true, clear: true,
+    id: "gebirge-norden-karsee", x: 4061, y: 703, on: "any", stage: 2, scale: 0.55, up: 5.4, down: 5.6, half: 11.7, flat: true, clear: true,
     name_de: "Namenloser Bergsee", name_en: "Nameless tarn",
     text_de: "Ein Kar unter dem Hauptkamm hält das Schmelzwasser. Die Hälfte des Sees bleibt auch im Sommer unter Eis.",
     text_en: "A corrie below the main ridge holds the meltwater. Half the tarn stays under ice even in summer.",
     canon: "frei", source: "Frei ergänzt: Bergsee im Hochgebirge, passend zu den Flüssen, die hier entspringen", draw: karsee,
   },
   {
-    id: "gebirge-norden-gletscher", x: 4352, y: 672, stage: 2, scale: 0.55, up: 16.5, down: 5, half: 8, clear: true, flat: true,
-    name_de: "Gletscher am Nordhang", name_en: "Glacier on the northern slope",
-    text_de: "Vom Kamm fließt blaues Eis nach Norden, der kalten Forodwaith entgegen. Am unteren Rand hat es einen Wall aus Schutt aufgeschoben.",
-    text_en: "Blue ice flows north from the ridge towards the cold Forodwaith. At its lower edge it has pushed up a bank of rubble.",
-    canon: "frei", source: "Frei ergänzt: Eis am Rand der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist", draw: gletscher,
+    id: "gebirge-norden-gletscher", x: 4110, y: 744, stage: 2, scale: 0.55, up: 16.5, down: 5, half: 8, clear: true, flat: true,
+    name_de: "Gletscher unter dem Hochkamm", name_en: "Glacier below the high ridge",
+    text_de: "Zwischen zwei Graten schiebt sich blaues Eis aus dem Firn des Hochkamms talwärts. Am unteren Rand hat es einen Wall aus Schutt aufgeworfen.",
+    text_en: "Between two spurs blue ice creeps down from the snows of the high ridge. At its lower edge it has pushed up a bank of rubble.",
+    canon: "frei", source: "Frei ergänzt: Eis in der Nähe der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist", draw: gletscher,
   },
   {
     id: "gebirge-norden-brandhain", x: 4386, y: 731, stage: 2, scale: 0.5, up: 9, down: 4.5, half: 14, clear: true,

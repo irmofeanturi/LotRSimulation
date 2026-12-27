@@ -36,9 +36,11 @@ function graeber(p) {
 
 /** Stollen der Grabunholde: Nebel kriecht aus einem Riss, davor kalte Ketten und ein Reif aus Gold. */
 function unholde(p) {
-  mund(p, 0, 0, 4.4, 8, ANGMAR);
-  p.add(0, T.STONE, [[-4.6, 0.2], [-4.4, -6.2], [-3.4, -6.4], [-3.3, 0.2]]); p.add(0, T.ASH, [[3.4, 0.2], [3.2, -6], [4.3, -5.6], [4.7, 0.2]]);
-  p.add(1, T.STONE, [[-5.2, -6.2], [-4.8, -7.4], [4.4, -7], [5, -5.6], [0, -6.2]]); p.add(2, T.MORD_M, [[-5.2, -6.2], [0, -6.2], [5, -5.6], [4.8, -5.1], [0, -5.6], [-5, -5.8]]);
+  wand(p, [[-10, -1], [-7, -7], [-3, -11], [1, -12], [5, -9], [9, -5], [11, -1]], 0, ANGMAR);
+  mund(p, 0, 0.2, 3.6, 7.6, ANGMAR); // Riss, von zwei schiefen Steinen gestützt, der Sturz ist gebrochen
+  p.add(0, T.STONE, bruch(p, [[-4.4, 0.4], [-3.9, -5.4], [-2.6, -5.9], [-2.9, 0.4]], 0.2)); p.add(1, T.ROCK_D, [[-3.3, 0.4], [-3, -5.7], [-2.6, -5.9], [-2.9, 0.4]]);
+  p.add(0, T.STONE, bruch(p, [[2.3, 0.4], [2.9, -4.2], [4, -4.4], [3.9, 0.4]], 0.2)); p.add(1, T.ROCK_D, [[3.4, 0.4], [3.6, -4.3], [4, -4.4], [3.9, 0.4]]);
+  p.add(2, T.STONE, bruch(p, [[-4.9, -5.6], [-4.4, -7], [0.4, -6.8], [0.1, -5.5]], 0.2)); p.add(2, T.STONE, bruch(p, [[0.9, -5.2], [1.2, -6.2], [4.9, -4.9], [4.6, -3.9]], 0.2));
   for (let i = 0; i < 5; i++) p.add(3 + i, T.MIST, blob(-1 + i * 1.7, 0.4 + i * 0.7, 3.4 + i * 0.9, 0.9 + i * 0.15, 12, p.rng, 0.18), HAZE);
   p.add(9, T.GHOST, blob(0.3, -3.2, 0.5, 1.4, 9, p.rng, 0.2), HAZE);
   strich(p, 10, T.GOLD_D, Array.from({ length: 9 }, (_, i) => [-3.2 + Math.cos(i * 0.7) * 0.6, 1.8 + Math.sin(i * 0.7) * 0.26]), 0.2);
@@ -49,8 +51,8 @@ function unholde(p) {
 function wachturm(p) {
   brocken(p, 0, 0.6, 6, 1, 14, ANGMAR, 0.9);
   p.add(0, T.SHADOW, [[1.6, 0.4], [9, 1.4], [9.6, 0.8], [2, -0.8]]);
-  p.add(1, T.ASH, [[-2.6, 0.6], [-2.1, -9], [-2.9, -10.4], [-2.5, -14.6], [-1.6, -11.4], [-0.6, -10.8], [0.2, -11.6], [0.9, -10.4], [1.7, -13], [2.2, -10], [1.8, -8.8], [2.5, 0.6]]);
-  p.add(2, T.MORD_D, [[0.4, 0.6], [0.2, -11.6], [0.9, -10.4], [1.7, -13], [2.2, -10], [1.8, -8.8], [2.5, 0.6]]);
+  p.add(1, T.STONE, [[-2.6, 0.6], [-2.1, -9], [-2.9, -10.4], [-2.5, -14.6], [-1.6, -11.4], [-0.6, -10.8], [0.2, -11.6], [0.9, -10.4], [1.7, -13], [2.2, -10], [1.8, -8.8], [2.5, 0.6]]);
+  p.add(2, T.ROCK_D, [[0.4, 0.6], [0.2, -11.6], [0.9, -10.4], [1.7, -13], [2.2, -10], [1.8, -8.8], [2.5, 0.6]]);
   for (let y = -1.4; y > -9; y -= 1.5) strich(p, 3, T.INK, [[-2.3 + any(p, 0, 0.5), y], [-1.1 + any(p, 0, 0.8), y - 0.05]], 0.12, 0.05, THIN);
   strich(p, 4, T.TOWER_D, bruch(p, [[-0.7, -10.8], [-0.2, -7], [-0.9, -4], [-0.3, 0.2]], 0.25), 0.4, 0.14);
   for (const [x, y] of [[-1.5, -7.6], [1.1, -6.2], [-1.4, -3.4]]) p.add(4, T.TOWER_D, [[x - 0.22, y], [x - 0.18, y - 1.1], [x + 0.18, y - 1.1], [x + 0.22, y]]);
@@ -72,7 +74,7 @@ function golfimbul(p) {
 
 /** Trollhöhle: riesiger Türstein, Kochstelle, Schafsknochen. Am Eingang ein Mann aus Stein, der zu spät heimkam. */
 function trollhoehle(p) {
-  wand(p, [[-12, -1], [-9.6, -5], [-5, -9], [0, -10.6], [5, -9.4], [8.6, -5], [12, -1]], 0, { l: T.STONE_L, m: T.STONE, d: T.ASH });
+  wand(p, [[-8, -1], [-6, -5], [-3, -8], [1, -8.6], [5, -7.4], [8, -4], [10, -1]], 0, { l: T.STONE_L, m: T.STONE, d: T.ASH });
   mund(p, -1.4, 0.3, 3.6, 6, ANGMAR);
   p.add(0, T.STONE, chaikin([[2.4, 0.6], [2, -3.4], [3.6, -6], [6, -5.4], [7, -2], [6.6, 0.7]], 1)); p.add(1, T.MORD_M, chaikin([[4.8, 0.7], [5, -4.4], [6, -5.4], [7, -2], [6.6, 0.7]], 1), THIN);
   strich(p, 2, T.MOSS, [[2.5, -3.2], [3.6, -5.5], [5, -5.7]], 0.4, 0.15, THIN);
@@ -129,7 +131,7 @@ export const ANGMAR_FUNDE = [
     canon: "buch", source: "Der Hobbit, Kapitel 1 (belegt: Golfimbul und der Gram-Berg; ergänzt: der Sitz)", draw: golfimbul,
   },
   {
-    id: "gebirge-norden-trollhoehle", x: 3594, y: 872, stage: 2, scale: 0.5, up: 13, down: 4.5, half: 15, clear: true,
+    id: "gebirge-norden-trollhoehle", x: 3603, y: 869, stage: 2, scale: 0.5, up: 13, down: 4.5, half: 15, clear: true,
     name_de: "Trollhöhle in den Ettenöden", name_en: "Troll-hole in the Ettenmoors",
     text_de: "Ein Türstein, den kein Mensch bewegt, und alte Knochen. Davor steht ein Troll, der es vor Sonnenaufgang nicht mehr hineingeschafft hat.",
     text_en: "A door-stone no man could shift, and old bones. Before it stands a troll who did not make it inside before sunrise.",
