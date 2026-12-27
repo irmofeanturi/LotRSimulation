@@ -15,11 +15,11 @@ const ROCK = [T.ROCK_M, T.STONE_L, T.ROCK_D];
  * Platten im Licht links, Klüfte rechts, der Fuß löst sich auf. o: tones [Mitte, Licht, Schatten], cut Lage der Lichtkante, turf Gras auf der Oberkante
  */
 export function bluff(p, top, base, o = {}) {
-  const [mid, light, dark] = o.tones ?? ROCK, x0 = top[0][0], x1 = top.at(-1)[0], H = base - Math.min(...top.map((q) => q[1])), f = fx({ foot: { y: base + 0.3, len: H * (o.fade ?? 0.42) } });
+  const [mid, light, dark] = p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : o.tones ?? ROCK, x0 = top[0][0], x1 = top.at(-1)[0], H = base - Math.min(...top.map((q) => q[1])), f = fx({ foot: { y: base + 0.3, len: H * (o.fade ?? 0.42) } });
   const edge = top.flatMap((a, i) => { const b = top[i + 1]; if (!b) return [a]; const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.1)); return Array.from({ length: n }, (_, k) => [lerp(a[0], b[0], k / n) + (k ? r(p, -0.18, 0.18) : 0), lerp(a[1], b[1], k / n) + (k ? r(p, -0.34, 0.2) : 0)]); });
   const topAt = (x) => { for (let i = 1; i < edge.length; i++) if (x <= edge[i][0]) return lerp(edge[i - 1][1], edge[i][1], (x - edge[i - 1][0]) / (edge[i][0] - edge[i - 1][0] || 1)); return base; };
   const ring = [...edge, [lerp(x1, x0, 0.2), base + 0.4], [lerp(x1, x0, 0.8), base + 0.4]], cut = o.cut ?? lerp(x0, x1, 0.6);
-  p.group(); p.add(0, T.INK, offset(ring, 0.07), f); p.add(1, mid, ring, f); p.add(2, dark, clip(ring, cut + 0.8, base - H - 1, cut - 0.5, base + 1), fx({ a: 0.7, foot: f.foot }));
+  p.group(); p.add(0, dark, offset(ring, 0.8), fx({ soft: true, a: 0.5, foot: f.foot })); p.add(0, T.INK, offset(ring, 0.05), fx({ a: 0.6, foot: f.foot })); p.add(1, mid, ring, f); p.add(2, dark, clip(ring, cut + 0.8, base - H - 1, cut - 0.5, base + 1), fx({ a: 0.7, foot: f.foot }));
   const n = Math.round((x1 - x0) / 1.15);
   for (let i = 0; i < n; i++) {
     const x = lerp(x0, x1, (i + r(p, 0.2, 0.8)) / n), t = topAt(x), h = base - t; if (h < 0.9) continue; const w = r(p, 0.4, 1), a = t + h * r(p, 0.04, 0.3), b = a + h * r(p, 0.2, 0.5);
@@ -30,8 +30,8 @@ export function bluff(p, top, base, o = {}) {
 }
 /** Bodenwelle mit Gras: weiche Kuppe ohne harten Rand. */
 function rise(p, x0, x1, y, h, tone = T.HILL_M, dark = T.HILL_D, blade = DRY) {
-  const w = x1 - x0, c = chaikin([[x0, y], [x0 + w * 0.14, y - h * 0.4], [x0 + w * 0.34, y - h * 0.88], [x0 + w * 0.56, y - h], [x0 + w * 0.8, y - h * 0.56], [x1, y]], 2), f = fx({ a: 0.92, foot: { y, len: h * 0.8 } });
-  p.group(); p.add(0, tone, c, f); p.add(1, dark, clip(c, x0 + w * 0.7, y - h - 1, x0 + w * 0.56, y + 1), fx({ a: 0.55, foot: { y, len: h * 0.8 } })); for (let i = 0; i < w * 3; i++) { const u = r(p, -0.94, 0.94), yy = y - h * (1 - u * u) * r(p, 0.1, 1); line(p, 2, any(p, blade), [[x0 + w * (u + 1) / 2, yy], [x0 + w * (u + 1) / 2 + 0.2, yy - r(p, 0.4, 0.8)]], 0.1, 0.02, THIN); }
+  const w = x1 - x0, c = chaikin([[x0, y], [x0 + w * 0.14, y - h * 0.4], [x0 + w * 0.34, y - h * 0.88], [x0 + w * 0.56, y - h], [x0 + w * 0.8, y - h * 0.56], [x1, y]], 2), f = fx({ a: 0.95, feather: 0.6, foot: { y, len: h * 0.85 } });
+  p.group(); p.add(0, dark, offset(c, 0.9), fx({ soft: true, a: 0.35, foot: { y: y + 0.6, len: h } })); p.add(0, tone, c, f); p.add(1, dark, clip(c, x0 + w * 0.7, y - h - 1, x0 + w * 0.56, y + 1), fx({ a: 0.5, feather: 1.1, foot: { y, len: h * 1.15 } })); for (let i = 0; i < w * 3; i++) { const u = r(p, -0.94, 0.94), yy = y - h * (1 - u * u) * r(p, 0.1, 1); line(p, 2, any(p, blade), [[x0 + w * (u + 1) / 2, yy], [x0 + w * (u + 1) / 2 + 0.2, yy - r(p, 0.4, 0.8)]], 0.1, 0.02, THIN); }
 }
 const beam = (p, l, q, w = 0.4, w1 = w, tone = T.BARK) => { line(p, l, T.INK, q, w + 0.14, w1 + 0.12); line(p, l + 1, tone, q, w, w1); line(p, l + 2, T.BARK_L, q.map(([x, y]) => [x - 0.05, y - w * 0.2]), w * 0.24, w1 * 0.2, THIN); };
 const surf = (p, x0, x1, y, n) => { p.group(); for (let i = 0; i < n; i++) { const x = r(p, x0, x1), l = r(p, 0.4, 1.1), v = y + r(p, -0.3, 0.3); line(p, 0, T.FOAM, [[x - l, v], [x, v - 0.1], [x + l, v + 0.04]], 0.13, 0.04, THIN); } };
@@ -164,7 +164,7 @@ export function vornCliffs(p) {
 }
 /** Kohlengrube: Mundloch in einer Felsstufe, davor Halde, Karren und zwei Zwerge bei der Arbeit. */
 export function coalPit(p) {
-  bluff(p, [[-10.4, 0.8], [-9.6, -1.2], [-7.4, -1.6], [-6.8, -4.4], [-4.2, -5], [-3.4, -7], [-0.4, -7.4], [0.6, -5.2], [3.4, -5.6], [4.2, -3], [6.8, -2.6], [9.4, 0.8]], 1, { tones: p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : ROCK, cut: 0.8 });
+  bluff(p, [[-10.4, 0.8], [-9.6, -1.2], [-7.4, -1.6], [-6.8, -4.4], [-4.2, -5], [-3.4, -7], [-0.4, -7.4], [0.6, -5.2], [3.4, -5.6], [4.2, -3], [6.8, -2.6], [9.4, 0.8]], 1, { cut: 0.8 });
   p.group(); p.add(0, T.TOWER_D, [[-2, 1], [-1.8, -2.2], [0.8, -2.2], [1, 1]]); p.add(1, T.GLOW, oval(-0.2, -0.4, 0.9, 1.1, 12), HAZE); p.add(1, T.LAVA_H, oval(-0.3, -1.3, 0.1, 0.14, 7)); beam(p, 1, [[-2, 1.1], [-1.8, -2.2]], 0.38, 0.36); beam(p, 1, [[1, 1.1], [0.8, -2.2]], 0.38, 0.36); beam(p, 4, [[-2.3, -2.2], [1.3, -2.3]], 0.44, 0.42);
   p.group(); for (const d of [-0.5, 0.5]) line(p, 0, T.BARK_D, [[-0.5 + d, 1], [1.6 + d, 1.8], [4.6 + d, 2.1]], 0.14, 0.12); for (let i = 0; i < 7; i++) line(p, 0, T.BARK, [[-0.9 + i * 0.86, 1.15 + i * 0.14], [0.3 + i * 0.86, 1.05 + i * 0.16]], 0.16, 0.14, THIN); // Bohlenweg
   p.group(); p.add(0, T.SHADOW, oval(6.8, 1.7, 2.8, 0.4, 12), THIN); p.add(1, T.TOWER_M, chaikin([[4.6, 1.8], [5.4, 0.5], [6.6, -0.3], [7.8, 0.4], [9.2, 1.8]], 1)); for (let i = 0; i < 22; i++) { const u = r(p, -1, 1), v = r(p, 0, 1 - Math.abs(u)); p.add(2, any(p, [T.TOWER_D, T.INK, T.ASH]), blob(6.8 + u * 2, 1.7 - v * 1.7, r(p, 0.14, 0.3), 0.16, 6, p.rng, 0.3)); } // Halde

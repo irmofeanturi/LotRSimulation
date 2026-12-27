@@ -5,11 +5,11 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { foliage } from "../../hires_fine.js";
-import { MAT, bridge, clip, line, nature, offset, oval, rect, shape, water } from "../../hires_kit.js";
+import { MAT, bridge, clip, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { elfHall, elfSpire } from "../../hires_elves.js";
-import { quay } from "../../hires_harbour.js";
 import { fallenBlocks, mossy, oldColumn, oldWall } from "../../hires_masonry.js";
-import { HAZE, PALE, SOFT, THIN, any, blades, board, fire, ground, person, r, shade, side, stone, wicker, wisp } from "./nah_kit.js";
+import { HAZE, PALE, SOFT, THIN, any, blades, board, fire, ground, horse, person, r, shade, side, stone, wicker, wisp } from "./nah_kit.js";
+const D = (id, x, y, stage, scale, [up, down, half], name_de, name_en, text_de, text_en, canon, source, draw) => ({ id: `eriador-nah-${id}`, x, y, stage, scale, up, down, half, clear: true, name_de, name_en, text_de, text_en, canon, source, draw });
 
 const DRY = [T.THATCH_D, T.LEAF_D, T.MOSS], GREEN = [T.LEAF_D, T.GRASS, T.MOSS];
 /** Fels der Gegend, außerhalb der Gebirge grauer Stein. */
@@ -17,13 +17,13 @@ const rockOf = (p) => p.stone ?? { l: T.ROCK_M, d: T.ROCK_D, hi: T.STONE_L };
 const tree = (p, kind, x, y, h) => nature(p, kind, x, y, h * (kind.startsWith("tree_pine") ? 0.48 : 0.72), h);
 
 /** Loch im Hang: weicher Schatten, der in den Fels ausläuft, statt eines Rahmens. pts ist der Umriss von links unten nach rechts unten. */
-function hollow(p, pts, deep = T.TOWER_D) {
+export function hollow(p, pts, deep = T.TOWER_D) {
   const c = chaikin(pts, 1), m = rockOf(p), y = Math.max(...pts.map((q) => q[1]));
   p.group(); p.add(0, m.d, offset(c, 0.9), fx({ soft: true, a: 0.75 })); p.add(1, T.INK, offset(c, 0.08)); p.add(2, deep, c, fx({ foot: { y: y + 0.4, len: 0.8 } }));
   line(p, 3, m.hi, c.slice(1, Math.ceil(c.length * 0.55)).map(([x, v]) => [x - 0.16, v - 0.14]), 0.18, 0.05, THIN);
 }
 /** Schutt am Fuß des Hangs, nach unten und außen kleiner. */
-function scree(p, x, y, rx, ry, n) {
+export function scree(p, x, y, rx, ry, n) {
   const m = rockOf(p);
   p.group(); for (let i = 0; i < n; i++) { const u = r(p, -1, 1), v = p.rng(), w = lerp(0.8, 0.22, v) * r(p, 0.6, 1.1), a = x + u * rx * (0.5 + v * 0.5), b = y + v * ry; p.add(0, T.INK, blob(a, b, w * 0.62, w * 0.42, 6, p.rng, 0.25), THIN); p.add(1, m.l, blob(a, b, w * 0.55, w * 0.36, 6, p.rng, 0.25)); p.add(2, m.d, [[a, b - w * 0.3], [a + w * 0.5, b], [a + w * 0.2, b + w * 0.32], [a - w * 0.05, b + w * 0.2]], THIN); }
 }
@@ -37,7 +37,8 @@ const PLASTER = { l: T.WHITE_D, s: T.STONE, hi: T.WHITE };
 function talHaus(p, x, y, w, h, n, o = {}) {
   const e = w / 2, rh = o.rh ?? 1.7, over = 0.75, dark = o.dark ?? T.BARK_D; shade(p, x + 0.6, y + 0.1, e * 1.05, 0.5); p.group();
   shape(p, 0, PLASTER.l, rect(x - e, y - h, x + e, y), 0.11); p.add(2, PLASTER.s, rect(x + e * 0.55, y - h, x + e, y), THIN); p.add(2, PLASTER.hi, rect(x - e, y - h, x - e * 0.6, y), PALE); p.add(3, T.SHADOW, rect(x - e, y - h, x + e, y - h + 0.55));
-  for (let i = 0; i < n; i++) { const a = x - e + ((i + 0.5) * w) / n, b = (w / n) * 0.26, t = y - h * 0.8, lit = o.lit?.includes(i), q = [[a - b, y - 0.2], [a - b, t + 0.6], [a, t], [a + b, t + 0.6], [a + b, y - 0.2]]; p.add(4, T.STONE_L, offset(chaikin(q, 1), 0.13)); p.add(5, lit ? T.WINDOW : i % 2 ? T.TOWER_M : T.BARK_D, chaikin(q, 1), lit ? THIN : null); p.add(6, T.HATCH, rect(a - 0.05, t + 0.3, a + 0.05, y - 0.2)); }
+  for (let i = 0; i < n; i++) { const a = x - e + ((i + 0.5) * w) / n, b = Math.min(0.42, (w / n) * 0.24), t = y - h * 0.8, lit = o.lit?.includes(i), arch = (d) => [[a - b - d, y - 0.2 + d * 0.6], [a - b - d, t + 0.75], [a - b * 0.72 - d * 0.7, t + 0.3], [a, t - 0.1 - d], [a + b * 0.72 + d * 0.7, t + 0.3], [a + b + d, t + 0.75], [a + b + d, y - 0.2 + d * 0.6]];
+    p.add(4, T.STONE_L, arch(0.13)); p.add(5, i % 2 ? T.TOWER_M : T.BARK_D, arch(0)); if (lit) p.add(6, T.THATCH, rect(a - b * 0.8, y - h * 0.42, a + b * 0.8, y - 0.24), PALE); p.add(7, T.STONE_L, rect(a - 0.05, t + 0.35, a + 0.05, y - 0.2), THIN); if (i) p.add(4, PLASTER.s, rect(x - e + (i * w) / n - 0.07, y - h + 0.5, x - e + (i * w) / n + 0.07, y), PALE); } // Pfeiler zwischen den Bögen
   const eave = y - h + 0.25, ridge = eave - rh, L = x - e - over, R = x + e + over, top = [[L, eave], [L + 0.9, eave - rh * 0.42], [L + 2.1, ridge], [R - 2.1, ridge], [R - 0.9, eave - rh * 0.42], [R, eave]];
   p.group(); shape(p, 0, o.tone ?? T.ROOF_RD, top, 0.11); p.add(2, dark, [[x + e * 0.45, ridge], [R - 2.1, ridge], [R - 0.9, eave - rh * 0.42], [R, eave], [x + e * 0.62, eave]], THIN);
   for (let k = 1; k < 4; k++) { const v = k / 4, yy = lerp(ridge, eave, v); line(p, 3, T.HATCH, [[lerp(L + 2.1, L + 0.2, v), yy], [x, yy + 0.05], [lerp(R - 2.1, R - 0.2, v), yy]], 0.06, 0.05); } for (let i = 0; i < w * 1.3; i++) { const u = r(p, L + 1.6, R - 1.6), v = r(p, 0.1, 0.8); line(p, 3, T.HATCH, [[u, lerp(ridge, eave, v)], [u + 0.04, lerp(ridge, eave, v + 0.2)]], 0.05); }
@@ -56,9 +57,9 @@ export function cascade(p, q, w) {
   const m = rockOf(p), n = q.length - 1, W = (i) => lerp(0.35, 1, i / n) * w, way = chaikin(q, 2, false), N = way.length - 1, at = (t) => way[Math.round(t * N)];
   p.group(); const cleft = (k, d) => chaikin([...way.filter((_, i) => i % 3 === 0).map(([x, y], i, l) => [x - lerp(0.5, 1, i / l.length) * w * k * r(p, 0.8, 1.3), y - d]), ...way.filter((_, i) => i % 3 === 0).map(([x, y], i, l) => [x + lerp(0.5, 1, i / l.length) * w * k * r(p, 0.9, 1.6), y - d]).reverse()], 1);
   p.add(0, m.d, cleft(1.9, 0.6), fx({ soft: true, a: 0.75 })); p.add(1, T.TOWER_M, cleft(0.95, 0.2), fx({ soft: true, a: 0.6 })); for (let i = 0; i < 16; i++) { const [x, y] = at(p.rng()), s = side(p), d = s * r(p, 0.8, 1.9) * w; line(p, 2, s < 0 ? m.hi : T.INK, [[x + d, y], [x + d * 1.06, y + r(p, 0.7, 1.7)]], 0.12, 0.03, PALE); }
-  line(p, 3, T.WATER, way, 0.42 * w, 0.95 * w, THIN); line(p, 4, T.WATER_L, way.map(([x, y]) => [x - 0.08, y]), 0.26 * w, 0.66 * w, THIN);
-  for (let k = 0; k < 9; k++) { const d = r(p, -0.36, 0.36) * w, i = Math.floor(r(p, 0, N * 0.75)), c = way.slice(i, i + Math.ceil(N * 0.24)); if (c.length > 1) line(p, 5, k % 3 ? T.FOAM : T.WHITE, c.map(([x, y], j) => [x + d * lerp(0.4, 1, (i + j) / N), y]), 0.07, 0.13, THIN); }
-  for (let i = 1; i < n; i++) { const [x, y] = q[i], e = W(i); for (const s of [-1, 1]) { const u = x + s * e * r(p, 0.8, 1.2), k = Math.max(0.3, e * r(p, 0.4, 0.75)), c = blob(u, y + 0.1, k, k * 0.6, 7, p.rng, 0.24); p.add(6, T.INK, offset(c, 0.06), THIN); p.add(7, m.d, c); p.add(8, m.l, blob(u - k * 0.2, y - k * 0.1, k * 0.65, k * 0.28, 6, p.rng, 0.2), THIN); } for (let k = 0; k < 3; k++) p.add(9, T.FOAM, oval(x + r(p, -0.5, 0.5) * e, y + 0.2, r(p, 0.12, 0.26), 0.09, 8), THIN); }
+  line(p, 3, T.WATER, way, 0.6 * w, 1.35 * w, THIN); line(p, 4, T.WATER_L, way.map(([x, y]) => [x - 0.08, y]), 0.4 * w, 1 * w, THIN);
+  for (let k = 0; k < 18; k++) { const d = r(p, -0.55, 0.55) * w, i = Math.floor(r(p, 0, N * 0.75)), c = way.slice(i, i + Math.ceil(N * 0.24)); if (c.length > 1) line(p, 5, k % 3 ? T.FOAM : T.WHITE, c.map(([x, y], j) => [x + d * lerp(0.4, 1, (i + j) / N), y]), 0.07, 0.13, THIN); }
+  for (let i = 1; i < n; i++) { const [x, y] = q[i], e = Math.max(0.5, W(i)); p.add(6, T.FOAM, chaikin([[x - e * 0.9, y + 0.16], [x - e * 0.4, y - 0.16], [x + e * 0.5, y - 0.12], [x + e * 0.95, y + 0.2], [x, y + 0.34]], 1), THIN); for (const s of [-1, 1]) { const u = x + s * e * r(p, 0.75, 1), k = e * r(p, 0.35, 0.6); p.add(7, m.d, [[u - k, y + 0.3], [u - k * 0.6, y - 0.3], [u + k * 0.5, y - 0.2], [u + k, y + 0.36]], THIN); line(p, 8, m.hi, [[u - k * 0.6, y - 0.3], [u + k * 0.4, y - 0.22]], 0.1, 0.04, PALE); } }
   const [x, y] = q[n]; p.add(9, T.FOAM, chaikin(blob(x, y - 0.1, w * 1.4, w * 0.5, 10, p.rng, 0.2), 1), fx({ soft: true, a: 0.5 }));
 }
 /** Bruchtal: das Haus auf drei Terrassen im Talgrund, hinter ihm Kiefern bis an den Hang, links kommt das Wasser vom Berg. */
@@ -81,13 +82,16 @@ export function rivendell(p) {
   talHaus(p, 8.4, -2.4, 7, 2.3, 5, { tone: T.BARK, lit: [3], porch: true }); talHaus(p, -9.4, -2.2, 5.6, 2.1, 4, { tone: T.THATCH_D, dark: T.BARK });
   p.group(); for (let i = 0; i < 5; i++) shape(p, i, i % 2 ? T.STONE_L : T.WHITE_D, rect(-4.7 - i * 0.1, -4.6 + i * 0.42, -3.1 + i * 0.1, -4.16 + i * 0.42), 0.05); for (let i = 0; i < 6; i++) shape(p, i, i % 2 ? T.STONE_L : T.WHITE_D, rect(3 - i * 0.1, -1.7 + i * 0.4, 4.5 + i * 0.1, -1.26 + i * 0.4), 0.05);
   p.group(); for (const [x, y, w] of [[-2.2, -3.2, 0.9], [0.2, -3.3, 0.8], [2.2, -3.2, 1], [-5.8, -2.9, 0.8]]) foliage(p, 0, [[x, y - 0.4, w, w * 0.7]], [T.LEAF_M, T.LEAF_D, T.LEAF_L, T.LEAF_D], p.rng); // Garten vor der Halle
+  p.group(); for (let i = 0; i < 13; i++) { const x = r(p, -11, 11); if (Math.abs(x + 3.9) < 1.2 || Math.abs(x - 3.7) < 1.2) continue; const w = r(p, 0.45, 0.95); foliage(p, 0, [[x, -1.2 + r(p, -0.3, 0.7), w, w * 0.62]], any(p, [[T.LEAF_M, T.LEAF_D, T.LEAF_L, T.LEAF_D], [T.MOSS, T.LEAF_D, T.LEAF_L, T.LEAF_D], [T.GOLD_D, T.BARK, T.THATCH, T.BARK_D]]), p.rng); }
   // Vorhof des Rates: Mitte bei (0, -0.4), dort liegt die Klickfläche
   terrasse(p, [[-6.6, 0.5], [-3.6, 1], [0, 1.2], [3.6, 1], [6.4, 0.5]], 1.2); p.group(); p.add(0, T.STONE_L, oval(0, 0, 5.4, 1.2, 26), THIN); p.add(1, T.WHITE_D, oval(0, -0.1, 3.8, 0.8, 24)); p.add(2, T.STONE, oval(0, -0.1, 0.9, 0.24, 14));
   for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + i * 0.12), x = Math.cos(a) * 3.3, y = -0.1 + Math.sin(a) * 0.72; line(p, 3, T.INK, [[x, y], [x, y - 0.75]], 0.5, 0.42); line(p, 4, T.BARK_L, [[x, y], [x, y - 0.7]], 0.36, 0.3); }
   for (const s of [-1, 1]) { p.group(); const x = s * 7.2; line(p, 0, T.INK, [[x, 0.9], [x, -1.4]], 0.22, 0.16); line(p, 1, T.STONE_L, [[x, 0.9], [x, -1.4]], 0.13, 0.1); p.add(1, T.GLOW, oval(x, -1.6, 0.62, 0.62, 12), HAZE); p.add(2, T.WINDOW, oval(x, -1.6, 0.17, 0.24, 9)); line(p, 3, T.BARK_D, [[x - 0.26, -1.4], [x, -2], [x + 0.26, -1.4]], 0.07); }
   // Herbst in der Schlucht: gebrochene Farben, keine geschlossenen Kugeln
   p.group(); for (const [x, y, w, h, a, b] of [[-14.2, -3.4, 1.7, 1.4, T.GOLD_D, T.GOLD], [-13.6, -0.2, 1.4, 1.1, T.LEAF_Y, T.GOLD_D], [14, -2.8, 1.8, 1.5, T.ROOF_R, T.GOLD_D], [15.8, -0.4, 1.4, 1.1, T.GOLD_D, T.GOLD], [12.6, 0.6, 1.2, 0.9, T.LEAF_Y, T.THATCH]]) { line(p, 0, T.BARK_D, [[x, y + h * 1.5], [x + 0.05, y]], 0.3, 0.18); foliage(p, 1, [[x, y, w, h]], [a, T.BARK, b, T.BARK_D], p.rng); }
-  water(p, chaikin([[-14, 2.4], [-6, 2], [6, 2], [14, 2.4], [16, 5.4], [6, 7.8], [-7, 7.6], [-16, 5.2]], 2), 0, 4.8, 12, 2.2);
+  // Bruinen vor dem Haus: Bett aus shore.js, weicher Uferkies statt einer Tuschekante
+  p.streamed = true; const banks = (p.shore?.stream ?? [[[-16, 3.6], [0, 3], [16, 3.4]], [[-16, 5.6], [0, 6.2], [16, 5.4]]]).map((q) => chaikin(q, 2, false)), N = Math.min(banks[0].length, banks[1].length), squeeze = (q, o) => Array.from({ length: N }, (_, i) => { const v = i / (N - 1), k = 0.4 + 0.6 * Math.min(1, Math.sin(Math.PI * v) * 1.5), a = q[Math.round(v * (q.length - 1))], b = o[Math.round(v * (o.length - 1))]; return [lerp((a[0] + b[0]) / 2, a[0], k), lerp((a[1] + b[1]) / 2, a[1], k)]; }), north = squeeze(banks[0], banks[1]), south = squeeze(banks[1], banks[0]), bed = [...north, ...south.slice().reverse()]; p.group(); p.add(0, T.RIVER_BANK, offset(bed, 0.3), fx({ feather: 0.5, a: 0.6 })); p.add(1, T.RIVER, bed, fx({ feather: 0.12 }));
+  for (let i = 0; i < 16; i++) { const v = r(p, 0.05, 0.95), k = (q) => q[Math.round(v * (q.length - 1))], [a, b] = k(north), [c, d] = k(south), u = r(p, 0.25, 0.75), x = lerp(a, c, u), y = lerp(b, d, u), l = r(p, 0.5, 1.4); line(p, 2, i % 3 ? T.WATER_L : T.FOAM, [[x - l, y + 0.06], [x, y - 0.05], [x + l, y]], 0.12, 0.03, THIN); }
   bridge(p, -4.6, 4.8, 4, 1.8, 2, MAT.stone, { rise: 1 });
   for (const [x, y, w] of [[-9, 3.1, 1.2], [-7.6, 3, 0.7], [7.8, 2.9, 1.1], [10.6, 2.8, 0.8], [-10.2, 6.1, 1], [9.4, 5.9, 1.2]]) stone(p, x, y, w, w * 0.55, { moss: p.rng() < 0.6 });
   for (const [k, x, y, h] of [["tree_pine_1", -17.6, 1.8, 6], ["tree_leaf_1", -12, 7, 4.6], ["tree_pine_2", 17.6, 2.2, 5.8], ["tree_leaf_4", 13.4, 6.8, 4.4]]) tree(p, k, x, y, h);
@@ -106,7 +110,7 @@ function spur(p, out, ribs, base) {
   p.add(2, T.MOSS, clip(body, 40, y0 + 5, -40, y0 + 5), f(0.45, { feather: 1 }));
   for (const [u, v] of [[1.4, 3], [4.4, 9.4]]) p.add(3, T.ROCK_D, clip(body, u, y0 - 2, v, base + 2), f(0.42, { feather: 1.4 })); // Schattenseite
   for (const [q, w] of ribs) { const c = chaikin(q, 2, false), n = c.length - 1, side1 = c.map(([x, y], i) => [x + w * (0.2 + (i / n) ** 0.8) * (0.8 + 0.3 * Math.sin(i * 1.7)), y + 0.3 * (i / n)]), side2 = c.map(([x, y], i) => [x - w * 0.62 * (0.2 + (i / n) ** 0.8) * (0.8 + 0.3 * Math.sin(i * 2.3)), y + 0.2 * (i / n)]);
-    p.add(4, T.CAIRN, [...c, ...side1.slice().reverse()], f(0.3, { feather: 0.6 })); p.add(4, T.ROCK_D, [...c, ...side1.map(([x, y], i) => [lerp(x, c[i][0], 0.3), y]).reverse()], f(0.5, { feather: 0.4 })); p.add(5, T.GRASS_L, [...c, ...side2.slice().reverse()], f(0.26, { feather: 0.7 })); line(p, 6, T.STONE_L, c.slice(0, Math.ceil(n * 0.45)), 0.26, 0.05, PALE);
+    p.add(4, T.CAIRN, [...c, ...side1.slice().reverse()], f(0.3, { feather: 0.6 })); p.add(4, T.ROCK_D, [...c, ...side1.map(([x, y], i) => [lerp(x, c[i][0], 0.3), y]).reverse()], f(0.68, { feather: 0.4 })); p.add(4, T.TOWER_M, [...c, ...side1.map(([x, y], i) => [lerp(x, c[i][0], 0.68), y]).reverse()], f(0.42, { feather: 0.3 })); p.add(5, T.GRASS_L, [...c, ...side2.slice().reverse()], f(0.4, { feather: 0.7 })); line(p, 6, T.STONE_L, c.slice(0, Math.ceil(n * 0.7)), 0.34, 0.05, THIN);
     for (let i = 1; i < n; i += 1) if (p.rng() < 0.7) { const [x, y] = c[i], d = r(p, 0.2, w * (0.3 + i / n)); line(p, 7, T.INK, [[x + d, y], [x + d * 1.12, y + r(p, 0.5, 1.3)]], 0.09, 0.02, PALE); } }
 }
 export function weathertop(p) {
@@ -145,12 +149,12 @@ export function carnDum(p) {
   p.group(); p.add(0, T.SHADOW, oval(1, 2.2, 14, 2, 24), HAZE); p.add(1, T.TOWER_M, chaikin(blob(0, 2, 13, 1.5, 16, p.rng, 0.16), 1), fx({ soft: true, a: 0.35 }));
   grimTower(p, -8.4, -1.6, 3.4, 9.4, { slits: [0.7] }); grimTower(p, 7.6, -1.8, 3.6, 11.6, { slits: [0.6, 0.78] });
   grimTower(p, -3.6, -2.4, 3.8, 14.4, { slits: [0.56, 0.76] }); grimTower(p, 3, -2.6, 4, 16.6, { slits: [0.5, 0.7, 0.84], lit: true }); grimTower(p, -0.4, -1.6, 5.4, 12.6, { slits: [0.52, 0.72], lit: true });
-  const curtain = (x0, x1, y, crown, fade) => { const f = fx({ foot: { y: y + 0.7, len: fade } }), top = crown.map(([u, h]) => [lerp(x0, x1, u), y - h]), ring = [...top, [x1, y + 0.6], [x0, y + 0.6]]; p.group(); p.add(0, T.INK, offset(ring, 0.1), f); p.add(1, GRIM.l, ring, f); for (let i = 0; i < Math.abs(x1 - x0) * 2; i++) { const u = r(p, 0.02, 0.92), v = r(p, 0.1, 0.8), x = lerp(x0, x1, u), H = 5 * v; if (H < crown[0][1] * 0.8) p.add(2, any(p, [GRIM.m, GRIM.d, GRIM.d]), rect(x, y - H - 0.3, x + r(p, 0.4, 1), y - H), fx({ a: 0.55, foot: f.foot })); } line(p, 3, T.ASH, top, 0.16, 0.12, THIN); };
+  const curtain = (x0, x1, y, crown, fade) => { const f = fx({ foot: { y: y + 0.7, len: fade } }), top = crown.map(([u, h]) => [lerp(x0, x1, u), y - h]), ring = [...top, [x1, y + 0.6], [x0, y + 0.6]]; p.group(); p.add(0, T.INK, offset(ring, 0.1), f); p.add(1, GRIM.d, ring, f); p.add(1, GRIM.l, ring.map(([x, y], i) => [x - 0.1, y + (i < top.length ? 0.35 : 0)]), fx({ a: 0.55, foot: f.foot })); for (let i = 0; i < Math.abs(x1 - x0) / 1.05; i++) { const x = Math.min(x0, x1) + 0.3 + i * 1.05, u = (x - x0) / (x1 - x0), k = top.findIndex((_, a) => a && crown[a][0] >= u); if (k < 1 || p.rng() < 0.3) continue; const v = (u - crown[k - 1][0]) / (crown[k][0] - crown[k - 1][0]), t = y - lerp(crown[k - 1][1], crown[k][1], v); shape(p, 2, GRIM.d, [[x - 0.26, t + 0.3], [x - 0.24, t - r(p, 0.4, 0.8)], [x + 0.2, t - r(p, 0.4, 0.8)], [x + 0.26, t + 0.3]], 0.06); } for (let i = 0; i < Math.abs(x1 - x0) * 2; i++) { const u = r(p, 0.02, 0.92), v = r(p, 0.1, 0.8), x = lerp(x0, x1, u), H = 5 * v; if (H < crown[0][1] * 0.8) p.add(2, any(p, [GRIM.m, GRIM.d, GRIM.d]), rect(x, y - H - 0.3, x + r(p, 0.4, 1), y - H), fx({ a: 0.55, foot: f.foot })); } line(p, 3, T.ASH, top, 0.16, 0.12, THIN); };
   curtain(-14.6, -3, 1.4, [[0, 0.6], [0.12, 2.4], [0.2, 2.2], [0.26, 3.4], [0.42, 3.8], [0.46, 3.2], [0.6, 4.4], [0.8, 4.8], [1, 5]], 2.6); curtain(3, 15, 1.2, [[0, 5.2], [0.2, 5], [0.24, 4.2], [0.44, 4.4], [0.58, 3.8], [0.66, 2.6], [0.8, 2.8], [0.92, 1.4], [1, 0.4]], 2.6);
   // Torbau: tiefer Schlund, darüber eine Reihe eiserner Dornen
-  p.group(); const gate = [[-4.2, 2.4], [-3.5, -6.2], [-2.9, -7.1], [-2.3, -6.4], [-1.5, -7], [-0.6, -6.5], [0.5, -7.2], [1.4, -6.4], [2.5, -6.9], [3.4, -5.8], [4.2, 2.4]], g = fx({ foot: { y: 2.7, len: 1.4 } }); p.add(0, T.INK, offset(gate, 0.12), g); p.add(1, GRIM.l, gate, g); p.add(2, GRIM.d, clip(gate, 1.2, -7, 1, 3), g); p.add(2, GRIM.m, [[-3.3, -5], [-2.2, -6.4], [-1.2, -6.5], [-2.4, -4.6], [-3, 0]], THIN);
+  p.group(); const gate = [[-4.2, 2.4], [-3.5, -6.2], [-2.9, -7.1], [-2.3, -6.4], [-1.5, -7], [-0.6, -6.5], [0.5, -7.2], [1.4, -6.4], [2.5, -6.9], [3.4, -5.8], [4.2, 2.4]], g = fx({ foot: { y: 2.7, len: 1.4 } }); p.add(0, T.INK, offset(gate, 0.12), g); p.add(1, GRIM.d, gate, g); p.add(1, GRIM.l, gate, fx({ a: 0.5, foot: g.foot })); p.add(2, GRIM.d, clip(gate, 1.2, -7, 1, 3), g); p.add(2, GRIM.m, [[-3.3, -5], [-2.2, -6.4], [-1.2, -6.5], [-2.4, -4.6], [-3, 0]], THIN);
   p.add(3, T.INK, chaikin([[-1.9, 2.4], [-1.9, -2.4], [0, -4.6], [1.9, -2.4], [1.9, 2.4]], 1)); for (const x of [-1.2, -0.6, 0, 0.6, 1.2]) line(p, 4, T.ASH, [[x, -2.9 + Math.abs(x) * 0.8], [x, -0.4]], 0.1, 0.03, THIN); for (let i = 0; i < 26; i++) { const x = r(p, -3.2, 2.8), y = r(p, -5.8, 1.6); if (Math.abs(x) > 2.1 || y < -4.6) line(p, 4, i % 3 ? T.INK : GRIM.m, [[x, y], [x + r(p, 0.4, 0.9), y + 0.04]], 0.08, 0.04, THIN); }
-  ground(p, 0.2, 3, 2.8, 0.7, T.ASH); p.group(); for (const [x, y, w] of [[-11.6, 1.5, 2.2], [-6.6, 1.8, 1.7], [6.4, 1.7, 1.8], [11.4, 1.4, 2.3]]) p.add(0, T.SNOW_S, chaikin([[x - w, y + 0.12], [x - w * 0.4, y - 0.26], [x + w * 0.5, y - 0.2], [x + w, y + 0.12], [x, y + 0.26]], 1), THIN);
+  ground(p, 0.2, 3, 2.8, 0.7, T.ASH); scree(p, 0, 2.6, 13, 1.8, 46);
   fallenBlocks(p, -13.4, 1.8, 2, 6, GRIM); fallenBlocks(p, 13.6, 1.6, 2.2, 7, GRIM); fallenBlocks(p, 5, 2.4, 1.6, 4, GRIM);
 }
 /** Gram: drei Orkhöhlen im Hang, davor festgetretene Erde, Knochen und Schädelpfähle. */
@@ -165,9 +169,9 @@ export function mountGram(p) {
 /** Tor der Zwergenhallen: glatt behauene Stirn im gewachsenen Hang, davor ein Absatz mit Stufen und der Schutt von damals. */
 export function dwarfGate(p) {
   const m = rockOf(p), f = fx({ foot: { y: 1.5, len: 1.1 } }), front = [[-5, 1.2], [-5.2, -3], [-4.6, -6.4], [-3.2, -8], [-0.6, -8.8], [2.6, -8.4], [4.4, -6.8], [5.2, -3.4], [5, 1.2]];
-  p.group(); p.add(0, m.d, offset(chaikin(front, 1), 1.5), fx({ soft: true, a: 0.72 })); p.add(1, m.l, front, f); p.add(2, m.d, [[2.2, -8.5], [4.4, -6.8], [5.2, -3.4], [5, 1.2], [3.6, 1.2], [3.4, -6]], fx({ a: 0.7, foot: f.foot })); p.add(2, m.hi, [[-5, -3], [-4.4, -6.2], [-3.2, -7.8], [-2.6, -7.4], [-3.6, -5.6], [-4.2, -1.4]], PALE); line(p, 3, T.INK, front.slice(1, 8), 0.13, 0.06, THIN);
+  p.group(); p.add(0, m.d, offset(chaikin(front, 1), 1.5), fx({ soft: true, a: 0.72 })); p.add(1, m.d, front, fx({ a: 0.55, feather: 0.8, foot: f.foot })); p.add(1, m.l, front.map(([x, y]) => [x * 0.9, y * 0.94]), fx({ a: 0.6, feather: 0.7, foot: f.foot })); p.add(2, m.d, [[2.2, -8.5], [4.4, -6.8], [5.2, -3.4], [5, 1.2], [3.6, 1.2], [3.4, -6]], fx({ a: 0.7, foot: f.foot })); p.add(2, m.hi, [[-5, -3], [-4.4, -6.2], [-3.2, -7.8], [-2.6, -7.4], [-3.6, -5.6], [-4.2, -1.4]], PALE); for (let i = 0; i < 26; i++) { const a = r(p, -2.9, -0.2), k = r(p, 0.86, 1.06), x = Math.cos(a) * 5 * k, y = -1.6 + Math.sin(a) * 6.8 * k; line(p, 3, i % 3 ? T.INK : m.hi, [[x, y], [x + r(p, -0.3, 0.5), y + r(p, 0.7, 1.7)]], 0.12, 0.03, PALE); }
   for (let i = 0; i < 16; i++) { const x = r(p, -4.8, 4.6), y = r(p, -7.4, 0.6); if (Math.abs(x) < 3.6 && y > -7) continue; line(p, 3, T.INK, [[x, y], [x + r(p, -0.3, 0.3), y + r(p, 0.6, 1.5)]], 0.09, 0.03, PALE); } // Meißelspuren am Rand
-  p.group(); for (let i = 0; i < 4; i++) { const w = 3.3 - i * 0.5, h = 6.6 - i * 0.68, c = w * 0.34, q = [[-w, 1.2], [-w, -h + c], [-w + c, -h], [w - c, -h], [w, -h + c], [w, 1.2]]; p.add(i * 3, T.INK, offset(q, 0.06)); p.add(i * 3 + 1, [m.hi, m.l, m.d, T.TOWER_D][i], q); p.add(i * 3 + 2, m.d, [[w - 0.42, 1.2], [w - 0.42, -h + c], [w - c - 0.2, -h + 0.1], [w - c, -h], [w, -h + c], [w, 1.2]], PALE); }
+  p.group(); for (let i = 0; i < 4; i++) { const w = 3.3 - i * 0.5, h = 6.6 - i * 0.68, c = w * 0.34, q = [[-w, 1.2], [-w, -h + c], [-w + c, -h], [w - c, -h], [w, -h + c], [w, 1.2]]; p.add(i * 3, T.INK, offset(q, 0.06)); p.add(i * 3 + 1, [m.l, m.d, T.TOWER_M, T.TOWER_D][i], q); p.add(i * 3 + 2, m.d, [[w - 0.42, 1.2], [w - 0.42, -h + c], [w - c - 0.2, -h + 0.1], [w - c, -h], [w, -h + c], [w, 1.2]], PALE); }
   p.group(); for (const s of [-1, 1]) shape(p, 0, T.BARK_D, [[s * 1.75, 1.2], [s * 1.75, -3.6], [s * 1.1, -4.3], [s * 0.5, -4], [s * 0.6, 1.1]], 0.07); p.add(2, T.GLOW, oval(0, 0, 0.7, 1.4, 12), HAZE); // Flügel stehen einen Spalt offen
   line(p, 2, T.GOLD_D, Array.from({ length: 13 }, (_, i) => [-1.9 + i * 0.32, -6.24 + (i % 2) * 0.3]), 0.09, 0.09, THIN);
   p.group(); for (let i = 0; i < 4; i++) shape(p, i, i % 2 ? m.hi : m.l, [[-2.9 - i * 0.4, 0.9 + i * 0.34], [2.9 + i * 0.4, 0.9 + i * 0.34], [3 + i * 0.4, 1.26 + i * 0.34], [-3 - i * 0.4, 1.26 + i * 0.34]], 0.06);
@@ -202,6 +206,46 @@ export function harlond(p) {
   for (const [k, x, y, h] of [[5, 18.4, 3.2, 6], [3, -15.6, 8.4, 5.6], [1, 1.4, 9.4, 4.6]]) tree(p, `tree_leaf_${k}`, x, y, h); blades(p, -18, -10, 3, 26, 0.9, GREEN); blades(p, 5, 17, 9, 26, 0.9, GREEN);
 }
 
+// ---------------------------------------------------------------------------------------------- Talböden
+/** Rothirsch oder Hirschkuh. h ist die Schulterhöhe. o: antlers, drink */
+function deer(p, x, y, h, s, o = {}) {
+  const k = h / 3, m = (pts) => pts.map(([a, b]) => [x + a * k * s, y + b * k]), coat = o.coat ?? T.BARK_L; shade(p, x, y, 1.9 * k, 0.24); p.group();
+  for (const [a, b] of [[-1.25, -1.35], [-0.95, -0.85], [0.95, 1.1], [0.7, 0.62]]) line(p, 0, T.BARK_D, m([[a, -1.5], [(a + b) / 2 + 0.08, -0.8], [b, 0]]), 0.24 * k, 0.11 * k);
+  shape(p, 1, coat, m(chaikin([[-1.6, -2.3], [-0.8, -2.75], [0.5, -2.7], [1.2, -2.9], [1.25, -1.9], [0.6, -1.4], [-0.7, -1.45], [-1.5, -1.6]], 2)), 0.06); p.add(3, T.BARK, m(chaikin([[-1.4, -1.7], [-0.6, -1.7], [0.9, -1.75], [0.6, -1.42], [-0.7, -1.46]], 1)), PALE); p.add(3, T.SAND_D, m(oval(-1.52, -2, 0.2, 0.32, 9)), THIN);
+  const neck = o.drink ? [[0.9, -2.5], [1.7, -1.6], [2.1, -0.5]] : [[0.9, -2.4], [1.4, -3.2], [1.62, -3.9]], [hx, hy] = neck[2]; line(p, 1, T.INK, m(neck), 0.86 * k, 0.46 * k); line(p, 2, coat, m(neck), 0.76 * k, 0.38 * k);
+  const dir = o.drink ? [0.36, 0.42] : [0.72, 0.14]; line(p, 3, coat, m([[hx - 0.12, hy], [hx + dir[0], hy + dir[1]]]), 0.42 * k, 0.24 * k); p.add(4, T.BARK_D, m(oval(hx + dir[0], hy + dir[1], 0.12, 0.1, 7))); line(p, 3, T.BARK, m([[hx - 0.15, hy - 0.1], [hx - 0.6, hy - 0.32]]), 0.2 * k, 0.05 * k);
+  if (o.antlers) for (const d of [0, 0.3]) { const q = [[hx - 0.1 + d, hy - 0.15], [hx - 0.7 + d, hy - 1], [hx - 0.5 + d * 1.6, hy - 2]]; line(p, 4, T.INK, m(q), 0.15 * k, 0.06 * k); for (const [v, l] of [[0.35, 0.6], [0.7, 0.55]]) line(p, 4, T.INK, m([[hx - 0.6 + d, hy - 0.2 - v * 1.6], [hx - 0.6 + d + l, hy - 0.6 - v * 1.7]]), 0.1 * k, 0.03 * k); }
+}
+/** Rotwild an einer Furt der Ettenöden: der Hirsch sichert, die Kühe trinken. */
+function deerAtFord(p) {
+  ground(p, 1, 0.6, 8, 1.3, T.STONE_L); scree(p, 2, 0.8, 7, 1, 16); deer(p, -4, 0, 3.5, 1, { antlers: true, coat: T.BARK }); deer(p, 1.4, 0.9, 2.9, 1, { drink: true }); deer(p, 5.2, 0.2, 2.8, -1, {}); deer(p, -0.6, -1.2, 2.7, -1, { drink: true }); blades(p, -8, -1, 1.7, 26, 0.9, DRY); blades(p, 3, 8.6, 1.8, 18, 0.9, DRY);
+}
+/** Sommerweide im Tal: Pferch aus Lesesteinen, Hütte mit Grasdach, Ziegen davor. */
+function summerPasture(p) {
+  ground(p, 0.6, 0.6, 9, 1.8, T.EARTH, fx({ soft: true, a: 0.3 })); const wall = (q) => { p.group(); chaikin(q, 1, false).forEach(([x, y], i, l) => { const n = l[i + 1]; if (!n) return; const k = Math.max(1, Math.round(Math.hypot(n[0] - x, n[1] - y) / 0.62)); for (let j = 0; j < k; j++) for (const v of [0, 0.5]) { const a = lerp(x, n[0], j / k) + r(p, -0.1, 0.1), b = lerp(y, n[1], j / k) - v, w = r(p, 0.32, 0.46); p.add(v ? 2 : 0, T.INK, blob(a, b, w + 0.05, 0.33, 7, p.rng, 0.2), THIN); p.add(v ? 3 : 1, any(p, [T.STONE, T.ROCK_M, T.STONE_L]), blob(a, b - 0.03, w, 0.28, 7, p.rng, 0.2)); } }); };
+  wall([[-0.6, -1.4], [3, -2.4], [6.8, -2], [8.4, -0.6]]);
+  // Hütte: niedrige Steinwand, das Dach aus Grassoden zieht bis fast zum Boden
+  shade(p, -5, 0.2, 3, 0.5); p.group(); shape(p, 0, T.STONE, rect(-7.4, -1.5, -2.6, 0.3), 0.1); for (let i = 0; i < 16; i++) { const x = r(p, -7.2, -3.4), y = r(p, -1.3, 0); p.add(2, any(p, [T.STONE_L, T.ROCK_M]), rect(x, y, x + r(p, 0.4, 0.8), y + 0.24), PALE); } p.add(3, T.TOWER_D, rect(-5.4, -1.3, -4.4, 0.3)); shape(p, 4, T.MOSS, chaikin([[-8.2, -1.2], [-7.2, -2.9], [-5.4, -3.6], [-3.4, -3.2], [-1.9, -1.2]], 1), 0.1); p.add(6, T.LEAF_D, chaikin([[-4.2, -1.24], [-4.4, -3.4], [-3.4, -3.2], [-1.9, -1.2]], 1), PALE); for (let i = 0; i < 26; i++) { const x = r(p, -7.4, -2.6), y = -1.5 - (1 - ((x + 5) / 3) ** 2) * r(p, 0, 1.9); line(p, 7, any(p, DRY), [[x, y], [x + 0.1, y - 0.5]], 0.09, 0.03, THIN); } wisp(p, -6.2, -3.4, 3);
+  for (const [x, y, s, c] of [[1.6, -0.3, 1, T.STONE_L], [4.4, -0.8, -1, T.BARK_L], [6, 0.3, 1, T.WHITE_D], [2.8, 1, -1, T.BARK]]) { const m = (q) => q.map(([a, b]) => [x + a * s, y + b]); p.group(); p.add(0, T.SHADOW, oval(x + 0.2, y, 0.9, 0.15, 9), THIN); for (const d of [-0.5, -0.3, 0.3, 0.5]) line(p, 0, T.BARK_D, m([[d, -0.6], [d, 0]]), 0.12, 0.08); shape(p, 1, c, m(chaikin([[-0.8, -1.1], [-0.3, -1.24], [0.6, -1.2], [0.75, -0.7], [-0.7, -0.6]], 1)), 0.05); shape(p, 2, c, m(chaikin([[0.55, -1.2], [0.85, -1.7], [1.35, -1.36], [0.9, -0.9]], 1)), 0.05); line(p, 3, T.BARK_D, m([[0.9, -1.66], [0.72, -2.1], [0.4, -2.2]]), 0.11, 0.03); }
+  wall([[0.4, 1.9], [3.4, 2.4], [7.4, 1.8], [8.6, 0.2]]); person(p, -1.4, 1, 4, 1, T.BARK, { hood: true, legs: T.THATCH_D }); p.group(); line(p, 0, T.BARK_L, [[-0.5, 1.1], [-0.3, -3.2]], 0.14, 0.1); blades(p, -8.6, 8.8, 2.8, 40, 0.8, DRY);
+}
+/** Zwerge auf dem Talweg am Fuß der Blauen Berge: zwei Ponys mit Lasten, einer führt, einer geht hinterher. */
+function dwarfTrain(p) {
+  ground(p, 0, 0.6, 9, 0.9, T.EARTH); const pack = (x, y, s) => { horse(p, x, y, 2.7, s, x < 0 ? T.BARK : T.BARK_L); p.group(); p.add(0, T.INK, chaikin(blob(x - 0.1, y - 2.7, 1.16, 0.82, 10, p.rng, 0.1), 1)); p.add(1, T.THATCH_D, chaikin(blob(x - 0.1, y - 2.7, 1.06, 0.72, 10, p.rng, 0.1), 1)); p.add(2, T.ROOF_RD, chaikin([[x - 0.9, y - 2.9], [x, y - 3.5], [x + 0.8, y - 2.9], [x + 0.6, y - 2.6], [x - 0.8, y - 2.6]], 1)); line(p, 3, T.BARK_D, [[x - 0.4, y - 3.4], [x - 0.5, y - 1.7]], 0.1); line(p, 3, T.BARK_D, [[x + 0.4, y - 3.3], [x + 0.4, y - 1.7]], 0.1); };
+  pack(-2.6, 0.4, 1); pack(2.4, 0, 1); person(p, 6, 0.4, 3.3, 1, T.ROOF_BD, { hood: true, legs: T.BARK_D }); person(p, -6.2, 0.6, 3.2, 1, T.ROOF_RD, { hood: true, legs: T.BARK_D }); p.group(); line(p, 0, T.THATCH_D, [[4.5, -2.2], [5.2, -1.5], [5.8, -1.6]], 0.08); line(p, 0, T.BARK_L, [[-5.4, 0.7], [-5.2, -2.8]], 0.14, 0.12); shape(p, 1, T.STONE_L, [[-5.8, -2.5], [-5.2, -3], [-4.6, -2.6], [-5.2, -2.3]], 0.05); blades(p, -9, 9, 1.7, 34, 0.7, GREEN);
+}
+/** Talwiese hinter Bruchtal: Elbenpferde ohne Zaun, ein Bewohner des Tals bei ihnen. */
+function valleyMeadow(p) {
+  ground(p, 0, 0.4, 9.6, 1.9, T.LEAF_L, fx({ soft: true, a: 0.3 })); horse(p, -5, -0.4, 3.6, 1, T.WHITE_D, { graze: true }); horse(p, 5.4, -0.8, 3.6, -1, T.STONE_L); horse(p, 1.6, 1.4, 3.7, -1, T.BARK_L, { graze: true }); person(p, -1.4, 0.2, 4.4, 1, T.ROOF_BD, { hair: T.TOWER_D }); blades(p, -9.4, 9.4, 2.4, 60, 1, GREEN); p.group(); for (let i = 0; i < 26; i++) p.add(0, any(p, [T.WHITE, T.LEAF_Y, T.WHITE_D]), oval(r(p, -9, 9), r(p, 0.6, 2.4), 0.12, 0.1, 6));
+}
+const LR = "Der Herr der Ringe, ";
+export const TAL = [
+  D("rotwild-ettenoeden", 3564, 908, 5, 0.5, [7.4, 2.4, 9.4], "Rotwild an der Furt", "Red Deer at the Ford", "Im Norden der Trollhöhen lebt niemand, der jagt. Das Rotwild kommt bei Tag an die Quellbäche des Weißquell und scheut nur, was nachts aus den Felsen kriecht.", "North of the Trollshaws lives no one who hunts. The red deer come by day to the headstreams of the Hoarwell and fear only what creeps from the rocks at night.", "frei", "Ergänzung passend zu " + LR + "Buch I, Kapitel 12", deerAtFord),
+  D("sommerweide-dunland", 3507, 1470, 5, 0.5, [7.4, 3.2, 11.4], "Sommerweide der Dunländer", "Dunlending Summer Pasture", "Im Sommer treiben die Leute von Dunland ihre Ziegen in die Täler am Fuß des Nebelgebirges. Eine Hütte, ein Pferch aus Lesesteinen, mehr braucht es bis zum ersten Schnee nicht.", "In summer the folk of Dunland drive their goats into the valleys below the Misty Mountains. A hut and a pen of field stones are all they need until the first snow.", "frei", "Ergänzung passend zu " + LR + "Anhang F I", summerPasture),
+  D("zwerge-talweg", 2664, 1059, 5, 0.5, [4.6, 2, 10.8], "Zwerge auf dem Talweg", "Dwarves on the Valley Road", "Seit Erebor verloren ging, lebten viele von Durins Volk in den Blauen Bergen. Eisen und Schmiedearbeit bringen sie auf Ponys hinunter und kehren mit Korn zurück.", "After Erebor was lost, many of Durin's folk lived in the Blue Mountains. They bring iron and smithwork down on ponies and return with grain.", "buch", LR + "Anhang A III (belegt: Zwerge in den Blauen Bergen; ergänzt: diese Reise)", dwarfTrain),
+  D("talwiese-bruchtal", 3674, 1058, 5, 0.5, [6.4, 2.8, 11.4], "Talwiese über Bruchtal", "Meadow above Rivendell", "Oberhalb des Hauses weitet sich das Tal. Hier grasen die Pferde aus Elronds Haus ohne Zaun und Zaumzeug, und wer sie braucht, ruft sie beim Namen.", "Above the house the valley widens. Here the horses of Elrond's house graze without fence or bridle, and whoever needs one calls it by name.", "frei", "Ergänzung passend zu " + LR + "Buch II, Kapitel 1 und 3", valleyMeadow),
+];
+
 // ---------------------------------------------------------------------------------------------- Flussufer: Streu
 /** Kiesbank mit Treibholz, wo der Fluss im Frühjahr höher steht. */
 function gravelBar(p) {
@@ -216,8 +260,8 @@ function alder(p) {
 /** Alte Silberweide über dem Schilf der unteren Flüsse: breite Krone, die Zweige hängen, der Stamm lehnt sich zum Wasser. */
 function willow(p) {
   const s = side(p), h = r(p, 4.6, 5.8), tones = [T.MOSS, T.LEAF_D, T.LEAF_L, T.LEAF_D]; shade(p, 0.4, 0, 2.6, 0.4); p.group(); const q = [[0, 0.2], [0.05 * s, -h * 0.26], [0.4 * s, -h * 0.5], [0.3 * s, -h * 0.72]]; line(p, 0, T.INK, q, 0.86, 0.4); line(p, 1, T.BARK_D, q, 0.72, 0.28); line(p, 2, T.BARK_L, q.map(([x, y]) => [x - 0.2, y]), 0.14, 0.05, THIN); for (const d of [-1, 1]) line(p, 1, T.BARK_D, [[0.2 * s, -h * 0.42], [d * 1.2, -h * 0.72]], 0.32, 0.1);
-  foliage(p, 3, [[-1.35, -h * 0.62, 1.15, h * 0.17], [1.4, -h * 0.6, 1.2, h * 0.17], [0.1, -h * 0.82, 1.6, h * 0.19]], tones, p.rng);
-  p.group(); for (let i = 0; i < 20; i++) { const x = lerp(-2.4, 2.5, (i + p.rng()) / 20), y = -h * lerp(0.76, 0.52, Math.abs(x) / 2.5), l = h * r(p, 0.16, 0.36); line(p, 0, any(p, [T.LEAF_D, T.MOSS, T.LEAF_L, T.LEAF_Y]), [[x, y], [x * 1.05, y + l * 0.6], [x * 1.04 + r(p, -0.12, 0.12), y + l]], 0.2, 0.05, THIN); }
+  foliage(p, 3, [[-1.7, -h * 0.5, 1, h * 0.2], [1.75, -h * 0.48, 1.05, h * 0.2], [-0.9, -h * 0.7, 1.35, h * 0.2], [1, -h * 0.68, 1.35, h * 0.2], [0.05, -h * 0.84, 1.3, h * 0.16]], tones, p.rng);
+  p.group(); for (let i = 0; i < 34; i++) { const u = lerp(-1, 1, (i + p.rng()) / 34), x = u * 2.5, y = -h * (0.4 + 0.3 * (1 - u * u) * p.rng()), l = h * r(p, 0.12, 0.26) * (0.5 + Math.abs(u) * 0.7); line(p, 0, any(p, [T.LEAF_D, T.MOSS, T.LEAF_D, T.LEAF_L]), [[x, y - 0.3], [x * 1.03, y + l * 0.6], [x * 1.03 + r(p, -0.1, 0.1), y + l]], 0.3, 0.07, THIN); }
   p.group(); for (let i = 0; i < 11; i++) { const x = r(p, 0.9, 3) * -s, l = r(p, 1, 1.9); line(p, 0, i % 2 ? T.LEAF_D : T.MOSS, [[x, 0.3], [x + 0.08, -l * 0.6], [x + r(p, -0.2, 0.4), -l]], 0.12, 0.03); if (i % 4 === 0) line(p, 1, T.BARK, [[x + 0.1, -l * 0.9], [x + 0.12, -l * 1.2]], 0.18, 0.14); } blades(p, -2.4, 2.4, 0.4, 9, 0.8, GREEN);
 }
 /** Zwergwacholder und Findling im Hochland. */

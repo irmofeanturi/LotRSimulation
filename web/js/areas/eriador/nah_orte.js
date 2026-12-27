@@ -9,7 +9,6 @@ import { ruinElven } from "../../hires_ruins.js";
 import { PLACES as OLD, SMALL as OLD_SMALL } from "./places.js";
 import { HAZE, PALE, SOFT, THIN, any, barrel, blades, board, crate, ground, r, shade, stone, tool, wicker } from "./nah_kit.js";
 import { elostirion, hollinRuin, lastBridge, ostInEdhil, tharbad } from "./nah_zwei.js";
-import { carnDum, harlond, rivendell, weathertop } from "./nah_tal.js";
 
 const GREENS = [T.LEAF_M, T.LEAF_D, T.LEAF_L, T.LEAF_D];
 const shrub = (p, x, y, w, h = w * 0.7, tones = GREENS) => { p.group(); p.add(0, T.SHADOW, oval(x + w * 0.2, y, w * 0.6, h * 0.16, 10), THIN); foliage(p, 1, [[x, y - h * 0.45, w * 0.5, h * 0.5]], tones, p.rng); };
@@ -194,7 +193,7 @@ function bree(p) {
 /** Fornost Erain: Königsburg auf drei Terrassen am Fuß der Höhen, seit tausend Jahren verlassen. */
 function fornost(p) {
   tufts(p, 0, 1.6, 19, 5.6); const f = fx({ foot: { y: 3, len: 7 } });
-  p.group(); const hill = chaikin([[-19, 3], [-14, -1.6], [-7, -5.4], [2, -6.4], [9, -4.4], [15, -0.8], [19, 3]], 2); p.add(0, T.HILL_D, hill, fx({ a: 0.55, foot: f.foot })); p.add(1, T.HILL_M, hill.map(([x, y]) => [x - 0.6, y + 0.5]), fx({ a: 0.5, foot: f.foot })); for (let i = 0; i < 60; i++) { const x = r(p, -13, 13), y = r(p, -4, 1.6); line(p, 2, T.LEAF_D, [[x, y], [x + 0.2, y - 0.7]], 0.1, 0.02, THIN); }
+  p.group(); const hill = chaikin([[-19, 3], [-14, -1.6], [-7, -5.4], [2, -6.4], [9, -4.4], [15, -0.8], [19, 3]], 2); p.add(0, T.HILL_D, hill, fx({ soft: true, a: 0.5, foot: f.foot })); p.add(1, T.MOSS, hill.map(([x, y]) => [x * 0.86, y + 0.7]), fx({ a: 0.32, feather: 1.6, foot: f.foot })); for (let i = 0; i < 60; i++) { const x = r(p, -13, 13), y = r(p, -4, 1.6); line(p, 2, T.LEAF_D, [[x, y], [x + 0.2, y - 0.7]], 0.1, 0.02, THIN); }
   // Oberburg: gespaltener Bergfried und Halle ohne Dach
   oldWall(p, -3.2, 3.4, -4.6, [[0, 5.2], [0.12, 8.6], [0.26, 9.2], [0.38, 6.4], [0.5, 4.2], [0.62, 5.4], [0.8, 7.4], [0.92, 6.6], [1, 3]], { arches: [[0.1, 1.7, 3]], round: true });
   oldWall(p, 4.4, 10, -3.4, [[0, 1.4], [0.2, 3.6], [0.5, 3.2], [0.76, 2], [1, 0.6]], { arches: [[6.4, 1.1, 2]] }); oldWall(p, -9.4, -4.2, -3.6, [[0, 0.8], [0.3, 2.4], [0.7, 3.8], [1, 2.2]], { arches: [[-6, 1.1, 2.2]] });
@@ -286,10 +285,6 @@ export const PLACES = {
   landmark_bree: { ...OLD.landmark_bree, draw: bree },
   landmark_fornost: { ...OLD.landmark_fornost, draw: fornost },
   landmark_stone_trolls: { ...OLD.landmark_stone_trolls, up: 16, draw: stoneTrolls },
-  landmark_rivendell: { ...OLD.landmark_rivendell, draw: rivendell },
-  landmark_weathertop: { ...OLD.landmark_weathertop, draw: weathertop },
-  landmark_carn_dum: { ...OLD.landmark_carn_dum, draw: carnDum },
-  "Harlond (Lindon)": { ...OLD["Harlond (Lindon)"], draw: harlond },
   landmark_annuminas: plus("landmark_annuminas", annuminasNear),
   "Michel Delving": plus("Michel Delving", michelDelvingNear),
   Bucklebury: plus("Bucklebury", bucklandNear),
