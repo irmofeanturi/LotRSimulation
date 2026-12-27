@@ -2,7 +2,7 @@
 
 import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
 import { line, oval, shape } from "../../hires_kit.js";
-import { block, cedar, haze, pick, span, VEIL } from "./motive_stift.js";
+import { block, cedar, haze, pick, rockOf, span, VEIL } from "./motive_stift.js";
 
 /** Morgai: niedriger Dornbusch, grau und verfilzt, lange Stacheln. */
 export function thornbush(p) {
@@ -69,14 +69,13 @@ export function drift(p) {
   for (let i = 0; i < 4; i++) { const y = span(p, -0.8, 0.8), x = span(p, -1.6, 0.4), l = span(p, 1.4, 3); line(p, 1, i % 2 ? T.ASH : T.STONE_L, [[x, y], [x + l * 0.5, y - 0.22], [x + l, y + 0.05]], 0.14, 0.03, VEIL); }
 }
 
-/** Khand: Sandsteinpfeiler mit hartem Hut. */
+/** Khand: verwitterte Sandsteintürme, gebankt, oben gebrochen. */
 export function pillar(p) {
-  const n = 1 + Math.floor(p.rng() * 3);
+  const n = 2 + Math.floor(p.rng() * 3), [l, d, hi] = rockOf(p, [T.SAND_D, T.ROCK_D, T.SAND]);
   for (let i = 0; i < n; i++) {
-    const x = i * 1.9 - (n - 1) * 0.95, h = span(p, 2, 4.4), w = span(p, 0.45, 0.75), f = fx({ foot: { y: 0.3, len: h * 0.35 } });
-    p.group(); p.add(0, T.SHADOW, oval(x + 0.7, 0.2, 1.3, 0.24, 9));
-    p.add(1, T.SAND_D, [[x - w * 1.3, 0.3], [x - w * 0.6, -h * 0.35], [x - w * 0.8, -h * 0.7], [x + w * 0.7, -h * 0.72], [x + w * 0.6, -h * 0.35], [x + w * 1.4, 0.3]], f); p.add(2, T.ROCK_D, [[x + w * 0.1, -h * 0.7], [x + w * 0.7, -h * 0.72], [x + w * 0.6, -h * 0.35], [x + w * 1.4, 0.3], [x + w * 0.2, 0.3]], f);
-    shape(p, 3, T.ROCK_D, [[x - w * 1.4, -h * 0.7], [x - w * 1.1, -h * 0.94], [x + w * 0.2, -h], [x + w * 1.3, -h * 0.9], [x + w * 1.4, -h * 0.7]], 0.08); p.add(5, T.SAND, [[x - w * 1.3, -h * 0.74], [x - w * 1.05, -h * 0.92], [x + w * 0.1, -h * 0.97], [x, -h * 0.76]]);
-    for (const t of [0.22, 0.45]) line(p, 5, T.HATCH, [[x - w * 0.7, -h * t], [x + w * 0.7, -h * t - 0.05]], 0.08);
+    const x = i * 1.5 - (n - 1) * 0.75 + span(p, -0.3, 0.3), h = span(p, 2, 5) * (i === 1 ? 1.2 : 0.8), w = span(p, 0.55, 0.95), y = span(p, -0.3, 0.4), f = fx({ foot: { y: y + 0.1, len: h * 0.4 } });
+    const L = [], R = []; for (let k = 0; k <= 4; k++) { const t = k / 4, q = w * (1.3 - 0.75 * t) * span(p, 0.86, 1.14); L.push([x - q, y - h * t]); R.unshift([x + q * 1.05, y - h * t * 0.94]); }
+    p.group(); p.add(0, T.SHADOW, oval(x + w, y + 0.1, w * 1.8, 0.24, 9)); p.add(1, l, [...L, ...R], f); p.add(2, d, [[x + w * 0.15, y - h * 0.97], ...R, [x + w * 0.3, y], [x, y - h * 0.5]], f);
+    line(p, 3, hi, L.slice(1), 0.08, 0.16); for (const t of [0.3, 0.52, 0.76]) line(p, 4, T.HATCH, [[x - w * (1.2 - 0.75 * t), y - h * t], [x + w * (1.1 - 0.75 * t), y - h * t - 0.06]], 0.09, 0.05);
   }
 }
