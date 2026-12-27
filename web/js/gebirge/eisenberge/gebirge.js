@@ -60,6 +60,8 @@ export const TERRAIN = [
   { kind: "grat", pts: [[4564, 852, 2], [4564, 836, 1.6], [4566, 826, 0.6]], w: 5 }, // zwischen den Nordbächen, 4555/831
   { kind: "grat", pts: [[4540, 852, 1.6], [4547, 838, 1.4], [4546, 828, 0.6]], w: 4.5 },
   { kind: "kar", at: [4829, 947], r: 9, h: 3 }, // Mulde des Eisenauges, daraus läuft der Bach 4834/943
+  { kind: "tal", pts: [[4631, 910, 3.4], [4634, 919, 3.6], [4641, 930, 2.4], [4650, 944, 1]], w: 4.5 }, // Torgrund: ein kurzes Tal, an seinem Schluss liegt Dáins Tor
+  { kind: "kar", at: [4685, 914], r: 10, h: 2.4 }, // Rund der Roten Grube
   // Einzelne Berge ohne Namen, jeder mit eigenem Umriss
   { kind: "spitze", at: [4480, 880], r: 19, h: 8.5, e: 0.75 }, // Weidekuppe im Westen
   { kind: "spitze", at: [4606, 873], r: 24, h: 15, e: 1.05 }, // Haupt über Dáins Hallen

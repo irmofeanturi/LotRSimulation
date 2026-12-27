@@ -2,7 +2,7 @@
 
 import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
 import { line, oval, rect, shape } from "../../hires_kit.js";
-import { block, boden, kiefer, pfad, pony, rabe, rauch, schatten, stein, wand, ziege, zwerg } from "./motive_teile.js";
+import { block, boden, fels, kiefer, pfad, pony, rabe, rauch, schatten, stein, ziege, zwerg } from "./motive_teile.js";
 
 const DURCH = fx({ a: 0.5 }), TIEF = fx({ feather: 0.7, a: 0.42 }), NASS = fx({ feather: 0.5, a: 0.85 });
 
@@ -59,7 +59,7 @@ function kornwagen(p) {
 
 /** Pferch der Kampfwidder unter einem Felsdach. */
 function widder(p) {
-  wand(p, 0, -1, 8, 5.8, -0.25); p.group(); p.add(0, T.INK, chaikin([[-5.6, -1.2], [-4.6, -2.7], [-1.4, -3.4], [1.8, -2.8], [4.6, -3], [5.6, -1.2]], 1), DURCH);
+  p.group(); p.add(0, T.INK, chaikin([[-5.6, -1.2], [-4.6, -2.7], [-1.4, -3.4], [1.8, -2.8], [4.6, -3], [5.6, -1.2]], 1), DURCH);
   boden(p, 0, 0.2, 7.4, 1.9);
   ziege(p, -3.4, -0.5, 1.75, 1, { widder: true, fell: T.STONE_L }); ziege(p, 1.4, -0.9, 1.7, -1, { widder: true, fell: T.WHITE_D }); ziege(p, 3.9, 0.5, 1.9, 1, { widder: true, fell: T.STONE, frisst: true }); ziege(p, -0.9, 0.9, 1.95, -1, { widder: true, fell: T.WHITE_D });
   p.group(); for (let i = 0; i < 8; i++) { const x = -7 + i * 2, y = 2 - Math.abs(i - 3.5) * 0.25; line(p, 1, T.BARK_D, [[x, y], [x + 0.08, y - 1.4]], 0.28, 0.22); if (i < 7) for (const k of [0.45, 1.05]) line(p, 0, T.BARK, [[x, y - k], [x + 2, 2 - Math.abs(i - 2.5) * 0.25 - k]], 0.2); }
@@ -81,13 +81,15 @@ function koehler(p) {
 
 /** Bergsee in einer Mulde des Hochkamms. */
 function bergsee(p) {
-  wand(p, 0.6, -1.4, 9.8, 6.4, -0.3); p.group();
-  const ufer = chaikin([[-7.8, -0.1], [-6.6, -1.9], [-4, -2.2], [-2.6, -3.2], [0.6, -2.6], [2.2, -3], [5, -2.2], [7.2, -1.8], [6.2, -0.2], [4.4, 0.5], [3.4, 1.6], [0.4, 1.2], [-2.2, 2], [-4.8, 1.2], [-6, 1]], 2);
-  p.add(1, T.ROCK_D, ufer.map(([a, b]) => [a * 1.06, b * 1.1]), NASS); p.add(2, T.WATER, ufer, NASS); p.add(3, T.INK, ufer.map(([a, b]) => [a * 0.97, b * 0.94]), TIEF);
-  p.add(4, T.INK, chaikin([[-6, -1.8], [-2.6, -3], [0.6, -2.5], [2.2, -2.8], [6, -1.8], [2.6, -0.9], [0.2, -1.4], [-2.8, -0.6]], 1), TIEF); // Spiegelung der Wand
-  for (let i = 0; i < 6; i++) { const x = -3.6 + p.rng() * 7, y = -0.4 + p.rng() * 1.3; line(p, 5, T.WATER_L, [[x - 0.8, y], [x, y - 0.06], [x + 0.8, y]], 0.08, 0.03, DURCH); }
-  for (const [x, y, w] of [[-7, 0.9, 1.7], [-6, 1.7, 1], [6.4, 0.5, 1.9], [4.7, 1.3, 1.1], [2.4, 0.3, 0.8], [-4.2, -2.3, 1.3], [3.6, -2.6, 1.2]]) { p.group(); stein(p, 0, x, y, w, w * 0.65, [T.ROCK_M, T.ROCK_M, T.ROCK_D]); }
-  ziege(p, 0.4, 2.5, 1.4, -1, { frisst: true, fell: T.STONE_L });
+  p.group(); // der See füllt nur die Mulde, die Wände ringsum sind das Gelände
+  const ufer = chaikin([[-6.4, 0.1], [-5.4, -1.4], [-3, -1.6], [-1.8, -2.3], [0.8, -2], [2.4, -2.4], [4.6, -1.5], [5.8, -0.6], [4.8, 0.5], [3.6, 0.7], [2.6, 1.7], [0.2, 1.3], [-2, 1.9], [-4.2, 1.1]], 2);
+  p.add(0, T.ROOF_RD, ufer.map(([a, b]) => [a * 1.13, b * 1.2 + 0.1]), fx({ feather: 0.7, a: 0.28 })); p.add(1, fels(p)[2], ufer.map(([a, b]) => [a * 1.05, b * 1.08]), NASS);
+  p.add(2, T.RIVER, ufer); p.add(3, T.INK, ufer.map(([a, b]) => [a * 0.9, b * 0.82 - 0.12]), TIEF);
+  p.add(4, T.INK, chaikin([[-5, -1.3], [-1.8, -2.2], [0.8, -1.9], [2.4, -2.3], [5, -1.2], [2.4, -0.7], [0.2, -1.1], [-2.4, -0.5]], 1), TIEF); // Spiegelung der Wände
+  for (let i = 0; i < 6; i++) { const x = -2.8 + p.rng() * 5.6, y = -0.3 + p.rng() * 1.2; line(p, 5, T.WATER_L, [[x - 0.7, y], [x, y - 0.05], [x + 0.7, y]], 0.08, 0.03, DURCH); }
+  line(p, 2, T.RIVER, chaikin([[2.4, 1.2], [3.6, 1.9], [5, 2], [6.2, 2.7]], 2, false), 0.9, 0.5); // Abfluss zum Bach
+  for (const [x, y, w] of [[-5.8, 1, 1.3], [-4.9, 1.7, 0.8], [5.6, 0.7, 1.3], [1.8, 2, 0.8], [2, 0.3, 0.6], [-3.6, -1.7, 0.9], [3.4, -2, 0.9]]) { p.group(); stein(p, 0, x, y, w, w * 0.62); }
+  ziege(p, -1, 2.8, 1.7, -1, { frisst: true, fell: T.STONE_L });
 }
 
 /** Barren mit Prägung, zum Abholen gestapelt. */
@@ -110,31 +112,31 @@ function gepaeck(p) {
 
 const id = (n) => `gebirge-eisenberge-${n}`;
 export const FUNDE = [
-  { id: id("kettenhosen"), x: 4654, y: 899, stage: 5, scale: 0.6, up: 4.6, down: 1.4, half: 5.2, clear: true,
+  { id: id("kettenhosen"), x: 4649, y: 917, stage: 5, scale: 0.6, up: 4.6, down: 1.4, half: 5.2, clear: true,
     name_de: "Geschmeidiges Eisen", name_en: "Pliant Iron", text_de: "Beinkleider aus feinem, biegsamem Metallgeflecht. Wie man sie macht, wussten nur Dáins Leute, und sie behielten es für sich.",
     text_en: "Leg-coverings of fine, flexible metal mesh. Only Dáin's people knew how to make them, and they kept it to themselves.", canon: "buch", source: "Der Hobbit, Kapitel 17", draw: kettenhosen },
   { id: id("rabenstein"), x: 4478, y: 868, stage: 4, scale: 0.55, up: 10.6, down: 1.2, half: 5, clear: true,
     name_de: "Rabenstein", name_en: "Ravens' Stone", text_de: "Raben vom Erebor brachten Thorins Botschaft zu Dáin. Der Stein, an dem sie erwartet werden, ist unsere Zutat.",
     text_en: "Ravens of Erebor carried Thorin's message to Dáin. The stone where they are awaited is our addition.", canon: "buch", source: "Der Hobbit, Kapitel 15 (Raben als Boten)", draw: rabenstein },
-  { id: id("nains-mal"), x: 4716, y: 888, stage: 3, scale: 0.6, up: 7, down: 2, half: 7, clear: true,
+  { id: id("nains-mal"), x: 4709, y: 877, stage: 3, scale: 0.6, up: 7, down: 2, half: 7, clear: true,
     name_de: "Mal für Náin", name_en: "Memorial to Náin", text_de: "Náin, Grórs Sohn, fiel vor dem Osttor von Moria durch Azog. Sein Sohn Dáin rächte ihn. Dass die Eisenberge ihm ein Mal setzten, ist erfunden.",
     text_en: "Náin son of Grór fell to Azog before the East-gate of Moria. His son Dáin avenged him. That the Iron Hills raised him a memorial is invented.", canon: "frei", source: "Frei ergänzt: Denkmal; Náins Tod nach Der Herr der Ringe, Anhang A III", draw: nainsMal },
   { id: id("kornwagen"), x: 4585, y: 953, stage: 3, scale: 0.55, up: 4.6, down: 2, half: 10, clear: true,
     name_de: "Korn gegen Eisen", name_en: "Grain for Iron", text_de: "Zwerge bauten selten selbst an. Von den Menschen des Nordens kamen Korn und Vieh, zurück gingen Werkzeug und Waffen.",
     text_en: "Dwarves seldom farmed. Grain and cattle came from the Men of the North; tools and weapons went back.", canon: "buch", source: "The Peoples of Middle-earth, Of Dwarves and Men", draw: kornwagen },
-  { id: id("widder"), x: 4804, y: 928, stage: 3, scale: 0.58, up: 6.8, down: 2.2, half: 8.6, clear: true,
+  { id: id("widder"), x: 4786, y: 948, stage: 3, scale: 0.58, up: 6.8, down: 2.2, half: 8.6, clear: true,
     name_de: "Widderpferch", name_en: "Ram Fold", text_de: "Unter dem Felsdach stehen die Widder, auf denen Dáins Reiter im Film kämpfen. Im Buch kommen seine Zwerge zu Fuß.",
     text_en: "Under the overhang stand the rams that Dáin's riders use in the film. In the book his Dwarves come on foot.", canon: "film", source: "Der Hobbit: Die Schlacht der Fünf Heere", draw: widder },
   { id: id("koehler"), x: 4668, y: 818, stage: 3, scale: 0.6, up: 13, down: 3, half: 12, clear: true,
     name_de: "Köhlerplatz", name_en: "Charcoal Burners", text_de: "Die Öfen brauchen Kohle. Im Bergwald des Nordhangs schwelt ein Meiler, ringsum stehen nur noch Stümpfe.",
     text_en: "The furnaces need charcoal. In the wood on the northern slope a kiln smoulders among the stumps.", canon: "frei", source: "Frei ergänzt: Holzkohle für die Schmelzöfen", draw: koehler },
-  { id: id("bergsee"), x: 4826, y: 952, stage: 2, scale: 0.72, up: 6.6, down: 3, half: 10.8, clear: true,
+  { id: id("bergsee"), x: 4829, y: 946, stage: 2, scale: 0.72, up: 3.4, down: 3.4, half: 7.6, clear: true,
     name_de: "Eisenauge", name_en: "Iron Tarn", text_de: "Ein stiller See in einer Mulde des Hochkamms, mit rostrotem Rand. Ziegen kommen am Abend zum Trinken.",
     text_en: "A still tarn in a hollow of the high ridge, rimmed with rust. Goats come to drink at evening.", canon: "frei", source: "Frei ergänzt: Bergsee, passend zum Eisen der Berge", draw: bergsee },
   { id: id("barren"), x: 4731, y: 928, stage: 6, scale: 0.55, up: 2.6, down: 0.6, half: 3.8, clear: true,
     name_de: "Gestempelte Barren", name_en: "Stamped Ingots", text_de: "Roheisen, gewogen und gezeichnet, wartet auf die Träger. Der Winkel ist die Marke der Hütte.",
     text_en: "Raw iron, weighed and marked, waits for the bearers. The chevron is the furnace's stamp.", canon: "frei", source: "Frei ergänzt: Handel mit Eisen", draw: barren },
-  { id: id("gepaeck"), x: 4468, y: 897, stage: 6, scale: 0.6, up: 3.2, down: 0.6, half: 2.6, clear: true,
+  { id: id("gepaeck"), x: 4467, y: 911, stage: 6, scale: 0.6, up: 3.2, down: 0.6, half: 2.6, clear: true,
     name_de: "Marschgepäck", name_en: "Marching Load", text_de: "Rundschild, Hacke und ein schwerer Tragkorb mit Vorräten. So beladen gingen Dáins Zwerge schneller, als man es ihnen zutraute.",
     text_en: "Round shield, mattock and a heavy pack of supplies. Laden like this, Dáin's Dwarves still marched faster than anyone expected.", canon: "buch", source: "Der Hobbit, Kapitel 17", draw: gepaeck },
 ];
