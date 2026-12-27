@@ -6,6 +6,35 @@ import { line, shape } from "../../hires_kit.js";
 const SOFT = fx({ soft: true, a: 0.5 });
 const DIM = fx({ a: 0.55 });
 
+/** Fels der Gegend, damit Motive die Farbe des Hangs haben. */
+export const rockOf = (p) => p.stone ?? { l: T.ROCK_L, d: T.ROCK_D, hi: T.STONE_L };
+
+/** Felsstufe im Hang: gebrochene Oberkante im Licht, darunter die Wand, deren Fuß sich im Gelände verliert. Kein eigener Berg. */
+export function ledge(p, x0, x1, y, h, lean = 0) {
+  p.group();
+  const m = rockOf(p), n = Math.max(4, Math.round((x1 - x0) / 1.7)), top = [], low = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, b = Math.sin(t * Math.PI) ** 0.6, x = lerp(x0, x1, t) + (i % n ? (p.rng() - 0.5) * 0.9 : 0), yy = y + lean * (t - 0.5) - h * b * (0.72 + p.rng() * 0.28);
+    top.push([x, yy]); low.push([x + (p.rng() - 0.5) * 0.7, y + lean * (t - 0.5) + b * h * (0.05 + p.rng() * 0.2)]);
+  }
+  const foot = fx({ foot: { y: y + h * 0.2, len: h * 0.8 }, a: 0.8, feather: 0.2 });
+  p.add(0, m.d, top.concat(low.slice().reverse()), foot);
+  for (let i = 0; i < n; i++) { // Platten im Licht, dazwischen Klüfte
+    const [ax, ay] = top[i], [bx, by] = top[i + 1], k = 0.35 + p.rng() * 0.45;
+    if (p.rng() < 0.6) p.add(1, i % 5 ? m.l : m.hi, [[ax + 0.1, ay], [lerp(ax, bx, 0.8), lerp(ay, by, 0.8)], [lerp(ax, bx, 0.7), ay + h * k], [ax + 0.2, ay + h * k * 0.8]], foot);
+  }
+  line(p, 2, T.HATCH, top.slice(1, -1), 0.2, 0.12, DIM);
+}
+
+/** Bach, der über Stufen den Hang herabkommt: pts vom Ursprung bis zum Ziel, an jedem Knick weißes Wasser. */
+export function cascade(p, pts, w0, w1) {
+  p.group();
+  const c = chaikin(pts, 1, false);
+  line(p, 0, T.ROOF_BD, c.map(([x, y]) => [x + 0.18, y + 0.1]), w0 + 0.35, w1 + 0.45, DIM);
+  line(p, 1, T.WATER, c, w0, w1); line(p, 2, T.WATER_L, c.map(([x, y]) => [x - w1 * 0.12, y]), w0 * 0.55, w1 * 0.5);
+  pts.slice(1, -1).forEach(([x, y], i) => { const w = lerp(w0, w1, (i + 1) / pts.length); for (let k = 0; k < 4; k++) p.add(3, T.FOAM, blob(x + (p.rng() - 0.5) * w * 1.7, y + (p.rng() - 0.3) * 0.6, 0.22 + p.rng() * w * 0.24, 0.16 + p.rng() * 0.16, 8, p.rng, 0.15)); });
+}
+
 /** Schlagschatten nach rechts unten. */
 export const shade = (p, x, y, w, d = w * 0.16) => p.add(0, T.SHADOW, blob(x + w * 0.35, y + d * 0.2, w, d, 12, p.rng, 0.06), SOFT);
 
