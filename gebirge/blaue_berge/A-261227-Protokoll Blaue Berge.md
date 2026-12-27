@@ -97,3 +97,59 @@ Eigene Handschrift: Spuren von Völkern, vom Berg fast wieder verschluckt. Zwerg
 - Birken und Kalkfelsen aus dem Paket Stimmung stehen im hohen Fels (2622/882, 2632/955). Vorschlag: im Gebirge oberhalb der Waldgrenze weglassen.
 - `eriador-blaue-berge-wasserfall` (2648/1228) sieht aus wie ein aufgesetzter Kegel, `eriador-zwergenhallen-blaue-berge` (2660/1045) wie ein eigener Block. Vorschlag: Bergumriss weglassen, den Berg liefert jetzt das Gelände.
 - Hügel bei 2860 bis 2950/700 stehen ohne Anschluss in der Ebene.
+
+## 9. Runde 2
+
+Gebaut von Claude Opus 5.6 (Claude Code), 27.12.2026, Branch `runde2/gebirge-blaue_berge`.
+
+### Befund und Lösung
+
+| Ort | Zoom | Was | Lösung |
+| --- | --- | --- | --- |
+| ganzes Gebirge | 1,7× bis 10× | rund 290 kleine Grate, kein Berg erkennbar | durch wenige große Gipfel, Sättel und Ausläufer ersetzt |
+| 2624/668, 2621/904, 2682/1230 | 4× bis 10× | Rerir, Dolmed und Granithorn gingen in der Kette unter | eigene Gipfel mit Schneekappe und Graten, die von ihnen ausgehen |
+| y 930, 970, 1172 und Zwergenstraße | 10× | Kette ohne Einschnitte | vier Pässe |
+| 2661/804, 2564/958, 2571/997, 2656/1146, 2622/1182, 2591/1188, 2807/1310 | 10× | Quelle ohne Talschluss | Grate um die Quelle, Prüfung meldet sie nicht mehr |
+| 2598/785 | 18× | Bergsee klebte am Steilhang | in eine Mulde über der Quelle 2597/797 verlegt |
+| 2608/1061 | 18× | Bruchkante stand als Block in der Wiese | Geländerücken dahinter, Fuß läuft in den Hang aus |
+| 2657/904, 2684/868 | 18× | Kohlenstollen auf dem Kamm, Erzzug auf dem Ausläufer | an den Hang und in den Talgrund verlegt |
+| 2665/1236, 2558/869, 2702/575 | 18× | Felsnadeln, Adlerhorst und Robben am falschen Platz | auf den Grat, auf den Kamm, ans Ufer |
+| Nogrod, Belegost, Kammer der zwei Väter | 18× | Fels in eigener Farbe | Fels nimmt die Farbe des Hangs (`p.stone`), Fuß blendet weicher aus |
+| Streu | 10× bis 18× | Felsrippen wie kleine weiße Berge, Schneereste wie treibende Blätter | Rippen dunkler, flacher, seltener; Schneereste entfernt |
+
+Neu sind drei Motive: Wegstein am Dolmed (2650/918), Mauerring am Rerir (2606/680), Kiesbänke an den Bächen (Streu).
+
+### Fünf schwächste Stellen nach dem ersten Durchgang
+
+1. Schneekappe des Dolmed als glatte weiße Fläche: rauer, Schneegrenze höher.
+2. Kamm südlich des Dolmed (y 920 bis 980) als gerader Strich: zwei versetzte Gipfel bei 2620/940 und 2637/960.
+3. Felsnadeln wie ein Zaun: breiter, verschieden hoch, dem Grat folgend.
+4. Felsrippen noch zu hell: dunkler und seltener.
+5. Hügelkette im Osten (2770 bis 2870/1225) ohne Rückgrat und nachts zu bleich: durchgehender Grat, mehr Grün.
+
+### Geprüft
+
+- Schaukasten: 0 Fehler, 0 Hinweise, „Sichtbarkeit auf der Karte: geprüft“. `tools/pakete.py pruefen`: 0 Probleme.
+- Gelände der ganzen Karte einmal gerechnet.
+- Objekte: 85344, vor Runde 2 waren es 85305.
+- `tools/pruefen.py`: 5 von 6 bestanden. **A.3 Leistung ist durchgefallen** (Schieben 27,3 ms im Mittel, Ziel 9; Zoomen 37,8 ms, Ziel 16). Die Rechnerlast lag kurz danach bei 27, weil viele Sitzungen gleichzeitig liefen. Geändert wurden nur Dateien der Web-Karte, die die Pygame-Version nicht zeichnet. Dass die Last die Ursache ist, ist deshalb wahrscheinlich, aber nicht durch eine Wiederholung belegt.
+- Angesehen, Farbe: 1,7×, 4×, 7×, 10×, 18×. Papier: 1,7×, 4×, 10×. Nacht: 1,7×, 4×, 10×. Die Bilder in Papier entstanden vor dem Durchgang an den fünf schwächsten Stellen.
+
+### Nicht geprüft
+
+- Papier und Nacht bei 18× für die einzelnen Zeichnungen auf der Karte, nur im Schaukasten gezeichnet.
+- Leistung der Web-Karte, Safari, Firefox, Export.
+
+### Offen
+
+- „Kein Talschluss“ melden weiter 2885/808, 2893/912, 2807/1045, 2791/1084 (niedrige Hügel in der Ebene, bewusst flach) sowie 2756/1228 und 2803/1332 (eine Talseite zu niedrig).
+- Nogrod und der Kohlenstollen haben aus der Nähe weiter einen erkennbaren eigenen Umriss.
+- Die Schneekappe des Dolmed ist bei 18× noch recht flächig.
+- Der Bergsee ist klein und im grünen Hang leicht zu übersehen.
+
+### Wünsche an andere Bereiche
+
+- Eriador: Wasserfall 2648/1228, Zwergenhallen 2660/1045, großes Tor 2660/1090 und die gezeichneten Berge bei 2745/1212 bringen weiter eigene Kegel oder Blöcke mit. Die Dateien liegen außerhalb dieses Auftrags.
+- Der grüne Hügel bei 2690/928 liegt wie ein Deckel auf der Quelle. Er kommt nicht aus diesem Ordner.
+- Birken stehen weiter auf hohem Fels, etwa bei 2632/955.
+- Fels ist ab etwa 18× weiter marmoriert.

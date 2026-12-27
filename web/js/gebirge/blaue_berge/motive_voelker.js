@@ -70,13 +70,13 @@ function nogrod(p) {
 }
 
 function belegost(p) {
-  wand(p, [[-15, -1], [-13, -4.6], [-10, -6], [-8.4, -10.4], [-4.6, -11.2], [-1, -9.4], [2, -10.6], [6, -9.8], [8.4, -6], [12, -4.4], [15, -0.6]], 1.4, [T.ROCK_M, T.ROCK_D, T.ROCK_L]);
+  wand(p, [[-15, -1], [-13, -4.6], [-10, -6], [-8.4, -10.4], [-4.6, -11.2], [-1, -9.4], [2, -10.6], [6, -9.8], [8.4, -6], [12, -4.4], [15, -0.6]], 1.4);
   p.group();
   for (let i = 0; i < 5; i++) { const x = -7 + i * 2.7, h = 1.3 + p.rng() * 0.5, y = -6.2 + Math.abs(i - 2) * 0.3; if (i === 3) continue; p.add(0, T.INK, [[x - 0.55, y], [x - 0.55, y - h], [x - 0.2, y - h - 0.5], [x + 0.35, y - h - 0.5], [x + 0.6, y - h], [x + 0.6, y]], HALB); line(p, 1, T.STONE_L, [[x - 0.8, y + 0.15], [x + 0.9, y + 0.15]], 0.24, 0.24); }
   line(p, 0, T.HATCH, [[-9, -4.9], [-3, -4.6], [2, -5], [8, -4.4]], 0.2, 0.1);
   for (let i = 0; i < 11; i++) { const t = i / 10, x = lerp(9.4, -1.4, t), y = lerp(1.4, -4, t), w = lerp(3, 1.5, t); if (i === 6) continue; shape(p, 2 + i * 0, i % 2 ? T.STONE : T.STONE_L, [[x - w / 2, y], [x - w / 2, y - 0.5], [x + w / 2, y - 0.65], [x + w / 2, y - 0.1]], 0.09); }
   p.add(1, T.INK, [[-3, -4], [-2.9, -6], [-2.2, -6.7], [-1.4, -6.7], [-0.7, -6], [-0.6, -4]], HALB);
-  bloecke(p, -8, 0.6, 5.4, 1.4, 16, 1, [T.ROCK_M, T.ROCK_D, T.ROCK_L]);
+  bloecke(p, -8, 0.6, 5.4, 1.4, 16, 1);
   p.group();
   shape(p, 0, T.STONE, [[10.6, 1], [10.8, -3.4], [11.6, -4.3], [12.4, -3.2], [13.4, -3.8], [13.8, 1]], 0.14); p.add(2, T.ROCK_D, [[12.4, -3.2], [13.4, -3.8], [13.8, 1], [12.3, 1]], HALB); // Turmstumpf
   windkiefer(p, 4.6, -9.4, 3.4);
@@ -111,6 +111,31 @@ function zweiVaeter(p) {
 }
 
 // ---------------------------------------------------------------------------------------------- Elben und Menschen
+function dolmed(p) { // Wegstein der Zwerge vor dem Berg: Pfeiler mit Berglinie, zwei Trittstufen
+  boden(p, 0, 0.6, 7, 1.4, T.MOSS);
+  p.group();
+  p.add(0, T.SHADOW, oval(1.8, 0.2, 3, 0.5, 12));
+  const r = [[-1.7, 0.4], [-1.5, -5.6], [-0.9, -7.4], [0.5, -7.9], [1.4, -6.4], [1.8, 0.4]];
+  shape(p, 1, T.STONE, r, 0.14); p.add(3, T.ROCK_D, [[0.7, 0.4], [0.6, -7.7], [1.4, -6.4], [1.8, 0.4]], HALB); p.add(3, T.MOSS, chaikin([[-1.7, 0.4], [-1.6, -1.6], [-0.7, -0.9], [0.4, 0.4]], 1), HALB);
+  line(p, 4, T.HATCH, [[-1.1, -4.2], [-0.5, -5.8], [-0.1, -5.1], [0.4, -4.2]], 0.2, 0.16); // der Berg, eingemeißelt
+  for (let i = 0; i < 3; i++) line(p, 4, T.HATCH, [[-1, -3.4 + i * 0.8], [0.3, -3.5 + i * 0.8]], 0.13, 0.1);
+  for (const [x, y, w] of [[-4.6, 0.7, 1.5], [4.4, 0.9, 1.3]]) shape(p, 5, T.STONE, [[x - w, y], [x - w * 0.8, y - 0.8], [x + w * 0.8, y - 0.9], [x + w, y]], 0.1);
+  bloecke(p, 4, -0.4, 2.4, 0.6, 6, 0.6);
+}
+
+function rerir(p) { // Mauerring einer Bergwache, nur noch kniehoch, Schnee in den Fugen
+  p.group();
+  const ring = (a) => [Math.cos(a) * 6.4, Math.sin(a) * 2];
+  for (let i = 0; i < 22; i++) {
+    const a = i * 0.2856 + 3.3, [x, y] = ring(a), h = 0.9 + Math.max(0, Math.sin(i * 0.9)) * 2.4 * (y < 0.4 ? 1 : 0.35);
+    if (i % 7 === 5) continue;
+    const l = Math.round((y + 2) * 10);
+    shape(p, l, i % 3 ? T.STONE : T.WHITE_D, [[x - 0.95, y + 0.3], [x - 0.9, y - h], [x + 0.8, y - h - 0.15], [x + 0.95, y + 0.25]], 0.1);
+    p.add(l + 2, T.ROCK_D, [[x + 0.3, y + 0.3], [x + 0.3, y - h - 0.05], [x + 0.8, y - h - 0.15], [x + 0.95, y + 0.25]], HALB); p.add(l + 3, T.SNOW, [[x - 0.9, y - h + 0.15], [x - 0.8, y - h - 0.2], [x + 0.75, y - h - 0.35], [x + 0.8, y - h - 0.05]]);
+  }
+  bloecke(p, 5.4, 2, 3, 0.7, 8, 0.7);
+}
+
 function noldorfeste(p) {
   boden(p, 0, 1, 12, 2, T.MOSS);
   p.group();
@@ -176,9 +201,13 @@ function lossoth(p) {
 const E = (kurz, x, y, stage, scale, [half, up, down], de, en, tde, ten, canon, source, draw, mehr = {}) => ({ id: `gebirge-blaue_berge-${kurz}`, x, y, stage, scale, half, up, down, name_de: de, name_en: en, text_de: tde, text_en: ten, canon, source, draw, clear: true, ...mehr });
 
 export const VOELKER = [
-  E("erzzug", 2690, 838, 3, 0.42, [18, 7.8, 2], "Erzzug der Zwerge", "Dwarves with Ore Ponies", "Zwei beladene Ponys, drei Zwerge. Wer in diesen Jahren durch das Auenland nach Westen zieht, ist oft auf dem Weg zu den Gruben hier.", "Two laden ponies, three Dwarves. Many who pass west through the Shire in these years are bound for the mines here.",
+  E("dolmed", 2650, 918, 2, 0.5, [8, 9, 2.4], "Berg Dolmed", "Mount Dolmed", "Die höchste Höhe dieser Berge. Belegost lag nördlich davon, Nogrod im Süden. Der alte Wegstein der Zwerge trägt seinen Umriss.", "The greatest height of these mountains. Belegost lay to the north of it, Nogrod to the south. The old Dwarven waystone bears its outline.",
+    "buch", "Das Silmarillion, Kapitel 10 (belegt: der Berg zwischen beiden Städten; ergänzt: Lage auf dieser Karte und der Wegstein)", dolmed),
+  E("rerir", 2606, 680, 2, 0.5, [9.6, 6, 3.4], "Berg Rerir", "Mount Rerir", "Drei Kämme treffen sich an diesem Berg. An seinem Hang hielten die Noldor einst eine Feste, übrig ist ein Mauerring im Schnee.", "Three ridges meet at this mountain. On its slope the Noldor once held a fortress; a ring of wall in the snow is all that remains.",
+    "buch", "Das Silmarillion, Kapitel 14 und 18 (belegt: Noldorfeste am Rerir; ergänzt: Lage auf dieser Karte und der Mauerring)", rerir),
+  E("erzzug", 2684, 868, 3, 0.42, [18, 7.8, 2], "Erzzug der Zwerge", "Dwarves with Ore Ponies", "Zwei beladene Ponys, drei Zwerge. Wer in diesen Jahren durch das Auenland nach Westen zieht, ist oft auf dem Weg zu den Gruben hier.", "Two laden ponies, three Dwarves. Many who pass west through the Shire in these years are bound for the mines here.",
     "buch", "Der Herr der Ringe, Buch I, Kapitel 2 (belegt: Zwerge unterwegs zu ihren Bergwerken in den Blauen Bergen; ergänzt: dieser Zug)", erzzug),
-  E("kohlenstollen", 2664, 900, 3, 0.5, [14.6, 9.6, 3.8], "Kohlenstollen", "Coal Working", "Kein Mithril, kein Gold. Im Exil gruben Durins Leute auch nach Kohle, wenn es sonst nichts zu verdienen gab.", "No mithril, no gold. In exile Durin's folk dug even for coal when there was nothing better to earn.",
+  E("kohlenstollen", 2657, 904, 3, 0.5, [14.6, 9.6, 3.8], "Kohlenstollen", "Coal Working", "Kein Mithril, kein Gold. Im Exil gruben Durins Leute auch nach Kohle, wenn es sonst nichts zu verdienen gab.", "No mithril, no gold. In exile Durin's folk dug even for coal when there was nothing better to earn.",
     "buch", "Der Hobbit, Kapitel 1 (belegt: Kohlenabbau in den Jahren der Not; ergänzt: der Ort)", kohlenstollen),
   E("schmelzofen", 2644, 752, 2, 0.52, [12.6, 17.8, 3], "Schmelzofen der Vertriebenen", "Furnace of the Exiles", "Eisen gab dieses Gebirge her, viel mehr nicht. Thráin und Thorin schmiedeten es zu Dingen, die sich verkaufen ließen.", "Iron these mountains gave, and little else. Thráin and Thorin worked it into things that could be sold.",
     "buch", "Der Herr der Ringe, Anhang A, III (belegt: Arbeit vor allem in Eisen; ergänzt: der Ofen)", schmelzofen),
