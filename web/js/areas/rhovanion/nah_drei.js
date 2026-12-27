@@ -78,4 +78,4 @@ export const DREI = {
   vidugavia: { draw: halle, scale: 0.26, masse: [24.2, 6.4, 29.1] }, ostbucht: { draw: rodung, scale: 0.26, masse: [16.8, 6.1, 26.8] }, eilmarsch: { draw: eilmarsch, scale: 0.25, masse: [12.4, 4.1, 29.1] }, isildur: { draw: isildur, scale: 0.26, masse: [12.3, 5.4, 23.3] },
   deagol: { draw: deagol, x: 3930.2, y: 1142, scale: 0.2, masse: [9.2, 8.5, 11.5] }, grube: { draw: grube, x: 4010.5, y: 1341.5, scale: 0.28, masse: [14.8, 6.1, 24.5] }, balin: { draw: balin, masse: [12, 5, 24] }, eichhoernchen: { draw: hoernchen, scale: 0.23, masse: [17.7, 3.9, 16.4] }, netze: { draw: netze, scale: 0.24, masse: [13, 5, 24] }, "lager-anduin": { draw: lager, scale: 0.22, masse: [12.3, 7.2, 26.5] }, webstuhl: { x: 3793, y: 1341 },
 };
-export const ALT_DREI = { "rhovanion-waldboot": [waldboot, 0.44, 6.8, 2.8, 18.6], "rhovanion-drossel": [drossel, 0.24, 12, 2.4, 10, { stage: 5, x: 4297.6 }] };
+export const ALT_DREI = { "rhovanion-waldboot": [waldboot, 0.44, 6.8, 2.8, 18.6], "rhovanion-drossel": [drossel, 0.24, 12, 2.4, 10, { stage: 5, x: 4308, y: 885 }] };

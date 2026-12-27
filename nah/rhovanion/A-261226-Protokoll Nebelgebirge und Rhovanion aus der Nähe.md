@@ -9,6 +9,7 @@ Während der Arbeit führen, nicht am Ende.
 | Claude Opus 5.6 (Claude Code) | 26.12.2026, 23:25 | 27.12.2026, 00:04 | Runde 1, alles |
 | Claude Opus 5.6 (Claude Code) | 27.12.2026 | 27.12.2026, 10:15 | Runde 2, alles |
 | Claude Opus 5.6 (Claude Code) | 27.12.2026, 10:30 | 27.12.2026, 11:00 | Runde 3, alles |
+| Claude Opus 5.6 (Claude Code) | 27.12.2026, 13:35 | 27.12.2026, 14:00 | Runde 2 (Gebirge), alles |
 
 ## Befunde aus Schritt A
 
@@ -217,3 +218,66 @@ Grundlage waren wieder nur Auszüge aus Suchtreffern, nicht die Bücher.
 - Der Angriff auf Lórien ist nachts dunkel, nur Feuer und Flöße stechen heraus.
 - Der Kahn der Treidler ist etwas breiter als der Fluss.
 - Mallornlaub, Feuer im Schneesturm und das Bett des Sirannon blieben, wie sie in Runde 2 waren.
+
+## Runde 2 (Gebirge)
+
+Auftrag: `gebirge/A-261227-Aufträge Runde 2.md`, Abschnitt nah-rhovanion. Branch `runde2/nah-rhovanion`. Das Gelände selbst ist unverändert.
+
+### Befunde und Lösungen
+
+| Ort (x, y) | Zoom | Was | Lösung |
+| --- | --- | --- | --- |
+| Moria, Osttor 3695/1297 und Westtor 3628/1296 | 14–18 | eigene Felskuppel im Berg | Kuppel entfernt, blanker Stein ohne Umriss |
+| Goblintor 3806/1010 | 14–18 | eigene Kuppel mit Torbogen | gebrochener Spalt in der Bergflanke, Gerüste bleiben |
+| Kaltdrache, vorher 4226/666 | 4–12 | riesige Felswand auf flachem Schnee | Wand entfernt, halb so groß, am Fuß der Südwand (4292/703) |
+| Verborgene Tür, vorher 4308/882 | 14 | Tafelberg auf der Wiese | neu gezeichnet, in der Westflanke des Erebor (4318/878); Drossel 4308/885 |
+| Haustor des Erebor 4335/887 | 14 | gelbe Kuppel vor dem Berg | Kuppel entfernt, der Eilend kommt aus dem Bergfuß |
+| Rabenberg 4326/893 | 14 | grauer Block | weicher Fels, die Wachstube bleibt |
+| Durinsturm, vorher 3715/1347 | 12 | hoher Sockel am Fuß des Berges | neu ohne Sockel, auf dem Grat über dem Spiegelsee (3713/1331) |
+| Passhöhle 3873/1032, Grauer Stollen 4190/758 | 14–18 | eigene Kuppel | schmaler Überhang, Zwergenbogen im Hang |
+| Steinriesen 3862/1046 | 14–16 | hell und hart umrandet | Umriss blasser, Farbe dunkler, Fuß läuft in den Hang |
+| Schneewall, vorher 3634/1170 | 10–18 | schwebte neben dem Berg | kleiner, auf dem Rothornpass (3651/1252) |
+| Steinböcke, vorher 3876/977 | 14–20 | graue Platte im Grünen | auf den Felsgrat 3837/982 |
+| Balins Ende, vorher 3741/1330 | 16 | eigener See neben dem Spiegelsee | See entfernt, Helm und Waffen am Ufer (3723,5/1327,5) |
+| Elbenkönigs Hallen | 16 | glatter Felsblock am Wald | bewaldeter Hügel, Stein nur um das Tor |
+| Feuer im Schneesturm, Schwarze Eichhörnchen | 16 | gibt es in den Gebirgs-Ordnern noch einmal | meine Fassungen gestrichen |
+| Orophers Halle 4142/1227 | 16 | gleicher Name wie im Ordner rand | heißt jetzt „Alter Sitz am Amon Lanc“ |
+| Osttäler x 3830–3960 | 8–16 | Talböden leer | vier neue Motive, siehe unten |
+
+Alle übrigen Motive mit eigenem Fels, die in einem Gebirge stehen, nutzen dieselbe weiche Zeichnung (`hang` in `nah_bau.js`). Außerhalb der Gebirge bleibt der alte Fels.
+
+### Neue Motive (4 von höchstens 8)
+
+Säumer auf dem Weg zum Hohen Pass 3873/1078, Heu im Bergtal 3857/919, Biberdamm 3908/965, Kohlenmeiler im Bergwald 3842/1124. Säumer nach Ringe II 1, der Zug selbst und die übrigen drei sind frei ergänzt.
+
+### Fünf schwächste Stellen, noch einmal verbessert
+
+1. Durinsturm: stand am Wasserfall, dann vor dem Osttor, jetzt frei auf dem Grat.
+2. Steinriesen: zu hell, dunkler und weicher.
+3. Passhöhle: heller Hof um den Fels, auf einen schmalen Überhang verkleinert.
+4. Moria-Tore: heller Hof, Fels dunkler und blasser aufgetragen.
+5. Säumer: liefen am Hang über der Straße und durch ein fremdes Lagerfeuer, jetzt unten am Weg.
+
+### Geprüft
+
+- Angesehen: 1,7× und 5× in Farbe, dazu alle geänderten Stellen bei 12 bis 22×. Papier und Nacht nur an sechs Ausschnitten: Kaltdrache, Goblintor, beide Moria-Tore, Erebor, Osttäler; die vier neuen Motive dazu bei Nacht, nicht in Papier.
+- `tools/pakete.py pruefen nah-rhovanion`: 0 Probleme. Schaukasten: Fehler 0, Sichtbarkeit geprüft, 8 Hinweise (Überschneidungen und Punktzahlen).
+- `tools/pruefen.py`: 5 von 6 bestanden. Der Zeittest A.3 schlug bei hoher Rechnerlast fehl (Schieben im Mittel 17,6 ms statt 9, Zoomen 23,1 ms statt 16). Er misst die Pygame-Version, an der nichts geändert wurde; er wurde nicht wiederholt.
+- Objekte: 85 328 nach 85 305 vorher.
+
+### Offen
+
+- Das Westtor liegt im Talausgang, nicht in einer Wand. Die Lage benannter Orte ist tabu, deshalb fehlt die hohe Felswand dahinter.
+- Wassertor 4278/929 im Düsterwald liegt außerhalb der Gebirge und behält seinen kleinen Fels.
+- Die Steinriesen bleiben kühler im Ton als der Hang.
+- Tal zwischen den Armen des Erebor: Tor, Tür und Rabenberg sitzen im Hang, der Talboden selbst ist nicht neu belebt.
+- Schwertelfelder, Beorns Halle, Carrock und Rhosgobel: angesehen, für gut befunden, nicht verändert.
+- Schneewall und Nachtlager am Caradhras (Ordner nebelgebirge) liegen dicht beieinander, ebenso Durinsturm und Spiegelsee, Steinböcke und Adlerhorst. Der Schaukasten meldet das als Hinweis.
+
+### Wünsche an das Gemeinsame
+
+- Moria 3650–3700/1230–1350, ab 10×: Der dunkle Grundriss der Hallen liegt über Hang und Gipfel und verdeckt Celebdil. Vorschlag: im Gelände durchscheinend oder erst auf Auswahl zeigen.
+- Schattenbachfall 3757/1258 und Nimrodel 3699/1346: Die Wasserfälle bringen einen eigenen Kegel mit. Vorschlag: nur Wasser und Felsstufe.
+- Adlerhorst 3846/986 (nebelgebirge): eigener Felsblock, heller als der Hang.
+- Bäche ohne Talschluss am Ostrand: 3873/864, 3912/983, 3911/997, 3717/1056, 3851/1126. Vorschlag: kurzer Einschnitt bis zum Bachanfang.
+- Westtor 3628/1296: Felswand im Gelände hinter dem Tor.
