@@ -13,7 +13,8 @@ export const haze = (p, x, y, rx, ry, tone, thin) => p.add(0, tone, chaikin(blob
 export const shine = (p, l, x, y, rx, ry) => p.add(l, T.GLOW, oval(x, y, rx, ry, 14), LIT);
 
 /** Kantiger Block, halb im Schutt: Licht links oben, der Fuß löst sich auf. */
-export function block(p, x, y, r, tones = [T.STONE, T.ASH, T.STONE_L], tall = 0.9) {
+export function block(p, x, y, r, own = [T.STONE, T.ASH, T.STONE_L], tall = 0.9) {
+  const tones = rockOf(p, own);
   const n = 7, foot = fx({ foot: { y: y + r * 0.3, len: r * 0.6 } });
   const ring = Array.from({ length: n }, (_, i) => { const a = Math.PI + (i / (n - 1)) * Math.PI, k = span(p, 0.78, 1.12); return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * tall * k]; });
   ring.push([x + r * 0.8, y + r * 0.28], [x - r * 0.75, y + r * 0.3]);
@@ -31,21 +32,21 @@ export function talus(p, x, y, w, h, n, tones) {
   for (let i = 0; i < n; i++) { const t = Math.sqrt(p.rng()), q = (p.rng() - 0.5) * w * (0.25 + 0.75 * t); block(p, x + q, y - h * (1 - t), lerp(0.18, 0.62, t * p.rng() + 0.15), tones, 0.8); }
 }
 
-/** Felswand als Hintergrund eines Motivs. Oberkante gegeben, jede Spitze mit Licht- und Schattenseite, Fuß und Flanken lösen sich im Gelände auf. */
-export function wallRock(p, top, y, split, tones = [T.STONE, T.ASH, T.STONE_L]) {
+const CUT = fx({ soft: true, a: 0.62 }), GLINT = fx({ soft: true, a: 0.55 });
+/** Fels der Gegend als [Grund, Schatten, Licht], außerhalb der Gebirge die eigenen Töne. */
+export const rockOf = (p, own) => (p.stone ? [p.stone.l, p.stone.d, p.stone.hi] : own);
+
+/** Der anstehende Fels um ein Motiv: nur Klüfte und Platten auf dem Hang, der schon da ist. Kein Umriss, kein Sockel. top: Verlauf der Kante, y: Fuß, split: rechts davon Schatten. */
+export function wallRock(p, top, y, split, own = [T.STONE, T.ASH, T.STONE_L]) {
+  const tones = rockOf(p, own);
   p.group();
-  const jag = top.flatMap(([a, b], i) => { const q = top[i + 1]; if (!q) return [[a, b]]; const m = (t) => [lerp(a, q[0], t), lerp(b, q[1], t) + span(p, -0.5, 0.5)]; return [[a, b], m(span(p, 0.22, 0.4)), m(span(p, 0.6, 0.78))]; });
-  const n = jag.length, [l, r] = [jag[0], jag[n - 1]], high = Math.min(...top.map((q) => q[1])), h = y - high, foot = fx({ foot: { y, len: h * 0.72 } }), soft = fx({ a: 0.8, foot: { y, len: h * 0.8 } });
-  p.add(0, tones[0], [...jag, [r[0] + 0.7, y - 0.3], [lerp(r[0], split, 0.4), y], [lerp(l[0], split, 0.5), y - 0.2], [l[0] - 0.7, y - 0.4]], foot);
-  for (let i = 1; i < top.length - 1; i++) { // Platten: rechts jeder Spitze Schatten, links Licht
-    const [a, b] = top[i], [c, e] = top[i + 1], [g, k] = top[i - 1], s = span(p, -0.6, 0.8);
-    p.add(1, tones[1], [[a, b], [lerp(a, c, 0.5), lerp(b, e, 0.5) + 0.2], [c - 0.2, Math.max(b, e) + (y - b) * 0.12], [lerp(a, c, 0.75) + s, y], [lerp(a, c, 0.15) + s, y], [a + s * 0.5, lerp(b, y, 0.45)]], a < split ? soft : foot);
-    if (a < split + 1) p.add(2, tones[2], [[a, b + 0.15], [a + s * 0.4, lerp(b, y, 0.4)], [lerp(a, g, 0.4), lerp(b, y, 0.62)], [lerp(a, g, 0.55), lerp(b, k, 0.5) + 0.3]], DIM);
-  }
-  for (let i = 1; i < n - 1; i++) {
-    const [a, b] = jag[i], len = (y - b) * span(p, 0.2, 0.62), s = span(p, -0.7, 0.7);
-    line(p, 3, T.INK, [[a, b], [a + s, b + len * 0.4], [a + s * 0.5, b + len * 0.7], [a + s * 1.3, b + len]], 0.15, 0.03, DIM);
-    if (p.rng() < 0.7 && i > 1 && i < n - 2) line(p, 4, T.INK, [jag[i], jag[i + 1]], 0.15, 0.06, DIM);
+  for (let i = 1; i < top.length - 1; i++) {
+    const [a, b0] = top[i], [c] = top[i + 1], [g] = top[i - 1], b = lerp(b0, y, 0.16), h = y - b, s = span(p, -0.6, 0.6);
+    p.add(0, tones[1], chaikin([[a + 0.1, b], [lerp(a, c, 0.45), b + h * 0.16], [lerp(a, c, 0.62) + s, b + h * 0.55], [lerp(a, c, 0.4) + s, y - h * 0.08], [a + s, b + h * 0.6]], 1), CUT);
+    if (a < split + 1) p.add(1, tones[2], chaikin([[a - 0.1, b + 0.2], [a + s * 0.4, b + h * 0.42], [lerp(a, g, 0.4), b + h * 0.66], [lerp(a, g, 0.42), b + h * 0.22]], 1), GLINT);
+    const len = h * span(p, 0.35, 0.75), k = span(p, -0.7, 0.7);
+    line(p, 2, T.INK, [[a, b], [a + k, b + len * 0.35], [a + k * 0.4, b + len * 0.7], [a + k * 1.4, b + len]], 0.2, 0.03, DIM);
+    if (p.rng() < 0.6) line(p, 2, T.HATCH, [[a + k, b + len * 0.35], [lerp(a, c, 0.4), b + len * 0.5], [lerp(a, c, 0.55), b + len * 0.8]], 0.13, 0.03, DIM);
   }
 }
 

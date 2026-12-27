@@ -2,11 +2,12 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { MAT, archRing, line, oval, rect, rubble, ruinWall, shape, smoke, tufts, waterfall } from "../../hires_kit.js";
-import { block, cedar, ember, haze, orc, ox, shine, span, talus, wallRock, web, VEIL } from "./motive_stift.js";
+import { block, cedar, ember, haze, orc, ox, rockOf, shine, span, talus, wallRock, web, VEIL } from "./motive_stift.js";
 
 const washes = {};
 /** Auftrag, der nach unten ausläuft. */
 const wash = (y, len) => (washes[`${y} ${len}`] ??= fx({ foot: { y, len } }));
+const CLEFT = fx({ soft: true, a: 0.8 });
 const ROCK = [T.STONE, T.ASH, T.STONE_L], DARK = [T.ASH, T.MORD_M, T.STONE], SANDY = [T.STONE, T.ROCK_D, T.SAND_D];
 
 /** Oberer Ausgang von Kankras Lauer: ein Spalt, Fäden davor, Knochen im Schutt. */
@@ -129,17 +130,14 @@ export function dragonLava(p) {
   p.group(); block(p, -3.4, -2.6, 0.9, DARK); block(p, 5.4, 3.2, 0.8, DARK);
 }
 
-/** Aschekegel mit flachem Krater. */
+/** Krater des Aschekegels. Der Kegel selbst ist Gelände (gebirge.js), hier nur Rand, Glut, Schlackenrinnen und Rauch. */
 export function cinderCone(p) {
-  haze(p, 0, 1.4, 15, 3.6, T.MORD_M);
-  p.group(); // Der Fuß löst sich im Dunst auf
-  const L = [[-13, 2.6], [-8.6, -0.4], [-5, -4.4], [-2.8, -7.4]], R = [[2.6, -7], [5.2, -3.8], [8.4, -0.6], [13, 2.8]];
-  const ring = [...chaikin(L, 1, false), [-1, -7.8], [1, -7.6], ...chaikin(R, 1, false)];
-  const foot = wash(3, 6);
-  p.add(0, T.MORD_M, ring, foot); p.add(1, T.MORD_D, [[0.4, -7.6], ...chaikin(R, 1, false), [3.6, 2.8], [1.6, -2]], foot); p.add(1, T.ASH, [[-2.8, -7.4], [-1, -7.6], [-3, -2.4], [-6.6, 1], [-10, 1.4], [-5, -4.4]], foot);
-  for (let i = 0; i < 13; i++) { const t = i / 12, x = lerp(-2.4, 2.4, t), e = lerp(-9.6, 9.6, t) + span(p, -0.8, 0.8), k = span(p, 0.5, 0.9); line(p, 2, t < 0.5 ? T.MORD_M : T.INK, [[x, -7], [lerp(x, e, 0.3), -4.4], [lerp(x, e, k), lerp(-7, 1.6, k)]], 0.2, 0.05, VEIL); }
-  p.add(3, T.INK, oval(-0.1, -7.4, 2.6, 0.62, 16)); p.add(4, T.LAVA, oval(0.1, -7.2, 1.5, 0.24, 12)); shine(p, 5, 0, -7.6, 3, 1.2);
-  smoke(p, 0.2, -8.2, 1);
+  p.group();
+  for (let i = 0; i < 9; i++) { const t = i / 8, x = lerp(-2.6, 2.6, t), e = lerp(-7, 7, t) + span(p, -0.6, 0.6), k = span(p, 0.45, 0.9); line(p, 0, t < 0.5 ? T.MORD_M : T.INK, [[x, 0.4], [lerp(x, e, k * 0.5), lerp(0.6, 6, k * 0.4)], [lerp(x, e, k), lerp(0.6, 7, k)]], 0.24, 0.04, VEIL); }
+  p.add(1, T.MORD_D, chaikin(blob(0, 0, 3, 0.85, 12, p.rng, 0.14), 1), VEIL); p.add(2, T.INK, chaikin(blob(0.1, 0.1, 2.3, 0.56, 12, p.rng, 0.12), 1));
+  p.add(3, T.LAVA, oval(0.2, 0.26, 1.3, 0.22, 12)); shine(p, 4, 0.1, -0.3, 2.8, 1.2);
+  line(p, 3, T.LAVA, [[1.2, 0.5], [2, 1.8], [1.7, 3]], 0.26, 0.05);
+  smoke(p, 0.2, -0.6, 1.1);
 }
 
 /** Vor dem Sporn des Dunklen Turms: Reste der siebenjährigen Belagerung. */
@@ -184,8 +182,8 @@ export function adit(p) {
 const gorge = (dry) => (p) => {
   const tones = dry ? [T.ROCK_D, T.MORD_M, T.SAND_D] : [T.ROCK_D, T.MORD_D, T.STONE];
   wallRock(p, [[-7, -0.8], [-5.4, -6.4], [-2.6, -10], [-0.9, -8], [0.9, -8.2], [3, -11.2], [5.6, -6], [7.4, -0.6]], 2, 2.4, tones);
-  p.group(); p.add(0, T.INK, [[-1.3, -8], [1.3, -8.2], [1.9, -3.8], [1.5, 1], [-1.6, 1], [-1.9, -4]], VEIL);
-  waterfall(p, -0.1, -7.9, -3.8, 0.8); waterfall(p, 0.3, -3.5, 0.8, 1.1);
+  p.group(); p.add(0, T.INK, chaikin([[-1, -6], [0.9, -6.2], [1.7, -3.4], [2, 0.6], [-1.9, 0.8], [-1.6, -3.4]], 1), CLEFT);
+  waterfall(p, -0.1, -5.2, -3, 0.55); p.group(); block(p, -1, -2.8, 0.8, tones); block(p, 1.3, -2.9, 0.7, tones); waterfall(p, 0.3, -2.8, 0.8, 0.75);
   p.group(); p.add(0, T.WATER, chaikin(blob(0.3, 1.5, 2.5, 0.8, 12, p.rng, 0.15), 1)); line(p, 1, T.WATER_L, [[-1, 1.4], [0.4, 1.2], [1.6, 1.5]], 0.16, 0.05);
   p.group(); for (const [x, y, r] of [[-2.8, 1.6, 0.9], [3.3, 1.7, 1], [-4.6, 2.3, 0.6], [1.7, 2.6, 0.5]]) block(p, x, y, r, tones);
   if (dry) tufts(p, 0, 2.6, 6, 0.8, T.HILL_D); else { cedar(p, -5.8, 0.6, 5.2, -0.2); cedar(p, 6, 0.2, 4.4, 0.2); }
@@ -224,7 +222,8 @@ export function tribute(p) {
 export function carvings(p) {
   wallRock(p, [[-9, -0.4], [-7.6, -5.6], [-3, -7.6], [2, -7.2], [6.4, -6.4], [9, -0.6]], 2.4, 5.4, SANDY);
   p.group(); for (const y of [-5.6, -1.4]) line(p, 0, T.ROCK_D, chaikin([[-8, y], [-3, y - 0.5], [2, y - 0.2], [6.8, y + 0.2]], 1, false), 0.16, 0.1, VEIL);
-  const cut = (pts, w = 0.24) => line(p, 1, T.ROOF_RD, pts, w, w * 0.7);
+  p.group(); p.add(0, rockOf(p, SANDY)[2], chaikin([[-7.6, -4.6], [-4, -5.8], [1.6, -5.9], [6, -6.4], [6.6, -3], [5.2, -0.4], [-1, 0], [-6.8, -0.6]], 1), fx({ soft: true, a: 0.75 }));
+  const cut = (pts, w = 0.34) => line(p, 1, T.ROOF_RD, pts, w, w * 0.7);
   for (let i = 0; i < 3; i++) { const x = -5.6 + i * 3.1, y = -2.4 - (i % 2) * 0.4; cut([[x - 0.9, y - 0.7], [x, y - 0.85], [x + 0.9, y - 0.7], [x + 1.4, y - 1.4]], 0.4); for (const a of [-0.8, -0.4, 0.5, 0.9]) cut([[x + a, y - 0.7], [x + a - 0.2, y + 0.1]], 0.16); if (i < 2) { cut([[x, y - 0.9], [x + 0.05, y - 2]], 0.28); cut([[x - 0.5, y - 1.5], [x + 1.5, y - 1.9]], 0.12); } else { cut([[x + 1.4, y - 1.4], [x + 1.2, y - 2.2]], 0.14); cut([[x + 1.4, y - 1.4], [x + 2, y - 2]], 0.14); } }
   const s = [3.9, -4.6]; for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; cut([[s[0] + Math.cos(a) * 0.8, s[1] + Math.sin(a) * 0.8], [s[0] + Math.cos(a) * 1.3, s[1] + Math.sin(a) * 1.3]], 0.13); } p.add(1, T.ROOF_RD, oval(s[0], s[1], 0.5, 0.5, 11));
   p.group(); talus(p, 0, 2.6, 15, 1.6, 10, SANDY);
@@ -233,10 +232,9 @@ export function carvings(p) {
 /** Aschelawine an der Südseite des Aschengebirges. */
 export function ashSlide(p) {
   p.group();
-  const foot = fx({ a: 0.72, foot: { y: 4.4, len: 11 } }), cut = chaikin([[-6.4, -10.6], [-3.6, -13.4], [0.4, -12.2], [3.4, -13.8], [6.2, -10.8], [5.4, -6], [8, -1.6], [10, 2.8], [3, 4.2], [-3, 3.4], [-10, 3.6], [-8.8, -1], [-6.2, -5]], 1);
-  p.add(0, T.ASH, cut, foot); p.add(1, T.MORD_M, chaikin([[3.2, -13.4], [6.2, -10.8], [5.4, -6], [8, -1.6], [10, 2.8], [4.6, 3.8], [2.6, -2], [3.6, -7]], 1), foot);
-  p.add(1, T.MORD_M, chaikin([[-3.4, -12.8], [-1.6, -7], [-3.4, -1], [-2.4, 3], [-4.6, 3.2], [-5, -3], [-4.2, -8]], 1), foot); // ältere Rinne
-  for (const w of [[[-6.6, -10], [-5.6, -12], [-3.6, -13.6], [-1.4, -12.6], [0.3, -12.3]], [[0.5, -12.4], [2.2, -13.6], [3.6, -14], [5.2, -12.4], [6.4, -10.4]]]) line(p, 3, T.INK, w, 0.12, 0.42); // Anriss
+  const [, , pale] = rockOf(p, ROCK), veil = fx({ soft: true, a: 0.5 });
+  for (const [x, w, y0, y1] of [[-3.8, 2.6, -11, 2.6], [0.2, 3, -12, 3.4], [4, 2.4, -10, 2.8]]) p.add(0, pale, chaikin([[x - w * 0.5, y0], [x + w * 0.5, y0 - 0.6], [x + w * 0.9 + x * 0.3, (y0 + y1) / 2], [x * 1.7 + w * 1.4, y1], [x * 1.7 - w * 1.3, y1 + 0.3], [x * 1.2 - w * 0.8, (y0 + y1) / 2]], 2), veil); // drei Zungen heller Asche
+  for (const w of [[[-6, -9.6], [-5, -11.4], [-3.2, -12.4], [-1.6, -11.6]], [[0.8, -11.6], [2.4, -12.4], [4.4, -11.4], [5.4, -9.8]]]) line(p, 3, T.INK, w, 0.08, 0.3, VEIL); // Anriss
   for (let i = 0; i < 16; i++) { const t = i / 15, x = lerp(-5.4, 5.4, t), e = lerp(-8.6, 8.4, t), a = span(p, 0.05, 0.5), b = a + span(p, 0.12, 0.4), s = span(p, -0.5, 0.5); line(p, 3, T.HATCH, [[lerp(x, e, a), lerp(-12, 3, a)], [lerp(x, e, (a + b) / 2) + s, lerp(-12, 3, (a + b) / 2)], [lerp(x, e, b), lerp(-12, 3, b)]], 0.15, 0.03, VEIL); }
   p.group(); for (let i = 0; i < 13; i++) block(p, lerp(-9, 9, i / 12) + span(p, -0.7, 0.7), 3.4 + Math.sin(i * 1.3) * 0.9, span(p, 0.3, 1.05));
   for (const [x, y, r] of [[-1.4, -3.4, 0.6], [4.4, -1.6, 0.5], [1, 0.4, 0.8]]) block(p, x, y, r);
