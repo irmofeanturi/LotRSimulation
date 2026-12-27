@@ -16,7 +16,7 @@ export const rockOf = (p) => (p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : GRE
 
 /**
  * Felsstufe im Hang: eine Abbruchkante mit Wand darunter, kein eigener Berg. Sie beginnt und endet flach, der Fuß löst sich
- * im Hang auf. x0 bis x1 breit, top ist die Kante, base der Fuß.
+ * im Hang auf. x0 bis x1 breit, top ist die Kante, base der Fuß. o.a: Deckkraft der Fläche, klein, wo der Hang bewachsen ist.
  */
 export function wall(p, x0, x1, top, base, o = {}) {
   const [L, H, D] = o.tones ?? rockOf(p), W = x1 - x0, h = base - top, n = Math.max(4, Math.round(W / 1.5)), edge = [];
@@ -24,14 +24,16 @@ export function wall(p, x0, x1, top, base, o = {}) {
     const t = i / n, s = Math.abs(2 * t - 1) ** 2.6;
     edge.push([x0 + W * t + (i && i < n ? any(p, -0.35, 0.35) : 0), top + h * 0.85 * s + (i % 2 ? any(p, 0, 0.16) : any(p, -0.1, 0.02)) * h * (1 - s)]);
   }
-  const foot = { y: base, len: h * 0.75 }, body = edge.filter((_, i) => Math.abs(2 * (i / n) - 1) < 0.72), a = body[0][0], b = body.at(-1)[0];
+  const foot = { y: base + h * 0.12, len: h * 0.7 }, mid = (x0 + x1) / 2;
+  // Umriss ohne gerade Seiten: oben die Kante, nach unten schmaler und wellig, wie ein Felsband im Hang
+  const low = Array.from({ length: 7 }, (_, i) => { const t = 1 - i / 6; return [mid + (t - 0.5) * W * 0.62, base - h * (0.05 + 0.3 * Math.abs(2 * t - 1) ** 2) + any(p, -0.12, 0.1) * h]; });
+  const body = chaikin([...edge.filter((_, i) => Math.abs(2 * (i / n) - 1) < 0.85), ...low], 2);
   p.group();
-  // Keine geschlossene Fläche: In der Mitte ein weicher Grund, zu den Seiten scheint der Hang der Karte durch
-  p.add(0, D, [...body, [b + W * 0.04, base], [a - W * 0.04, base]], fx({ soft: true, a: 0.4, foot }));
-  p.add(1, L, [...body, [b, base], [a, base]], fx({ soft: true, a: 0.62, foot }));
+  p.add(0, D, body, fx({ soft: true, a: o.a ?? 0.5, foot }));
+  p.add(1, L, body, fx({ soft: true, a: o.a ?? 0.5, foot }));
   for (let i = 1; i < n; i++) { // Wandfelder: Schatten rechts jeder Kante, verschieden tief
     const [ax, ay] = edge[i], [bx, by] = edge[i + 1], d = base - ay, k = any(p, 0.45, 0.95), s = any(p, -0.12, 0.12) * W * 0.1;
-    if (p.rng() < 0.7) p.add(2, D, [[ax, ay], [bx, by], [lerp(ax, bx, 0.8) + s, ay + d * k], [lerp(ax, bx, 0.25) + s, ay + d * k * 0.8]], fx({ a: 0.62, feather: 0.3, foot }));
+    if (p.rng() < 0.7) p.add(2, D, [[ax, ay], [bx, by], [lerp(ax, bx, 0.7) + s, ay + d * k * 0.6], [lerp(ax, bx, 0.35) + s * 1.4, ay + d * k]], fx({ a: 0.7, feather: 0.3, foot }));
     line(p, 3, T.INK, [[ax, ay], [ax + s * 0.6, ay + d * 0.4], [ax + s, ay + d * any(p, 0.55, 0.85)]], 0.1, 0.02, THIN);
     if (p.rng() < 0.5) { const y = ay + d * any(p, 0.25, 0.6); line(p, 4, H, [[ax - 0.5, y], [ax + any(p, 0.3, 0.9), y - 0.08]], 0.13, 0.03, THIN); } // Bänder
   }

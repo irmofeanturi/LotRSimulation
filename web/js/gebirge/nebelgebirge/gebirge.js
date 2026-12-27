@@ -20,7 +20,7 @@ export const ZONES = [
   // Firnkamm: der höchste, vereiste Norden
   { shapes: [[3765, 905, 45, 60], [3785, 985, 35, 45]], land: { rock: ["STONE", "ROCK_L", 0.45], shade: ["ROCK_D", "ROOF_BD", 0.25], snow: 0.74, meadow: 0.12, facet: 0.5 } },
   // Hochlagen zwischen Hohem Pass und Rothornpass: Fels und Schutt in breiten Rippen
-  { shapes: [[3768, 1118, 45, 56]], land: { rock: ["ROCK_M", "STONE_L", 0.4], snow: 0.8, meadow: 0.14 } },
+  { shapes: [[3768, 1118, 45, 56]], land: { rock: ["ROCK_M", "STONE_L", 0.4], snow: 0.88, meadow: 0.14 } },
   // Schluchten um Bruchtal: grün und bewaldet bis hoch hinauf
   { shapes: [[3665, 1062, 55, 34]], land: { grass: ["HILL_M", "GRASS_L", 0.5], wood: ["PINE_M", "LEAF_D", 0.45], snow: 1, meadow: 0.5, forest: 1 } },
   // Bergwald am Osthang, über dem Anduin-Tal und über Fangorn
@@ -48,7 +48,7 @@ export const PEAKS = [];
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
   // Benannte und hohe Berge: fester Gipfel, der auf der Karte bei y - h erscheint
-  { kind: "spitze", at: [3682, 1255], r: 29, h: 27, e: 1.25 }, // Caradhras: das Rothorn, steil und allein über dem Pass
+  { kind: "spitze", at: [3682, 1255], r: 31, h: 29, e: 1.6 }, // Caradhras: das Rothorn, steil und allein über dem Pass
   { kind: "spitze", at: [3667, 1323], r: 24, h: 25, e: 1.45 }, // Celebdil, die Silberzinne: schmales Horn zwischen den Toren von Moria
   { kind: "spitze", at: [3750, 1262], r: 27, h: 21, e: 0.85 }, // Fanuidhol, das Wolkenhaupt: breite Kuppe
   { kind: "spitze", at: [3551, 1497], r: 22, h: 21, e: 1.15 }, // Methedras, der letzte Berg
@@ -60,6 +60,7 @@ export const TERRAIN = [
   // Eigenart: Moor und alte Rücken, hoher Fels, versteckte Täler, Dunland
   { kind: "art", at: [3650, 925], r: [62, 62], steil: 0.6, dicht: 0.7, rau: 0.7, tal: 0.9 },
   { kind: "art", at: [3782, 930], r: [60, 75], steil: 1.25, dicht: 0.8, rau: 1.3, tal: 0.8 },
+  { kind: "art", at: [3812, 868], r: [48, 26], steil: 0.85, dicht: 0.5, rau: 1.4 },
   { kind: "art", at: [3680, 1062], r: [66, 42], steil: 1.4, dicht: 0.9, rau: 1.2, tal: 0.55 },
   { kind: "art", at: [3700, 1265], r: [85, 90], steil: 1.4, dicht: 0.75, rau: 1.35, tal: 0.75 },
   { kind: "art", at: [3510, 1470], r: [60, 70], steil: 0.75, dicht: 1.2, rau: 0.8, tal: 1 },
@@ -154,10 +155,10 @@ export const TERRAIN = [
   { kind: "grat", w: 6, pts: [[3710, 1188, 0], [3701, 1191, 10], [3692, 1192, 6.8], [3684, 1190, 7], [3677, 1193, 2.3]] },
   { kind: "grat", w: 3.5, pts: [[3677, 1193, 1.8], [3674, 1194, 1.6], [3672, 1196, 0.4]] },
   { kind: "grat", w: 3.5, pts: [[3677, 1193, 1.8], [3675, 1192, 1.6], [3674, 1190, 0.4]] },
-  { kind: "grat", w: 9, pts: [[3718, 1210, 3], [3703, 1208, 6.7], [3695, 1214, 11], [3687, 1214, 0]] },
-  { kind: "grat", w: 6, pts: [[3695, 1214, 0], [3687, 1214, 7.8], [3677, 1211, 8], [3672, 1208, 2.6]] },
-  { kind: "grat", w: 3.5, pts: [[3672, 1208, 2.1], [3669, 1209, 1.9], [3668, 1211, 0.4]] },
-  { kind: "grat", w: 3.5, pts: [[3672, 1208, 2.1], [3667, 1207, 1.9], [3665, 1204, 0.4]] },
+  { kind: "grat", w: 9, pts: [[3718, 1210, 3], [3705, 1207, 5.2], [3697, 1212, 8], [3689, 1213, 0]] },
+  { kind: "grat", w: 6, pts: [[3697, 1212, 0], [3689, 1213, 5.8], [3678, 1210, 6], [3672, 1208, 2]] },
+  { kind: "grat", w: 3.5, pts: [[3672, 1208, 1.7], [3669, 1209, 1.5], [3668, 1211, 0.4]] },
+  { kind: "grat", w: 3.5, pts: [[3672, 1208, 1.7], [3667, 1207, 1.5], [3665, 1204, 0.4]] },
   { kind: "grat", w: 9, pts: [[3674, 1242, 2], [3664, 1234, 6], [3652, 1232, 7], [3644, 1227, 5.1], [3641, 1223, 0]] }, // Westgrat des Caradhras
   { kind: "grat", w: 6, pts: [[3644, 1227, 0], [3641, 1223, 7], [3636, 1219, 4.8], [3633, 1212, 2.2]] },
   { kind: "grat", w: 3.5, pts: [[3633, 1212, 1.8], [3630, 1209, 1.6], [3627, 1208, 0.4]] },
@@ -285,7 +286,6 @@ export const TERRAIN = [
   { kind: "grat", w: 3.5, pts: [[3880, 876, 0.7], [3882, 872, 0.6], [3882, 868, 0.4]] },
   { kind: "grat", w: 3.5, pts: [[3880, 876, 0.7], [3883, 875, 0.6], [3886, 876, 0.4]] },
   { kind: "grat", w: 8, pts: [[3781, 885, 4], [3777, 877, 5.6], [3779, 868, 9], [3777, 862, 5.4], [3771, 857, 3]] },
-  { kind: "grat", w: 7, pts: [[3797, 872, 4], [3795, 861, 6], [3790, 855, 2]] },
   { kind: "grat", w: 7, pts: [[3826, 875, 4], [3822, 869, 3.8], [3822, 862, 6], [3820, 857, 2]] },
   { kind: "grat", w: 8, pts: [[3828, 877, 4], [3835, 880, 3.8], [3838, 890, 7], [3843, 899, 3.7], [3851, 902, 2]] },
   { kind: "grat", w: 10, pts: [[3780, 920, 3], [3789, 914, 6.1], [3800, 912, 13], [3809, 907, 9.7], [3816, 908, 9], [3824, 908, 0]] },
@@ -345,7 +345,7 @@ export const TERRAIN = [
   { kind: "tal", w: 8, pts: [[3708, 1290, 3], [3714, 1302, 6], [3724, 1318, 5], [3738, 1332, 2]] }, // Schattenbachtal
   { kind: "tal", w: 10, pts: [[3530, 1522, 3], [3530, 1536, 6], [3528, 1556, 5], [3522, 1580, 2]] }, // Nan Curunír
   { kind: "kar", at: [3626, 1317], r: 10, h: 4 }, // Teich vor dem Westtor
-  { kind: "kar", at: [3737, 960], r: 7, h: 7 }, // Bergsee
+  { kind: "kar", at: [3731, 960], r: 7, h: 7 }, // Bergsee
 ];
 
 /** Gestalten der Berge, siehe hires_mountains.js. */

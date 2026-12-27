@@ -21,8 +21,8 @@ export function crevasses(p) {
 }
 /** Talwiese: weicher, grüner Grund, der das enge Tal vom trockenen Vorland abhebt. */
 export function meadow(p, v) {
-  p.add(0, v % 2 ? T.GRASS : T.HILL_M, blob(0, 0, 21, 6.5, 20, p.rng, 0.2), fx({ soft: true, a: 0.42 }));
-  p.add(1, T.GRASS_L, blob(any(p, -6, 6), any(p, -1.5, 1.5), 11, 3, 16, p.rng, 0.25), fx({ soft: true, a: 0.3 }));
+  p.add(0, v % 2 ? T.GRASS : T.HILL_M, blob(0, 0, 21, 6.5, 20, p.rng, 0.2), fx({ soft: true, a: 0.68 }));
+  p.add(1, T.GRASS_L, blob(any(p, -6, 6), any(p, -1.5, 1.5), 11, 3, 16, p.rng, 0.25), fx({ soft: true, a: 0.4 }));
 }
 /** Kiesbank am Bergbach: helle Zunge aus Sand und Geröll, am Rand Schwemmholz. */
 export function gravel(p, v) {

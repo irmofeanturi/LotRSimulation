@@ -2,13 +2,13 @@
 
 import { TONE as T, blob, chaikin, fx, ribbon } from "../../hires_art.js";
 import { line, offset, shape, smoke } from "../../hires_kit.js";
-import { any, blocks, ember, fall, folk, HAZE, ibex, PALE, pony, pool, rockOf, SOFT, THIN, VEIL, wall, windpine, wings } from "./motive_basis.js";
+import { any, blocks, ember, fall, folk, GREY, HAZE, ibex, PALE, pony, pool, rockOf, SOFT, THIN, VEIL, wall, windpine, wings } from "./motive_basis.js";
 
 // ---------------------------------------------------------------------------------------------- Osthang und Hoher Pass
 /** Horst der Adler: eine Platte hoch in der Wand, darauf das Nest, ringsum nur Luft. */
 export function eyrie(p) {
   const [L, H, D] = rockOf(p);
-  wall(p, -6.5, 8.5, -8.8, 0.6);
+  wall(p, -2.2, 7.6, -8.8, -3.4, { a: 0.22 });
   p.group();
   p.add(0, H, [[-1.4, -9.2], [0.6, -9.7], [6.2, -9.2], [6.8, -8.7], [5.4, -8.3], [-0.6, -8.4]]);
   p.add(1, D, [[-0.6, -8.4], [5.4, -8.3], [6.8, -8.7], [6.2, -7.4], [3.4, -6.2], [0.6, -6.8]], SOFT);
@@ -53,23 +53,22 @@ export function dimrillStair(p) {
 // ---------------------------------------------------------------------------------------------- Hochlagen
 /** Gletscher: Firnmulde zwischen zwei Graten, Zunge mit Spalten, davor Moräne und Schmelzbach. */
 export function glacier(p) {
-  // Eis zwischen den Graten des Geländes: oben breit und verfirnt, unten schmal, zerklüftet, schmutzig am Rand.
-  const L = chaikin([[-4.4, -15.4], [-5.6, -12], [-4.4, -8.4], [-3.9, -5.2], [-2.2, -2.4], [-1.6, -0.4]], 2, false), R = chaikin([[6.8, -15], [5.4, -11.6], [4.4, -8], [2.6, -5.4], [2.4, -2.6], [1.6, -0.2]], 2, false);
-  const at = (t, u) => { const i = Math.min(L.length - 1, Math.round(t * (L.length - 1))); return [L[i][0] + (R[i][0] - L[i][0]) * u, L[i][1] + (R[i][1] - L[i][1]) * u + Math.sin(u * Math.PI) * 0.8 * t]; };
-  const side = (u, n = 14) => Array.from({ length: n }, (_, i) => at(i / (n - 1), u)), ring = [...L, [-0.4, 0.4], [0.7, 0.5], ...R.slice().reverse(), [3.6, -16], [-1, -16.4]];
+  // Eine breite Firnzunge mit kurzem Seitenarm fließt zwischen den Graten des Geländes zu Tal. Weiche Ränder, kein Umriss.
+  const arm = (pts, w0, w1, a) => { const way = chaikin(pts, 2, false); p.add(1, T.SNOW, ribbon(way, w0, w1), fx({ soft: true, a })); return way; };
   p.group();
-  p.add(0, rockOf(p)[2], offset(ring, 0.5), fx({ soft: true, a: 0.55 })); // Seitenmoräne
-  p.add(1, T.SNOW, ring, fx({ a: 0.95, feather: 0.7 }));
-  p.add(2, T.SNOW_S, [...side(0.66), ...side(1).reverse()], SOFT);
-  line(p, 3, T.ROCK_M, side(0.42).slice(3), 0.1, 0.34, THIN); // Mittelmoräne
-  for (let i = 0; i < 15; i++) { const t = 0.3 + i * 0.045, a = any(p, 0.04, 0.42), b = a + any(p, 0.22, 0.5); line(p, 3, i % 3 ? T.ROOF_B : T.SNOW_S, [at(t, a), at(t, (a + b) / 2).map((v, k) => v + (k ? 0.24 : 0)), at(t, Math.min(0.97, b))], 0.15, 0.04, THIN); }
-  p.add(4, T.ROOF_BD, chaikin([[-0.6, 0.45], [-0.2, -0.5], [0.5, -0.6], [0.95, 0.4]], 1), SOFT); // Gletschertor
-  blocks(p, -2.6, 0, 1.4, 0.6, 9, null, 0.36); blocks(p, 2.8, 0.2, 1.4, 0.6, 9, null, 0.36); blocks(p, 0.4, 1.2, 1.6, 0.3, 5, null, 0.24);
+  p.add(0, rockOf(p)[2], ribbon(chaikin([[4.4, -11.4], [2.6, -8], [0.6, -4], [0.1, -0.2]], 2, false), 6.6, 4.4), fx({ soft: true, a: 0.4 })); // Moräne am Rand
+  arm([[7.2, -9.4], [5, -8], [3, -6.2], [1.4, -4.2]], 1.4, 2.6, 0.5);
+  const way = arm([[4.2, -11], [2, -7], [0.6, -3.6], [0.1, -0.5]], 5, 3, 0.7), at = (t, u) => { const k = Math.min(way.length - 1, Math.round(t * (way.length - 1))), [x, y] = way[k]; return [x + (u - 0.5) * (3.5 - t * 1.1), y + (u - 0.5) * 0.5 + Math.sin(u * Math.PI) * 0.5]; };
+  p.add(2, T.SNOW_S, [...Array.from({ length: 10 }, (_, i) => at(0.2 + i * 0.085, 0.66)), ...Array.from({ length: 10 }, (_, i) => at(0.965 - i * 0.085, 1))], fx({ soft: true, a: 0.8 }));
+  line(p, 3, T.ROCK_M, Array.from({ length: 9 }, (_, i) => at(0.15 + i * 0.1, 0.44)), 0.08, 0.32, SOFT); // Mittelmoräne
+  for (let i = 0; i < 13; i++) { const t = 0.12 + i * 0.066, a = any(p, 0.08, 0.45), b = a + any(p, 0.2, 0.45); line(p, 4, i % 3 ? T.ROOF_B : T.SNOW_S, [at(t, a), at(t, (a + b) / 2), at(t, Math.min(0.95, b))], 0.14, 0.03, THIN); }
+  p.add(5, T.ROOF_BD, chaikin([[-0.6, 0.35], [-0.2, -0.45], [0.45, -0.5], [0.85, 0.3]], 1), SOFT); // Gletschertor
+  blocks(p, -1.9, 0.1, 1.1, 0.5, 8, null, 0.3); blocks(p, 2.2, 0.2, 1.1, 0.5, 8, null, 0.3); blocks(p, 0.4, 1, 1.3, 0.3, 4, null, 0.22);
 }
 
 /** Orkpforte: verborgener Hinterausgang, davor Knochen, Messer und Stofffetzen. */
 export function backDoor(p) {
-  wall(p, -5.6, 5.4, -5.4, 0.6);
+  wall(p, -4.2, 4, -4.4, 0.4, { a: 0.2 });
   p.group();
   p.add(0, T.INK, [[-1.5, 0.1], [-1.35, -2.3], [-0.6, -3.4], [0.5, -3.1], [1.2, -1.9], [1.35, 0.2]]);
   p.add(1, T.TOWER_M, [[0.1, 0.1], [0.2, -2.9], [0.5, -3.1], [1.2, -1.9], [1.35, 0.2]], THIN); // angelehnte Steintür
@@ -106,7 +105,7 @@ export function beornings(p) {
 
 /** Wachloch der Orks: Schlitz im Fels, Stangen mit Fetzen, ein Feuer, das von unten nicht zu sehen ist. */
 export function orcWatch(p) {
-  wall(p, -5, 5, -6, 0.4);
+  wall(p, -4, 4, -5.4, -1.4, { a: 0.3 });
   p.group();
   p.add(0, T.INK, [[-1.9, -3.6], [-1, -4.6], [1, -4.5], [1.9, -3.5], [0.6, -3.1], [-1, -3.1]]);
   p.add(1, T.LAVA, blob(0.2, -3.6, 0.7, 0.35, 9, p.rng, 0.1), HAZE);
@@ -237,7 +236,7 @@ export function ibexes(p) {
 
 /** Felsnadeln: schmale Türme, vom Frost gespalten. */
 export function needles(p) {
-  const [L, H, D] = rockOf(p), foot = (h) => ({ y: 0.9, len: h * 0.75 });
+  const [L, H, D] = GREY, foot = (h) => ({ y: 0.9, len: h * 0.75 });
   // Türme verschiedener Höhe, hinten die niedrigen. Der Fuß verschwindet im Hang.
   for (const [x, y, h, w, k] of [[-5.6, -0.4, 4.6, 0.9, 0.2], [4.6, -0.5, 4, 1, 0.3], [1.9, -0.3, 6.2, 1, -0.1], [-3.4, 0, 9.4, 1.15, 0.25], [-1.1, 0.3, 6.8, 0.95, 0.1], [3.2, 0.4, 3.6, 0.8, 0.2], [0.5, 0.6, 8.2, 0.9, -0.2]]) {
     const f = foot(h), j = () => any(p, -0.16, 0.16), left = [[x - w * 1.5, y], [x - w * 1.05 + j(), y - h * 0.3], [x - w * 0.8 + j(), y - h * 0.55], [x - w * 0.5 + j(), y - h * 0.8], [x + k * w - 0.12, y - h]], right = [[x + k * w + 0.16, y - h * 0.97], [x + w * 0.42 + j(), y - h * 0.76], [x + w * 0.62 + j(), y - h * 0.5], [x + w * 1.1 + j(), y - h * 0.26], [x + w * 1.5, y]];
