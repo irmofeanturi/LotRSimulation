@@ -13,13 +13,16 @@ const setz = (x, y, k, s = 1) => (pts) => pts.map(([a, b]) => [x + a * k * s, y 
 /** Verfärbter Boden ohne Rand: Halde, Ruß, Moos. */
 export const boden = (p, x, y, rx, ry, ton) => { p.group(); p.add(0, ton, chaikin(blob(x, y, rx, ry, 14, p.rng, 0.2), 1), HAUCH); };
 
+/** Fels in der Farbe des Hangs, außerhalb der Gebirge grau. */
+export const FELS = (p) => (p.stone ? [p.stone.l, p.stone.d, p.stone.hi] : [T.STONE, T.ROCK_D, T.STONE_L]);
+
 /** Felswand aus einer Oberkante [[x, y], …], links hell, rechts dunkel, unten im Hang verschwunden. */
-export function wand(p, kante, unten, ton = [T.STONE, T.ROCK_D, T.STONE_L]) {
+export function wand(p, kante, unten, ton = FELS(p)) {
   p.group();
-  const x0 = kante[0][0], x1 = kante.at(-1)[0], f = fuss(unten + 1.2, 4.5);
+  const x0 = kante[0][0], x1 = kante.at(-1)[0], hoch = unten - Math.min(...kante.map((k) => k[1])), f = fuss(unten + 1.2, Math.max(4.5, hoch * 0.6));
   const oben = kante.flatMap((a, i) => (i ? [[lerp(kante[i - 1][0], a[0], 0.5) + (p.rng() - 0.5) * 0.8, lerp(kante[i - 1][1], a[1], 0.5) + (p.rng() - 0.5) * 0.9], a] : [a]));
   const ring = [...oben, [x1, unten + 1], [x0, unten + 1]];
-  p.add(0, T.INK, offset(ring, 0.06), fx({ foot: { y: unten + 1.2, len: 7 }, a: 0.6 }));
+  p.add(0, T.INK, offset(ring, 0.06), fx({ foot: { y: unten + 1.2, len: Math.max(7, hoch) }, a: 0.42 }));
   p.add(1, ton[0], ring, f);
   oben.forEach(([x, y], i) => { // jede Kante wirft ihre eigene Rippe den Hang hinab
     if (!i || i === oben.length - 1) return;
@@ -31,7 +34,7 @@ export function wand(p, kante, unten, ton = [T.STONE, T.ROCK_D, T.STONE_L]) {
 }
 
 /** Lose Blöcke, zum Rand hin kleiner und spärlicher. */
-export function bloecke(p, x, y, rx, ry, n, g = 0.8, ton = [T.STONE, T.ROCK_D, T.STONE_L]) {
+export function bloecke(p, x, y, rx, ry, n, g = 0.8, ton = FELS(p)) {
   p.group();
   const teile = Array.from({ length: n }, () => { const a = p.rng() * 6.283, d = Math.sqrt(p.rng()); return [x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d, g * (1.15 - d * 0.7) * (0.6 + p.rng() * 0.7)]; }).sort((a, b) => a[1] - b[1]);
   teile.forEach(([bx, by, s], i) => {

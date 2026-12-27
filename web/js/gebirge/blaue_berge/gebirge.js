@@ -22,7 +22,7 @@ export const ZONES = [
   // Osthang zum Lhûn: trocken, Heide und Schutt
   { shapes: [[2692, 850, 38, 180], [2745, 915, 30, 30]], land: { forest: 0.3, meadow: 0.44, grass: ["HILL_D", "SAND_D", 0.5], scree: ["ROCK_M", "SAND_D", 0.35], relief: 0.52 } },
   // Hoher Kamm: Schieferplatten, eisenfarbene Adern, letzter Schnee
-  { shapes: [[2630, 860, 26, 110], [2634, 985, 26, 40]], land: { facet: 0.75, strata: 0.1, rough: 1, snow: 0.93, vein: ["ROCK_D", "EARTH", 0.35], veins: 0.08 } },
+  { shapes: [[2630, 860, 26, 110], [2634, 985, 26, 40]], land: { facet: 0.75, strata: 0.1, rough: 1.25, snow: 0.89, vein: ["ROCK_D", "EARTH", 0.35], veins: 0.08 } },
   // Rerir: grauer Fels, Schnee bis in die Rinnen, Matten am Fuß
   { shapes: [[2624, 664, 34, 34]], land: { rock: ["ROCK_L", "ROCK_M", 0.3], facet: 0.75, snow: 0.72, meadow: 0.3, forest: 0.4 } },
   // Südkamm: höher als der Rest des Südstücks, heller Granit
@@ -30,7 +30,7 @@ export const ZONES = [
   // Südende: die Berge versinken im Wald von Harlindon
   { shapes: [[2640, 1300, 70, 60], [2745, 1345, 70, 50], [2620, 1225, 34, 60]], land: { forest: 1, meadow: 0.52, relief: 0.46, rough: 0.7, facet: 0.35, snow: 1 } },
   // Niedrige Hügelkette nach Osten: nur noch Wellen im Gras
-  { shapes: [[2850, 1225, 110, 60]], land: { relief: 0.36, rough: 0.45, facet: 0.05, meadow: 0.44, forest: 0.12, snow: 1, grass: ["HILL_D", "ROCK_M", 0.6], wood: ["PINE_M", "ROCK_D", 0.45], rock: ["ROCK_M", "HILL_D", 0.3], scree: ["ROCK_M", "HILL_D", 0.5] } },
+  { shapes: [[2850, 1225, 110, 60]], land: { relief: 0.36, rough: 0.45, facet: 0.05, meadow: 0.44, forest: 0.12, snow: 1, grass: ["HILL_D", "ROCK_M", 0.25], wood: ["PINE_M", "ROCK_D", 0.45], rock: ["ROCK_M", "HILL_D", 0.5], scree: ["HILL_D", "ROCK_M", 0.35] } },
 ];
 
 /** Berge mit eigenem Namen. */
@@ -50,7 +50,7 @@ export const TERRAIN = [
   { kind: "hoch", at: [2615, 800], r: [110, 260], k: 0.68 },
   { kind: "hoch", at: [2715, 605], r: [140, 48], k: 0.78 },
   { kind: "hoch", at: [2690, 1230], r: [110, 150], k: 0.78 },
-  { kind: "hoch", at: [2850, 1225], r: [100, 60], k: 0.8 },
+  { kind: "hoch", at: [2850, 1225], r: [100, 60], k: 0.95 },
   // Turmberge und die Höhen am Evendim: nur sanfte Wellen um die Quellen
   { kind: "hoch", at: [2803, 1068], r: [28, 44], k: 0.45 },
   { kind: "hoch", at: [2896, 808], r: [24, 24], k: 0.45 },
@@ -64,7 +64,8 @@ export const TERRAIN = [
   { kind: "spitze", at: [2634, 822], r: 20, h: 13, e: 1.1 },
   { kind: "spitze", at: [2644, 866], r: 24, h: 17, e: 1.2 },    // Nordschulter des Dolmed
   { kind: "spitze", at: [2621, 904], r: 38, h: 23.5, e: 1.25 },      // Dolmed: höchster Berg, zwischen Belegost und Nogrod
-  { kind: "spitze", at: [2630, 950], r: 20, h: 13, e: 1 },
+  { kind: "spitze", at: [2620, 940], r: 17, h: 12, e: 1.2 },
+  { kind: "spitze", at: [2637, 960], r: 19, h: 13.5, e: 1.1 },
   { kind: "spitze", at: [2642, 1000], r: 26, h: 17, e: 1.25 },  // über Nogrod
   { kind: "spitze", at: [2604, 1008], r: 18, h: 11, e: 0.95 },
   { kind: "spitze", at: [2722, 1134], r: 22, h: 14, e: 1.05 },  // erster Berg südlich des Golfs
@@ -86,10 +87,14 @@ export const TERRAIN = [
   { kind: "grat", w: 9, pts: [[2620, 884, 5], [2624, 868, 6], [2632, 850, 4], [2634, 836, 2]] }, // Sattel hinter dem Dolmed
   { kind: "grat", w: 8, pts: [[2624, 886, 4], [2632, 876, 6], [2642, 868, 4]] },
 
+  { kind: "grat", w: 6, pts: [[2606, 1030, 2], [2604, 1044, 3], [2608, 1054, 5], [2616, 1054, 2]] }, // Bruchkante über dem Golf
+
+  { kind: "grat", w: 10, pts: [[2770, 1230, 1], [2800, 1222, 2.5], [2836, 1230, 3.5], [2868, 1222, 2]] }, // Rückgrat der Hügelkette nach Osten
+
   // ---- Pässe
   { kind: "tal", w: 6, pts: [[2590, 794, 2], [2612, 793, 7], [2632, 797, 6], [2650, 803, 2]] }, // Zwergenstraße
-  { kind: "tal", w: 5, pts: [[2604, 926, 2], [2622, 930, 6], [2642, 931, 4]] },
-  { kind: "tal", w: 5, pts: [[2606, 966, 2], [2628, 972, 5], [2646, 968, 3]] },
+  { kind: "tal", w: 5, pts: [[2604, 926, 2], [2624, 925, 6], [2642, 931, 4]] },
+  { kind: "tal", w: 5, pts: [[2606, 968, 2], [2630, 978, 5], [2650, 976, 3]] },
   { kind: "tal", w: 6, pts: [[2698, 1174, 2], [2712, 1172, 6], [2722, 1172, 2]] },
 
   // ---- Talschlüsse: Hänge um Quellen, die sonst in der Ebene lägen
@@ -111,9 +116,9 @@ export const TERRAIN = [
   { kind: "grat", w: 7, pts: [[2790, 1093, 1.8], [2800, 1089, 2], [2806, 1080, 1.4]] },
 
   // ---- Kare und Ebene
-  { kind: "kar", at: [2597, 763], r: 9, h: 6 },   // Stiller Bergsee
+  { kind: "kar", at: [2598, 784], r: 8, h: 5 },   // Stiller Bergsee, aus ihm kommt der Bach bei 2597/797
   { kind: "kar", at: [2706, 624], r: 11, h: 6 },  // Letzter Gletscher
-  { kind: "kar", at: [2668, 1247], r: 8, h: 4 },
+  { kind: "kar", at: [2668, 1247], r: 8, h: 3 },
   { kind: "frei", at: [2744, 918], r: [30, 26] }, // einzelner Buckel am Lhûn, gehört nicht zur Kette
 ];
 

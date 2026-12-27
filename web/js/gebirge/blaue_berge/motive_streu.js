@@ -10,16 +10,14 @@ function schuttzunge(p) { // Steinschlag, bergab breiter und gröber
   p.group(); p.add(0, T.STONE, chaikin([[-1, -4.6], [0.4, -4.4], [2.8, 0.2], [0.4, 1], [-2.6, 0.4]], 1), HAUCH);
   bloecke(p, -0.4, -2.6, 0.9, 1.6, 5, 0.4); bloecke(p, 0.2, 0, 2.8, 0.8, 8, 0.75);
 }
-function rippe(p) { // schräge, gebrochene Felsbank, die aus dem Hang schaut
-  const s = p.rng() < 0.5 ? -1 : 1, n = 2 + Math.floor(p.rng() * 2);
+function rippe(p) { // gebrochene Felsbank in der Farbe des Hangs, nur die Oberkante schaut heraus
+  const s = p.rng() < 0.5 ? -1 : 1, n = 3 + Math.floor(p.rng() * 2), hell = T.ROCK_D, dunkel = T.SHADOW, licht = T.ROCK_M;
   p.group();
   for (let i = 0; i < n; i++) {
-    const x = (i - n / 2 + 0.5) * 2.1 + (p.rng() - 0.5), y = (p.rng() - 0.5) * 0.9, w = 1.2 + p.rng() * 0.9, h = 1.1 + p.rng() * 1.5, g = () => (p.rng() - 0.5) * 0.4, f = fx({ foot: { y: y + 0.7, len: 1.7 } });
-    const r = [[-w, 0.7], [-w * 0.85 + g(), -h * 0.35], [-w * 0.3 + g(), -h * 0.6], [w * 0.1 + g(), -h], [w * 0.55, -h * 0.88 + g()], [w * 0.7 + g(), -h * 0.4], [w * 1.15, 0.7]].map(([a, b]) => [x + a * s, y + b]);
-    p.add(i * 4, T.INK, offset(r, 0.05), fx({ foot: { y: y + 0.6, len: 2.2 }, a: 0.55 })); p.add(i * 4 + 1, T.STONE, r, f); p.add(i * 4 + 2, T.SNOW_S, r, fx({ foot: { y: y + 0.6, len: 1.6 }, a: 0.5 }));
-    const q = r.slice().sort((a, b) => a[0] - b[0]), rechts = q.slice(-3), spitze = r[3];
-    p.add(i * 4 + 3, T.ROCK_D, [spitze, ...rechts.sort((a, b) => a[1] - b[1]), [spitze[0] + 0.2, y + 0.5]], fx({ foot: { y: y + 0.7, len: 1.7 }, a: 0.6 }));
-    line(p, i * 4 + 3, T.HATCH, [[x - w * 0.4 * s, y - h * 0.45], [x - w * 0.15 * s, y - h * 0.1], [x - w * 0.3 * s, y + 0.3]], 0.13, 0.04);
+    const x = (i - n / 2 + 0.5) * 1.9 + (p.rng() - 0.5) * 0.6, y = (i - n / 2) * 0.45 * s + (p.rng() - 0.5) * 0.4, w = 1 + p.rng() * 0.6, h = 0.6 + p.rng() * 0.7;
+    const r = [[x - w, y + 0.7], [x - w * 0.9, y - h * 0.5], [x - w * 0.2, y - h], [x + w * 0.7, y - h * 0.85], [x + w, y - h * 0.2], [x + w * 1.1, y + 0.7]];
+    p.add(i * 4, T.INK, offset(r, 0.05), fx({ foot: { y: y + 0.6, len: 1.4 }, a: 0.4 })); p.add(i * 4 + 1, hell, r, fx({ foot: { y: y + 0.7, len: 1.2 }, a: 0.75 }));
+    p.add(i * 4 + 2, licht, [r[1], r[2], r[3], [x + w * 0.4, y - h * 0.5], [x - w * 0.5, y - h * 0.2]], HALB); p.add(i * 4 + 3, dunkel, [r[3], r[4], r[5], [x + w * 0.3, y + 0.6], [x + w * 0.4, y - h * 0.4]], fx({ foot: { y: y + 0.7, len: 1.2 }, a: 0.7 }));
   }
 }
 function heide(p) { // flache Polster, verblüht an den Rändern
@@ -34,13 +32,10 @@ function wollgras(p) { // Moor im Kar
   p.group(); p.add(0, T.WATER, chaikin(blob(0, 0.2, 2, 0.5, 10, p.rng, 0.2), 1), fx({ feather: 0.35, a: 0.7 }));
   for (let i = 0; i < 9; i++) { const x = -2.2 + p.rng() * 4.4, y = 0.1 + p.rng() * 0.6, h = 1.1 + p.rng() * 0.9; line(p, 1, T.HILL_D, [[x, y], [x + 0.25, y - h]], 0.13, 0.05); if (i % 2) p.add(2, T.WHITE, oval(x + 0.32, y - h - 0.05, 0.22, 0.17, 7)); }
 }
-function schneerest(p) { // Firnflecken in den Mulden, schräg zum Hang, Rand vom Schmelzen zerfressen
-  p.group();
-  const s = p.rng() < 0.5 ? -1 : 1, n = 2 + Math.floor(p.rng() * 3);
-  for (let i = 0; i < n; i++) {
-    const x = (p.rng() - 0.5) * 3.6, y = (p.rng() - 0.5) * 1.8, w = (i ? 0.6 : 1.5) + p.rng() * 0.7;
-    p.add(0, T.SNOW, chaikin(blob(0, 0, w, w * (0.3 + p.rng() * 0.25), 11, p.rng, 0.45), 1).map(([a, b]) => [x + a, y + b + a * 0.45 * s]), fx({ feather: 0.45, a: 0.8 }));
-  }
+function geroell(p) { // Kiesbank am Bach: vom Wasser gerundet und nach Größe sortiert, ein Büschel Gras dahinter
+  p.group(); p.add(0, T.STONE_L, chaikin(blob(0, 0, 2.8, 0.7, 12, p.rng, 0.25), 1), HAUCH);
+  for (let i = 0; i < 13; i++) { const x = -2.6 + p.rng() * 5.2, y = (p.rng() - 0.5) * 1, r = 0.16 + (x + 2.6) * 0.045 + p.rng() * 0.1; p.add(1, T.SHADOW, oval(x + r * 0.4, y + r * 0.3, r, r * 0.4, 7)); p.add(2, i % 3 ? T.STONE : T.WHITE_D, oval(x, y, r, r * 0.62, 7)); }
+  for (let i = 0; i < 5; i++) { const x = -2.4 + p.rng() * 1.6; line(p, 3, T.HILL_D, [[x, -0.4], [x + 0.2, -1.4 - p.rng() * 0.5]], 0.12, 0.04); }
 }
 function platten(p) { // zersprungene Schieferplatten, wild durcheinander
   p.group();
@@ -61,8 +56,8 @@ const S = (kurz, stage, every, scale, half, up, shapes, draw, mehr = {}) => ({ i
 export const SCATTER = [
   S("windkiefer", 3, 14, 0.6, 5, 7, [...WEST, ...SUEDWEST], (p) => windkiefer(p, -1, 0.1, 5 + p.rng() * 1.6)),
   S("schuttzunge", 3, 16, 0.65, 3.4, 5, [...NORD, ...SUED, [2735, 612, 90, 34]], schuttzunge),
-  S("rippe", 4, 14, 0.6, 5.2, 3.2, [...NORD, ...SUED, ...SUEDWEST], rippe),
-  S("schneerest", 4, 13, 0.6, 3.8, 2.6, [[2735, 612, 95, 36], [2600, 672, 34, 14]], schneerest, { flat: true }),
+  S("rippe", 4, 17, 0.6, 5.2, 3.2, [...NORD, ...SUED, ...SUEDWEST], rippe),
+  S("geroell", 5, 6, 0.5, 3, 2, [[2657, 961, 8, 4], [2664, 936, 8, 6], [2676, 861, 8, 7], [2602, 985, 8, 5], [2590, 926, 8, 5], [2589, 808, 8, 8], [2640, 1246, 4, 9], [2706, 1318, 6, 9], [2692, 1176, 9, 4], [2736, 1180, 9, 4], [2732, 652, 5, 12]], geroell, { flat: true }),
   S("heide", 4, 11, 0.6, 3.6, 1.4, [[2672, 850, 26, 150], [2672, 1000, 22, 26]], heide),
   S("wollgras", 5, 6, 0.5, 2.6, 2.4, [[2576, 722, 20, 12], [2600, 768, 14, 12], [2636, 1215, 16, 12]], wollgras),
   S("platten", 5, 7, 0.5, 2.4, 2, [[2630, 860, 24, 60], [2634, 985, 22, 36], [2612, 1050, 24, 14], [2690, 1215, 22, 40]], platten),
