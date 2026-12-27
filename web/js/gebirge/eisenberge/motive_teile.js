@@ -8,29 +8,31 @@ import { line, oval, rect, shape } from "../../hires_kit.js";
 
 const ROST = fx({ feather: 0.35, a: 0.62 }), WEICH = fx({ soft: true, a: 0.6 });
 
+/** Steinfarben [hell, mittel, dunkel]. Die ROCK-Töne färbt die Gegend hier leuchtend orange, STONE und ASH bleiben beim Grau des Hangs. */
+const STEIN = [T.STONE_L, T.STONE, T.ASH];
+export const fels = () => STEIN;
+
 /**
- * Gebrochene Felswand hinter einem Bau: unregelmäßiger Grat, Rippen mit Licht links und Schatten rechts. Unten und
- * seitlich läuft sie ins Gelände aus. w halbe Breite, h Höhe, top Lage des höchsten Punkts (-1 bis 1).
+ * Anschnitt: Hier ist der vorhandene Hang aufgehauen, ein eigener Berg ist es nicht. Schmale gebrochene Schattenkante um
+ * den Bau, links oben ein Rest Licht, Klüfte bergauf, Schutt an beiden Füßen. w halbe Breite, h Höhe des Baus.
  */
-const WAND = {}, GLANZ = {};
-export function wand(p, x, y, w, h, top = -0.15, ton = [T.ROCK_L, T.ROCK_M, T.ROCK_D]) {
+const KANTE = {}, KLUFT = fx({ feather: 0.25, a: 0.5 }), SCHEIN = fx({ feather: 0.35, a: 0.6 });
+export function nische(p, x, y, w, h, schutt = 5) {
   p.group();
-  const f = (WAND[`${y}/${h}`] ??= fx({ feather: 0.9, a: 0.94, foot: { y: y + h * 0.1, len: h * 0.42 } })), n = 9, grat = [];
-  const hell = (GLANZ[`${y}/${h}`] ??= fx({ feather: 0.7, a: 0.42, foot: { y: y + h * 0.1, len: h * 0.42 } }));
+  const f = (KANTE[`${y}/${h}`] ??= fx({ feather: 0.7, a: 0.62, foot: { y: y + h * 0.04, len: h * 0.5 } })), [hell, , dunkel] = fels(p), n = 11, rand = [];
   for (let i = 0; i <= n; i++) {
-    const u = -1 + (2 * i) / n + (i && i < n ? (p.rng() - 0.5) * 0.13 : 0), k = u < top ? (u + 1) / (top + 1) : (1 - u) / (1 - top);
-    grat.push([x + u * w, y - h * (0.08 + 0.92 * Math.max(0, k) ** 0.8 * (i % 2 ? 0.76 + p.rng() * 0.14 : 0.94 + p.rng() * 0.1))]);
+    const u = -1 + (2 * i) / n, k = Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 3.2));
+    rand.push([x + u * w * (1.1 + p.rng() * 0.12), y - h * k * (1.03 + p.rng() * 0.14)]);
   }
-  p.add(0, ton[1], [[x - w * 1.02, y + h * 0.1], ...grat, [x + w * 1.02, y + h * 0.1]], f);
-  for (let i = 1; i < n; i++) { // Rippe: links ein heller Streif, rechts die Schattenrinne
-    const [a, b] = grat[i], l = y - b, dx = (a - x) * 0.16, e = w / n, hoch = i % 2 === 0;
-    const mx = a + dx * 0.5 + (p.rng() - 0.5) * e * 0.5, ex = a + dx + (p.rng() - 0.5) * e * 0.6;
-    if (hoch) p.add(1, ton[0], [[a, b], [mx - e * 0.1, b + l * 0.4], [ex - e * 0.2, b + l * 0.82], [ex - e * 0.95, b + l * 0.7], [a - e * 0.8, b + l * 0.34]], hell);
-    p.add(2, ton[2], [[a, b + (hoch ? 0 : l * 0.1)], [a + e * 0.65, b + l * 0.3], [ex + e * (0.5 + p.rng() * 0.4), b + l * 0.86], [ex, b + l * 0.95], [mx, b + l * 0.45]], f);
-    line(p, 3, T.HATCH, [[a, b + l * 0.05], [mx, b + l * 0.42], [ex, b + l * (0.6 + p.rng() * 0.3)]], 0.22, 0.06, f);
-  }
-  line(p, 4, T.INK, grat.slice(1, -1), 0.13, 0.1, f);
+  p.add(0, dunkel, [[x - w * 1.16, y + h * 0.04], ...rand, [x + w * 1.16, y + h * 0.04]], f);
+  line(p, 1, hell, rand.slice(1, 7).map(([a, b]) => [a - 0.15, b - 0.12]), 0.2, 0.05, SCHEIN);
+  for (let i = 2; i < n - 1; i += 1 + Math.floor(p.rng() * 2)) { const [a, b] = rand[i], l = h * (0.08 + p.rng() * 0.16); line(p, 1, T.HATCH, [[a, b], [a + (a - x) * 0.05 + (p.rng() - 0.5) * 0.5, b - l * 0.6], [a + (a - x) * 0.1, b - l]], 0.16, 0.03, KLUFT); }
+  p.group();
+  for (let i = 0; i < schutt; i++) { const s = i % 2 ? 1 : -1, q = 0.45 + p.rng() * 0.75; stein(p, i * 3, x + s * w * (1.02 + p.rng() * 0.26), y + 0.1 + p.rng() * 0.7, q, q * 0.68); }
 }
+/** Staub der Berge auf behauenem Stein: ein Hauch Rost, damit der Bau nicht heller und grauer dasteht als der Hang. */
+const STAUB = fx({ feather: 0.3, a: 0.2 });
+export const staub = (p, ring, ton = T.ROOF_R) => { p.group(); p.add(0, ton, ring, STAUB); };
 const RAUCH = [0.5, 0.42, 0.34, 0.26, 0.2, 0.14].map((a) => fx({ soft: true, a }));
 /** Rauchfahne, die nach rechts wegzieht und sich auflöst. */
 export function rauch(p, x, y, g = 1) {
@@ -161,7 +163,7 @@ export function kiefer(p, x, y, h, o = {}) {
 
 /** Kantiger Steinblock im Gelände, vorne vom Boden verschluckt. */
 const FUSS = {};
-export function stein(p, l, x, y, w, h, ton = [T.ROCK_L, T.ROCK_M, T.ROCK_D]) {
+export function stein(p, l, x, y, w, h, ton = fels(p)) {
   const j = () => (p.rng() - 0.5) * 0.16, at = (a, b) => [x + (a + j()) * w, y - (b + j() * 0.7) * h], f = (FUSS[`${Math.round(y * 5)}/${Math.round(h * 5)}`] ??= fx({ foot: { y: y + h * 0.12, len: h * 0.5 } }));
   const a = at(-0.5, 0), b = at(-0.42, 0.62), c = at(-0.08, 1), d = at(0.3, 0.86), e = at(0.5, 0.2), g = [x + 0.48 * w, y + h * 0.1], k = [x - 0.44 * w, y + h * 0.1], m = at(0.08, 0.52);
   p.add(l, T.INK, [a, b, c, d, e, g, k].map(([u, v]) => [x + (u - x) * 1.06, y - h * 0.45 + (v - y + h * 0.45) * 1.07]), f);
