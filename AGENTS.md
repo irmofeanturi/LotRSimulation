@@ -23,6 +23,8 @@ An der Web-Karte arbeiten mehrere Modelle gleichzeitig, jedes in einem Paket mit
 
 Seit v3.7.0 läuft zusätzlich der **Nahbereich**: vier Sitzungen, je Gegend eine, für Zoom 11× bis 24×. Wer einen Auftrag aus `nah/` hat, hält sich an `nah/A-261226-Regeln für den Nahbereich.md` und committet auf `nah/<bereich>`.
 
+Seit v3.8.0 haben die **Gebirge** ein echtes Gelände. Sieben Sitzungen gestalten je ein Gebirge. Wer einen Auftrag aus `gebirge/` hat, hält sich an `gebirge/A-261227-Regeln für die Gebirge.md` und committet auf `gebirge/<ordner>`.
+
 Wer was gebaut hat, zeigt `/modelle.html` auf dem Kartenserver des Hauptordners. Die Seite liest die Tabelle „Wer“ im Protokoll, die Commits und „Gebaut von“ im Changelog. Im Feld „Gebaut von“ stehen im ersten Satz nur die Modelle, die gebaut haben. Plan, Review und Analyse kommen in eigene Sätze dahinter.
 
 ## Stil

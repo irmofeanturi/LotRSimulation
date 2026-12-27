@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.8.0 (2026-12-27) Echte Bergzüge und Täler
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Gebirge sollen echte Bergzüge und Täler zeigen und nicht gezeichnet wirken, im Sinne Tolkiens und seiner Karten. Der eigene Stil je Gebirge bleibt, dazu mehr Abwechslung. Sieben Sitzungen übernehmen je ein Gebirge.
+- **Warum:** Gebirge bestanden aus vielen einzeln gezeichneten Bergen. Aus der Nähe wirkten sie wie aufgestellt, Kämme und Täler fehlten.
+- **Änderung:**
+  - Neues Gelände (`relief_layer.js`): Kämme, Seitengrate, Täler und Rinnen aus dem Höhenmodell der Kartendaten, Licht von links oben, dunkle Schattenseite wie auf den Buchkarten, dazu feine Tuschestriche. Fels, Schutt, Matten, Wald und Schnee richten sich nach Höhe und Steilheit. Gilt in Papier, Farbe und Nacht.
+  - Export `tools/web_export/export_relief.py` schreibt `relief.bin` und `rock.bin`, Teil von `build_all.py`.
+  - Ein Ordner je Gebirge in `gebirge/` mit Umriss, Gestein, Teilstücken, geformtem Gelände, eigenen Gipfeln und Motiven (`web/js/gebirge/README.md`). Formen und Umrisse aus `hires_mountains.js` und `ranges.js` sind dorthin umgezogen.
+  - Wald, Hügel und Felder stehen nicht mehr im hohen Fels, Trampelpfade weichen ihm aus (`hires_worker.js`).
+  - Regeln, Aufträge und Protokolle in `gebirge/`, eigene Ordner und Prüfung über `tools/pakete.py`, Schaukasten je Gebirge.
+- **Entfernt oder reduziert:** Die namenlosen gezeichneten Berge erscheinen nicht mehr, wenn das Gelände geladen ist. Benannte Berge bleiben. Dadurch rund 71 000 statt 93 000 Objekte.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` bestanden. `leistung.py` zusammen mit den anderen Tests zu langsam (Schieben 10,45 ms), allein bestanden (7,84 ms, Zoomen 12,20 ms). Web-Karte im eingebauten Browser rund 60 Bilder je Sekunde bei 5- und 16-fach im Nebelgebirge. Angesehen bei 0,75- bis 23-fach: Nebelgebirge, Weißes Gebirge, Mordor, Graue Berge, Eisenberge, Blaue Berge, Emyn Muil, in Farbe, teils in Papier und Nacht.
+- **Offen:** Benannte Berge stehen noch als Zeichnung auf dem Gelände, Emyn Muil und Eisenberge wirken flach. Das übernehmen die sieben Sitzungen. Ab etwa 20-fach wird der Fels abstrakt. Wer ältere Kartendaten hat, braucht einmal `export_relief.py`, sonst bleiben die Berge gezeichnet (dieser Rückfall ist nicht getestet). iPhone, iPad und Safari nicht geprüft, `relief.bin` ist 29 MB groß (übertragen etwa 7 MB).
+
 ## v3.7.0 (2026-12-26) Zoom bis 24-fach, Stufe für Nahaufnahmen
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

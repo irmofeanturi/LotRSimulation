@@ -27,6 +27,7 @@
 import { AREAS } from "./js/areas/list.js";
 import { AREA_PLACES, belongs, DETAILS, NEAR_PLACES, NEAR_SMALL, PLACES_BY, SCATTER, smallOf } from "./js/areas/index.js";
 import { PACKS } from "./js/pakete/list.js";
+import { RANGE_LIST } from "./js/gebirge/list.js";
 import { checkArea, checkCover } from "./js/areas/check.js";
 import { drawDetail, loadGround, STAGE_ZOOM } from "./js/hires_details.js";
 import { drawPlace, isPlace, placeBox } from "./js/hires_places.js";
@@ -36,7 +37,7 @@ import { loadRegions, paletteRow, rowAt, rowCount } from "./js/regions.js";
 const query = new URLSearchParams(location.search), area = query.get("area") || AREAS[0].id;
 const onlyNew = query.has("neu") && Boolean(NEAR_PLACES[area]); // nur Karten aus nah.js, geprüft wird immer alles
 const nav = document.getElementById("nav"), grid = document.getElementById("grid"), report = document.getElementById("report");
-for (const a of [...AREAS, ...PACKS]) {
+for (const a of [...AREAS, ...PACKS, ...RANGE_LIST]) {
   const link = Object.assign(document.createElement("a"), { href: `?area=${a.id}`, textContent: PACKS.includes(a) ? `Paket ${a.name_de}` : `${a.nr} ${a.name_de}` });
   if (a.id === area) link.setAttribute("aria-current", "page");
   nav.append(link);
@@ -102,7 +103,7 @@ try {
     const [x, y] = d.shapes ? d.shapes[0] : [d.x, d.y];
     card(d.name_de || d.id, [d.text_de || "Streu-Element", `ab ${STAGE_ZOOM[d.stage - 1]}×, ${d.source || "ohne Info-Karte"}`], drawDetail(d, seed(d), 1), [-d.half, -d.up, d.half, d.down ?? 0], rowAt(x, y));
   }
-  const own = (onlyNew ? NEAR_PLACES : PLACES_BY)[area];
+  const own = (onlyNew ? NEAR_PLACES : PLACES_BY)[area] ?? {};
   for (const [kind, draw] of onlyNew ? NEAR_SMALL[area] : smallOf(area)) for (const n of [1, 2, 3]) {
     card(`${kind}, Beispiel ${n}`, ["Eigene Fassung des Bereichs"], drawDetail({ draw }, n * 7919), [-20, -16, 20, 12], 0);
   }

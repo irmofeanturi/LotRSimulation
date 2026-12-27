@@ -38,6 +38,7 @@ import { placeLabels } from "./hires_labels.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
+import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
 const BRIDGE_SORT = 7000; // Brücken liegen über den Wegen (hires_roads.js), beides über Feldern
@@ -57,6 +58,12 @@ const EXTRA_MOUNTAINS = [
 const mountainFeature = ([x, foot, tall], i) => {
   const scale = tall / 34.2, y = foot - 38 * scale * MTN_FOOT;
   return { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(x, y) }, properties: { sprite: `mtn_mordor_${(i * 3) % 8}`, cat: "mountain", tier: 1, min_zoom_k: 0.75, max_zoom_k: 12, scale, priority: 64, sort_key: 20000 + Math.round(foot) } };
+};
+/** Eigene Gipfel der Gebirge (PEAKS): [x, Fuß, Höhe, Sprite]. Sie bleiben immer stehen. */
+const peakFeature = ([x, foot, tall, sprite = "mtn_sharp_0"]) => {
+  const f = mountainFeature([x, foot, tall], 0);
+  Object.assign(f.properties, { sprite, keep: true });
+  return f;
 };
 /** Höhenzüge, die einen Namen tragen, im Mod aber flach sind: [x, y, Maßstab] in Daten-Pixeln. */
 const EXTRA_HILLS = [
@@ -86,6 +93,7 @@ const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächst
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
+let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal?
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let looks = [];         // Vertreter für die Übersichts-Bilder
@@ -103,8 +111,9 @@ function toBlobUrl(features) {
 }
 
 async function init(origin, peaks, names) {
-  const [, ground, dims, roads, water, ...files] = await Promise.all([
+  const [, heights, ground, dims, roads, water, ...files] = await Promise.all([
     loadRegions(),
+    loadRock(`${origin}/data/rock.bin`),
     loadGround(`${origin}/data/ground.bin`),
     getJSON(`${origin}/sprites/papier/sprite@2x.json`), // Maße sind in allen Stilen gleich
     getJSON(`${origin}/data/roads.geojson`),
@@ -112,6 +121,7 @@ async function init(origin, peaks, names) {
     getJSON(`${origin}/data/symbols.geojson`),
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
+  rockHeight = heights;
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water) {
     brook = brookMask(water.features);
@@ -125,7 +135,7 @@ async function init(origin, peaks, names) {
   const heroes = {}; // Platz für die Schrift über und unter den großen Bergen
   const cleared = clearedBy(DETAILS);
   const gone = new Set();
-  files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...EXTRA_HILLS.map(hillFeature));
+  files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature));
   const all = files.flatMap((gj) => gj.features);
   const crowds = crowding(all);
   const settled = movedPlaces(all); // Orte, die ans Ufer gerückt sind
@@ -183,6 +193,7 @@ async function init(origin, peaks, names) {
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   const extents = { ...placeExtents(places), ...heroes };
   postMessage({ type: "places", url: toBlobUrl([...placeHits(places), ...detailHits(DETAILS)]), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames });
+  if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
   const ways = readRoads(roads.features);
@@ -191,7 +202,7 @@ async function init(origin, peaks, names) {
     const taken = occupied(objects, places), strewn = scatterObjects(SCATTER, ground, taken, occupied(objects.filter((o) => !/tree/.test(o.sprite)), places));
     const streu = strewn.filter(belongs([...objects, ...strewn], ways));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
-    const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0) && !taken(x, y, r) && !crowded(x, y, r);
+    const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0 && !(rockHeight?.(Math.round(x + d), Math.round(y)) > TREE_LINE * 0.7)) && !taken(x, y, r) && !crowded(x, y, r);
     const young = growForest(objects, free).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
     if (water) { drain(young); drain(streu); }
     objects.push(...young, ...streu);
@@ -219,7 +230,7 @@ async function init(origin, peaks, names) {
   }
   for (const o of objects) o.row = rowAt(o.x, o.y);
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
-  for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5)), ground)) {
+  for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
     o.row = rowAt(o.x, o.y);
     const k = cellKey(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
     if (!grid.has(k)) grid.set(k, []);
@@ -327,6 +338,50 @@ function movedPlaces(features) {
     const [dx, dy] = shoreShift(f.properties.name_en), [x, y] = lngLatToData(...f.geometry.coordinates);
     return dx || dy ? [{ x, y, dx, dy, box: placeBox(f.properties, x + dx, y + dy).map((v, i) => v + (i < 2 ? -6 : 6)) }] : [];
   });
+}
+
+/** Höhe über dem Talboden, wo Gebirge ist (0 bis 1), sonst 0. Aus tools/web_export/export_relief.py. Fehlt sie, bleiben die gezeichneten Berge. */
+async function loadRock(url) {
+  const res = await fetch(url);
+  if (!res.ok) { console.warn("[hires_worker] rock.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_relief.py"); return null; }
+  const a = new Uint8Array(await res.arrayBuffer());
+  return (x, y) => (x < 0 || y < 0 || x >= 8192 || y >= 5632 ? 0 : a[(y >> 2) * 2048 + (x >> 2)] / 255);
+}
+
+const TREE_LINE = 0.3; // darüber wächst kein Baum
+/** Auf den Hängen: kein Wald über der Baumgrenze, keine Hügel, Felder und Sümpfe im Fels. */
+function clearSlopes(objects, gone) {
+  let n = 0;
+  for (const o of objects) {
+    const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
+    const off = (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
+    if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
+  }
+  objects.length = n;
+}
+
+/**
+ * Das Gelände (relief_layer.js) zeigt Kämme und Täler. Gezeichnete Berge bleiben als Gipfel darauf: die größten zuerst,
+ * mit Abstand `gap` (Anteil ihrer Breite) aus dem Aussehen des Gebirges. Ohne `gap` steht dort nur das Gelände.
+ * Benannte Berge und PEAKS bleiben.
+ */
+function thinMountains(objects, gone) {
+  const list = objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite) && !o.big && !o.draw && !o.f?.properties.name_de && !o.f?.properties.keep), cells = new Map();
+  const out = new Set(objects.filter((o) => o.big && HEROES[o.sprite]?.hide)); // steht als Gelände da, siehe TERRAIN
+  for (const o of out) if (o.f) gone.add(o.f);
+  list.sort((a, b) => b.h - a.h || a.x - b.x);
+  for (const o of list) {
+    const gap = rangeAt(o.x, o.y, o.sprite).style.gap, cx = Math.floor(o.x / CELL), cy = Math.floor(o.y / CELL);
+    let free = gap !== undefined;
+    for (let i = -1; free && i <= 1; i++) for (let j = -1; free && j <= 1; j++) free = !(cells.get(cellKey(cx + i, cy + j)) || []).some((q) => Math.hypot(q.x - o.x, (q.y - o.y) * 1.5) < gap * (q.w + o.w) / 2);
+    if (!free) { out.add(o); if (o.f) gone.add(o.f); continue; }
+    const k = cellKey(cx, cy);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(o);
+  }
+  let n = 0;
+  for (const o of objects) if (!out.has(o)) objects[n++] = o;
+  objects.length = n;
 }
 
 /** Dichte Berge wachsen zusammen. Wer vor einem Ort steht, wird so niedrig, dass der Ort frei über ihm liegt. */
@@ -481,7 +536,7 @@ function cover() {
     for (const o of cell) {
       if (o.sprite !== "entdeckung") continue;
       const { seen, by } = visibility(o, near(o), eachPart);
-      const mountain = mountains.reduce((m, q) => Math.min(m, Math.hypot(q.x - o.x, q.y - o.y)), Infinity);
+      const mountain = rockHeight && [-8, 0, 8].some((dx) => [-8, 0, 8].some((dy) => rockHeight(Math.round(o.x + dx), Math.round(o.y + dy)) > 0)) ? 0 : mountains.reduce((m, q) => Math.min(m, Math.hypot(q.x - o.x, q.y - o.y)), Infinity);
       rows.push({ id: o.d.id, mountain, seen, by: by && (by.d?.id ?? by.props?.name_de ?? by.sprite), place: by?.props?.name_en });
     }
   }

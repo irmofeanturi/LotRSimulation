@@ -15,6 +15,7 @@ import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { FINE_GLSL, materials } from "./hires_fine.js";
 import { initGroundLayer } from "./ground_layer.js";
+import { initReliefLayer } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
@@ -470,6 +471,7 @@ export function initHiresLayer(map) {
 
   initPaperGrain(map);
   initGroundLayer(map);
+  initReliefLayer(map);
   initMoodLayer(map);
   loadRegions().then(() => {
     layer.palette = null;

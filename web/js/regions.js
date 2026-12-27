@@ -88,6 +88,12 @@ export function rowAt(x, y) {
   return a * SHADE.length + ((h >>> 16) % SHADE.length);
 }
 
+/** Farbzeile ohne Abstufung und ohne Zungen, für weiche Übergänge im Gelände der Gebirge. */
+export function rowNear(x, y) {
+  const first = nearest(placed, x, y, REACH)[0];
+  return (first ? regions.indexOf(first[1]) : 0) * SHADE.length + 1;
+}
+
 /** Farbtafel { Ton: CSS } einer Zeile. */
 export function paletteRow(style, row) {
   const base = PALETTES[style] || PALETTES.papier;

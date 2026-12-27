@@ -17,6 +17,13 @@ import * as eriadorNear from "./eriador/nah.js";
 import * as rhovanionNear from "./rhovanion/nah.js";
 import * as gondorNear from "./gondor/nah.js";
 import * as mordorNear from "./mordor/nah.js";
+import * as blaueBerge from "../gebirge/blaue_berge/motive.js";
+import * as weisseBerge from "../gebirge/weisse_berge/motive.js";
+import * as nebelgebirge from "../gebirge/nebelgebirge/motive.js";
+import * as norden from "../gebirge/norden/motive.js";
+import * as mordorBerge from "../gebirge/mordor/motive.js";
+import * as eisenberge from "../gebirge/eisenberge/motive.js";
+import * as rand from "../gebirge/rand/motive.js";
 import { areaAt } from "./list.js";
 
 const PLACE_FILES = { eriador, rhovanion, gondor, mordor };
@@ -26,6 +33,8 @@ const packs = Object.entries(PACK_FILES);
 /** Der Blick aus der Nähe: Neues und Verbessertes je Bereich, geht allem Älteren vor. Felder: README.md, Abschnitt „nah.js“. */
 const NEAR_FILES = { eriador: eriadorNear, rhovanion: rhovanionNear, gondor: gondorNear, mordor: mordorNear };
 const nears = Object.entries(NEAR_FILES);
+/** Motive der sieben Gebirge, pack ist gebirge-<id>. */
+const PEAK_FILES = Object.entries({ blaue_berge: blaueBerge, weisse_berge: weisseBerge, nebelgebirge, norden, mordor: mordorBerge, eisenberge, rand });
 
 /** Fehler zwischen den Paketen: unbekannte oder doppelt vergebene Motive. [{ pack, text }] */
 export const CONFLICTS = [];
@@ -70,6 +79,7 @@ for (const [area, m] of nears) {
 const merge = (key) => [
   ...older[key].filter((d) => !better.get(d.id)?.gone).map((d) => (better.has(d.id) ? { ...d, ...better.get(d.id), id: d.id, near: true } : d)),
   ...nears.flatMap(([area, m]) => m[key].map((d) => ({ ...d, area, near: true, n: numberOf(d.id) }))),
+  ...PEAK_FILES.flatMap(([id, m]) => m[key].map((d) => ({ ...d, pack: `gebirge-${id}`, area: areaAt(...(d.shapes?.[0] ?? [d.x, d.y])), near: true, n: numberOf(d.id) }))),
 ];
 export const DETAILS = merge("DETAILS");
 export const SCATTER = merge("SCATTER");
@@ -86,4 +96,4 @@ export const SMALL_BY_AREA = Object.fromEntries(Object.entries(PLACE_FILES).map(
 /** Gehört ein Motiv zu diesem Bereich oder Paket? */
 export const belongs = (d, scope) => d.area === scope || d.pack === scope;
 /** Namenlose Dörfer eines Bereichs oder Pakets: [[Sorte, Zeichnung]]. */
-export const smallOf = (scope) => (PACK_FILES[scope] ? Object.values(PACK_FILES[scope].SMALL).flatMap(Object.entries) : Object.entries(SMALL_BY_AREA[scope]));
+export const smallOf = (scope) => (PACK_FILES[scope] ? Object.values(PACK_FILES[scope].SMALL).flatMap(Object.entries) : Object.entries(SMALL_BY_AREA[scope] ?? {}));

@@ -4,8 +4,9 @@
   pakete.py start <name>     eigener Ordner und Branch, neben diesem Repo
   pakete.py pruefen <name>   nur eigene Dateien geändert? Protokoll ausgefüllt?
 
-Namen: szenen, bauwerke, landschaft, feinschliff, nah-eriador, nah-rhovanion, nah-gondor, nah-mordor.
-"alle" steht für die vier Pakete, "nah" für die vier Nahbereiche.
+Namen: szenen, bauwerke, landschaft, feinschliff, nah-eriador, nah-rhovanion, nah-gondor, nah-mordor,
+gebirge-blaue_berge, gebirge-weisse_berge, gebirge-nebelgebirge, gebirge-norden, gebirge-mordor, gebirge-eisenberge, gebirge-rand.
+"alle" steht für die vier Pakete, "nah" für die vier Nahbereiche, "gebirge" für die sieben Gebirge.
 """
 
 import argparse
@@ -21,6 +22,8 @@ PACKS = {"szenen": 1, "bauwerke": 2, "landschaft": 3, "feinschliff": 4}
 UNITS = {n: (f"paket/{n}", f"web/js/pakete/{n}/", f"pakete/{n}/", 8780 + nr, n) for n, nr in PACKS.items()}
 NEAR = {"eriador": 1, "rhovanion": 2, "gondor": 3, "mordor": 4}
 UNITS |= {f"nah-{n}": (f"nah/{n}", f"web/js/areas/{n}/", f"nah/{n}/", 8790 + nr, n) for n, nr in NEAR.items()}
+RANGES = ["blaue_berge", "weisse_berge", "nebelgebirge", "norden", "mordor", "eisenberge", "rand"]
+UNITS |= {f"gebirge-{n}": (f"gebirge/{n}", f"web/js/gebirge/{n}/", f"gebirge/{n}/", 8811 + i, f"gebirge-{n}") for i, n in enumerate(RANGES)}
 FORBIDDEN = re.compile(r"#[0-9a-fA-F]{6}\b|rgba?\(|Math\.random")
 
 
@@ -77,9 +80,9 @@ def check(pack):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("befehl", choices=["start", "pruefen"])
-    ap.add_argument("paket", choices=[*UNITS, "alle", "nah"])
+    ap.add_argument("paket", choices=[*UNITS, "alle", "nah", "gebirge"])
     a = ap.parse_args()
-    todo = list(PACKS) if a.paket == "alle" else [f"nah-{n}" for n in NEAR] if a.paket == "nah" else [a.paket]
+    todo = list(PACKS) if a.paket == "alle" else [f"nah-{n}" for n in NEAR] if a.paket == "nah" else [f"gebirge-{n}" for n in RANGES] if a.paket == "gebirge" else [a.paket]
     if a.befehl == "start":
         for pack in todo:
             start(pack)
