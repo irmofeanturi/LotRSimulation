@@ -2,7 +2,7 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { foliage } from "../../hires_fine.js";
-import { MAT, ROOF, clip, crag, house, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
+import { MAT, ROOF, clip, house, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { drum, fallenBlocks, mossy, oldColumn, oldWall, outcrop } from "../../hires_masonry.js";
 import { HAZE, PALE, SOFT, THIN, any, blades, board, fire, ground, person, r, shade, side, stone, tool, wicker } from "./nah_kit.js";
 
@@ -57,14 +57,6 @@ export function londDaer(p) {
   p.group(); for (const [x, y, h] of [[-3.8, 2.2, 2], [-5.6, 2.6, 1.6], [-7.6, 2.9, 1.9], [-9.8, 3, 1.1], [-2.2, 1.9, 1.3]]) { beam(p, 0, [[x, y], [x + r(p, -0.2, 0.2), y - h]], 0.34, 0.2, T.BARK_D); line(p, 3, T.FOAM, [[x - 0.5, y], [x + 0.6, y + 0.05]], 0.1, 0.04, THIN); }
   p.group(); for (const d of [0, 0.9]) beam(p, 0, [[0.4 + d, 1.7 + d * 0.5], [-3.6 + d, 2.4 + d * 0.5]], 0.34, 0.24, T.BARK_D); // Balken der Helling, ins Wasser geneigt
   foliage(p, 0, [[9.8, -1.6, 1.3, 1.1], [11, -0.6, 1, 0.8], [2.4, -1.2, 0.8, 0.7]], [T.LEAF_D, T.MOSS, T.LEAF_M, T.LEAF_D], p.rng); blades(p, -1, 11.8, 1.6, 44, 1.3, DRY); blades(p, 2, 11, -1.4, 18, 0.9, DRY);
-}
-/** Alter Zwergenstollen im Norden: niedriges Mundloch unter Schneewechten, zwei Spuren führen hinein. */
-export function dwarfMine(p) {
-  p.group(); p.add(0, T.SNOW_S, chaikin(blob(0.6, 0.6, 7, 1.4, 14, p.rng, 0.2), 1), SOFT);
-  bluff(p, [[-6.4, 1], [-5.4, -1.8], [-3.6, -3.4], [-1.4, -4.9], [1.2, -5.2], [3.2, -3.8], [5, -2.2], [6.4, 1]], 1, { tones: [T.ROCK_M, T.SNOW_S, T.ROCK_D], cut: 1.4, turf: false, fade: 0.3 });
-  p.group(); p.add(0, T.TOWER_D, [[-1.5, 1], [-1.4, -1.5], [-0.9, -2.1], [0.9, -2.1], [1.4, -1.5], [1.5, 1]]); for (const s of [-1, 1]) beam(p, 1, [[s * 1.4, 1], [s * 1.25, -1.9]], 0.32, 0.28, T.BARK); beam(p, 4, [[-1.7, -1.95], [1.75, -2.1]], 0.36, 0.34, T.BARK); beam(p, 1, [[-0.7, 1], [0.5, -1.7]], 0.22, 0.18, T.BARK_D); // eine Stütze ist gebrochen
-  p.group(); for (const [x, y, w, h] of [[-3.6, -3.3, 1.6, 0.5], [0, -5.1, 2.3, 0.6], [3.6, -3.4, 1.4, 0.5], [0.2, -2.35, 2, 0.34], [-5.2, -1.4, 0.9, 0.4]]) snow(p, x, y, w, h);
-  p.group(); p.add(0, T.SNOW, chaikin([[-6.8, 1.5], [-4.4, 0.3], [-1.9, 0.5], [-0.6, 1.1], [1.2, 0.8], [3.4, 0.2], [6.8, 1.5], [2, 2], [-3, 2]], 2), fx({ foot: { y: 2, len: 0.9 } })); p.add(1, T.SNOW_S, chaikin([[1.4, 1], [3.6, 0.6], [6, 1.4], [3, 1.7]], 1), SOFT); for (let i = 0; i < 9; i++) p.add(2, T.ROCK_M, oval(0.1 + i * 0.34 + (i % 2) * 0.1, 0.9 + i * 0.13 + (i % 2) * 0.12, 0.13, 0.07, 7), THIN); // Fußspuren
 }
 /** Letzte Brücke: drei große Bögen, Brüstung mit Fugen, die Fahrbahn vom langen Gebrauch hohl. Der Stein liegt nur an Glorfindels Tagen darauf. */
 export function lastBridge(p) {
@@ -143,13 +135,6 @@ export function hillTower(p) {
   oldWall(p, -3, 3.2, -0.6, [[0, 7.4], [0.14, 8.4], [0.3, 6.2], [0.44, 4], [0.6, 2.6], [0.76, 3.4], [0.9, 2.2], [1, 1.4]], { course: 0.6, moss: 0.4, arches: [[1.4, 1, 2]] }); oldWall(p, -3.4, -0.6, 0.5, [[0, 3.6], [0.3, 4.2], [0.6, 2], [1, 0.7]], { course: 0.6 }); oldWall(p, 1.8, 3.6, 0.5, [[0, 0.6], [0.5, 1.6], [1, 1]], { course: 0.6 });
   fallenBlocks(p, 2.6, 1.3, 3.4, 10); p.group(); line(p, 0, T.WHITE_D, [[0.6, 0.4], [0.8, -2], [0.6, -4.2]], 0.2, 0.06); foliage(p, 1, [[0.5, -3.6, 1, 1.2], [1.2, -2.6, 0.7, 0.7]], [T.LEAF_L, T.LEAF_M, T.LEAF_Y, T.LEAF_M], p.rng); blades(p, -6.6, 6.6, 1.7, 40, 1.1, DRY);
 }
-/** Gram-Berg: gedrungener, zerrissener Stock mit drei niedrigen Löchern, davor festgetretener Boden und altes Gebein. */
-export function mountGram(p) {
-  crag(p, -4.4, 0.4, 6, 8); crag(p, 5.2, 0.2, 5.6, 7); crag(p, 0.4, 1, 8, 12.6);
-  bluff(p, [[-8.4, 1.6], [-7, -1.2], [-4.4, -2.8], [-1, -3.6], [2.6, -3.2], [5.4, -2.2], [7.4, -0.8], [8.6, 1.6]], 1.8, { tones: [T.ROCK_D, T.ROCK_M, T.MORD_M], turf: false, cut: 1, fade: 0.3 });
-  for (const [x, y, w, h] of [[-3.8, 1.3, 1.3, 2.1], [0.6, 1.6, 1.8, 2.9], [4.8, 1.2, 1.1, 1.6]]) { p.group(); p.add(0, T.TOWER_D, chaikin([[x - w * 0.6, y], [x - w * 0.5, y - h * 0.7], [x - w * 0.1, y - h], [x + w * 0.4, y - h * 0.84], [x + w * 0.62, y - h * 0.3], [x + w * 0.6, y]], 1)); line(p, 1, T.ASH, [[x - w * 0.6, y - h * 0.5], [x - w * 0.2, y - h * 1.02], [x + w * 0.4, y - h * 0.9]], 0.16, 0.06, THIN); }
-  ground(p, 0.6, 2, 6, 0.8, T.ASH); p.group(); for (const [x, y] of [[-1.6, 2.1], [2.8, 2.2], [3.6, 1.8]]) line(p, 0, T.WHITE_D, [[x - 0.5, y], [x + 0.5, y - 0.14]], 0.13, 0.1); for (const x of [-2.4, 3.8]) { line(p, 0, T.BARK_D, [[x, 2], [x + 0.2, -0.6]], 0.2, 0.12); p.add(1, T.WHITE_D, oval(x + 0.2, -0.8, 0.28, 0.32, 9)); p.add(2, T.INK, oval(x + 0.1, -0.8, 0.07, 0.09, 6)); } fallenBlocks(p, -6.4, 2, 2, 5, { l: T.ROCK_M, m: T.ASH, d: T.ROCK_D, dd: T.MORD_M });
-}
 /** Trollspur: eine Kiefer mitsamt dem Wurzelteller aus dem Boden gerissen, das Loch daneben, zwei Fußstapfen so lang wie ein Mensch. */
 export function trollClub(p) {
   ground(p, -5.8, 0.4, 2.6, 0.8, T.EARTH); p.group(); p.add(0, T.BARK_D, chaikin(blob(-5.8, 0.4, 1.7, 0.45, 11, p.rng, 0.25), 1), THIN); blades(p, -8, -3.8, 1.1, 14, 0.8, DRY);
@@ -179,7 +164,7 @@ export function vornCliffs(p) {
 }
 /** Kohlengrube: Mundloch in einer Felsstufe, davor Halde, Karren und zwei Zwerge bei der Arbeit. */
 export function coalPit(p) {
-  bluff(p, [[-10.4, 0.8], [-9.6, -1.2], [-7.4, -1.6], [-6.8, -4.4], [-4.2, -5], [-3.4, -7], [-0.4, -7.4], [0.6, -5.2], [3.4, -5.6], [4.2, -3], [6.8, -2.6], [9.4, 0.8]], 1, { tones: [T.ROCK_M, T.STONE, T.ROCK_D], cut: 0.8 });
+  bluff(p, [[-10.4, 0.8], [-9.6, -1.2], [-7.4, -1.6], [-6.8, -4.4], [-4.2, -5], [-3.4, -7], [-0.4, -7.4], [0.6, -5.2], [3.4, -5.6], [4.2, -3], [6.8, -2.6], [9.4, 0.8]], 1, { tones: p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : ROCK, cut: 0.8 });
   p.group(); p.add(0, T.TOWER_D, [[-2, 1], [-1.8, -2.2], [0.8, -2.2], [1, 1]]); p.add(1, T.GLOW, oval(-0.2, -0.4, 0.9, 1.1, 12), HAZE); p.add(1, T.LAVA_H, oval(-0.3, -1.3, 0.1, 0.14, 7)); beam(p, 1, [[-2, 1.1], [-1.8, -2.2]], 0.38, 0.36); beam(p, 1, [[1, 1.1], [0.8, -2.2]], 0.38, 0.36); beam(p, 4, [[-2.3, -2.2], [1.3, -2.3]], 0.44, 0.42);
   p.group(); for (const d of [-0.5, 0.5]) line(p, 0, T.BARK_D, [[-0.5 + d, 1], [1.6 + d, 1.8], [4.6 + d, 2.1]], 0.14, 0.12); for (let i = 0; i < 7; i++) line(p, 0, T.BARK, [[-0.9 + i * 0.86, 1.15 + i * 0.14], [0.3 + i * 0.86, 1.05 + i * 0.16]], 0.16, 0.14, THIN); // Bohlenweg
   p.group(); p.add(0, T.SHADOW, oval(6.8, 1.7, 2.8, 0.4, 12), THIN); p.add(1, T.TOWER_M, chaikin([[4.6, 1.8], [5.4, 0.5], [6.6, -0.3], [7.8, 0.4], [9.2, 1.8]], 1)); for (let i = 0; i < 22; i++) { const u = r(p, -1, 1), v = r(p, 0, 1 - Math.abs(u)); p.add(2, any(p, [T.TOWER_D, T.INK, T.ASH]), blob(6.8 + u * 2, 1.7 - v * 1.7, r(p, 0.14, 0.3), 0.16, 6, p.rng, 0.3)); } // Halde
