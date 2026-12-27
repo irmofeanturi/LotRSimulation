@@ -1,10 +1,9 @@
 /** Lebennin, Belfalas, Anfalas und Drúwaith Iaur aus der Nähe: Salz, Tau und Schwanenschiffe. */
 
-import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { archRing, line, oval, rect, shape, smoke } from "../../hires_kit.js";
-import { oldWall } from "../../hires_masonry.js";
-import { blossoms, folk, sub } from "./figures.js";
-import { arrow, barrel, basket, boulder, coil, crate, ferns, fire, grass, herb, jug, pack, r, rail, rod, rose, sack, shadow, stoneBlock, worn } from "./nah_bausteine.js";
+import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
+import { line, oval, shape } from "../../hires_kit.js";
+import { folk, sub } from "./figures.js";
+import { barrel, basket, coil, crate, ferns, fire, grass, herb, r, rod, shadow, stoneBlock, worn } from "./nah_bausteine.js";
 
 const WET = fx({ a: 0.85, feather: 0.2 });
 
@@ -64,17 +63,6 @@ function wreck(p) {
   barrel(p, 5, 0.8, 0.75, { lying: true }); crate(p, -6.2, 1, 0.62); coil(p, 3.2, 1.4, 0.6); p.group(); for (let i = 0; i < 9; i++) { const x = r(p, -5, 6), y = r(p, 0.9, 1.6); line(p, 0, T.LEAF_D, [[x, y], [x + r(p, 0.3, 0.8), y - 0.1]], 0.14, 0.04); } grass(p, -2, 1.6, 4, 0.2, 10, 0.6, [T.THATCH_D, T.MOSS]);
 }
 
-/** Rosen über einer alten Gartenmauer mit Pforte: Die Ranken hängen von der Krone bis ins Gras. */
-function roses(p) {
-  shadow(p, 0.3, 0.1, 6, 0.5);
-  oldWall(p, -6, -1, 0, [[0, 1.5], [0.2, 2.6], [0.6, 2.5], [1, 3]], { moss: 0.4 }); oldWall(p, 1.2, 6, 0, [[0, 3], [0.4, 2.5], [0.75, 2.7], [1, 1.4]], { moss: 0.4 });
-  p.group(); const o = archRing(0.1, 0, 2.9, 4.4), i = archRing(0.1, 0, 1.9, 3.6); shape(p, 0, T.STONE_L, o.concat(i.slice().reverse()), 0.11); p.add(2, T.STONE, [[1.12, 0], [1.12, -2.6], [1.5, -2.8], [1.5, 0]]);
-  shape(p, 1, T.BARK, [[1.05, 0.05], [1.05, -2.8], [2.1, -2.4], [2.1, 0.45]], 0.09); for (const a of [1.4, 1.75]) line(p, 3, T.BARK_D, [[a, -2.6], [a, 0.2]], 0.06); // offene Pforte
-  const spray = (x, y, w, h, bloom) => { p.group(); for (let n = 0; n < 6; n++) { const a = x + (n / 5 - 0.5) * w, c = chaikin([[a, y], [a + r(p, -0.4, 0.4), y - 0.3], [a + r(p, -0.7, 0.7), y + h * r(p, 0.5, 1)]], 2, false); line(p, 0, T.BARK, c, 0.11, 0.04); for (const [u, v] of c) p.add(1 + (n % 2), n % 2 ? T.LEAF_M : T.LEAF_D, blob(u + r(p, -0.25, 0.25), v, 0.3, 0.2, 7, p.rng, 0.3)); }
-    for (let n = 0; n < 11; n++) { const a = x + r(p, -0.55, 0.55) * w, b = y + r(p, -0.35, 0.85) * h; p.add(4, T.INK, oval(a, b, 0.29, 0.26, 9)); for (let j = 0; j < 5; j++) { const t = (j / 5) * 6.283 + a; p.add(5, bloom, oval(a + Math.cos(t) * 0.12, b + Math.sin(t) * 0.11, 0.13, 0.12, 6)); } p.add(6, T.GOLD, oval(a, b, 0.07, 0.07, 6)); } };
-  spray(-4.2, -2.4, 2.8, 1.9, T.WHITE); spray(-1.7, -2.9, 1.6, 1.4, T.ROOF_R); spray(3.4, -2.6, 2.6, 2, T.ROOF_R); spray(5.2, -2, 1.4, 1.6, T.WHITE);
-  rose(p, -3, 0.6, 0.8, T.WHITE); basket(p, 2.9, 1, 0.8, T.WHITE); p.group(); for (let n = 0; n < 14; n++) p.add(0, n % 3 ? T.WHITE : T.ROOF_R, oval(r(p, -5, 5), r(p, 0.5, 1.3), 0.13, 0.08, 6)); grass(p, 0, 1, 6, 0.4, 30, 0.7, [T.LEAF_D, T.LEAF_M, T.HILL_D]);
-}
 
 /** Am Kai abgeworfene Ruderketten: Schellen, ein Hammer, ein liegen gebliebenes Tuch. */
 function chains(p) {
@@ -112,7 +100,7 @@ export const DETAILS = [
     canon: "frei", source: "Frei ergänzt (belegt: Schiff und Schwan im Wappen von Dol Amroth in Buch V, Kapitel 1; erfunden: die Werft)", draw: slip,
   },
   {
-    id: "gondor-nah-amroth", x: 3640, y: 2045, stage: 6, scale: 0.6, up: 5, down: 1.4, half: 3.6,
+    id: "gondor-nah-amroth", x: 3638, y: 2039, stage: 6, scale: 0.6, up: 5, down: 1.4, half: 3.6,
     name_de: "Der Stein für Amroth", name_en: "The Stone for Amroth",
     text_de: "Von hier sah man zuletzt das Schiff, das ohne Nimrodel hinaustrieb. Amroth sprang ins Meer, um zu ihr zurückzuschwimmen. Manchmal liegen frische Muscheln am Stein.",
     text_en: "From here the ship was last seen, driven out to sea without Nimrodel. Amroth leapt overboard to swim back to her. Sometimes there are fresh shells by the stone.",
@@ -124,13 +112,6 @@ export const DETAILS = [
     text_de: "Ein Korsarenschiff aus Umbar, vor Jahren im Sturm gestrandet. Die Fischer holen sich Nägel und Planken davon. Das Segel lassen sie hängen, damit niemand die Schiffe vergisst.",
     text_en: "A corsair ship of Umbar, stranded in a storm years ago. The fishermen take nails and planks from it. The sail they leave hanging, so that no one forgets the ships.",
     canon: "frei", source: "Frei ergänzt (belegt: Überfälle der Korsaren von Umbar auf Gondors Küsten in Anhang A; erfunden: das Wrack)", draw: wreck,
-  },
-  {
-    id: "gondor-nah-rosen", x: 4046, y: 1944, stage: 5, scale: 0.55, up: 5, down: 1.8, half: 7, clear: true, place: "Lossarnach & Lebennin",
-    name_de: "Die Rosen von Imloth Melui", name_en: "The Roses of Imloth Melui",
-    text_de: "Die Rosen von Imloth Melui gingen Ioreth nie aus dem Sinn. Als Mädchen war sie mit ihren Schwestern dort. In den Häusern der Heilung erzählt sie davon, ob man sie fragt oder nicht.",
-    text_en: "Ioreth never forgot the roses of Imloth Melui, where she went with her sisters as a girl. In the Houses of Healing she tells of them, whether asked or not.",
-    canon: "buch", source: `${B}V, Kapitel 8; die Lage in Lossarnach ist angenommen`, draw: roses,
   },
   {
     id: "gondor-nah-ketten", x: 3997, y: 2077, stage: 6, scale: 0.6, up: 2.4, down: 2.1, half: 4.6, days: [173, 185],

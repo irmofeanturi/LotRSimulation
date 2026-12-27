@@ -217,14 +217,14 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Buch V, Kapitel 1", draw: post,
   },
   {
-    id: "gondor-nah-pferch", x: 3700, y: 1890, stage: 4, scale: 0.52, up: 5, down: 2.6, half: 6.6,
+    id: "gondor-nah-pferch", x: 3708, y: 1882, stage: 4, scale: 0.52, up: 5, down: 2.6, half: 6.6,
     name_de: "Winterpferch in Lamedon", name_en: "Winter Fold in Lamedon",
     text_de: "Eine Mauer aus Lesesteinen, eine niedrige Hütte und ein Hund, der alles im Blick hat. Wenn es in den Bergen unruhig wird, bleiben die Herden nachts enger beisammen.",
     text_en: "A wall of field stones, a low hut and a dog that misses nothing. When the mountains grow uneasy, the flocks are kept closer at night.",
     canon: "frei", source: "Frei ergänzt (belegt: Lamedon, dessen Bergvolk nur wenige Männer schickte, in Buch V, Kapitel 1; erfunden: der Pferch)", draw: fold,
   },
   {
-    id: "gondor-nah-trommel", x: 4027, y: 1810, stage: 5, scale: 0.52, up: 3.6, down: 1.6, half: 7.8, place: "Eilenach", clear: true,
+    id: "gondor-nah-trommel", x: 4040, y: 1797, stage: 5, scale: 0.52, up: 3.6, down: 1.6, half: 7.8, place: "Eilenach", clear: true,
     name_de: "Trommeln im Wald", name_en: "Drums in the Forest",
     text_de: "Nachts antwortet im Drúadan-Wald eine Trommel der anderen. Die Wildmenschen sprechen so über weite Wege, und sie wissen genau, wie viele auf der Straße warten.",
     text_en: "By night one drum answers another in Drúadan Forest. The Wild Men speak so over long distances, and they know exactly how many are waiting on the road.",
@@ -238,7 +238,7 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Buch V, Kapitel 1", draw: wains,
   },
   {
-    id: "gondor-nah-hof", x: 4090, y: 1894, stage: 4, scale: 0.5, up: 8.4, down: 2.6, half: 7.2, clear: "all", days: [0, 172], place: "Minas Tirith",
+    id: "gondor-nah-hof", x: 4089, y: 1904, stage: 4, scale: 0.5, up: 8.4, down: 2.6, half: 7.2, clear: "all", days: [0, 172], place: "Minas Tirith",
     name_de: "Ein Hof am Pelennor", name_en: "A Farmstead on the Pelennor",
     text_de: "Obstgärten, Darren und volle Scheunen: Das Land vor der Stadt ist reich und gut bestellt. Noch steht das Haus. Der Bauer pflügt, als wäre es ein Frühling wie jeder andere.",
     text_en: "Orchards, oast-houses and full barns: the land before the City is rich and well tilled. The house still stands. The farmer ploughs as though this were a spring like any other.",

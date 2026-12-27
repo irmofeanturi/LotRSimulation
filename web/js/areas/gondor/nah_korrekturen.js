@@ -52,6 +52,7 @@ function tarlang(p) {
   tarlangNeck(new Proxy(p, { get: (o, key) => (key !== "add" ? (typeof o[key] === "function" ? o[key].bind(o) : o[key]) : (l, tone, ring, f) => {
     if (tone === T.SAND && long(ring)) line(o, l, T.ROCK_M, road, 0.8, 0.95);
     else if (tone === T.INK && f && long(ring)) line(o, l, T.ROCK_D, road, 1.05, 1.2);
+    else if (tone === T.HILL_M || tone === T.HILL_L || (tone === T.INK && !f && size(ring)[0] > 10 && size(ring)[2] < -4)) return; // den Sattel macht das Gelände
     else o.add(l, tone, ring, f);
   }), set: (o, key, v) => { o[key] = v; return true; } }));
 }

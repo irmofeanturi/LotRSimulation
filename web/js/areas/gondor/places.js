@@ -12,6 +12,10 @@ import { TOWNS } from "./towns.js";
 import { courtTree, flame, healGarden } from "./draw_gondor.js";
 import { caveGlint } from "./draw_rohan.js";
 import { folk, mound, simbelmyne } from "./figures.js";
+import { stoneAt } from "../../ranges.js";
+
+/** Fels in der Farbe des Hangs an dieser Stelle: cliff() nimmt ihn an und lässt den Fuß in den Hang auslaufen. */
+function hillStone(p, x, y) { const s = stoneAt(x, y); if (s) p.stone = { l: T[s.l], d: T[s.d], hi: T[s.hi] }; }
 
 // Uferlinien der Karte in den Einheiten der jeweiligen Zeichnung, siehe hires_harbour.js
 const PELARGIR_SHORE = [[-27.1, 13.2], [-24.4, 11.5], [-15.1, 9.4], [-10.3, 6.8], [-6.8, 3.7], [-3.2, 2.4], [0.7, 1.9], [1.8, 0.3], [8.8, -2.1], [11.2, -4.3], [19, -5.4], [21.6, -6.9], [27, -11.2]];
@@ -262,6 +266,10 @@ function edoras(p) {
   shape(p, 0, T.HILL_M, hill, 0.35);
   p.add(2, T.HILL_D, clip(hill, 6, -12, 1.5, 7), p.foot);
   p.add(3, T.HILL_L, chaikin([[-14, -2.2], [-8, -7.6], [-3.4, -9.4], [-6, -5], [-10, -1.4]], 2), p.foot);
+  // Der Hügel fällt in Stufen ab: Böschungen unter jeder Häuserreihe, rechts im Schatten, Fels am Fuß der Halle
+  p.add(3, T.HILL_D, chaikin([[6, -10.4], [9.4, -7.6], [15, -2], [18.6, 2.6], [13, 3.4], [11.4, -0.6], [7.4, -5.4]], 2), p.foot);
+  for (const b of [[[-10.6, -5.2], [-6.4, -4], [-3, -4.4]], [[3, -4.2], [7, -3.4], [11, -4.6]], [[-15, -0.8], [-10, 0.8], [-4.6, 0.2]], [[4.4, 0.6], [10, 1.2], [15.4, -0.6]]]) { const c = chaikin(b, 2, false); line(p, 4, T.HILL_D, c.map(([x, y]) => [x, y + 0.45]), 1, 0.4); for (const [i, [x, y]] of c.entries()) if (i % 2) line(p, 5, T.HATCH, [[x, y + 0.2], [x + 0.35, y + 1.1]], 0.14, 0.05); }
+  cliff(p, [[-9.6, -7.6], [-8.6, -9.2], [-7.4, -9.6], [-3, -9], [-2.4, -7.8], [-5, -7]], -5); cliff(p, [[9.6, -7.4], [8.8, -9], [7.4, -9.6], [3, -9], [2.6, -7.8], [6, -6.8]], 6);
   path(p, [[0, 6.4], [-4, 3], [5, 0], [-3.6, -3.4], [1.6, -6.4], [0, -9]], 1.7, 0.9);
   // Goldene Halle
   p.group(); shape(p, 0, T.STONE, [[-7.4, -9], [-6.6, -10.4], [6.6, -10.4], [7.4, -9]]);
@@ -291,11 +299,16 @@ function edoras(p) {
 
 function helmsDeep(p) {
   // Die drei Gipfel über der Klamm macht das Gelände, siehe SPITZEN in export_gebirge.py
-  cliff(p, [[-21, 4], [-21, -14], [-17, -19], [-13, -15], [-10, -8], [-8.6, 0], [-9, 4]], -14);
-  cliff(p, [[21, 4], [21, -16], [16, -20], [12, -14], [9.6, -7], [11, 4]], 14);
-  p.group(); // Klamm und Eingang der Höhlen
-  p.add(0, T.ROCK_D, [[-9, -5], [10, -6], [11, 2], [-9, 2]]);
-  opening(p, 1, 5.2, -4.6, 3.4, 4.6, T.INK, false, T.ROCK_M);
+  p.stone = { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L }; // eine Stufe dunkler als die Mauern, sonst verschwimmt beides
+  // Sporne am Fuß der Gipfel: niedrig, ungleich, an ihnen enden Wall und Burg
+  cliff(p, [[-17.6, 3.6], [-17, -0.6], [-15.4, -3.2], [-14.2, -7.4], [-11.6, -9.6], [-9, -8], [-7.4, -3], [-8, 4]], -13);
+  cliff(p, [[21, 4.4], [19.6, 0.4], [17.8, -2.6], [16.6, -6.4], [14.4, -9.8], [12.2, -11.2], [10.4, -8.4], [9.4, -3], [10.4, 3.6]], 14.4);
+  p.group(); // die Klamm: ein Einschnitt, der sich nach hinten verengt
+  p.add(0, p.stone?.d ?? T.ROCK_D, [[-3, 2], [-1.6, -5.4], [0.6, -9], [2.4, -13.4], [3.8, -15.4], [4.6, -12.6], [6.8, -9.4], [9.6, -6.4], [11.2, 2]], fx({ foot: { y: 2, len: 4 }, feather: 0.8 }));
+  p.add(1, T.INK, [[0.2, -2], [1.2, -6.4], [2.2, -8], [2.7, -11.6], [3.8, -14.8], [4.2, -11.8], [5.6, -9], [6.4, -6], [9, -2]], fx({ a: 0.72, feather: 0.7 }));
+  for (const s of [[[-2.4, 1], [-1.2, -5], [0.4, -8], [1.9, -11.8], [1.3, -8], [0.6, -5], [0.2, 1]], [[10.6, 1], [9, -6], [6.6, -9], [4.9, -12], [5.8, -8.4], [7.4, -5], [8.4, 1]]]) p.add(2, p.stone.l, s, fx({ foot: { y: 1, len: 3 } })); // Wände der Klamm
+  for (const c of [[[-1.4, -4.6], [0.4, -7.6], [1.8, -11]], [[9.4, -5.6], [7.2, -8.4], [5.2, -11.2]], [[8.6, -2.6], [7.4, -5.4]]]) line(p, 2, T.HATCH, c, 0.3, 0.08);
+  opening(p, 3, 5.2, -4.6, 3.4, 4.6, T.INK, false, T.ROCK_M);
   caveGlint(p, 5.2, -4.6); // die Glitzernden Grotten
   tufts(p, 0, 3.6, 19, 4);
   // Klammwall
@@ -303,7 +316,7 @@ function helmsDeep(p) {
   p.group(); opening(p, 0, 7.4, 1.4, 1.8, 1.7, T.WATER, false, T.ROCK_D);
   water(p, ribbon(chaikin([[7.4, 1.2], [8.4, 3], [5, 5], [6, 7.4]], 2, false), 1.4, 2), 6.6, 4.4, 1, 2, 0.15);
   // Hornburg auf ihrem Felsen
-  cliff(p, [[-13, 3], [-12.4, -3], [-10, -5], [-3, -5], [-1, -2], [-0.4, 3]], -5);
+  cliff(p, [[-14, 3.4], [-13, -1.6], [-11.6, -4.4], [-9, -5.4], [-3, -5], [-1, -2.2], [0.2, 3.2]], -5);
   tower(p, -10.4, -4.4, 3, 6.8, MAT.stone, {});
   wall(p, -11.6, -1.8, -4, 4, MAT.stone, {});
   tower(p, -3, -4, 3.2, 7.4, MAT.stone, {});
@@ -413,8 +426,10 @@ function amonHen(p) {
 }
 
 function dunharrow(p) {
-  cliff(p, [[-18, 3], [-16, -8], [-11, -14], [-4, -13], [3, -16], [10, -13], [16, -7], [18, 3]], 3);
-  p.group(); shape(p, 0, T.GRASS, chaikin([[-13, -9], [-6, -10.6], [6, -10.8], [13, -8.4], [7, -7], [-7, -7]], 2), 0.25);
+  // Terrasse über dem Hargtal: eine Felsstufe, darauf das Firienfeld. Die Berge dahinter macht das Gelände.
+  hillStone(p, 3690, 1728);
+  cliff(p, [[-24, 3.4], [-21, 0.6], [-18.4, -1.4], [-16.8, -5.4], [-13.6, -7.2], [-7, -7], [0, -7.6], [7, -7], [13.4, -7.4], [17, -5], [19.6, -2.2], [24, -0.4], [26, 3.4]], 4);
+  p.group(); p.add(0, T.GRASS, chaikin([[-16.6, -6], [-12, -9.8], [-4, -12], [6, -12.2], [14, -10], [17.4, -5.4], [12.6, -6.8], [6, -6.4], [-1, -7], [-7, -6.4], [-13, -6.6]], 2), fx({ feather: 1.4 }));
   for (const [x, y, r] of [[-7, -8.4, 0], [-3.4, -8.8, 1], [0.4, -9, 0], [4.4, -8.6, 1], [8, -8.2, 0]]) house(p, x, y, 2, 0.5, MAT.white, r ? ROOF.green : MAT.white, { gable: true, rh: 1.8, win: 0, door: 0 });
   path(p, [[-11, 4], [11, 2], [-9, -0.4], [9, -2.6], [-6, -4.6], [5, -6.4], [0, -8]], 1.2, 0.6);
   p.group(); for (const [x, y] of [[11.6, 2], [-9.8, -0.6], [9.8, -3], [-6.8, -5]]) { shape(p, 0, T.STONE, chaikin([[x - 0.7, y], [x - 0.6, y - 1.6], [x - 0.3, y - 2.5], [x + 0.3, y - 2.5], [x + 0.6, y - 1.6], [x + 0.7, y]], 1), 0.18); }
@@ -423,9 +438,12 @@ function dunharrow(p) {
 /** Das Dunkle Tor: eine Schlucht im Fuß des Dwimorbergs, davor die Reihe der Steine. */
 function ghostGate(p) {
   const dim = (tone, ring, a) => p.add(1, tone, ring, fx({ soft: true, a }));
-  p.group(); p.add(0, T.INK, [[-6.4, 3], [-5.4, -6], [-3, -15], [-0.6, -24], [1.4, -17], [4.6, -8], [6, 3]]);
-  cliff(p, [[-17, 3.6], [-15.4, -4], [-12, -10], [-9.4, -17], [-6, -22], [-3.4, -19], [-2.6, -12], [-4.2, -5], [-4.8, 3.2]], -8.6, ROCK_OF.grim);
-  cliff(p, [[17, 3.6], [15, -5], [12.6, -12], [9.4, -16], [6.4, -24], [3, -18], [2.6, -11], [4.4, -4], [4.8, 3.2]], 6, ROCK_OF.grim);
+  p.stone = { l: T.ROCK_D, d: T.MORD_M, hi: T.ROCK_M };
+  // Schlucht im Fuß des Berges: zwei niedrige Felsnasen, dahinter steigt das Gelände von selbst an
+  p.group(); p.add(0, T.HATCH, blob(0, -11.4, 11, 8.4, 26, p.rng, 0.14), fx({ feather: 4, a: 0.72 })); // dunkler Hang statt der hellen Lichtung um den Ort
+  p.group(); p.add(0, T.INK, [[-5.8, 3], [-5, -5], [-3, -10.4], [-0.6, -14.6], [1.6, -11.4], [4.4, -6.4], [5.6, 3]], fx({ feather: 0.7 }));
+  cliff(p, [[-19, 3.8], [-16.4, 0.4], [-13.4, -2.4], [-11, -6.6], [-7.8, -9.4], [-5.4, -13], [-3.4, -10.8], [-3, -6.4], [-4.4, -3], [-4.8, 3.2]], -8.6);
+  cliff(p, [[20, 3.8], [16.6, 1], [14.4, -3], [10.6, -5.4], [8.2, -9.2], [5, -11.4], [2.8, -9.6], [2.8, -6], [4.4, -3], [4.8, 3.2]], 7);
   p.group(); // Tor aus drei Blöcken, dahinter nur fahler Schein
   shape(p, 0, T.ROCK_D, [[-3.9, 2.4], [-3.5, -7.4], [-2, -7.4], [-2.2, 2.4]], 0.24); shape(p, 0, T.MORD_M, [[2.2, 2.4], [2, -7.4], [3.5, -7.4], [3.9, 2.4]], 0.24);
   shape(p, 2, T.ROCK_D, [[-4.5, -7], [-4.2, -9.4], [0.2, -10.2], [4.3, -9.2], [4.5, -7]], 0.24); p.add(4, T.ROCK_M, [[-4.1, -8.8], [0.2, -9.8], [4, -8.8], [0.2, -9.2]]);
