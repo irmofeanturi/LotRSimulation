@@ -32,7 +32,7 @@ Schwarzes Tor, Durthang, Carach Angren, Minas Morgul, Cirith Ungol, Schicksalsbe
 
 ## 5. Neue Elemente mit Quelle
 
-19 Entdeckungen, 6 davon frei. In Klammern die Lage.
+19 Entdeckungen, 6 davon frei. In Klammern die Lage, Stand Runde 2.
 
 | id | Stufe | Quelle | Kanon |
 |---|---|---|---|
@@ -40,20 +40,20 @@ Schwarzes Tor, Durthang, Carach Angren, Minas Morgul, Cirith Ungol, Schicksalsbe
 | gebirge-mordor-stiegen (4219, 1838) | 4 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 8 | buch |
 | gebirge-mordor-ruestkammern (4206, 1731) | 3 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 3; Die Rückkehr des Königs, Buch VI, Kapitel 2 | buch |
 | gebirge-mordor-grabenstrasse (4243, 1941) | 4 | Der Herr der Ringe, Die Rückkehr des Königs, Buch VI, Kapitel 2 | buch |
-| gebirge-mordor-wachburg (4193, 2032) | 2 | Der Herr der Ringe, Anhang A; Die Rückkehr des Königs, Buch VI, Kapitel 2 (Lage frei) | buch |
-| gebirge-mordor-zedernquelle (4183, 1969) | 3 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 4 | buch |
-| gebirge-mordor-kankras-brut (4202, 1889) | 4 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 9 | buch |
+| gebirge-mordor-wachburg (4197, 2033) | 2 | Der Herr der Ringe, Anhang A; Die Rückkehr des Königs, Buch VI, Kapitel 2 (Lage frei) | buch |
+| gebirge-mordor-zedernquelle (4184, 1983) | 3 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 4 | buch |
+| gebirge-mordor-kankras-brut (4212, 1895) | 4 | Der Herr der Ringe, Die zwei Türme, Buch IV, Kapitel 9 | buch |
 | gebirge-mordor-dampfspalten (4284, 1846) | 3 | Der Herr der Ringe, Die Rückkehr des Königs, Buch VI, Kapitel 3 | buch |
 | gebirge-mordor-drachenlava (4339, 1843) | 2 | Der Herr der Ringe, Die Rückkehr des Königs, Buch VI, Kapitel 3 | buch |
-| gebirge-mordor-aschekegel (4349, 1778) | 2 | Frei ergänzt: Nebenkegel eines tätigen Vulkans, passend zu Buch VI, Kapitel 3 | frei |
+| gebirge-mordor-aschekegel (4340, 1770) | 2 | Frei ergänzt: Nebenkegel eines tätigen Vulkans, passend zu Buch VI, Kapitel 3 | frei |
 | gebirge-mordor-belagerung (4412, 1791) | 3 | Das Silmarillion, Von den Ringen der Macht und dem Dritten Zeitalter | buch |
-| gebirge-mordor-kettenaufzug (4431, 1770) | 3 | Frei ergänzt: Versorgung der Schmieden und Posten im Aschengebirge | frei |
-| gebirge-mordor-orkstollen (4270, 1990) | 3 | Frei ergänzt: Eisen für die Schmieden Mordors | frei |
+| gebirge-mordor-kettenaufzug (4433, 1774) | 3 | Frei ergänzt: Versorgung der Schmieden und Posten im Aschengebirge | frei |
+| gebirge-mordor-orkstollen (4277, 2000) | 3 | Frei ergänzt: Eisen für die Schmieden Mordors | frei |
 | gebirge-mordor-porosquelle (4242, 2088) | 3 | Der Herr der Ringe, Karte und Anhang A (Klamm frei gestaltet) | buch |
 | gebirge-mordor-harnenquelle (4225, 2239) | 3 | Der Herr der Ringe, Karte und Anhang A (Klamm frei gestaltet) | buch |
 | gebirge-mordor-wachfeuer (4442, 2214) | 3 | Frei ergänzt: Bewachung der Sklavenfelder, die Buch VI, Kapitel 2 nennt | frei |
 | gebirge-mordor-abgabenzug (4776, 2127) | 3 | Der Herr der Ringe, Die Rückkehr des Königs, Buch VI, Kapitel 2 (Weg frei) | buch |
-| gebirge-mordor-felsbilder (4866, 2072) | 4 | Frei ergänzt: Spuren früher Hirten am Rand von Khand | frei |
+| gebirge-mordor-felsbilder (4860, 2053) | 4 | Frei ergänzt: Spuren früher Hirten am Rand von Khand | frei |
 | gebirge-mordor-aschelawine (4531, 1771) | 2 | Frei ergänzt nach dem Namen Ered Lithui, Aschengebirge | frei |
 
 10 Streu-Elemente ohne Info-Karte: Dornen, Felsnadeln, Steinschlag, schwarzes Glas, Dampf, verkrüppelte Zedern, Aasvögel, Aschewehen, Sandsteinpfeiler, Splitt.
@@ -87,3 +87,78 @@ Noch schwach: Ab 14× bleibt der Fels weich und wolkig. Steile Schattenhänge si
 - `relief_layer.js`: `step(0.004, meadow)` durch einen weichen Übergang ersetzen. Sonst entstehen Kanten, wo `meadow` auf 0 fällt.
 - Raster der Teilstücke feiner als 32 Daten-Pixel, damit schmale Täler eigene Farben tragen.
 - Der rote Boden westlich und südlich des Schicksalsbergs kommt aus den Regionen und beißt sich mit dem grauen Schlackenfeld, besonders bei Nacht.
+
+---
+
+# Runde 2: Berge, Täler, Flüsse
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Branch: `runde2/gebirge-mordor`
+
+Die Abschnitte 1 bis 8 beschreiben Runde 1. Wo sie dem Folgenden widersprechen, gilt dieser Teil. `relief`, `grain` und `strata` in den Zonen haben seit v3.9.0 keine Wirkung mehr.
+
+## R2.1 Befundliste
+
+| Ort | Zoom | Was | Lösung |
+|---|---|---|---|
+| Aschengebirge 4260–4900/1700–1770 | 4× | gleichmäßige senkrechte Rippen auf ganzer Länge | aus schräg versetzten, überlappenden Zügen neu gebaut, dazwischen Schluchten; mehr Verästelung über `art` (`dicht` 1.3, `steil` unter 1, `rau` 2.6 bis 2.8) |
+| Ephel Dúath 4215–4270/1770–2280 | 4× | gerader Balken mit waagrechten Zähnen | Hauptkamm im Zickzack, Sättel dort, wo zwei Quellbäche einander gegenüberliegen, sieben Gipfel ragen heraus |
+| Graben und Morgai 4236–4285/1780–1980 | 5× | als zweite Kette nicht lesbar, grüne Sohle | Morgai in Stücke gebrochen, zwei Durchbrüche zur Ebene, Sohle angehoben, damit sie Schuttfarbe trägt |
+| Schicksalsberg 4308/1870 | 5× | Schlackenfeld endet als gerade Stufe | Feld verkleinert, Ebene ringsum frei, Schutt dunkler |
+| Lithlad 4680/1965 | 4× | rosa und grüne Flächen | eigene Zone in Aschgrau |
+| Südkette bei 4700/2196 | 4× | harter Farbwechsel von Schiefer zu Sandstein | Übergangszone |
+| Khand 4765/2205 und 4950/2030 | 4× | dunkelbrauner und violetter Fleck | Sandsteinzone vergrößert |
+| Hangfuß nach Ithilien 4172/1850 | 6× | grelles Grün | Matten und Wald gedämpft |
+| Stollen, Stiegen, Aufzug, Klammen, Rüstkammern, Wachburg, Felsbilder | 14× | helle Felskuppeln, wie aufgeklebt | eigene Wände entfernt, siehe R2.3 |
+| Aschekegel 4349/1778 | 14× | gezeichneter Kegel neben einem Lager | Kegel ist jetzt Gelände, verschoben nach 4340/1770 |
+| Sandsteinpfeiler bei Khand | 14× | sahen aus wie Pilze | verwitterte Türme in Hangfarbe |
+
+## R2.2 Quellen ohne Talschluss
+
+Von 88 gemessenen Bachanfängen haben 73 einen Talschluss, 15 nicht (`export_gebirge.py quellen 4120,1610,5010,2350`):
+
+- **Nordfuß des Aschengebirges** (4704/1703, 4728/1710, 4797/1702, 4820/1692, 4918/1685) und **Südfuß gegen Harad** (4267/2316, 4292/2317, 4333/2315, 4363/2279): Die Bäche beginnen am Hangfuß im Flachland. Kurze Seitengrate neben der Quelle wurden gerechnet und verworfen. Sie standen wie Daumen in der Ebene.
+- **Ithilien und Emyn Arnen** (4152/1925, 4135/1939, 4154/2096): Quellen in niedrigen Hügeln vor dem Gebirge.
+- **Morgultal** (4206/1853): Der Bach beginnt mitten im Straßental. Links und rechts steigt der Hang, bergauf liegt der Weg zum Pass.
+- **Harnen-Zufluss** (4204/2233): bergauf und auf einer Seite Hang, die andere Seite ist das Haupttal.
+- **4139/1632**: im Flachland vor dem Schwarzen Tor.
+
+## R2.3 Motive und Streuung
+
+Keine neuen Entdeckungen, die 19 vorhandenen sind überarbeitet. `wallRock()` zeichnet keinen Felsen mehr, sondern nur Klüfte und Lichtkanten auf den Hang, der schon da ist. Blöcke und Klüfte nehmen die Farbe der Gegend (`p.stone`). Die beiden Quellfälle stürzen in einer dunklen Kerbe über eine Stufe. Die Aschelawine besteht aus hellen Zungen ohne Umriss. Sieben Motive stehen an einer Stelle, an der der Hang wirklich dazu passt. Die Abgabenwagen haben einen Pass im Gelände bekommen.
+
+## R2.4 Die fünf schwächsten Stellen nach dem ersten Durchgang
+
+1. Grabensohle grün: Staubflecken als Streuung ausprobiert und verworfen, dann die Sohle angehoben.
+2. Querrippen südlich des Morgai (4250–4300/1985–2120) wie ein Kamm: gebogen, gegabelt, ungleich lang.
+3. Aschekegel vom Lager verdeckt: verschoben.
+4. Grelles Grün am Hangfuß: gedämpft.
+5. Heller Saum um das Schlackenfeld: Schutt abgedunkelt.
+
+## R2.5 Geprüft und nicht geprüft
+
+- `tools/pruefen.py`: 6 von 6 bestanden.
+- `tools/pakete.py pruefen gebirge-mordor`: 0 Probleme.
+- Schaukasten: 0 Fehler, Sichtbarkeit geprüft. 1 Hinweis: Die Stiegen überschneiden Cirith Ungol, das ist gewollt. Die Sichtbarkeitsprüfung braucht im Browser inzwischen mehr als 40 Sekunden.
+- Karte: 85 313 Objekte (Ausgang rund 85 300), kein Fehler in `hiresStats`, bereit nach 12 Sekunden bei mehreren laufenden Sitzungen.
+- Ganze Karte mit `export_gebirge.py` gerechnet. `.gelaende/` ist nicht im Repo und muss nach dem Zusammenführen neu gerechnet werden.
+- Angesehen in Farbe bei 2×, 5×, 6×, 8×, 10×, 16×, 18×, 24×. In Papier bei 1,7×, 4×, 8×, 16× und fast alle Motive bei 18×. In Nacht bei 1,7×, 4×, 8×, 16×, je Stufe ein Ausschnitt.
+- Angesehen wurden Bilder der Kartenfläche ohne Beschriftung. Ob Namen mit Motiven kollidieren, ist nicht geprüft.
+- Nicht geprüft: Info-Karten per Klick, englische Ansicht, Telefon. Dampfspalten, Drachenlava und Belagerungsreste nur bei 10× und 14× gesehen, nicht verändert bis auf die Farbe der Blöcke.
+
+## R2.6 Noch schwach
+
+- Runde Köpfe am Nordrand des Aschengebirges (4640–4690/1712).
+- Die Querketten zwischen den Bächen Nurns (4255–4300/2045–2120) sind auf der Südseite noch gleichmäßig gerippt.
+- Einzelne grüne Flecken in den tiefsten Stellen des Grabens (4238/1945, 4240/1966), der Boden darunter kommt aus den Regionen.
+- Schattenhänge der Ephel Dúath sind bei 14× weiter fast schwarz.
+- Dunkelbrauner Fels am Harnen (4225/2250) stößt ohne Übergang an die schiefergrauen Südketten.
+- Kankras Lauer und die Aschelawine sind jetzt so zurückhaltend, dass man sie leicht übersieht.
+- Fremde Zeichnungen (Lager, Gruben, Felsblöcke) liegen teils auf Graten der Morgai. Das ist nicht mein Paket.
+
+## R2.7 Wünsche an das Gemeinsame
+
+- Boden der Regionen in Mordor ohne Grün, damit flache Talsohlen Asche zeigen.
+- `quellen`: Bachanfänge im Flachland (kein Hang in 25 Pixeln über 5) getrennt ausweisen.
+- Streuung um Lager und Gruben an die Hangneigung binden, damit sie nicht auf Graten stehen.
+- `relief_layer.js`: Schattenseiten aufhellen (steht schon in Abschnitt 8).
