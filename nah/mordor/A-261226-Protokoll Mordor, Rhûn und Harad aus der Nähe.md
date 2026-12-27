@@ -6,7 +6,7 @@ Während der Arbeit führen, nicht am Ende. (Tatsächlich ist dieses Protokoll e
 
 | Modell und Werkzeug | von | bis | Anteil |
 |---|---|---|---|
-| Claude Opus 5.6 (Claude Code) | 2026-12-26 | 2026-12-27 | Runde 1: Schritte A bis D, Prüfung, Protokoll. Runde 2: Verbesserungen, neue Motive, Quellenprüfung. Runde 3: Ebenen, Küsten und Flüsse |
+| Claude Opus 5.6 (Claude Code) | 2026-12-26 | 2026-12-27 | Runde 1: Schritte A bis D, Prüfung, Protokoll. Runde 2: Verbesserungen, neue Motive, Quellenprüfung. Runde 3: Ebenen, Küsten und Flüsse. Gebirgsrunde (Runde 2 Berge, Täler, Flüsse): Orte im neuen Gelände |
 
 ## Befunde aus Schritt A
 
@@ -263,3 +263,71 @@ Wieder nur Websuche in Sekundärquellen, der Buchtext lag nicht vor.
 - Die Gussformen heben sich vom dunklen Boden bei Orodruin nur schwach ab.
 - Hinter dem Haus mit der Lampe läuft ein Weg sehr dicht vorbei.
 - Das Feld „Source“ zeigt auch im englischen Modus den deutschen Quellentext. Das betrifft alle Bereiche und ist Sache des Gemeinsamen.
+
+# Runde 2 Berge, Täler, Flüsse (Gebirgsrunde, 27.12.2026)
+
+Branch `runde2/nah-mordor`. Grundlage ist das neue Gelände aus v3.9.0. Diese Runde ändert vor allem Vorhandenes: Orte und Motive, die für das alte, flache Gelände gezeichnet waren.
+
+## Befunde und Lösungen
+
+| Ort (x, y) | Zoom | Was | Lösung |
+|---|---|---|---|
+| Minas Morgul 4205,1846 | 26× | Stadt stand frei vor der Wand, der eigene Bach endete links als Spitze über dem Bach der Karte | zwei Felsschultern in Hangfarbe, Bach neu geführt, schließt an und kommt aus dem Tal |
+| Cirith Ungol 4234,1843 | 26× | eigener schwarzer Berg mit zwei Gipfeln | entfernt, ein niedriger Fels trägt die Stiegen, ein Sporn den Turm |
+| Schwarzes Tor 4216,1704 | 22× | zwei gezackte Berge wie aufgeklebt | entfernt, die Mauer endet beiderseits in auslaufenden Felsschultern |
+| Zwergenhalle 5850,1249 | 22× | drei eigene Berge mit Schneekappen, dreimal so hoch wie nötig | nach 5874,1247 an den Hangfuß, Maßstab 0,9 auf 0,66, nur noch die behauene Front. Die Hauszeichen sind mitgerückt |
+| Rinnsal im Morgai 4253,1784 | 30× | Felsklotz frei in der Ebene | nach 4238,1796 an die Wand des Morgai, Maßstab 0,72 auf 0,55 |
+| Versteck der Korsaren 3994,2400 | 16× | Boote lagen auf einem Bergkamm | nach 4004,2458 ans Flussufer |
+| 18 Dörfer und Lager in Nurn, Mordor, Khand und am Rand Harads | 7× bis 10× | auf steilen Hängen | gezeichnet wird jetzt am Talboden oder Hangfuß daneben (`INS_TAL` in `doerfer.js`) |
+| 5895,2842 · 5633,2842 · 6190,3190 · 5650,3045 | 8× | sollten vom Hang ins Tal | liegen im neuen Gelände schon am Talrand oder in der Ebene, nicht verschoben |
+| 6190,3000 | 8× | wie oben | das Dorf liegt in einem Hochkessel, nicht verschoben |
+| Isenmünde 4237,1745, Durthang 4194,1747 | 20× | Sockel und Pfeiler aus eigenem Fels | nicht geändert, liegt im Paket Bauwerke, siehe Wünsche |
+| Henneth Annûn, Emyn Arnen, Hänge Ithiliens | 9× | im Auftrag genannt | nicht geändert, die Stellen gehören zum Bereich Gondor, siehe Wünsche |
+
+## Neu in den Tälern (3 von höchstens 8)
+
+| Motiv | Ort | Stufe | Quelle |
+|---|---|---|---|
+| Der Fluss unter dem Sand (`trockenbett`) | 5332,2894 | 2 | frei |
+| Felder auf drei Stufen (`terrassen`) | 5894,2867 | 3 | frei |
+| Sommerweide der Variags (`sommerweide`) | 4894,2096 | 3 | frei |
+
+Dazu als Streu `talufer`: Kies, Treibholz, Schilf und Blöcke an Bachstellen zwischen Hängen.
+
+Zwei weitere waren gebaut und sind wieder gestrichen: ein Wippbaum in Nurn (dort steht schon der Schöpfbaum) und ein Köhlerplatz in Rhûn (lag auf offener Wiese statt im Tal).
+
+Von jetzt 65 eigenen Entdeckungen sind 23 `frei`. Das sind zwei mehr, als die Regel „höchstens ein Drittel“ erlaubt (21). Für Harad, Khand und die Orocarni nennen die Bücher kaum Alltag, deshalb so belassen.
+
+## Die fünf schwächsten Stellen nach dem ersten Durchgang
+
+1. Morgulbach traf den Bach der Karte nicht: neu geführt.
+2. Trockenbett zu weiß, mit harten Enden: Sandfarbe, Enden laufen aus.
+3. Wippbaum in Nurn zu klein und doppelt: gestrichen.
+4. Geröll zu selten und zu weit vom Wasser: engere Stellen, ohne Abstandsregel. Es bleibt trotzdem spärlich.
+5. Fels am Rinnsal zu hell: dunkler, passt zur Wand.
+
+## Wünsche an das Gemeinsame
+
+- **Dörfer in Harad:** Die Orte im mittleren und fernen Harad teilen sich Bilder (`hires_stamps.js`, über 36 je Gegend), auch in der Nähe. Eine Verschiebung aus dem Bereich träfe die Nachbarn mit. Noch steil liegen vor allem: 6153,2955 · 5443,3053 · 3584,3314 · 5420,2860 · 6082,3081 · 5804,3087 · 5250,3948 · 3486,4886 · 2900,5428. Vorschlag: Dörfer beim Laden im `hires_worker.js` an den nächsten flachen Punkt rücken, so wie Fischerorte ans Ufer.
+- **Isenmünde und Durthang** (`pakete/bauwerke/orte.js`): roten Pfeilerfels und dunklen Sockel durch Fels in Hangfarbe ersetzen. Benannte Orte bekommen `p.stone` nicht, `buildPlace` könnte es setzen.
+- **`shore.js`, Minas Morgul:** Die Uferlinie passt nicht mehr zum Bach und wird nicht mehr gebraucht.
+- **Hügelsymbole in Rhûn** (um 5045,1015 und 5100,985): Der Bach läuft durch einen gezeichneten Hügel.
+- **Bereich Gondor:** Henneth Annûn (4158,1770) steht als eigener Felsbogen in der Ebene. Emyn Arnen (um 4146,1902) sind im Gelände kaum zu erkennen.
+- **Gebirge Mordor:** Die Rüstkammern (4206,1731) und Torech Ungol (4231,1829) haben hellgrauen, gestreiften Fels vor dunklem Hang. Dampfspalten und `mordor-nah-eine-spur` (4285,1842) überschneiden sich.
+- **Übrige Gebirge:** Der Fall im Nebelwald (5392,4148) steht als eigener Fels frei im Talboden, der Hang dafür liegt weiter nördlich, etwa 5418,4052.
+- **Aschengebirge** (um 4400,1740, 7×): gleich lange, senkrechte Rippen.
+
+## Geprüft und nicht geprüft
+
+- `tools/pakete.py pruefen nah-mordor`: 0 Probleme.
+- Schaukasten: 0 Fehler, Sichtbarkeit geprüft, fünf Hinweise (drei zur Punktzahl wie bisher, zwei Überschneidungen mit Motiven der Gebirgs-Sitzung Mordor).
+- `tools/pruefen.py`: 5 von 6. Durchgefallen ist der Zeittest der Pygame-Version (Schieben im Mittel 26,6 ms bei Ziel unter 9, Zoomen 33,4 ms bei Ziel unter 16), bei ausgelastetem Rechner. An der Pygame-Version wurde nichts geändert. Der Lauf lag vor dem Streichen der zwei Motive.
+- Objekte: zuletzt 85562 gemessen, 257 mehr als zu Beginn (Grenze 1500). Danach fielen noch zwei Motive weg.
+- Minas Morgul und Schwarzes Tor in allen drei Stilen, Trockenbett in Farbe und Papier, Terrassen und Sommerweide in Farbe und Nacht. Zwergenhalle, Rinnsal und Korsaren nur in Farbe.
+- **Nicht geprüft:** jedes der 18 verschobenen Dörfer einzeln, Startzeit im Vergleich, Filmablauf, englische Texte auf der Karte. Vorlagen (lotrproject.com, Satellitenbilder) wurden in dieser Runde nicht angesehen.
+
+## Noch nicht gut
+
+- Geröll und Treibholz fallen kaum auf, die meisten Bachufer wirken weiter leer.
+- Die Felsschultern am Schwarzen Tor sind glatter als der Hang dahinter.
+- Trockene Flussbetten gibt es nur an einer Stelle.

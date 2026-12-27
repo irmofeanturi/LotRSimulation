@@ -392,7 +392,7 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Buch V, Kapitel 10", draw: armyOfTheWest,
   },
   {
-    id: "mordor-rinnsal", x: 4253, y: 1784, stage: 3, scale: 0.72, up: 12, down: 4.5, half: 9, clear: true, days: [176, 180],
+    id: "mordor-rinnsal", x: 4238, y: 1796, stage: 3, scale: 0.55, up: 12, down: 4.5, half: 9, clear: true, days: [176, 180],
     name_de: "Rinnsal im Morgai", name_en: "Trickle in the Morgai",
     text_de: "Bitter und ölig, aber Wasser: Unter den Felsen des Morgai trinken Frodo und Sam zum ersten Mal in Mordor aus einem Bach. Danach führt ihr Weg nach Norden, wo unter Durthang Orks auf der Straße marschieren.",
     text_en: "Bitter and oily, but water: under the rocks of the Morgai, Frodo and Sam drink from a stream for the first time in Mordor. From here they go north, where orcs march on the road below Durthang.",
@@ -448,7 +448,7 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Anhang A, die heutigen Nachkommen frei ergänzt", draw: wagonFort,
   },
   {
-    id: "mordor-zwergenhalle", x: 5850, y: 1249, stage: 2, scale: 0.9, up: 21, down: 5.5, half: 17, clear: true,
+    id: "mordor-zwergenhalle", x: 5874, y: 1247, stage: 2, scale: 0.66, up: 21, down: 5.5, half: 17, clear: true,
     name_de: "Zwergenhalle in den Orocarni", name_en: "Dwarf-hall in the Orocarni",
     text_de: "Vier der sieben Zwergenvölker erwachten weit im Osten, paarweise an zwei Orten. Im Westen kennt man kaum ihre Namen. Ihre Tore stehen offen für Händler, und die Wächter aus Stein tragen andere Bärte als die von Khazad-dûm.",
     text_en: "Four of the seven kindreds of the Dwarves awoke far in the East, in pairs at two places. In the West their names are hardly known. Their gates stand open to traders, and the stone guardians wear other beards than those of Khazad-dûm.",

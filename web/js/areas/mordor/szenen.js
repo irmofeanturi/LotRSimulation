@@ -4,7 +4,7 @@
  */
 
 import { TONE as T, chaikin, fx, lerp, ribbon } from "../../hires_art.js";
-import { MAT, crag, line, oval, rect, rubble, shape, soil, tufts } from "../../hires_kit.js";
+import { MAT, cliff, line, oval, rect, rubble, shape, soil, tufts } from "../../hires_kit.js";
 import { any, between, hearth, longhouse, plume, scene } from "./bau.js";
 import { tail, wagon } from "./doerfer.js";
 import { dust, dwarf, halfling, oliphaunt, orc, ox, prints, ruts, soldier, southron, steppeHorse, thrall, tube } from "./wesen.js";
@@ -57,7 +57,7 @@ export function armyOfTheWest(p) {
 /** Rinnsal im Morgai: zwei Durstige unter der Felswand. */
 export function trickle(p) {
   soil(p, 0, 1, 7.6, 2.2, T.ROCK_D);
-  crag(p, -4.2, 0.8, 4.4, 8.6, "mordor"); crag(p, 4.6, 0.8, 4.2, 7.6, "mordor"); crag(p, 0.6, 0.4, 3.6, 11, "mordor"); // derselbe Fels wie die Berge daneben
+  cliff(p, [[-9.4, 1.8], [-8, -0.6], [-6.2, -1.8], [-4.6, -4.8], [-2.6, -6], [-1.6, -8.4], [1, -8.8], [2.2, -6.4], [4.4, -5.4], [5.2, -2.4], [7.4, -1.4], [8.8, 1.8]], -1.4, { l: T.ROCK_D, d: T.MORD_M, hi: T.ASH }); // Stufe im Hang, dieselbe Farbe wie die Wand dahinter
   p.group(); p.add(0, T.INK, [[-1.4, 0.6], [-1.5, -3], [-0.9, -6.4], [-0.2, -8], [0.3, -6], [0.1, -3.4], [0.7, 0.6]]); // Kluft
   line(p, 1, T.WATER_L, [[-0.4, -7.2], [-0.2, -5.6], [-0.7, -3.8], [-0.1, -1.8], [-0.3, 0.6]], 0.3, 0.6); line(p, 2, T.FOAM, [[-0.4, -7], [-0.2, -5.6], [-0.7, -3.8], [-0.1, -1.8], [-0.3, 0.5]], 0.12, 0.28);
   p.group(); p.add(0, T.TOWER_D, chaikin([[-2, 1.1], [-1.2, 0.4], [0.6, 0.3], [1.7, 0.9], [1.2, 1.6], [-0.8, 1.8]], 2)); p.add(1, T.WATER_L, chaikin([[-1.7, 1.1], [-0.9, 0.55], [0.5, 0.45], [1.4, 0.9], [1, 1.45], [-0.6, 1.6]], 2)); p.add(2, T.FOAM, chaikin([[-0.9, 0.9], [0, 0.6], [0.8, 0.8], [0, 1.05]], 1)); // ölige Lache
@@ -207,7 +207,8 @@ export function wagonFort(p) {
 
 /** Zwergenhalle in den Orocarni: ein Tor, so hoch wie die Wand es zulässt. */
 export function eastDwarfHall(p) {
-  crag(p, -7, 1.4, 8.6, 17, "crag"); crag(p, 7.4, 1.4, 8.4, 16, "crag"); crag(p, 0.4, 1.4, 10, 22, "crag");
+  cliff(p, [[-12.8, 2.6], [-12, -1.6], [-11.2, -5], [-9.4, -6.2], [-9, -11.4], [-7.4, -12.6], [-6.6, -15.4], [-3.6, -16], [-1.4, -17.8], [1.8, -16.4], [5.4, -16.2], [7.2, -13], [9.2, -12.2], [9.6, -7], [11.6, -5.2], [12.2, -1], [13.4, 2.6]], -7, { l: T.BARK_L, d: T.BARK, hi: T.EARTH }); // nur die behauene Front, die Wand dahinter ist Gelände
+  rubble(p, -12, 2.4, 3.4, 9); rubble(p, 12.6, 2.2, 3, 7);
   // Eingetiefte Front mit getrepptem Sturz
   p.group(); shape(p, 0, T.STONE, [[-6.6, 1], [-6.6, -9.4], [-5, -11], [-5, -12.6], [-3, -14.6], [3, -14.6], [5, -12.6], [5, -11], [6.6, -9.4], [6.6, 1]], 0.28); p.add(2, T.ASH, [[-4.6, 1], [-4.6, -9.6], [-2.6, -12], [2.6, -12], [4.6, -9.6], [4.6, 1]]);
   for (const [w, h] of [[3.9, 9.4], [3.2, 8.6]]) { p.add(3, w > 3.5 ? T.STONE_L : T.TOWER_D, [[-w, 1], [-w, -h], [-w * 0.6, -h - 1.8], [w * 0.6, -h - 1.8], [w, -h], [w, 1]]); }

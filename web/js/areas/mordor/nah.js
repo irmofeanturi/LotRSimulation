@@ -3,6 +3,7 @@
  * Führt zusammen, was die eigenen Dateien daneben (nah_*.js) beitragen. Felder: ../README.md, Abschnitt „nah.js“.
  */
 
+import { insTal } from "./doerfer.js";
 import { kuestendorf } from "./nah_doerfer.js";
 import * as N from "./nah_neu.js";
 import * as D from "./nah_drei.js";
@@ -12,6 +13,7 @@ import * as W from "./nah_weite.js";
 import * as M from "./nah_mordor.js";
 import * as O from "./nah_osten.js";
 import * as S from "./nah_sueden.js";
+import * as B from "./nah_tal.js";
 
 /** Kurzform: id ohne Vorsatz, Lage, Stufe, Maßstab, [half, up, down], Zeichnung, Rest */
 const d = (id, x, y, stage, scale, [half, up, down], draw, rest) => ({ id: `mordor-nah-${id}`, x, y, stage, scale, half, up, down, draw, clear: true, ...rest });
@@ -138,7 +140,7 @@ const SUEDEN = [
   d("leopard", 5371, 3660, 4, 0.55, [13, 9.5, 4], W.leopardRock, { canon: "frei", source: FREI + "Raubwild im Grasland von Fern-Harad",
     name_de: "Wache über dem Grasland", name_en: "Watch above the grassland",
     text_de: "Am Tag liegt er hier und tut, als schliefe er. Von diesem Felsen sieht man jede Herde, die zum Wasser zieht.", text_en: "By day he lies here and pretends to sleep. From this rock you can see every herd that goes down to the water." }),
-  d("korsarenbucht", 3994, 2400, 4, 0.55, [15, 7, 5.5], D.corsairCove, { canon: "buch", source: "Der Herr der Ringe, Anhang A und V 9 (die Korsaren plündern Gondors Küsten); das Versteck ist gedacht",
+  d("korsarenbucht", 4004, 2458, 4, 0.55, [15, 7, 5.5], D.corsairCove, { canon: "buch", source: "Der Herr der Ringe, Anhang A und V 9 (die Korsaren plündern Gondors Küsten); das Versteck ist gedacht",
     name_de: "Versteck der Korsaren", name_en: "Corsair hideout",
     text_de: "Zwei Langboote liegen unter Zweigen, die Riemen griffbereit. Von hier ist es eine Nachtfahrt bis zu den Dörfern Gondors, und bis zum Morgen ist man wieder fort.", text_en: "Two longboats lie under cut branches, the oars within reach. From here it is one night's row to the villages of Gondor, and by morning they are gone again." }),
   d("harnenpfeiler", 4085, 2522, 4, 0.55, [14.8, 15.3, 5.5], D.harnenPillars, { canon: "buch", source: "Der Herr der Ringe, Anhang A (Hyarmendacil überschritt 1050 den Harnen); die Pfeiler sind gedacht",
@@ -165,7 +167,7 @@ const OSTEN = [
   d("stein", 5080, 1880, 4, 0.55, [12.5, 13, 5], O.shunnedStone, { canon: "buch", source: "Nachrichten aus Mittelerde, III 4 (Khamûl, der Schatten des Ostens); der Stein ist gedacht",
     name_de: "Der gemiedene Stein", name_en: "The shunned stone",
     text_de: "Die Spur macht einen Bogen. Hier, so heißt es, ehrte man einst Khamûl, bevor ihn sein Ring zum Schatten machte. Die Schalen sind seit Langem kalt.", text_en: "The track bends away. Here, they say, men once honoured Khamûl, before his ring made him a shadow. The bowls have long been cold." }),
-  d("hauszeichen", 5846, 1260, 6, 0.42, [9.5, 8, 3.2], N.fourHouses, { canon: "buch", source: "The Peoples of Middle-earth, Of Dwarves and Men; die Zeichen sind gedacht",
+  d("hauszeichen", 5872, 1256, 6, 0.42, [9.5, 8, 3.2], N.fourHouses, { canon: "buch", source: "The Peoples of Middle-earth, Of Dwarves and Men; die Zeichen sind gedacht",
     name_de: "Zeichen der vier Häuser", name_en: "Signs of the four houses",
     text_de: "Eisenfäuste, Steifbärte, Schwarzlocken und Steinfüße: vier Zwergenhäuser des Ostens. Wer vorbeikommt, legt etwas vom eigenen Werk davor.", text_en: "Ironfists, Stiffbeards, Blacklocks and Stonefoots: four dwarf houses of the East. Whoever passes lays down some work of his own hands." }),
   d("hufspur", 5480, 1660, 5, 0.44, [10.5, 3.5, 3.5], D.rockHoofs, { canon: "buch", source: "Das Silmarillion, Quenta 3 (Orome reitet durch den Osten); die Spur ist gedacht",
@@ -212,9 +214,22 @@ const OSTEN = [
     text_de: "Im Norden kennt man aus Khand nur die Variags mit ihren Äxten. Hier heben zwei Leute im Schilfboot ihre Reusen, wie an jedem Morgen.", text_en: "In the north Khand is known only for the Variags and their axes. Here two people in a reed boat lift their traps, as on any morning." }),
 ];
 
-export const DETAILS = [...MORDOR, ...SUEDEN, ...OSTEN];
+/** Talböden im neuen Gelände (Runde 2). */
+const TAL = [
+  d("trockenbett", 5332, 2894, 2, 1.05, [20, 7, 7], B.trockenbett, { canon: "frei", source: FREI + "trockene Flussbetten in Harad, Wasser unter dem Kies",
+    name_de: "Der Fluss unter dem Sand", name_en: "The river beneath the sand",
+    text_de: "Wasser führt dieses Bett nur nach den seltenen Regen in den Bergen. Wer die Stelle kennt, gräbt eine Elle tief im Kies und bekommt seine Krüge trotzdem voll.", text_en: "This bed carries water only after the rare rains in the mountains. Those who know the place dig an arm's length into the gravel and fill their jars all the same." }),
+  d("terrassen", 5894, 2867, 3, 0.62, [14, 8, 6], B.terrassen, { canon: "frei", source: FREI + "Landbau in den Bergtälern des Ostens",
+    name_de: "Felder auf drei Stufen", name_en: "Fields on three steps",
+    text_de: "Jeder Stein dieser Mauern kam aus dem Bach. Ein Graben bringt sein Wasser von Stufe zu Stufe, und wer oben sitzt, schließt am Abend das Brett.", text_en: "Every stone in these walls came from the brook. A ditch brings its water from step to step, and whoever farms the top one shuts the board at evening." }),
+  d("sommerweide", 4894, 2096, 3, 0.62, [13, 6, 4], B.sommerweide, { canon: "frei", source: FREI + "Alltag der Variags in Khand",
+    name_de: "Sommerweide der Variags", name_en: "Summer pasture of the Variags",
+    text_de: "Wenn das Gras in der Ebene verbrennt, ziehen die Familien mit den Stuten ins Tal hinauf. In diesem Jahr sind es weniger Zelte, die Reiter stehen im Westen.", text_en: "When the grass of the plain burns off, the families bring the mares up into the valley. There are fewer tents this year, for the riders are in the west." }),
+];
+
+export const DETAILS = [...MORDOR, ...SUEDEN, ...OSTEN, ...TAL];
 export { SCATTER } from "./nah_streu.js";
 import { PLACES, REDRAW as REDRAW1 } from "./nah_orte.js"; // Verfeinerungen und Größen, dort erklärt
 export { PLACES };
 export const REDRAW = { ...REDRAW1, ...REDRAW2, ...REDRAW3 };
-export const SMALL = { village_harad: kuestendorf }; // nur die Orte um Umbar, die übrigen wie bisher
+export const SMALL = { village_harad: insTal(kuestendorf, 0.7) }; // nur die Orte um Umbar, die übrigen wie bisher
