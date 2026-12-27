@@ -84,10 +84,10 @@ function bergsee(p) {
   p.group(); // der See füllt nur die Mulde, die Wände ringsum sind das Gelände
   const ufer = chaikin([[-6.4, 0.1], [-5.4, -1.4], [-3, -1.6], [-1.8, -2.3], [0.8, -2], [2.4, -2.4], [4.6, -1.5], [5.8, -0.6], [4.8, 0.5], [3.6, 0.7], [2.6, 1.7], [0.2, 1.3], [-2, 1.9], [-4.2, 1.1]], 2);
   p.add(0, T.ROOF_RD, ufer.map(([a, b]) => [a * 1.13, b * 1.2 + 0.1]), fx({ feather: 0.7, a: 0.28 })); p.add(1, fels(p)[2], ufer.map(([a, b]) => [a * 1.05, b * 1.08]), NASS);
-  p.add(2, T.RIVER, ufer); p.add(3, T.INK, ufer.map(([a, b]) => [a * 0.9, b * 0.82 - 0.12]), TIEF);
+  p.add(2, T.WATER, ufer); p.add(3, T.INK, ufer.map(([a, b]) => [a * 0.9, b * 0.82 - 0.12]), TIEF);
   p.add(4, T.INK, chaikin([[-5, -1.3], [-1.8, -2.2], [0.8, -1.9], [2.4, -2.3], [5, -1.2], [2.4, -0.7], [0.2, -1.1], [-2.4, -0.5]], 1), TIEF); // Spiegelung der Wände
   for (let i = 0; i < 6; i++) { const x = -2.8 + p.rng() * 5.6, y = -0.3 + p.rng() * 1.2; line(p, 5, T.WATER_L, [[x - 0.7, y], [x, y - 0.05], [x + 0.7, y]], 0.08, 0.03, DURCH); }
-  line(p, 2, T.RIVER, chaikin([[2.4, 1.2], [3.6, 1.9], [5, 2], [6.2, 2.7]], 2, false), 0.9, 0.5); // Abfluss zum Bach
+  line(p, 2, T.WATER, chaikin([[2.4, 1.2], [3.6, 1.9], [5, 2], [6.2, 2.7]], 2, false), 0.9, 0.5); // Abfluss zum Bach
   for (const [x, y, w] of [[-5.8, 1, 1.3], [-4.9, 1.7, 0.8], [5.6, 0.7, 1.3], [1.8, 2, 0.8], [2, 0.3, 0.6], [-3.6, -1.7, 0.9], [3.4, -2, 0.9]]) { p.group(); stein(p, 0, x, y, w, w * 0.62); }
   ziege(p, -1, 2.8, 1.7, -1, { frisst: true, fell: T.STONE_L });
 }

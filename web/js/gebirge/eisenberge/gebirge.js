@@ -55,7 +55,7 @@ export const TERRAIN = [
   { kind: "grat", pts: [[4890, 892, 0.8], [4900, 906, 2.2], [4916, 918, 1.4], [4926, 932, 0.6]], w: 8 }, // Ostkette, hinterer Rücken nach einem Sattel
   // Talschlüsse: kurze Sporne, damit jede Quelle in einer Mulde liegt
   { kind: "grat", pts: [[4886, 878, 1.6], [4901, 868, 1.6], [4910, 860, 0.7]], w: 7 }, // Bach nach Norden, 4895/854
-  { kind: "grat", pts: [[4468, 880, 1.6], [4453, 868, 1.4], [4450, 857, 0.7]], w: 7 }, // Westbach, 4464/855
+  { kind: "grat", pts: [[4468, 880, 1.6], [4454, 868, 1.5], [4451, 858, 0.8]], w: 6 }, // Westbach, 4464/855
   { kind: "grat", pts: [[4890, 980, 2], [4902, 998, 1.5], [4906, 1010, 0.5]], w: 7 }, // Südostbach, 4888/1009
   { kind: "grat", pts: [[4564, 852, 2], [4564, 836, 1.6], [4566, 826, 0.6]], w: 5 }, // zwischen den Nordbächen, 4555/831
   { kind: "grat", pts: [[4540, 852, 1.6], [4547, 838, 1.4], [4546, 828, 0.6]], w: 4.5 },

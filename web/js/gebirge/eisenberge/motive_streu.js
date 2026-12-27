@@ -5,7 +5,7 @@ import { line, oval, rect, shape } from "../../hires_kit.js";
 import { fels, kiefer, schatten, stein, ziege } from "./motive_teile.js";
 
 const id = (n) => `gebirge-eisenberge-${n}`;
-const WIESE = fx({ soft: true, a: 0.36 }), FAECHER = fx({ soft: true, a: 0.3 }), GRUS = fx({ a: 0.55 }), LAUB = fx({ a: 0.9 }), MATTE = fx({ soft: true, a: 0.4 }), KIES = fx({ feather: 0.4, a: 0.6 });
+const WIESE = fx({ soft: true, a: 0.3 }), FAECHER = fx({ soft: true, a: 0.3 }), GRUS = fx({ a: 0.55 }), LAUB = fx({ a: 0.9 }), MATTE = fx({ soft: true, a: 0.4 }), KIES = fx({ feather: 0.4, a: 0.6 });
 const NASS = fx({ feather: 0.4, a: 0.62 }), DURCH = fx({ a: 0.55 }), GRUBE = fx({ feather: 0.5, a: 0.85 }), SAUM = fx({ feather: 0.3, a: 0.4 }), BANK = fx({ feather: 0.35, a: 0.72, foot: { y: 1, len: 1.9 } }), KOPF = fx({ feather: 0.18, a: 0.7 });
 
 /** Rostrinnsal: dünnes Wasser, breiter roter Saum. */
@@ -100,7 +100,7 @@ export const STREU = [
   { id: id("schichtstufe"), stage: 3, scale: 0.68, up: 4.5, down: 1, half: 7.6, every: 21, apart: true, shapes: HOCH, variants: 9, draw: schichtstufe },
   { id: id("blockhalde"), stage: 4, scale: 0.62, up: 5, down: 1.4, half: 5, every: 19, apart: true, shapes: HOCH, variants: 9, draw: blockhalde },
   { id: id("kiefern"), stage: 3, scale: 0.72, up: 8, down: 1.2, half: 5.4, every: 14, apart: true, wood: true, shapes: [[4610, 826, 80, 22], [4712, 828, 52, 20], [4570, 926, 18, 24], [4520, 912, 16, 24], [4728, 944, 26, 14]], variants: 9, draw: kiefern },
-  { id: id("talwiese"), stage: 2, scale: 1, up: 5, down: 5, half: 9, every: 22, flat: true, under: true, shapes: GRUND, variants: 8, draw: talwiese },
+  { id: id("talwiese"), stage: 3, scale: 1, up: 5, down: 5, half: 9, every: 13, flat: true, under: true, shapes: GRUND, variants: 8, draw: talwiese },
   { id: id("auwald"), stage: 4, scale: 0.62, up: 6.4, down: 1.2, half: 5, every: 9, apart: true, shapes: GRUND, variants: 9, draw: auwald },
   { id: id("schwemmland"), stage: 4, scale: 0.8, up: 1.8, down: 1.8, half: 6.6, every: 11, flat: true, shapes: GRUND, variants: 8, draw: schwemmland },
   { id: id("ziegen"), stage: 4, scale: 0.62, up: 3, down: 1.2, half: 6, every: 30, apart: true, shapes: [[4490, 884, 50, 28], [4790, 940, 60, 36], [4880, 876, 44, 30], [4600, 932, 40, 16]], draw: ziegen },

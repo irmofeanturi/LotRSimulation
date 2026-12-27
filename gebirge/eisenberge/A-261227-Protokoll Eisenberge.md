@@ -109,3 +109,69 @@ Nicht geprüft:
 - Die Regionsfarbe wechselt bei etwa 4830/970 deutlich von Rost zu Grau.
 - Grüne Exporthügel auf dem Osthang wirken fremd: 4802/841, 4837/862, 4870/886, 4894/893, 4799/958. Ebenso die großen umrandeten Felsblöcke, etwa bei 4600/925 und 4502/880.
 - Die Sichtbarkeitsprüfung im Schaukasten dauert mehrere Minuten, ohne Fortschritt zu zeigen.
+
+## Runde 2
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Datum: 2026-12-27
+- Ältere Abschnitte beschreiben den Stand von Runde 1. Lagen und Gelände gelten nach diesem Abschnitt.
+
+### Befundliste am neuen Gelände
+
+| Ort | Zoom | Was | Lösung |
+|---|---|---|---|
+| Nordrand 4510 bis 4735 / 800 bis 835 | 4 bis 8 | lange Finger mit runden Kolben. Ursache waren die rund 100 schmalen Grate aus Runde 1 | alle Grate ersetzt: wenige breite Kämme, die Nordrücken niedriger |
+| ganzer Zug | 1,7 bis 4 | kein Berg ragt heraus, überall gleiche Höhe | neun einzelne Berge mit eigener Höhe, Breite und Schärfe |
+| 4480/880 und 4890/890 | 8 | glatter, bonbonrosa Fels | Fels grauer, Gras bis über die Schultern, eigene `art` |
+| Carnen-Tal 4549/893 | 8 bis 16 | breite, leere, orange Fläche | künstliches Tal entfernt, der Bach gräbt selbst. Feuchte Wiese, Ufergehölz, Kiesbänke |
+| Dáins Tor, Quelle, Rostfall, Stollen, Grórs Halle, Bergsee, Widder, Öfen, Ostwacht | 16 | verwischte eigene Felswand hinter dem Bau | Wand gestrichen, Bauten an passende Stellen im Hang versetzt |
+| Brücke 4554/907 | 16 | viel zu groß für den jungen Fluss | ein Bogen statt zwei, halb so breit |
+| 4559/981 | 8 | Quelle ohne Talschluss | kleiner Zeugenberg, um den der Carnen biegt |
+
+### Berge, Ketten, Täler
+
+- Einzelne Berge ohne Namen: Weidekuppe 4480/880, Haupt über Dáins Hallen 4606/873, Rotes Horn 4656/892, Kopf der Nordkette 4717/847, Tafel am Südtal 4731/894, höchster Berg 4801/946, Eckberg 4840/984, Steppenkuppe 4862/868, Zeugenberg 4556/975. Die Bezeichnungen sind Arbeitsnamen und stehen nicht auf der Karte.
+- Vier Eigenarten mit `art`: grüne Weiderücken im Westen, zerrissenes Erzrevier, graue Tafeln mit Wänden im Osten, Steppenrücken am Rand.
+- Täler: Quellmulde des Carnen mit zwei Armen, Torgrund (kurzes Seitental, an dessen Schluss Dáins Tor liegt), Mulde des Eisenauges als Ursprung des Bachs 4834/943, Rund der Roten Grube.
+
+### Motive
+
+- Neu gezeichnet: Quelle des Carnen, Rostfall, Rote Grube, Brücke, Eisenauge, Gestelle am Musterplatz, Schuttfächer.
+- Versetzt: Dáins Tor 4630/904, Rostfall 4527/877 (jetzt an einem Bachanfang der Karte), Rote Grube 4685/921, Nordstollen 4667/848, Rast 4458/908, Musterplatz 4639/923, Grórs alte Halle 4497/891, Ostwacht 4893/896, Kettenhosen 4649/917, Mal für Náin 4709/877, Widderpferch 4786/948, Eisenauge 4829/946, Marschgepäck 4467/911.
+- Neu, nur im Talgrund: feuchte Wiese, Ufergehölz, Schwemmland (Streu, Landschaft, ohne Info-Karte).
+
+### Selbstkritik: die fünf schwächsten Stellen und was daraus wurde
+
+1. Quelle und Rostfall waren erst zu rot, dann kaltgrau. Jetzt erdig, die Quelle breit statt spitz.
+2. Talwiese war kaum zu sehen. Dichter gesetzt.
+3. Schildwand am Musterplatz schwebte. Durch drei Holzgestelle ersetzt.
+4. Rote Halde am Nordstollen. Auf Erdton zurückgenommen.
+5. Runder Buckel am Westende. Sporn schmaler und niedriger.
+
+Noch nicht gut:
+
+- Die Nordrücken zwischen den engen Bächen (4540 bis 4590) sind weiter schmal, weil die Bäche nur etwa 20 Daten-Pixel auseinanderliegen.
+- Dáins Tor ist heller als der rote Fels. Bei 24-fach ist der helle Streif über dem Tor als Linie zu sehen.
+- Schichtstufen und Rinnsale sind leise, der Musterplatz ist erst ab etwa 20-fach lesbar.
+
+### Wünsche an das Gemeinsame und an Nachbarn
+
+- Rote „Eier“ in Reihen im ganzen Gebiet: `rhovanion-erzhalde` und `stimmung-eisenberge-geroell`. Ab 8-fach auffällig, etwa 4600/893 und 4680/900. Vorschlag: im Gebirge weglassen oder als Schutt zeichnen.
+- Große orange Felsblöcke mit Umriss aus dem Export, etwa 4540/915, 4586/918, 4855/943. Vorschlag: im Gebirge weglassen.
+- Der Regionston färbt `ROCK_*` in den Eisenbergen leuchtend orange, das Gelände selbst nicht. Dadurch passen Felsen aus `cliff()` und `stein` nicht zum Hang. Hier umgangen mit `STONE` und `ASH`.
+- Zwergensiedlungen des Feinschliffs (4571/884, 4489/853, 4665/921, 4616/845) bringen eigene Felskuppen mit.
+- Grüne Exporthügel, etwa 4590/960, wirken vor dem Hang fremd. Die Hügel bei 4802/841, 4837/862 und 4870/886 sind im neuen Gelände nicht mehr zu sehen.
+- Der Boden um das Gebirge ist kräftig orange, die Täler wirken dadurch trockener als gewollt.
+- Der Carnen hat weiter keine Beschriftung.
+- `areas/check.js` lässt nur Farbtöne bis 63 zu, `TONE` hat aber `RIVER` (64) und `RIVER_BANK` (65). Wer sie benutzt, bekommt „unbekannter Farbton“. Vorschlag: Grenze auf 65. Quelle, Rostfall, Grube und Eisenauge nehmen deshalb `WATER`.
+
+### Geprüft
+
+- `pakete.py pruefen gebirge-eisenberge`: 0 Probleme.
+- Schaukasten: Fehler 0, Hinweise 0. Sichtbarkeit auf der Karte geprüft, ohne Befund.
+- Ganze Karte mit `export_gebirge.py` gerechnet. `quellen` im Ausschnitt: kein Bach ohne Talschluss.
+- Karte lädt ohne Fehler, rund 85 370 Objekte (Ausgang rund 85 300).
+- Angesehen in Farbe von 1,7- bis 40-fach. In Papier bei 4-, 16-, 18- und 20-fach, in Nacht bei 4-, 16- und 18-fach, jeweils nur ausgewählte Stellen.
+- `pruefen.py`: 5 von 6 bestanden. Durchgefallen ist die Leistungsmessung der Pygame-Version (Schieben im Mittel 27 ms, Zoomen 38 ms), bei einer Systemlast um 16 durch parallele Sitzungen. An der Pygame-Version wurde nichts geändert. Ohne Last nicht wiederholt.
+
+Nicht geprüft: Vorlagekarte und Satellitenbilder in Runde 2 nicht noch einmal angesehen, Bildrate der Web-Karte nicht gemessen, echtes Handy nicht getestet.
