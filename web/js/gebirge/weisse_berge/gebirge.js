@@ -50,6 +50,10 @@ export const PEAKS = [];
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  // Benannte Gipfel mit fester Höhe
+  { kind: "spitze", at: [4082, 1881], r: 25, h: 23 }, { kind: "spitze", at: [4064, 1880], r: 16, h: 14 }, // Mindolluin über Minas Tirith
+  { kind: "spitze", at: [3708, 1868], r: 12, h: 14 }, { kind: "spitze", at: [3738, 1868], r: 12, h: 12 }, // Sattel von Tarlangs Hals
+  { kind: "spitze", at: [3573, 1649], r: 17, h: 21 }, { kind: "spitze", at: [3560, 1650], r: 13, h: 14 }, { kind: "spitze", at: [3586, 1649], r: 13, h: 15 }, // über Helms Klamm
   // Hauptkamm: eine Linie von der Lücke hinter Andrast bis über Minas Tirith, mit Knick am Dach des Gebirges
   { kind: "grat", w: 15, pts: [[3238, 1776, 5.6], [3266, 1766, 11.2], [3300, 1776, 12.6], [3338, 1772, 11.2], [3372, 1778, 14], [3408, 1764, 15.4], [3448, 1766, 12.6], [3488, 1757, 16.8], [3520, 1744, 18.2]] },
   { kind: "grat", w: 15, pts: [[3520, 1744, 18.2], [3547, 1729, 21], [3575, 1739, 18.2], [3602, 1741, 19.6], [3626, 1753, 18.2], [3650, 1756, 12.6]] },

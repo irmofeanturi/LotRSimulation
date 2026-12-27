@@ -477,7 +477,8 @@ class LotRVectorHandler(BaseHTTPRequestHandler):
             if not rel or "/" in rel or not rel.endswith((".geojson", ".bin")):
                 self._send_error_clean(404, "Not found")
                 return
-            target = _safe_join(_REAL_VECTORS_DIR, rel)
+            own = os.path.join(REPO_DIR, ".gelaende", "gebirge.bin")  # Gelände eines Arbeitsordners, siehe export_gebirge.py
+            target = own if rel == "gebirge.bin" and os.path.isfile(own) else _safe_join(_REAL_VECTORS_DIR, rel)
             if not target:
                 self._send_error_clean(403, "Forbidden")
                 return

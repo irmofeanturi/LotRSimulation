@@ -13,7 +13,7 @@ Jedes Gebirge hat einen Ordner. `gebirge.js` enthält nur Daten und hat **keine 
 |---|---|
 | `RANGES` | `{ name, shapes: [[x, y, rx, ry]], style, land }`. `name` nicht ändern, andere Dateien suchen danach |
 | `ZONES` | `{ shapes, land }`: Teilstück mit eigenem Gesicht. Nur die genannten Felder ändern sich, spätere Einträge liegen über früheren |
-| `TERRAIN` | Grate, Gipfel, Täler, Kare, freie Flächen. siehe unten. Benannte Einzelberge stehen in `SPITZEN` in `tools/web_export/export_gebirge.py` |
+| `TERRAIN` | Grate, Gipfel, Täler, Kare, freie Flächen. dazu benannte Berge und die Eigenart des Gebirges, siehe unten |
 | `HEROES` | Aussehen benannter Berge. `hide: true` nimmt die Zeichnung weg, wenn der Berg als Gelände dasteht |
 | `PEAKS` | `[x, Fuß, Höhe, Sprite]`: eigene gezeichnete Gipfel, sie bleiben immer stehen |
 | `FORMS` | Gestalten gezeichneter Berge, siehe `../hires_mountains.js`. In `marks` steht ein Name oder eine eigene Funktion `(p) => …` mit `p.acc, p.sink, p.sub, p.M, p.at, p.top, p.shaded, p.main, p.hw, p.pen, p.rng, p.any, p.TONE, p.ribbon, p.light, p.dark, p.bright` |
@@ -45,9 +45,17 @@ Maße in Daten-Pixeln, `h` in Tausend Höheneinheiten: Ein hoher Gipfel des Nebe
 { kind: "tal",    pts: [[x, y, h], ...], w: 9 }   // schneidet h tief ein, w = halbe Breite des Talgrunds
 { kind: "kar",    at: [x, y], r: 8, h: 4 }        // runde Mulde, etwa für einen Bergsee
 { kind: "frei",   at: [x, y], r: [30, 18] }       // hier liegt kein Gebirge, weicher Rand
+{ kind: "spitze", at: [x, y], r: 25, h: 23, e: 1.15 }  // benannter Berg. at = Mitte am Boden, r = halbe Breite, h = feste Höhe in Daten-Pixeln
+{ kind: "hoch",   at: [x, y], r: [130, 430], k: 1.45 } // Gegend höher (über 1) oder niedriger
+{ kind: "art",    at: [x, y], r: [200, 90], steil: 1.2, dicht: 0.8, rau: 1.3, tal: 0.8 } // Eigenart, fehlende Felder bleiben normal (1)
 ```
 
-Nach jeder Änderung an `TERRAIN` `export_gebirge.py` neu laufen lassen. Ein Ausschnitt als Bild: `export_gebirge.py probe x0,y0,x1,y1 bild.png`.
+`spitze`: Der Gipfel erscheint auf der Karte `h` weiter oben, bei `y - h`. `e` ist die Schärfe: 0.8 Kuppe, 1.15 normal, 1.6 Horn. Zum Vergleich: Kämme des Nebelgebirges sind 10 bis 16 hoch.
+`art`: `steil` 0.6 sanfte Hänge, 1.5 Wände. `dicht` 0.6 wenige, breite Rücken, 1.6 viele enge Täler. `rau` 0.5 ruhig, 1.8 zerrissen. `tal` Breite der Flusstäler. Spätere Einträge überdecken frühere.
+
+**Täler:** Jeder Bach der Karte gräbt sich sein Tal von selbst, an der Quelle eng, flussab weit. `tal` in `TERRAIN` ist nur für Täler ohne Bach. `export_gebirge.py quellen x0,y0,x1,y1` zeigt Bachanfänge, über denen kein Hang ansteigt.
+
+Nach jeder Änderung an `TERRAIN` den Ausschnitt neu rechnen: `export_gebirge.py teil x0,y0,x1,y1`, dann die Seite neu laden. In einem Arbeitsordner landet das in `.gelaende/`, nur dessen Kartenserver zeigt es. Ein Ausschnitt als Bild: `export_gebirge.py probe x0,y0,x1,y1 bild.png`.
 
 ## motive.js
 

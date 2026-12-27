@@ -74,6 +74,7 @@ export const PEAKS = [
 
 /** Grate, Gipfel, Täler, Kare und freie Flächen, siehe gebirge/README.md. */
 export const TERRAIN = [
+  { kind: "spitze", at: [4335.5, 868], r: 27, h: 23 }, // Erebor
   // Emyn Muil östlich des Flusses: gestaffelte Klippenzüge nach Nordnordost. Sie setzen aus, gabeln sich und brechen nach Osten ab
   { kind: "grat", w: 5, pts: [[4043, 1664, 1], [4049, 1652, 6], [4054, 1641, 4], [4055, 1630, 7], [4061, 1618, 4]] },
   { kind: "grat", w: 7, pts: [[4058, 1612, 3], [4064, 1603, 8], [4070, 1594, 11], [4072, 1582, 7], [4070, 1571, 3]] },

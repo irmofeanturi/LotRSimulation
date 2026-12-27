@@ -45,6 +45,8 @@ export const PEAKS = [];
 const grat = (w, ...pts) => ({ kind: "grat", pts, w }), tal = (w, ...pts) => ({ kind: "tal", pts, w });
 const gipfel = (x, y, r, h) => ({ kind: "gipfel", at: [x, y], r, h }), kar = (x, y, r, h) => ({ kind: "kar", at: [x, y], r, h });
 export const TERRAIN = [
+  // Die Wälle um Mordor sind höher als in den Kartendaten
+  { kind: "hoch", at: [4235, 1980], r: [130, 430], k: 1.45 }, { kind: "hoch", at: [4500, 1680], r: [440, 110], k: 1.45 }, { kind: "hoch", at: [4560, 2200], r: [420, 130], k: 1.45 },
   // Udûn: Kesselrand mit dem Tor im Norden, Talboden, Riegel der Isenmünde
   grat(7, [4184, 1724, 6], [4190, 1711, 8], [4199, 1704, 7], [4206, 1701, 3]),
   grat(7, [4227, 1701, 4], [4237, 1704, 8], [4252, 1713, 7]),
