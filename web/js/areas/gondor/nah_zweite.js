@@ -1,10 +1,10 @@
 /** Zweite Runde: Entdeckungen für die leeren Strecken zwischen den Orten. Verlassene Lager, Grenzsteine, Dörfer, deren Leute fort sind. */
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
-import { archRing, cliff, line, oval, rect, shape, smoke } from "../../hires_kit.js";
+import { archRing, line, oval, rect, shape, smoke } from "../../hires_kit.js";
 import { fallenBlocks, oldColumn, oldWall } from "../../hires_masonry.js";
-import { folk, oldStone, steed, stump, sub } from "./figures.js";
-import { arrow, barrel, basket, bedroll, boulder, coil, crate, dryWall, ferns, fire, grass, helm, herb, jug, pack, pot, r, rail, rod, sack, shadow, shield, spears, stoneBlock, sword, worn } from "./nah_bausteine.js";
+import { folk, oldStone, steed, sub } from "./figures.js";
+import { arrow, basket, bedroll, boulder, dryWall, ferns, fire, grass, helm, herb, jug, pack, pot, r, rail, rod, sack, shadow, shield, spears, stoneBlock, worn } from "./nah_bausteine.js";
 
 const DIM = fx({ a: 0.5, soft: true }), WET = fx({ a: 0.8, feather: 0.25 });
 const DRY = [T.THATCH_D, T.MOSS, T.HILL_D], GREEN = [T.MOSS, T.LEAF_D, T.HILL_D];
@@ -153,15 +153,6 @@ function emptyVillage(p) {
   dryWall(p, [[-6.4, 1.6], [-3.6, 1.8], [-0.8, 1.7]], 0.8); grass(p, 0, 1.6, 6, 0.3, 24, 0.7, DRY);
 }
 
-/** Höhle der letzten Drúedain von Andrast: niedriger Eingang, Handabdrücke und Tiere in Ocker am Fels. */
-function paintedCave(p) {
-  shadow(p, 0.6, 0.2, 5.6, 0.6); cliff(p, [[-5.6, 0.4], [-5.2, -2.4], [-3.6, -4.4], [-1, -5.2], [1.8, -4.9], [4.2, -3.6], [5.4, -1.6], [5.8, 0.4]], 1.4);
-  p.group(); p.add(0, T.INK, chaikin([[-1.5, 0.4], [-1.6, -1.1], [-0.7, -2.1], [0.7, -2], [1.5, -1], [1.4, 0.4]], 2)); p.add(1, T.GLOW, oval(0.1, -0.1, 0.8, 0.5, 14), DIM);
-  p.group(); const hand = (x, y, k, t) => { p.add(0, t, oval(x, y, 0.2 * k, 0.2 * k, 9)); for (let i = 0; i < 4; i++) line(p, 0, t, [[x - 0.13 * k + i * 0.09 * k, y - 0.1 * k], [x - 0.24 * k + i * 0.16 * k, y - 0.5 * k]], 0.09 * k); line(p, 0, t, [[x + 0.1 * k, y], [x + 0.36 * k, y - 0.16 * k]], 0.09 * k); };
-  hand(-2.4, -1.5, 1, T.ROOF_RD); hand(-3.1, -2, 0.9, T.BARK_D); hand(-2.5, -2.6, 0.85, T.ROOF_RD);
-  line(p, 0, T.ROOF_RD, chaikin([[2, -1.8], [2.5, -2.2], [3.3, -2.1], [3.7, -2.5]], 1, false), 0.24, 0.12); for (const x of [2.3, 2.6, 3.2, 3.4]) line(p, 0, T.ROOF_RD, [[x, -2], [x - 0.06, -1.4]], 0.09); line(p, 0, T.ROOF_RD, [[3.65, -2.5], [3.5, -3], [3.75, -3.2]], 0.07); line(p, 0, T.ROOF_RD, [[3.7, -2.5], [4, -2.95]], 0.07); // Hirsch in Ocker
-  fire(p, 2.6, 0.8, 0.6, false); folk(p, -3.4, 0.9, 0.72, T.BARK, { sit: true, hair: T.THATCH_D }); basket(p, -2.2, 1, 0.55, T.ROOF_R); boulder(p, 4.8, 0.9, 1.3, 0.7, undefined, 1); ferns(p, -5, 0.8, 0.65, 4); grass(p, 0, 1.1, 5.2, 0.3, 22, 0.65, GREEN);
-}
 
 /** Aufbruch aus dem Tal des Ringló: Speere und Schilde vor dem Haus, ein Packpferd, eine Frau reicht den Mantel. */
 function ringloMen(p) {
@@ -250,13 +241,6 @@ export const DETAILS = [
     text_de: "Jäger, Hirten und Männer aus kleinen Dörfern folgten Golasgil in die Stadt, viele ohne rechte Waffen. Wer blieb, füttert das Vieh, flickt das Dach und sieht nach Osten.",
     text_en: "Hunters, herdsmen and men of little villages followed Golasgil to the City, many without proper arms. Those who stayed feed the beasts, mend the roof and look to the east.",
     canon: "frei", source: "Frei ergänzt (belegt: das Aufgebot aus Anfalas in Buch V, Kapitel 1; erfunden: der Hof)", draw: emptyVillage,
-  },
-  {
-    id: "gondor-nah-andrast", x: 3108, y: 1963, stage: 5, scale: 0.55, up: 6, down: 1.8, half: 6.4, clear: true, off_mountain: true,
-    name_de: "Hände am Fels", name_en: "Hands on the Rock",
-    text_de: "In Gondor glaubte man, in den Bergen von Andrast hausten noch Drúedain. Gesehen hat sie kaum jemand. Am Höhleneingang sind die Hände so frisch gemalt, als trocknete der Ocker noch.",
-    text_en: "In Gondor it was thought that Drúedain still dwelt in the mountains of Andrast. Hardly anyone had seen them. By the cave mouth the hands look so fresh that the ochre might still be wet.",
-    canon: "frei", source: "Frei ergänzt (belegt: Drúedain in den Bergen von Andrast in Nachrichten aus Mittelerde, Die Drúedain; erfunden: die Höhle und ihre Bilder)", draw: paintedCave,
   },
   {
     id: "gondor-nah-ringlo", x: 3808, y: 1899, stage: 5, scale: 0.52, up: 6, down: 2, half: 8.2, clear: true, days: [160, 168],

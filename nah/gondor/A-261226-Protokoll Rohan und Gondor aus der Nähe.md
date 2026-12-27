@@ -140,12 +140,15 @@ Schwächen nach Runde 1 (was davon behoben ist, steht unter „Runde 2“):
 
 ## Wünsche an das Gemeinsame
 
-Stand nach Runde 3. Mit Lage, Zoom und Vorschlag.
+Stand nach der Gebirgsrunde. Mit Lage, Zoom und Vorschlag.
 
 - **Rauros, 3990/1681:** kurzes Bachstück neben dem Tümpel am Fuß der Treppe endet im Gras.
 - **Grimslade, 3543/1620:** Die Straße läuft mitten durch den Hof. Die Lage benannter Orte ist gesperrt. Vorschlag: Weg um etwa 8 Daten-Pixel nach Osten legen.
 - **Hase im Ostemnet, etwa 3947/1663, ab 16×:** so groß wie ein Mensch. Vorschlag: halber Maßstab.
 - **Von der Leitsitzung übernommen:** Kopfweiden, Hügel mit harter grüner Kante, Scheibe unter der Mühle, `stimmung-nah-pfeile`, `stimmung-nah-eidechse`, Emyn Muil, Blau unter den Brücken, Weidevieh.
+
+- **Weißes Gebirge, Motive mit eigenem Berg:** Steinbruch 3996/1848, See des Gilrain 3906/1850 und Gletscher 3557/1757 bringen eigenen Fels mit. Vorschlag: Sockel weglassen, das Gelände trägt sie.
+- **Überschneidungen mit dem Weißen Gebirge:** Hirgon mit den Waldtrommeln, die Herolde mit den Botenpferden (Schaukasten).
 
 ## Runde 2
 
@@ -320,3 +323,67 @@ Nur Suchauszüge aus Nachschlagewerken (Tolkien Gateway, Encyclopedia of Arda un
 - Cormallen zeigt Zelte und Banner an allen Tagen, weil Orte keine Tagesangabe haben.
 - „Die Westfold brennt“ (3598/1632) steht etwa 10 Daten-Pixel neben den Bergen von Helms Klamm. Nach dem Einbau der neuen Gebirge prüfen, ob etwas überlappt.
 - Durchsicht am Ende: sechs Ausschnitte des Flachlands bei 10×, nicht der ganze Bereich.
+
+## Runde 2 der Gebirge
+
+Auftrag: vorhandene Motive in das neue Gelände einpassen und die Täler beleben. Ausgeführt am 27.12.2026 von Claude Opus 5.6 (Claude Code) auf `runde2/nah-gondor`. Das Gelände selbst wurde nicht geändert.
+
+### Befunde
+
+| Ort | Zoom | Befund | Lösung |
+|---|---|---|---|
+| Helms Klamm, 3569/1650 | 20× | zwei hohe Felsplatten als Kulisse neben Burg und Wall | entfernt. Niedrige Sporne tragen Burg und Wallende, dahinter die Klamm als Einschnitt vor dem Gipfel des Geländes |
+| Dunharg, 3676/1728 | 16× | eigener Bergklotz | breite Felsstufe mit dem Firienfeld |
+| Dunkles Tor, 3670/1757 | 16× | zwei fremde Hörner vor dem Dwimorberg | niedrige graue Felsnasen, der Berg dahinter ist Gelände |
+| Edoras, 3680/1695 | 16× | Hügel nicht zu erkennen | Böschungen unter den Häuserreihen, Schattenseite, Fels unter der Halle |
+| Tarlangs Hals, 3723/1857 | 20× | blasse eckige Flächen eines gezeichneten Sattels | herausgenommen |
+| Baldors Tür, 3648/1786 | 16× | stand frei in der Ebene | am Bergfuß neben dem Dunklen Tor, 3684/1767 |
+| Setzling, 4082/1886 | 20× | eigener Kegel auf dem Mindolluin | Nische zwischen zwei Blöcken |
+| Dörfer 4007/1903, 4046/1925, 3721/2090, 3671/1819, 3910/1888 | 12–20× | auf Grat oder Steilhang | nach 4001/1909, 4058/1927, 3730/2112, 3652/1816, 3908/1891 |
+| Winterpferch, 3700/1890 | 20× | auf dem Grat | an den Hangfuß, 3708/1882 |
+| Hof am Pelennor, 4090/1894 | 14× | halb unter der Stadt | 4089/1904 |
+| Trommel, 4027/1810 | 16× | am Steilhang | Talrand, 4040/1797 |
+| Nimrodels Spur, 3640/2045 | 16× | unter Bäumen | 3638/2039 |
+| Wilder Mann, 4058/1836 | 16× | so hoch wie ein Haus | Maßstab 0,48 |
+| Rosen von Imloth Melui, Eber vom Everholt | 16× | doppelt, das Weiße Gebirge zeigt beide | hier gestrichen |
+| Hände am Fels, 3108/1963 | 16× | eigener Felsblock auf der Kante eines Steilhangs | gestrichen |
+
+Minas Tirith sitzt am Mindolluin, Ethring, Aldburg und „Die Westfold brennt“ stehen frei. Dort war nichts zu ändern.
+
+### Zweiter Durchgang: die fünf schwächsten Stellen
+
+Dunkles Tor (braun statt grau, heller Hof), Klamm (wirkte wie ein glattes Zelt), Trommel, Nimrodels Spur, Dorf am Gilrain (Weg lief über den Hang). Alle fünf nachgebessert.
+
+### Neu (`nah_taeler.js`)
+
+| Entdeckung | Lage | Stufe | Grundlage |
+|---|---|---|---|
+| Heu im Tal des Gilrain | 3923/1911 | 4 | frei |
+| Steg über den Celos | 3994/1930 | 5 | frei |
+| Mühle im Schwarzgrund | 3645/1805 | 4 | frei, die Scheu vor Erech nach Buch V, Kapitel 2 |
+| Bienenkörbe in Lossarnach | 4072/1914 | 5 | frei, Blumentäler nach Buch V, Kapitel 1 |
+| Sennhütte in Lamedon | 3752/1859 | 5 | frei |
+
+Dazu zwei Streu-Elemente in den Tälern: Kiesbänke an den Bächen und Heinzen auf den Talböden.
+
+### Geprüft
+
+- `tools/pakete.py pruefen nah-gondor`: 0 Probleme.
+- Schaukasten: 0 Fehler, 10 Hinweise. Die Sichtbarkeitsprüfung der Seite wurde unter Last nicht fertig. Dieselbe Rechnung wurde deshalb im Browser auf die 122 Entdeckungen mit `gondor-` begrenzt: 0 Fehler, 2 Hinweise (Weißer Baum und Kräutergarten liegen unter der Zeichnung von Minas Tirith).
+- Karte: 85331 Objekte (Ausgang 85305), kein Fehler.
+- Klamm, Dunharg, Tor, Edoras, Minas Tirith, die neuen Motive und die fünf nachgebesserten Stellen in Papier, Farbe und Nacht bei 9× bis 24×. Übersicht in Farbe bei 1,7× und 4×.
+- `tools/pruefen.py`: 5 von 6 bestanden, siehe unten.
+
+### Nicht geprüft oder fehlgeschlagen
+
+- **Zeittest A.3 durchgefallen:** Schieben im Mittel 28,6 ms (Ziel 9), Zoomen 34,7 ms (Ziel 16). Der Rechner war durch andere Sitzungen ausgelastet, Python-Code ist nicht geändert. Bitte in Ruhe wiederholen.
+- Sichtbarkeit der Motive anderer Pakete in diesem Gebiet.
+- Dorf 4058/1927 und Weingarten 3730/2112, Setzling, Pferch und Tarlangs Hals nur in Farbe.
+- Kein Test auf Tablet oder Telefon.
+
+### Offen
+
+- Die Sichtbarkeitsprüfung im Schaukasten rechnet alle Entdeckungen der Karte durch und dauert unter Last sehr lange. Vorschlag: nur den gewählten Bereich prüfen.
+- Um das Dunkle Tor bleibt ein schwacher heller Hof, den die Karte selbst um Orte legt.
+- Die Weingärten bei 3730/2112 und 4001/1909 reichen ein Stück in den Hang.
+- Der Celos-Steg ist schlicht und bei 11× kaum zu sehen.

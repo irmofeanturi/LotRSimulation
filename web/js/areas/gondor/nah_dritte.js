@@ -1,12 +1,12 @@
 /** Dritte Runde: ältere Motive neu gezeichnet und Entdeckungen im Flachland, an Flüssen, Wegen, Wäldern und Küsten. */
 
 import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
-import { line, oval, rect, shape, smoke } from "../../hires_kit.js";
-import { cart, folk, simbelmyne, steed, stump, sub } from "./figures.js";
-import { arrow, barrel, basket, bedroll, boulder, bow, coil, crate, dryWall, ferns, fire, grass, helm, herb, jug, pack, pot, quiver, r, rail, rod, sack, saddle, shadow, shield, spears, stoneBlock, sword, worn } from "./nah_bausteine.js";
+import { line, oval, shape, smoke } from "../../hires_kit.js";
+import { cart, folk, steed, sub } from "./figures.js";
+import { arrow, basket, bedroll, boulder, bow, coil, dryWall, ferns, fire, grass, helm, herb, pack, quiver, r, rail, rod, sack, saddle, shadow, shield, spears, worn } from "./nah_bausteine.js";
 import { filtered } from "./nah_korrekturen.js";
 import { ent, deathDown, fordMound } from "./draw_rohan.js";
-import { clovenHorn, shadowHost } from "./draw_coast.js";
+import { shadowHost } from "./draw_coast.js";
 
 const DIM = fx({ a: 0.5, soft: true }), WET = fx({ a: 0.8, feather: 0.25 });
 const DRY = [T.THATCH_D, T.MOSS, T.HILL_D], GREEN = [T.MOSS, T.LEAF_D, T.HILL_D];
@@ -176,17 +176,6 @@ function burningRicks(p) {
   shield(p, 6, 1, 0.7, T.LEAF_D, { flat: 0.45, broken: true }); arrow(p, 0, [5.1, -1.2], [5.5, 0.4], T.TOWER_D); grass(p, 0, 1.5, 7.2, 0.4, 28, 0.8, DRY);
 }
 
-/** Suhle im Firienholz: ein alter Sauspieß steckt im Eichenstamm, die Rinde ist von Hauern aufgerissen, Eicheln und Fährten. */
-function boarWallow(p) {
-  worn(p, 1.4, 0.4, 6, 1.3, T.EARTH, 7);
-  p.group(); shape(p, 0, T.BARK, chaikin([[-6.8, 0.4], [-5.6, -0.4], [-5.2, -2.6], [-5.5, -5.6], [-4.8, -7.4], [-3, -7.2], [-2.8, -5.4], [-2.9, -2.6], [-2.2, -0.6], [-0.8, 0.4], [-3.6, 0.7]], 1), 0.15); p.add(2, T.BARK_D, chaikin([[-3.8, 0.6], [-3.7, -7.2], [-3, -7.2], [-2.8, -5.4], [-2.9, -2.6], [-2.2, -0.6], [-0.8, 0.4]], 1)); for (const x of [-5, -4.6, -4.2]) line(p, 3, T.INK, [[x, -6.4], [x + 0.12, -3.8], [x - 0.1, -1]], 0.1, 0.04);
-  p.add(4, T.THATCH, chaikin([[-4.9, -1.4], [-4.6, -2.6], [-3.8, -2.7], [-3.4, -1.7], [-3.8, -0.9], [-4.6, -0.8]], 1)); for (const [a, b] of [[[-4.8, -2.4], [-3.6, -1.2]], [[-4.6, -1.9], [-3.7, -0.95]], [[-4.2, -2.7], [-3.4, -1.8]]]) line(p, 5, T.BARK_D, [a, b], 0.13, 0.04); // Hauerspuren
-  p.add(3, T.MOSS, chaikin([[-5.4, -5.6], [-4.8, -6.6], [-4.3, -5.2], [-4.9, -4.2]], 1)); p.group(); rod(p, 0, T.BARK_L, [[-3.4, -3.8], [1.2, -5.2]], 0.17, 0.15); shape(p, 2, T.ROCK_D, [[-3.1, -4.2], [-2.7, -3.7], [-2.5, -4.4]], 0.07); p.add(3, T.MOSS, blob(-0.4, -4.8, 0.5, 0.12, 8, p.rng, 0.3)); // Spieß mit Querbügel
-  p.group(); shape(p, 0, T.BARK_D, blob(2.4, 0.2, 3, 0.85, 18, p.rng, 0.12), 0.1); p.add(2, T.WATER, blob(2.5, 0.22, 2.2, 0.52, 16, p.rng, 0.14), WET); line(p, 3, T.WATER_L, [[1.4, 0.1], [3, 0.02]], 0.11, 0.03);
-  p.group(); for (let i = 0; i < 9; i++) { const x = 5.2 + (i % 5) * 0.55 - (i > 4 ? 0.4 : 0), y = -0.8 + i * 0.26; for (const s of [-0.1, 0.1]) p.add(0, T.BARK_D, oval(x + s, y, 0.09, 0.19, 7)); for (const s of [-0.19, 0.19]) p.add(0, T.BARK_D, oval(x + s, y + 0.27, 0.05, 0.05, 5)); }
-  p.group(); for (let i = 0; i < 13; i++) { const x = r(p, -3, 5.6), y = r(p, 1, 1.8); p.add(0, T.BARK_L, oval(x, y, 0.13, 0.1, 7)); p.add(1, T.BARK, oval(x - 0.09, y - 0.02, 0.07, 0.1, 6)); } // Eicheln
-  ferns(p, -6.8, 0.9, 0.9, 5); ferns(p, 5.6, -0.8, 0.75, 5); grass(p, 0, 1.6, 6.8, 0.4, 26, 0.75, GREEN);
-}
 
 /** Die Furt der Entwasser: Pfähle mit Strohwischen weisen durch das flache Wasser, am Ufer ein Unterstand und nasse Hufspuren. */
 function wadeMarks(p) {
@@ -308,13 +297,6 @@ export const DETAILS = [
     text_de: "Heuschober schwelen, die Gabel liegt, wo sie fiel. Sarumans Heer zündet auf dem Weg nach Helms Klamm an, was ihm unter die Fackeln kommt.",
     text_en: "Hayricks smoulder and the fork lies where it fell. On its way to Helm's Deep, Saruman's army burns whatever comes within reach of its torches.",
     canon: "buch", source: "Der Herr der Ringe, Buch III, Kapitel 7", draw: burningRicks,
-  },
-  {
-    id: "gondor-nah-eber", x: 3878, y: 1745, stage: 5, scale: 0.55, up: 8, down: 2.6, half: 9.6, clear: true,
-    name_de: "Der Eber vom Everholt", name_en: "The Boar of Everholt",
-    text_de: "König Folca jagte im Firienholz den großen Eber und erlegte ihn. An den Wunden, die ihm die Hauer schlugen, starb er selbst. In diesem Stamm steckt noch ein alter Sauspieß.",
-    text_en: "King Folca hunted the great boar in the Firienholt and slew it, but died of the wounds its tusks gave him. An old boar-spear is still lodged in this trunk.",
-    canon: "buch", source: "Der Herr der Ringe, Anhang A II, der Spieß ist ergänzt", draw: boarWallow,
   },
   {
     id: "gondor-nah-entfurt", x: 3747, y: 1650, stage: 5, on: "any", scale: 0.55, up: 5.4, down: 2.4, half: 8.4, clear: true,
