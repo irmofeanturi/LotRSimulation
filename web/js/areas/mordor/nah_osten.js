@@ -10,8 +10,12 @@ import { prints, southron, tube } from "./wesen.js";
 export function elvenkingBarrels(p) {
   soil(p, 0, 0.8, 11.4, 3, T.EARTH);
   const blatt = [[[0, 0.7], [0, -0.7]], [[0, 0.1], [0.55, -0.35]], [[0, 0.1], [-0.55, -0.35]], [[0, 0.5], [0.45, 0.2]], [[0, 0.5], [-0.45, 0.2]]];
-  p.group(); for (const y of [0.2, 1.6]) { line(p, 0, T.INK, [[-9.6, y], [7.4, y - 0.4]], 0.42); line(p, 1, T.BARK_L, [[-9.6, y], [7.4, y - 0.4]], 0.27); } // Rollbalken
+  p.flat(() => {
+  p.group(); for (const y of [0.2, 1.6]) { line(p, 0, T.INK, [[-9.6, y], [7.4, y - 0.4]], 0.42); line(p, 1, T.BARK_L, [[-9.6, y], [7.4, y - 0.4]], 0.27); }
+  });  // Rollbalken
+  p.card(-1, 0.8, () => {
   fass(p, -5.6, 0.6, 4, 3.6, blatt, T.ROOF_RD); fass(p, -1.2, 0.5, 4, 3.6, blatt, T.ROOF_RD); fass(p, -3.2, -2.6, 4, 3.5, blatt, T.ROOF_RD); fass(p, 4.4, 1.1, 4.2, 3.8, blatt, T.ROOF_RD);
+  }, { slim: 0.7 });
   southron(p, 8, 1.6, 0.56, -1, { pose: "reach", robe: T.LEAF_D, scarf: T.THATCH });
   // Böttcher kniet mit dem Brenneisen
   southron(p, -9.4, 1.9, 0.56, 1, { pose: "sit", robe: T.ROOF_BD, scarf: T.THATCH_D }); p.group(); line(p, 0, T.INK, [[-8.4, -0.2], [-6.9, -1]], 0.32); line(p, 1, T.STONE, [[-8.4, -0.2], [-6.9, -1]], 0.18); p.add(2, T.LAVA, oval(-6.9, -1, 0.26, 0.32, 9)); p.add(3, T.SMOKE, chaikin([[-6.9, -1.4], [-7.2, -2.6], [-6.6, -3.8], [-6.2, -2.6]], 2), HAUCH);
@@ -35,9 +39,13 @@ export function wheelwright(p) {
 /** Filz für die Jurten: Eine Rolle liegt im Gras, zwei Frauen rollen sie mit den Unterarmen. */
 export function feltRollers(p) {
   soil(p, 0, 0.8, 11, 3, T.THATCH_D); yurt(p, 7.6, -1.6, 3.2);
+  p.flat(() => {
   p.group(); p.add(0, T.SHADOW, [[-7.6, 2.1], [2.6, 2.1], [2.8, 1.2], [-7.4, 1.2]]); shape(p, 0, T.WHITE_D, chaikin([[-9.4, 2.4], [-8.8, 0.8], [-3, 0.4], [2.2, 0.6], [3.2, 2], [-3, 2.7]], 1), 0.13); // Filzbahn
   for (const c of [[[-8, 1.7], [-6.8, 1.2], [-5.6, 1.8], [-6.8, 2.2]], [[-3.6, 2.3], [-2.4, 1.9], [-1.2, 2.3], [-2.4, 2.6]], [[-0.4, 2.2], [0.8, 1.8], [2, 2.1], [0.8, 2.4]]]) shape(p, 2, T.ROOF_RD, chaikin(c, 1), 0.08);
-  p.group(); shape(p, 0, T.WHITE_D, chaikin([[-7.6, 0.9], [-7.8, -0.3], [-3, -0.6], [2, -0.4], [2.2, 0.8], [-3, 1.1]], 1), 0.15); p.add(2, T.STONE_L, [[-7.5, 0.5], [2.1, 0.3], [2.1, 0.8], [-3, 1.05], [-7.5, 0.85]]); p.add(3, T.THATCH_D, oval(2.1, 0.2, 0.34, 0.6, 12)); reif(p, 4, T.BARK, 2.1, 0.2, 0.18, 0.36, 0.1); for (const x of [-6, -3.4, -0.8]) line(p, 4, T.BARK, chaikin([[x, -0.6], [x + 0.25, 0.2], [x, 1]], 1, false), 0.18); // Schnüre
+  });
+  p.card(-2.8, 1, () => {
+  p.group(); shape(p, 0, T.WHITE_D, chaikin([[-7.6, 0.9], [-7.8, -0.3], [-3, -0.6], [2, -0.4], [2.2, 0.8], [-3, 1.1]], 1), 0.15); p.add(2, T.STONE_L, [[-7.5, 0.5], [2.1, 0.3], [2.1, 0.8], [-3, 1.05], [-7.5, 0.85]]); p.add(3, T.THATCH_D, oval(2.1, 0.2, 0.34, 0.6, 12)); reif(p, 4, T.BARK, 2.1, 0.2, 0.18, 0.36, 0.1); for (const x of [-6, -3.4, -0.8]) line(p, 4, T.BARK, chaikin([[x, -0.6], [x + 0.25, 0.2], [x, 1]], 1, false), 0.18);
+  }, { slim: 0.7 });  // Schnüre
   southron(p, -5.4, -0.4, 0.56, 1, { pose: "sit", robe: T.ROOF_BD, scarf: T.WHITE_D }); southron(p, -1.2, -0.4, 0.56, -1, { pose: "sit", robe: T.ROOF_RD, scarf: T.THATCH });
   // Wolle auf der Matte, Rute, Wasserkanne
   p.group(); for (let i = 0; i < 8; i++) shape(p, i % 2, i % 3 ? T.WHITE_D : T.STONE_L, chaikin(oval(-10 + (i % 4) * 0.8, 0.3 - Math.floor(i / 4) * 0.6, 0.72, 0.5, 8), 1), 0.08); line(p, 3, T.BARK, [[-11.4, 1.4], [-8.4, 0.2]], 0.17); bottich(p, 4.8, 2.4, 1.8, 1.3, T.WATER);

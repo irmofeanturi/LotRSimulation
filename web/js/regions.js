@@ -14,7 +14,7 @@ const MAX_ROWS = 252; // die Zeile steht in einem Byte
 /** Anteil der Regionsfarbe je Stil. */
 const STRENGTH = { papier: 0.4, farbe: 0.6, nacht: 0.36 };
 const PART = { rock: 1, leaf: 0.85, pine: 0.6, grass: 1, sand: 0.45, snow: 0.14, mord: 0.25, wall: 0.3, roof: 0.24 };
-const SHADE = [[0.93, -5], [1, 0], [1.06, 4], [0.98, 9]]; // Helligkeit, Wärme
+const SHADE = [[0.93, -5], [1, 0], [1.03, 2], [0.98, 6]]; // Helligkeit, Wärme
 
 const KIND = {};
 const put = (kind, source, names) => { for (const n of names) KIND[TONE[n]] = [kind, source]; };

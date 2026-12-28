@@ -34,6 +34,8 @@ export function ground(p, x, y, rx, ry, tone = T.EARTH, faint = false) { p.group
 export function gleam(p, x, y, rx, ry) { p.group(); p.add(0, T.GLOW, oval(x, y, rx, ry), GLEAM); }
 /** Farbe des Hangs unter dem Motiv, außerhalb der Gebirge die eigene Palette. */
 export const hang = (p, m = GREY) => p.stone ?? m;
+/** Ein Motiv am Fels bleibt beim Drehen ganz: Es steht als ein Bauteil im Hang und zeigt immer seine Vorderseite. */
+export const ganz = (art) => (p) => p.card(0, 1, () => art(p), { fix: true }); // fix: hires_rock.js macht sonst aus bemaltem Fels einen Körper ohne Bild
 /** Derselbe Stift, versetzt und skaliert um den Nullpunkt: Teile eines Motivs rücken an ihren Hang. */
 export const versetzt = (p, dx, dy, k = 1) => Object.assign(passOn({ rng: () => p.rng(), stone: p.stone, range: p.range, shore: p.shore, group() { p.group(); return this; }, add: (l, tone, ring, f) => p.add(l, tone, ring?.map(([x, y]) => [x * k + dx, y * k + dy]), f) }), { card: (x, y, f, o) => p.card(x * k + dx, y * k + dy, f, o), panel: (x, y, f, o) => p.panel(x * k + dx, y * k + dy, f, o), flat: (f, key) => p.flat(f, key) });
 /** Schuttfuß in Hangfarbe: weicher Boden und lose Steine, damit ein Motiv im Hang sitzt. */
@@ -112,7 +114,8 @@ const POSE = {
 };
 const knee = (a, b, l, sign) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, h = Math.sqrt(Math.max(0, l * l - (d * d) / 4)) * sign; return [(a[0] + b[0]) / 2 - (dy / d) * h, (a[1] + b[1]) / 2 + (dx / d) * h]; };
 /** o: pose, coat, legs, cloak, hood, helm, hair, beard, stout, robe, skin. Gibt Kopf und nahe Hand zurück. */
-export function mensch(p, x, y, k, s, o = {}) {
+export const mensch = (p, x, y, k, s, o) => p.card(x, y, () => menschArt(p, x, y, k, s, o));
+function menschArt(p, x, y, k, s, o = {}) {
   const q = typeof o.pose === "object" ? { ...POSE.stand, ...o.pose } : POSE[o.pose ?? "stand"], at = place(x, y, k, s), w = o.stout ?? 1, ink = 0.16 * k, coat = o.coat ?? T.BARK_L, dark = o.dark ?? T.BARK_D, skin = o.skin ?? T.SAND_D;
   const sh = [q.neck[0], q.neck[1] + 0.5], bend = q === POSE.lie ? 0.4 : -1;
   const leg = (f, t) => { const kn = knee(q.hip, f, Math.max(2.5, Math.hypot(f[0] - q.hip[0], f[1] - q.hip[1]) * 0.51), bend); shape(p, 0, t, at(limb([[...q.hip, 1.5 * w], [...kn, 1.1 * w], [f[0], f[1] - 0.3, 0.75]])), ink); shape(p, 0, T.BARK_D, at([[f[0] - 0.45, f[1] - 0.8], [f[0] + 0.4, f[1] - 0.8], [f[0] + 1.15, f[1]], [f[0] - 0.5, f[1]]]), ink * 0.7); };
@@ -140,7 +143,8 @@ export function mensch(p, x, y, k, s, o = {}) {
 
 // ------------------------------------------------------------------------------------------ Tiere
 /** Vierbeiner, Rumpf etwa 8 lang und bei k = 1 sechs hoch. o: fell, dark, neck (Kopf dx, dy ab Schulter), horn(p, at, kx, ky), shaggy, bulk, legs, tail */
-export function tier(p, x, y, k, s, o = {}) {
+export const tier = (p, x, y, k, s, o) => p.card(x, y, () => tierArt(p, x, y, k, s, o));
+function tierArt(p, x, y, k, s, o = {}) {
   const at = place(x, y, k, s), f = o.fell ?? T.BARK_L, d = o.dark ?? T.BARK_D, b = o.bulk ?? 1, L = o.legs ?? 3.2, ink = 0.16 * k, [nx, ny] = o.neck ?? [2.2, -2.2], step = o.step ?? 0.5;
   const top = -L - 2.6 * b, leg = (lx, t, dx) => shape(p, 0, t, at(limb([[lx, -L - 0.5, 1.5 * b], [lx + dx * 0.3 - 0.15, -L * 0.52, 0.72 * b], [lx + dx, -0.35, 0.5 * b], [lx + dx + 0.15, 0, 0.72 * b]])), ink);
   p.group(); leg(-2.7, d, -step * 0.6); leg(2.7, d, step);
@@ -158,7 +162,8 @@ export function tier(p, x, y, k, s, o = {}) {
   shape(p, 3, d, at([[kx - 0.6, ky - 0.6], [kx - 1.5, ky - 0.95], [kx - 0.95, ky - 0.15]]), ink * 0.6);
 }
 /** Fliegender Vogel, Spannweite 2r. */
-export function vogel(p, x, y, r, s = 1, tone = T.BARK, dark = T.BARK_D) {
+export const vogel = (p, x, y, ...o) => p.card(x, y, () => vogelArt(p, x, y, ...o), { d: 1, z: 1 - y }); // fliegt über der Mitte, statt beim Drehen zur Seite zu wandern
+function vogelArt(p, x, y, r, s = 1, tone = T.BARK, dark = T.BARK_D) {
   const at = place(x, y, r, s);
   p.group();
   shape(p, 0, dark, at([[0.02, -0.02], [-0.3, -0.42], [-0.72, -0.62], [-1.05, -0.56], [-0.9, -0.4], [-0.62, -0.24], [-0.34, 0.02]]), r * 0.02);

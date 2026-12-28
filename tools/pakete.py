@@ -17,7 +17,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "high-res-karte"
-ROUND2 = "vorschau-berge"  # gemeinsamer Stand für runde2/<name>, siehe gebirge/A-261227-Regeln Runde 2 …
+ROUND2 = "vorschau-berge"  # gemeinsamer Stand für runde2/<name> und runde3/<name>, siehe gebirge/A-261227-Regeln Runde 2 …
 PACKS = {"szenen": 1, "bauwerke": 2, "landschaft": 3, "feinschliff": 4}
 # Name: Branch, Ordner im Code, Unterlagen, Port, Schaukasten
 UNITS = {n: (f"paket/{n}", f"web/js/pakete/{n}/", f"pakete/{n}/", 8780 + nr, n) for n, nr in PACKS.items()}
@@ -50,7 +50,7 @@ def start(pack):
 
 def check(pack):
     _, code, docs, port, area = UNITS[pack]
-    second = git("rev-parse", "--abbrev-ref", "HEAD").startswith("runde2/")
+    second = git("rev-parse", "--abbrev-ref", "HEAD").startswith(("runde2/", "runde3/"))
     base = git("merge-base", f"refs/heads/{ROUND2 if second else BASE}", "HEAD")
     changed = set(git("diff", "--name-only", base).splitlines()) | set(git("ls-files", "--others", "--exclude-standard").splitlines())
     changed = {c for c in changed if c and not c.endswith(".DS_Store")}

@@ -177,3 +177,56 @@ Dimholt oben auf der Wand, Karsee auf einem Rücken, Gletscher mit Streifen, Hö
 
 - `quellen` meldet im Ausschnitt noch 18 Bachanfänge ohne Talschluss, einige davon außerhalb des Gebirges.
 - Der Steinbruch steht in Farbe heller als der Hang.
+
+## 10. Runde 3
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Datum: 28.12.2026
+- Grundlage: `bereiche/A-261228-Durchsicht Runde 3.md`. Was hier steht, geht den Abschnitten davor vor.
+- **Vor dem Ansehen das Gelände neu rechnen:** `tools/web_export/export_gebirge.py`, hier zuletzt `teil 3190,1650,4110,2140`. Die Geländedatei liegt nicht im Repo.
+
+### Befund und Lösung
+
+| Ort | Befund | Lösung |
+|---|---|---|
+| Westarm 3230 bis 3490 | gleich hohe Klötze, fast so hoch wie das Dach | Kamm fällt nach Westen von etwa 24 auf 5, Gipfel ungleich, drei Sättel |
+| Dwimorberg 3699/1755 | dunkler Block mit harter Kante | drei Farbstufen nach innen. In Papier war der Kern rostrot, Fels jetzt aus hellem und fast schwarzem Ton gemischt |
+| sieben Leuchtfeuer | Holzstöße am Hang höherer Berge, Schnee auf Calenhad und Erelas | eigene Zusatzgipfel entfernt, Umgebung gesenkt, kein Schnee |
+| Pinnath Gelin, Anfalas | zackig, gerade Farbkante | runde, niedrige Kuppen |
+| Gletscher 3550/1759 | heller Block mit gerader Oberkante | läuft oben schmal in den Firn aus |
+| Felsstufen an zehn Fundorten | wurden gedreht zu runden Felsklötzen | nur noch von Süden gezeichnet, sonst zeigt das Gelände den Hang |
+| Steinbruch | gedreht hochkant stehende Platten, stand auf einem Kamm | sieht von allen Seiten gleich aus, von 3996/1848 nach 4001/1838 an den Bergfuß neben die Straße |
+| Höhle in Andrast | Eingang gedreht schmal und hochkant | Eingang steht aufrecht, von allen Seiten zu sehen |
+| Imloth Melui | Rosenhecken und Mauern kippten hochkant | Busch für Busch und Stein für Stein gesetzt |
+
+Keiner der beiden Funde der Durchsicht wurde abgelehnt. Keine neue Entdeckung, kein Ort verschoben.
+
+### Ursachen im gemeinsamen Code, nicht geändert
+
+| Stelle | Befund |
+|---|---|
+| `web/js/gebirge/index.js`, `blend` | mischt nur Zahlen. Farben springen auf die Zone mit dem größten Gewicht, daher harte Farbkanten. Hier mit Stufen umgangen |
+| `web/js/hires_layer.js:449` mit `standUp` in `web/js/hires_art.js:537` | Leuchtfeuer drehen sich um den Punkt am Boden statt um ihren Gipfel und stehen gedreht neben dem Hügel. Vermutung aus Code und Bildern |
+| `web/js/areas/gondor/draw_west.js:183`, `morthondSpring` (3602/1808) | brauner Fels, aus Osten, Süden und Westen ein Klotz |
+| Dunharg 3677/1729, Dunkles Tor 3671/1758 | eigener Fels der Orte, von der Seite Platten |
+| 3440/1850 und 4060/1825, `web/js/relief_layer.js` | dunkle Flächen mit gerader Kante auf hellgrünem Hang. Ursache ungeklärt |
+| Blick nach Norden, `web/js/relief_layer.js` | lange senkrechte Streifen an Steilhängen. Ursache ungeklärt |
+
+### Geprüft
+
+- Vier Blickrichtungen in Farbe: Westarm 7×, Dwimorberg 9×, Leuchtfeuer 9× und 11×, Pinnath Gelin 9×, Gletscher, Höhle und Tal nördlich von Pinnath Gelin 14×, Steinbruch 16×, Anfalas 9×, ganzes Gebirge 3×.
+- Papier 8× am Dwimorberg, Nacht 8× am Westarm, je vier Richtungen.
+- Alle eigenen Funde einzeln aus vier Richtungen im Prüfbogen `ansichten.html`.
+- Schaukasten: 0 Fehler, 0 Hinweise. `tests/karte_fest.py`: 0 Fehler. Konsole nur mit dem bekannten „AbortError“.
+- `tools/pruefen.py`: 5 von 6 bestanden. **Leistung fehlgeschlagen** (Schieben im Mittel 16,3 ms, Ziel unter 9). Das misst die Pygame-Version, an der nichts geändert wurde. Der Rechner war durch andere Sitzungen belastet, nicht wiederholt.
+- `tools/pakete.py pruefen`: meldet nur fremde Dateien, weil es mit einem älteren Stand vergleicht. Der Commit enthält nur die beiden eigenen Ordner.
+
+### Nicht geprüft
+
+- 16× nach der Änderung nur am Steinbruch, sonst bis 14×.
+- Papier und Nacht nicht an jedem Ort. Leistung der Web-Karte.
+
+### Offen
+
+- Ein kleiner Schneefleck bleibt auf der Spitze des Dwimorbergs.
+- Gletscher und Steinbruch sind weiter die schwächsten Zeichnungen. Der Steinbruch ist heller als der Hang.

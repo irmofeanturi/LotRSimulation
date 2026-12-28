@@ -1,6 +1,6 @@
 /** Berg Gundabad: Hauptstadt der Orks über dem Ort, an dem Durin erwachte. */
 
-import { ANGMAR, SOFT, HAZE, T, THIN, any, banner, bruch, brocken, fleck, glut, ork, rauch, schnee, strich, wand } from "./motive_stift.js";
+import { ANGMAR, HAZE, SOFT, T, THIN, any, banner, brocken, bruch, fleck, glut, nurVorn, ork, rauch, schnee, strich, wand } from "./motive_stift.js";
 
 /** Altes Zwergentor, von Orks mit Eisen und Holz verbaut. Der Fels darüber gehört zum Berg. */
 function orktor(p) {
@@ -111,7 +111,7 @@ export const GUNDABAD_FUNDE = [
     name_de: "Tor der Ork-Hauptstadt", name_en: "Gate of the Orc capital",
     text_de: "Unter dem Bogen der alten Zwerge haben Orks Pfähle und Eisen in den Fels getrieben. Vom Berg Gundabad aus sammelten sie sich zur Schlacht der Fünf Heere.",
     text_en: "Beneath an arch of the old Dwarves, Orcs have driven stakes and iron into the rock. From Mount Gundabad they mustered for the Battle of Five Armies.",
-    canon: "buch", source: "Der Hobbit, Kapitel 17 (belegt: Gundabad als Hauptstadt der Orks; ergänzt: Gestalt des Tores)", draw: orktor,
+    canon: "buch", source: "Der Hobbit, Kapitel 17 (belegt: Gundabad als Hauptstadt der Orks; ergänzt: Gestalt des Tores)", draw: nurVorn(orktor),
   },
   {
     id: "gebirge-norden-durins-erwachen", x: 3688, y: 768, stage: 2, scale: 0.6, up: 13.5, down: 3.5, half: 14, clear: true,

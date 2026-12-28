@@ -41,6 +41,29 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.19.0 (2026-12-28) Runde 3: elf Gebiete zusammengeführt, gemeinsame Drehfehler behoben
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), elf Sessions für die Gebiete und eine für das Gemeinsame
+- **Wunsch des Nutzers:** Die ganze Karte auf Unstimmigkeiten durchsehen, die Fehler an die Sessions der Bereiche geben und beheben lassen. Danach alles in die Vorschau übernehmen.
+- **Warum:** Beim Drehen kippten viele Motive oder zerfielen. Ein Teil der Ursachen lag in den Bereichen, ein Teil in Dateien, die alle teilen.
+- **Änderung in den Gebieten** (Einzelheiten in den Protokollen unter `nah/` und `gebirge/`):
+  - Eriador, Rhovanion, Rohan und Gondor, Mordor mit Rhûn und Harad: Tore, Höhlen, Lager, Wasserfälle und Orte bleiben beim Drehen ganz. Schwanenschiff neu gezeichnet, Drache kleiner, weniger Orklager in Gruppen, Nachbardörfer mit verschiedenen Grundrissen.
+  - Sieben Gebirge: Aschengebirge in Einzelberge gegliedert, Emyn Muil als Klippenzüge, Westarm des Weißen Gebirges läuft aus, Bachplatten und Kessel im Norden berichtigt, Motive sitzen an ihrer Wand.
+- **Änderung im Gemeinsamen:**
+  - Gruben und Risse in Mordor liegen beim Drehen am Boden, Kegel, Kran und Stollen stehen (`hires_mordor.js`, `hires_small.js`). Gruben am Hang und im grünen Núrn entfallen (`diggable` in `hires_worker.js`).
+  - Flache Streu wie Heide und Pfützen wird beim Drehen nicht mehr zum senkrechten Strich (`buildDetail` in `hires_details.js`).
+  - Leuchtfeuer drehen sich um den Fuß ihres Berges und stehen auch von Osten auf dem Gipfel, samt Feuer und Name (`summitUnder`, `beaconSpot`).
+  - Namen an Orten richten sich nach der Seite, die man gerade sieht (`faceNames`). Gerechnet wird nur für sichtbare Orte.
+  - Farben der Gebirge laufen an Grenzen weich ineinander (`soften` in `relief_layer.js`).
+  - Bachbetten heben das Land neben Stufen weich an statt mit gerader Kante. `arten` ist in TERRAIN erlaubt (`export_gebirge.py`).
+  - Elbenruinen, Steinriesen und die Felsen der Zwergensiedlungen bleiben beim Drehen beisammen. Der Teich am Moria-Westtor ist schmaler. Helle Felsen sind weniger blass.
+  - Die Karte ist schneller bereit: Die Drehachsen der Orte werden einmal statt viermal gerechnet, die beste Seite für Namen erst nach dem ersten Bild.
+  - Die Verdeckungsprüfung lässt sich auf mehrere Prozesse aufteilen (`cover` in `hires_worker.js`).
+  - `tools/pakete.py` vergleicht Runde 3 mit dem richtigen Ausgangsstand.
+- **Entfernt oder reduziert:** Gruben und Risse an Hängen und im Grünen, siehe oben.
+- **Geprüft:** Gelände ganz neu gerechnet. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `leistung` laufen durch (Schieben 6,8 ms, Zoomen 10,9 ms im Mittel). Startzeit im gedrosselten Hintergrund-Tab im Wechsel gemessen: vorher 21,2 und 20,2 s, jetzt zweimal 13,4 s. In einem frischen Tab steht das Bild nach 4,2 s, bei der Hauptkarte (v3.8.1) nach 4,1 s, je einmal gemessen. Schaukästen: alle 16 ohne Fehler, mit Hinweisen, 649 Entdeckungen auf Verdeckung geprüft. Angesehen: Mordor, Eregion, Minhiriath, Eisenberge, Dürre Heide, Erebor, Thranduils Hallen, Nebelgebirge und Weißes Gebirge, je Stelle meist aus einer oder zwei Richtungen in Farbe, dazu Stichproben in Papier und Nacht. Nicht geprüft: Safari, echte Geräte, Filmmodus, die Bildrate der Web-Karte beim Drehen, jedes einzelne Motiv der elf Gebiete.
+- **Offen:** Amon Dîn und Calenhad finden keinen Gipfel unter ihrem Feuer und stehen gedreht neben dem Berg. Fünf Entdeckungen liegen ganz oder fast ganz hinter ihrem Ort: Elbenlaternen und Ratsrund in Bruchtal, Ponyschild in Bree, Bilbos Gartentor, Nest am Trollohr. Große gemalte Felsflächen werden gedreht weiter zu glatten Körpern, wo eine Zeichnung das nicht abschaltet (`hires_rock.js`). Schnee nahe der Schneegrenze liegt nur auf den Graten. Kleine Kegel am Bergrand wirken wie Maulwurfshügel. „Berg Gundabad“ steht noch auf dem Gipfel, „Orocarni“ ist schwer zu lesen.
+
 ## v3.18.3 (2026-12-28) Durchsicht: gemeinsame Fehler
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

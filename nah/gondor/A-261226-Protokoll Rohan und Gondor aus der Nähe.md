@@ -147,6 +147,9 @@ Stand nach der Gebirgsrunde. Mit Lage, Zoom und Vorschlag.
 - **Hase im Ostemnet, etwa 3947/1663, ab 16×:** so groß wie ein Mensch. Vorschlag: halber Maßstab.
 - **Von der Leitsitzung übernommen:** Kopfweiden, Hügel mit harter grüner Kante, Scheibe unter der Mühle, `stimmung-nah-pfeile`, `stimmung-nah-eidechse`, Emyn Muil, Blau unter den Brücken, Weidevieh.
 
+- **Runde 3, Fels und Busch am Hügel in Rohan, 3853/1597 und 3852/1602:** kommen aus den Kartendaten. `web/js/hires_worker.js:555` (`clearSlopes`) prüft nur das Gelände, nicht die wieder gezeichneten Hügel. Vorschlag: `rock` und `bush` streichen oder versetzen, wenn sie im Kasten eines Hügels stehen.
+- **Runde 3, Felsen als Klötze:** `web/js/hires_rock.js:28` und `:43` (`crag.body`) machen aus schmalen hohen Felsen von der Seite glatte Säulen, zu sehen an den Flanken von Rauros. Vorschlag: Umriss stärker brechen, Kopf schmaler.
+- **Runde 3, schräge Platten:** `web/js/hires_space.js:282` lässt lange flache Teile von der Seite als dünne schräge Streifen stehen. Vorschlag: unter der Schwelle weglassen oder als Bild zeigen.
 - **Weißes Gebirge, Motive mit eigenem Berg:** Steinbruch 3996/1848, See des Gilrain 3906/1850 und Gletscher 3557/1757 bringen eigenen Fels mit. Vorschlag: Sockel weglassen, das Gelände trägt sie.
 - **Überschneidungen mit dem Weißen Gebirge:** Hirgon mit den Waldtrommeln, die Herolde mit den Botenpferden (Schaukasten).
 
@@ -387,3 +390,47 @@ Dazu zwei Streu-Elemente in den Tälern: Kiesbänke an den Bächen und Heinzen a
 - Um das Dunkle Tor bleibt ein schwacher heller Hof, den die Karte selbst um Orte legt.
 - Die Weingärten bei 3730/2112 und 4001/1909 reichen ein Stück in den Hang.
 - Der Celos-Steg ist schlicht und bei 11× kaum zu sehen.
+
+## Runde 3, Durchsicht (28.12.2026)
+
+Gebaut von Claude Opus 5.6 (Claude Code) auf `runde3/nah-gondor`, Ausgang v3.18.2. Nur Fehler behoben, keine neuen Motive und keine neuen Orte.
+
+### Funde aus der Durchsicht
+
+| Fund | Befund | Lösung |
+|---|---|---|
+| Dol Amroth, Blick nach Westen | trifft zu. Die Burg stand gedreht auf einer schmalen Scheibe, die Brandung als senkrechte weiße Linie im Wasser | Fels und Burg bekommen eine eigene Tiefe, die Ringmauer schließt sich nach hinten. Die Brandung gibt es nur im Blick nach Norden |
+| Schwanenschiff wie eine Teetasse | trifft zu, der Hals saß wie ein Henkel am kurzen Rumpf | neu gezeichnet: langer flacher Rumpf, schlanker Hals mit Kopf und Schnabel, kleineres Segel |
+| Rohan 3860/1590 | an den Hügeln stehen ein Felsblock (3853/1597) und ein Busch (3852/1602). Pferde und Höfe stehen frei | nicht geändert, beides sind Kartendaten, siehe „Wünsche“ |
+| Pinnath Gelin 3420/1920 | keine Pferde, Steine oder Höfe an den Hügeln, nur ein Baum davor. Hirluins Zug und die Wallburg stehen frei | nichts zu ändern |
+
+### Gleiche Fehler im übrigen Gebiet
+
+- **Helms Klamm:** Der Turm der Hornburg schwebte gedreht neben dem Fels, die Sporne standen als hohe Säulen da. Jetzt stehen alle Türme auf dem Fels, der Wall endet an einem niedrigen Block, Tor und Grotten sieht man nur von vorn.
+- **Dunharg:** Das Firienfeld stand hochkant hinter dem Fels. Es liegt jetzt oben auf der Stufe, mit den Zelten darauf.
+- **Dunkles Tor:** Von hinten standen drei spitze Scherben da. Jetzt liegen dort nur Felsblöcke.
+- **Rauros:** Tol Brandir stand gedreht weit weg vom Fall, jetzt dicht dahinter.
+- **Schwarze Schiffe:** waren von der Seite schräge dünne Platten, jetzt ganze Schiffe.
+- **Werft und Wagenzug:** Die Gleitbahn dreht sich mit dem Ufer, Schiff und Wagen bleiben ganz.
+- **17 kleine Schaustücke** zerfielen gedreht in Klötze und Platten. Sie drehen sich jetzt als ein Bild mit: Baldor, Quelle des Morthond, Küstenfeuer, Scheideweg, Totenhügel, Boromirs Boot, Wallburg, Grab in Andrast, Zwei am Straßenrand, Felsstufe am Waldrand, Waldläuferlager, Seil aus Lórien, Winterpferch, Wrack, Straßensperre, Bienenkörbe, Steinkarren. Dazu Hirgon.
+- **Gold und Scharlach:** lag im Fuß eines Hügels, jetzt davor bei 4162/1916. Zwei Objekte der Karte weichen dort.
+
+### Geprüft
+
+- Alle Orte und Entdeckungen des Gebiets im Prüfbogen aus vier Richtungen.
+- Karte in Farbe aus vier Richtungen: 3× an vier Stellen, 8× an neun, 10× bis 16× an rund einem Dutzend. Papier und Nacht aus vier Richtungen: Dol Amroth, Helms Klamm, Dunharg mit dem Dunklen Tor, Rauros.
+- Alle 17 gezeichneten Hügel des Gebiets gegen die Objekte der Karte gerechnet.
+- Schaukasten: 0 Fehler, 13 Hinweise. Sichtbarkeit, begrenzt auf die Entdeckungen mit `gondor-`: 0 Fehler, 0 Hinweise.
+- `tests/karte_fest.py`: 0 Fehler. Konsole: nur die bekannten „AbortError“.
+
+### Nicht geprüft
+
+- Das Gebiet lückenlos bei 8× und 16×, die übrigen Motive in Papier und Nacht auf der Karte.
+- Zwischenrichtungen (Nordost und so weiter), Bildrate, Tablet, Telefon, `tools/pruefen.py`.
+- `tools/pakete.py pruefen nah-gondor` meldet 170 Mal „fremde Datei geändert“. Es vergleicht mit dem alten Ausgang vor v3.18.2. Andere Probleme meldet es nicht.
+
+### Offen
+
+- Die Flanken der Rauros-Fälle bleiben von Osten und Westen glatte Säulen, siehe „Wünsche“.
+- Die Schaustücke, die sich als ein Bild drehen, zeigen aus jeder Richtung ihre Vorderseite.
+- Der Steg über den Celos ist von der Seite nur ein schmaler Strich.

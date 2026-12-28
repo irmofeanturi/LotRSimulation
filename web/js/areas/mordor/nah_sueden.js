@@ -52,7 +52,9 @@ export function howdahYard(p) {
 /** Spießböcke am Wasserloch, einer hält Wache. */
 export function oryxPool(p) {
   soil(p, 0, 0.8, 13, 3.4, T.EARTH);
+  p.flat(() => {
   p.group(); shape(p, 0, T.EARTH, chaikin([[-5.4, 1.4], [-3.4, 0], [1.4, -0.4], [5.2, 0.4], [5.8, 1.7], [2.4, 2.7], [-3, 2.7]], 2), 0.12); p.add(2, T.WATER, chaikin([[-4.4, 1.5], [-2.6, 0.5], [1.4, 0.2], [4.4, 0.8], [4.6, 1.7], [1.8, 2.2], [-2.4, 2.2]], 2)); p.add(3, T.WATER_L, chaikin([[-3, 1.3], [-1, 0.7], [1.6, 0.7], [0.4, 1.1], [-1.6, 1.5]], 2));
+  });
   const bock = (x, y, k, s, pose) => {
     const at = placed(x, y, k, s), w = 0.14, drink = pose === "drink";
     p.group(); p.add(0, T.SHADOW, oval(x + k * 1.6, y + 0.05, 6.4 * k, 0.9 * k, 11));

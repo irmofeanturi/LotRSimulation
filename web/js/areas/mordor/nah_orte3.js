@@ -38,10 +38,14 @@ function brunnenNah(p) {
 }
 /** Säule von Umbar: Möwen auf dem Stumpf, Flechten, Splitter der Kugel, abgelegte Asche. */
 function saeuleNah(p) {
+  p.south(() => {
   p.group(); for (const [x, y, s] of [[-2.9, -8.2, 1], [7.4, -0.5, -1]]) { p.add(0, T.WHITE, chaikin([[x - 0.7 * s, y - 0.1], [x - 0.2 * s, y - 0.5], [x + 0.3 * s, y - 0.7], [x + 0.5 * s, y - 0.5], [x + 0.2 * s, y]], 1)); p.add(1, T.STONE, [[x - 0.8 * s, y - 0.15], [x - 0.2 * s, y - 0.42], [x + 0.1 * s, y - 0.2]]); line(p, 1, T.GOLD_D, [[x + 0.5 * s, y - 0.55], [x + 0.8 * s, y - 0.5]], 0.08, 0.03); }
   for (const [x, y, k] of [[-3.7, -3, 0.5], [-1, -2.4, 0.4], [3, 0.4, 0.5], [8, 1.8, 0.4], [-6.4, 0.2, 0.6]]) p.add(0, T.MOSS, chaikin([[x - k, y], [x - k * 0.2, y - k * 0.5], [x + k, y - k * 0.1], [x + k * 0.3, y + k * 0.4]], 2), HALB);
+  });
+  p.flat(() => {
   for (let i = 0; i < 11; i++) { const x = r(p, 1.6, 8), y = r(p, 2.8, 3.9), k = r(p, 0.1, 0.24); shape(p, 2, i % 2 ? T.WATER_L : T.STONE_L, [[x - k, y], [x, y - k * 1.6], [x + k, y + k * 0.3]], 0.05); }
-  for (let i = 0; i < 4; i++) line(p, 1, T.HATCH, [[-7 + i * 2.4, 1.3 - (i % 2) * 0.1], [-6 + i * 2.4, 1.5]], 0.09, 0.03); halme(p, -6.6, 1.8, 7, 1.1, T.LEAF_D); halme(p, 5.4, 1.6, 6, 1, T.LEAF_D); halme(p, 9.6, 2.4, 6, 1.1); kies(p, 0, 2.6, 9, 0.8, 12, [T.WHITE_D, T.STONE, T.SAND_D]);
+  for (let i = 0; i < 4; i++) line(p, 1, T.HATCH, [[-7 + i * 2.4, 1.3 - (i % 2) * 0.1], [-6 + i * 2.4, 1.5]], 0.09, 0.03);
+  });  halme(p, -6.6, 1.8, 7, 1.1, T.LEAF_D); halme(p, 5.4, 1.6, 6, 1, T.LEAF_D); halme(p, 9.6, 2.4, 6, 1.1); kies(p, 0, 2.6, 9, 0.8, 12, [T.WHITE_D, T.STONE, T.SAND_D]);
 }
 /** Araws Rinder: zertretener Boden, Kuhreiher, Fellflocken am Dorn, Fliegen über den Rücken. */
 function rinderNah(p) {

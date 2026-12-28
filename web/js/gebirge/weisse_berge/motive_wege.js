@@ -11,22 +11,24 @@ function quarry(p) {
   soil(p, 1, 1.4, 17, 3.6, T.STONE_L);
   const m = rockOf(p);
   // Drei Bänke, in den Hang geschnitten: frischer heller Bruch, ungleich breit, an den Seiten greift der Hang wieder darüber
-  for (const [x0, x1, y0, y1] of [[-5.6, 7.4, -11.6, -7.8], [-10.4, 9.6, -7.6, -3.8], [-13, 12.4, -3.6, 0.6]]) {
-    p.group();
-    const n = Math.round((x1 - x0) / 2.6), top = [], low = [];
-    for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), step = (p.rng() - 0.5) * 1.1, s = Math.min(1, Math.min(t, 1 - t) * 5 + 0.25); top.push([x, lerp(y1, y0 + step, s)], [x + ((x1 - x0) / n) * 0.9, lerp(y1, y0 + step, Math.min(1, s + 0.15))]); low.push([x, y1 + (p.rng() - 0.5) * 0.5]); }
-    top.length -= 1;
-    p.add(0, m.d, top.map(([x, y]) => [x + 0.3, y - 0.5]).concat(low.slice().reverse()), WORN);
-    p.add(1, T.STONE_L, top.concat(low.slice().reverse()), WORN);
-    for (let i = 0; i < n; i++) { // Quaderfugen, alte Schatten, Bohrlöcher vom Keilen
-      const x = lerp(x0, x1, (i + 0.5) / n), h = y1 - y0;
-      if (p.rng() < 0.6) p.add(2, i > n * 0.55 ? m.l : T.STONE, [[x, y0 + h * 0.25], [x + 1.9, y0 + h * 0.2], [x + 1.8, y1 - 0.2], [x + 0.1, y1]], WORN);
-      line(p, 3, T.HATCH, [[x, y0 + h * 0.2], [x + 0.1, y1 - p.rng()]], 0.17, 0.08);
-      if (i % 2) line(p, 3, T.HATCH, [[x - 1.2, y0 + h * 0.6], [x + 1.4, y0 + h * 0.56]], 0.14, 0.06);
+  p.card(0, 0.6, () => { // die Bruchwand sieht von allen Seiten gleich aus
+    for (const [x0, x1, y0, y1] of [[-5.6, 7.4, -11.6, -7.8], [-10.4, 9.6, -7.6, -3.8], [-13, 12.4, -3.6, 0.6]]) {
+      p.group();
+      const n = Math.round((x1 - x0) / 2.6), top = [], low = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), step = (p.rng() - 0.5) * 1.1, s = Math.min(1, Math.min(t, 1 - t) * 5 + 0.25); top.push([x, lerp(y1, y0 + step, s)], [x + ((x1 - x0) / n) * 0.9, lerp(y1, y0 + step, Math.min(1, s + 0.15))]); low.push([x, y1 + (p.rng() - 0.5) * 0.5]); }
+      top.length -= 1;
+      p.add(0, m.d, top.map(([x, y]) => [x + 0.3, y - 0.5]).concat(low.slice().reverse()), WORN);
+      p.add(1, T.STONE_L, top.concat(low.slice().reverse()), WORN);
+      for (let i = 0; i < n; i++) { // Quaderfugen, alte Schatten, Bohrlöcher vom Keilen
+        const x = lerp(x0, x1, (i + 0.5) / n), h = y1 - y0;
+        if (p.rng() < 0.6) p.add(2, i > n * 0.55 ? m.l : T.STONE, [[x, y0 + h * 0.25], [x + 1.9, y0 + h * 0.2], [x + 1.8, y1 - 0.2], [x + 0.1, y1]], WORN);
+        line(p, 3, T.HATCH, [[x, y0 + h * 0.2], [x + 0.1, y1 - p.rng()]], 0.17, 0.08);
+        if (i % 2) line(p, 3, T.HATCH, [[x - 1.2, y0 + h * 0.6], [x + 1.4, y0 + h * 0.56]], 0.14, 0.06);
+      }
+      line(p, 4, T.WHITE_D, top.slice(2, -2), 0.26, 0.2);
+      for (let i = 0; i < 4; i++) p.add(5, i % 2 ? T.MOSS : m.l, blob(lerp(x0, x1, i < 2 ? 0.04 + p.rng() * 0.1 : 0.88 + p.rng() * 0.1), lerp(y0, y1, 0.4 + p.rng() * 0.5), 1.5, 0.9, 9, p.rng, 0.25), GROWN);
     }
-    line(p, 4, T.WHITE_D, top.slice(2, -2), 0.26, 0.2);
-    for (let i = 0; i < 4; i++) p.add(5, i % 2 ? T.MOSS : m.l, blob(lerp(x0, x1, i < 2 ? 0.04 + p.rng() * 0.1 : 0.88 + p.rng() * 0.1), lerp(y0, y1, 0.4 + p.rng() * 0.5), 1.5, 0.9, 9, p.rng, 0.25), GROWN);
-  }
+  });
   for (const [x, y, w, h] of [[-9, 1.2, 3.6, 2.2], [-4.6, 2, 3, 1.8], [8.6, 1.8, 3.4, 2]]) { // Quader, die liegen blieben
     p.group(); shade(p, x, y, w * 0.6);
     shape(p, 1, T.STONE_L, rect(x - w / 2, y - h, x + w / 2, y), 0.2);
@@ -109,7 +111,7 @@ function birch(p, x, y, h) {
 const HDR = "Der Herr der Ringe";
 export const DETAILS = [
   {
-    id: "gebirge-weisse_berge-steinbruch", x: 3996, y: 1848, stage: 2, scale: 0.46, up: 14, down: 6, half: 20, on: "any", clear: true,
+    id: "gebirge-weisse_berge-steinbruch", x: 4001, y: 1838, stage: 2, scale: 0.46, up: 14, down: 6, half: 20, on: "any", clear: true,
     name_de: "Der alte Steinbruch", name_en: "The Old Quarry",
     text_de: "Hier brach Gondor in seiner großen Zeit den Stein für seine Bauten. Die Stufen im Fels sind geblieben, der Weg der schweren Karren ist unter Kiefern verschwunden.",
     text_en: "In its great days Gondor cut the stone for its buildings here. The steps in the rock remain. The road of the heavy wains has vanished under the pines.",

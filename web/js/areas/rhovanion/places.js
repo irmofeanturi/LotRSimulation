@@ -68,9 +68,11 @@ function goblinTown(p) {
 }
 
 function elvenkingHalls(p) {
-  hang(p, [[-21, 3], [-18, -7], [-10, -13], [0, -15.4], [10, -13.4], [18, -7], [21, 3]], 5, { l: T.HILL_D, d: T.PINE_D, hi: T.HILL_M }); // bewaldeter Hügel, Stein nur um das Tor
+  p.card(0, 3, () => { // Hügel und Bäume sind ein Stück, sonst schweben die Bäume beim Drehen über dem Hang
+    hang(p, [[-21, 3], [-18, -7], [-10, -13], [0, -15.4], [10, -13.4], [18, -7], [21, 3]], 5, { l: T.HILL_D, d: T.PINE_D, hi: T.HILL_D }); // bewaldeter Hügel, Stein nur um das Tor
+    for (const [x, y, w] of [[-14, -6, 6], [-7.6, -11.6, 6.4], [1, -13.4, 6.6], [9, -11.6, 6.4], [15, -5.6, 6]]) nature(p, "tree_leaf_1", x, y, w, w * 1.3);
+  });
   hang(p, [[-12, 3], [-10.6, -6], [-5, -11], [4, -11.4], [10.4, -6.4], [12.4, 3]], 3, { l: T.STONE, d: T.ROCK_D, hi: T.STONE_L });
-  for (const [x, y, w] of [[-14, -6, 6], [-7.6, -11.6, 6.4], [1, -13.4, 6.6], [9, -11.6, 6.4], [15, -5.6, 6]]) nature(p, "tree_leaf_1", x, y, w, w * 1.3);
   p.group(); // Tor zwischen Baumsäulen
   opening(p, 0, 0, 1.4, 6.4, 9.4, T.BARK_D, true, T.STONE_L); p.add(2, T.WINDOW, archRing(0, 1.4, 3.2, 6, true)); p.add(3, T.GLOW, archRing(0, 1.4, 5, 8, true));
   p.group(); for (const s of [-1, 1]) for (const x of [4.4, 7.8, 11.2]) { column(p, s * x, 1.4, 1.2, 8.4 - x * 0.35, MAT.stone); for (const k of [-1, 1]) line(p, 1, T.BARK_L, [[s * x, 1.4 - 6 + x * 0.3], [s * x + k * 1.5, -7.4 + x * 0.35]], 0.5, 0.15); }
@@ -93,7 +95,7 @@ function dwarvenGate(p, west) {
     for (const s of [-1, 1]) { line(p, 3, T.FOAM, [[s * 1.7, 2.2], [s * 1.6, -2], [s * 1.2, -4]], 0.2, 0.1); for (let i = 0; i < 6; i++) line(p, 3, T.FOAM, [[s * 1.6, -1.6 - i * 0.35], [s * (1.6 + Math.cos(i) * 0.6), -2.4 - i * 0.4]], 0.1, 0.05); }
     for (let i = 0; i < 7; i++) p.add(3, T.FOAM, star(-1.5 + i * 0.5, -6.6 - Math.sin((i / 6) * Math.PI) * 0.8, 0.18)); p.add(4, T.FOAM, star(0, -2.6, 0.72, 8)); // sieben Sterne und Stern Feanors
     nature(p, "tree_pine_1", -6.4, 3.4, 4.6, 9.6); nature(p, "tree_pine_2", 6.4, 3.4, 4.6, 9.6);
-    pond(p, 0, 6, 15, 2.7); p.group(); for (const x of [-8, 5.6, 9.6]) { line(p, 0, T.INK, [[x, 6.4], [x + 0.7, 4.4], [x - 0.2, 3.2], [x + 0.6, 2.4]], 0.75, 0.3); line(p, 1, T.GHOST_D, [[x, 6.4], [x + 0.7, 4.4], [x - 0.2, 3.2], [x + 0.6, 2.5]], 0.45, 0.12); } // Wächter im Wasser
+    pond(p, 0, 6, 10, 3); p.group(); for (const x of [-8, 5.6, 9.6]) { line(p, 0, T.INK, [[x, 6.4], [x + 0.7, 4.4], [x - 0.2, 3.2], [x + 0.6, 2.4]], 0.75, 0.3); line(p, 1, T.GHOST_D, [[x, 6.4], [x + 0.7, 4.4], [x - 0.2, 3.2], [x + 0.6, 2.5]], 0.45, 0.12); } // Wächter im Wasser
     return;
   }
   p.group(); // Osttor: Pfeilerhalle mit Treppe

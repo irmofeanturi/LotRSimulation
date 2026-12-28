@@ -162,3 +162,41 @@ Keine neuen Entdeckungen, die 19 vorhandenen sind überarbeitet. `wallRock()` ze
 - `quellen`: Bachanfänge im Flachland (kein Hang in 25 Pixeln über 5) getrennt ausweisen.
 - Streuung um Lager und Gruben an die Hangneigung binden, damit sie nicht auf Graten stehen.
 - `relief_layer.js`: Schattenseiten aufhellen (steht schon in Abschnitt 8).
+
+# Runde 3: Durchsicht (2026-12-28)
+
+- Gebaut von: Claude Opus 5.6 (Claude Code), Branch `runde3/gebirge-mordor`, Stand v3.18.2
+
+## R3.1 Behoben
+
+| Fund | Ursache | Lösung |
+|---|---|---|
+| Farbkante im Südrand bei 4650/2190 | Farben zweier Zonen mischen sich nicht, die stärkere gewinnt | Sieben schmale Stufen von Schiefer zu Sandstein, 4590 bis 4772. Dieselbe Kante im Osten des Aschengebirges in sechs Stufen aufgelöst |
+| Ered Lithui wie ein Vorhang | Form „zahn“: schmale Berge, viele Nadeln, überall gleich hoch | Breite Einzelberge, neun Hauptgipfel mit eigener Höhe, sieben tiefe Lücken |
+| Gleicher Fehler am Schattengebirge und an den Südketten | ebenso | Schattengebirge mit sieben Hauptgipfeln, Südketten breiter und tiefer gegliedert |
+| Straße im Graben stand gedreht als helle Zickzacklinie an der Wand | als stehend gezeichnet | Pflaster und Spuren liegen jetzt am Boden, nur Karren und Blöcke stehen. Der Dunst darüber ist entfallen |
+| Steinerner Ring am Südfuß bei 4445/1785 | zwei auslaufende Rippen liefen zusammen | Rippen gekürzt |
+
+Abgelehnt: keiner der beiden Funde, beide waren vorhanden.
+
+## R3.2 Ursachen im gemeinsamen Code (nicht geändert)
+
+- `web/js/gebirge/index.js:33`: `blend` mischt nur Zahlen. Farben kommen von der stärksten Zone, so wird jede Zonengrenze zur Kante. Das README beschreibt es anders.
+- `tools/web_export/export_gebirge.py:86`: In der Liste der Schlüssel fehlt `arten`. Ein `gestalt` mit `arten` bricht laut Code ab, obwohl das README es erlaubt. Nicht ausprobiert.
+- `web/js/hires_worker.js:559`: Tafelberge und Felsen werden auf Graten weggelassen, Gruben (`mordor_pit`) nicht. Deshalb liegen dunkle Gruben mitten in Hängen, etwa bei 4650/2200 und 4620/1775. Gedreht wirken sie aufgestellt.
+
+## R3.3 Geprüft und nicht geprüft
+
+- `tests/karte_fest.py`: 0 Fehler. `tools/pruefen.py`: 6 von 6. Ein früherer Lauf unter hoher Rechnerlast fiel bei der Leistung durch.
+- Schaukasten: 0 Fehler, Sichtbarkeit geprüft. 2 Hinweise: Die Stiegen überschneiden Cirith Ungol, das ist gewollt. Die Dampfspalten liegen 69 Daten-Pixel vom nächsten Geländeberg entfernt, sie gehören zum gezeichneten Schicksalsberg und blieben liegen.
+- `tools/pakete.py pruefen gebirge-mordor` meldet 186 fremde Dateien. Alle stammen aus dem neuen Ausgangsstand, gegen `1de8863` sind nur drei eigene Dateien geändert.
+- Browserkonsole: nur die bekannten Abbrüche beim Kachelladen.
+- Angesehen in Farbe bei 3×, 4×, 5×, 8× und 16×, meist in vier Richtungen. Papier und Nacht mit je sechs Ausschnitten bei 3× bis 8×.
+- Nicht geprüft: Motive bei 16× nach Westen, Papier und Nacht bei 16×, Namen, Info-Karten, Telefon.
+- Nur der Ausschnitt Mordor wurde gerechnet. Nach dem Zusammenführen muss `export_gebirge.py` einmal ganz laufen.
+
+## R3.4 Noch schwach
+
+- Schattenhänge sind beim Blick nach Süden und Westen weiter sehr dunkel.
+- Der lange Sporn und die Südketten bleiben dichter gezackt als das Aschengebirge.
+- Die Straße im Graben ist von Norden nur in einem Stück zu sehen, der Rest liegt hinter einem Berg.

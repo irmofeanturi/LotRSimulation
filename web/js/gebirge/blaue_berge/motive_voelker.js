@@ -2,9 +2,9 @@
 
 import { TONE as T, blob, chaikin, fx, lerp, ribbon } from "../../hires_art.js";
 import { line, oval, rect, shape, smoke } from "../../hires_kit.js";
-import { HALB, HAUCH, ZART, bloecke, boden, fuss, pony, wand, windkiefer, zwerg } from "./motive_teile.js";
+import { HALB, HAUCH, ZART, bloecke, boden, fuss, oeffnung, pony, windkiefer, zwerg } from "./motive_teile.js";
 
-const GLUT = fx({ soft: true, a: 0.75 });
+const GLUT = fx({ soft: true, a: 0.75 }), HOEHLE = fx({ a: 0.92 });
 
 // ---------------------------------------------------------------------------------------------- Zwerge
 function erzzug(p) {
@@ -20,12 +20,12 @@ function erzzug(p) {
 
 function kohlenstollen(p) {
   boden(p, 4, 1.4, 9, 2.2, T.TOWER_D);
-  wand(p, [[-11, -1], [-9, -4.2], [-6, -6.6], [-3, -8.6], [0.4, -8], [3, -6.2], [6, -4.6], [9.5, -1.2]], 1);
-  p.group();
+  oeffnung(p, -2, 0.8, () => {
   p.add(0, T.INK, [[-4.2, 0.6], [-3.9, -4.2], [-0.3, -4.4], [0, 0.6]]);
   for (const [a, b] of [[[-4.4, 0.8], [-4, -4.4]], [[0.1, 0.8], [-0.3, -4.6]], [[-4.9, -4.4], [0.5, -4.7]]]) { line(p, 1, T.INK, [a, b], 0.95, 0.85); line(p, 2, T.BARK_L, [a, b], 0.66, 0.58); }
   line(p, 3, T.GLOW, [[-2.2, -2.2], [-2, -2.6]], 1.6, 1.2); line(p, 4, T.WINDOW, [[-2.1, -2.2], [-2.1, -2.7]], 0.3, 0.2);
-  for (const d of [-0.7, 0.7]) line(p, 1, T.ROCK_D, [[-2.1 + d, 0.5], [0.8 + d, 1.8], [5 + d, 2.4]], 0.16, 0.2); // Laufbohlen
+  });
+  p.flat(() => { p.group(); for (const d of [-0.7, 0.7]) line(p, 1, T.ROCK_D, [[-2.1 + d, 0.5], [0.8 + d, 1.8], [5 + d, 2.4]], 0.16, 0.2); }); // Laufbohlen
   bloecke(p, 7.4, 1, 3.8, 1, 13, 0.75, [T.TOWER_M, T.TOWER_D, T.ASH]);
   p.group();
   shape(p, 0, T.BARK, [[2.4, 0.5], [2, -1.3], [5.2, -1.3], [4.8, 0.5]], 0.14);
@@ -57,29 +57,29 @@ function schmelzofen(p) {
 
 function nogrod(p) {
   boden(p, 0, 1.6, 15, 2.4, T.MOSS);
-  wand(p, [[-15, -2], [-12, -6], [-9, -8.4], [-6, -12], [-2, -12.6], [1, -10.8], [4, -11.6], [7, -8.6], [10, -7.2], [13, -3], [15, -1]], 1.4);
-  p.group();
-  p.add(0, T.INK, [[-4.6, 1], [-4.2, -6.4], [-2.8, -8], [2.4, -7.7], [3.8, -6], [4.3, 1]], HALB); // Torhöhle, halb verschüttet
-  const pf = (x, y0, h, d) => { const r = [[x - 1.2, y0], [x - 0.9 + d, y0 - h], [x + 1 + d, y0 - h - 0.5], [x + 1.3, y0]]; shape(p, 2, T.STONE_L, r, 0.15); p.add(4, T.ROCK_D, [[x + 0.3, y0], [x + 0.3 + d, y0 - h - 0.3], r[2], r[3]], HALB); for (let i = 1; i < 4; i++) line(p, 5, T.HATCH, [[x - 1 + (d * i) / 4, y0 - (h * i) / 4], [x + 0.2 + (d * i) / 4, y0 - (h * i) / 4 - 0.5], [x + 1.1 + (d * i) / 4, y0 - (h * i) / 4 + 0.1]], 0.16, 0.12); };
+  oeffnung(p, 0, 1, () => p.add(0, T.INK, [[-4.6, 1], [-4.2, -6.4], [-2.8, -8], [2.4, -7.7], [3.8, -6], [4.3, 1]], fx({ a: 0.85 }))); // Torhöhle, halb verschüttet
+  const pf = (x, y0, h, d) => p.card(x, y0, () => { p.group(); const r = [[x - 1.2, y0], [x - 0.9 + d, y0 - h], [x + 1 + d, y0 - h - 0.5], [x + 1.3, y0]]; shape(p, 2, T.STONE_L, r, 0.15); p.add(4, T.ROCK_D, [[x + 0.3, y0], [x + 0.3 + d, y0 - h - 0.3], r[2], r[3]], HALB); for (let i = 1; i < 4; i++) line(p, 5, T.HATCH, [[x - 1 + (d * i) / 4, y0 - (h * i) / 4], [x + 0.2 + (d * i) / 4, y0 - (h * i) / 4 - 0.5], [x + 1.1 + (d * i) / 4, y0 - (h * i) / 4 + 0.1]], 0.16, 0.12); });
   pf(-5.6, 1, 8.6, 0.2); pf(5.2, 1, 5.4, 0.9);
+  oeffnung(p, -3, 1, () => {
   shape(p, 6, T.STONE, [[-7, -7.8], [-6.8, -9.4], [0.4, -8.4], [1.4, -7.2], [0.2, -6.6]], 0.15); // gebrochener Sturz
   line(p, 8, T.GOLD_D, [[-6.2, -8.6], [-5.2, -9], [-4.3, -8.1], [-3.4, -8.7], [-2.5, -7.8], [-1.6, -8.3]], 0.17, 0.1);
+  });
   bloecke(p, 1.6, 0.6, 6.4, 1.7, 20, 1.15);
+  p.group();
   shape(p, 40, T.STONE_L, [[7.8, 1.6], [7.2, 0.2], [12.4, -1.3], [13, 0.1]], 0.14); p.add(43, T.ROCK_D, [[7.8, 1.6], [13, 0.1], [12.8, -0.5], [7.6, 0.9]], HALB); // gestürzter Pfeiler
-  windkiefer(p, -10.6, -4.8, 4);
+  windkiefer(p, -10.6, 0.6, 4);
 }
 
 function belegost(p) {
-  wand(p, [[-15, -1], [-13, -4.6], [-10, -6], [-8.4, -10.4], [-4.6, -11.2], [-1, -9.4], [2, -10.6], [6, -9.8], [8.4, -6], [12, -4.4], [15, -0.6]], 1.4);
-  p.group();
-  for (let i = 0; i < 5; i++) { const x = -7 + i * 2.7, h = 1.3 + p.rng() * 0.5, y = -6.2 + Math.abs(i - 2) * 0.3; if (i === 3) continue; p.add(0, T.INK, [[x - 0.55, y], [x - 0.55, y - h], [x - 0.2, y - h - 0.5], [x + 0.35, y - h - 0.5], [x + 0.6, y - h], [x + 0.6, y]], HALB); line(p, 1, T.STONE_L, [[x - 0.8, y + 0.15], [x + 0.9, y + 0.15]], 0.24, 0.24); }
-  line(p, 0, T.HATCH, [[-9, -4.9], [-3, -4.6], [2, -5], [8, -4.4]], 0.2, 0.1);
-  for (let i = 0; i < 11; i++) { const t = i / 10, x = lerp(9.4, -1.4, t), y = lerp(1.4, -4, t), w = lerp(3, 1.5, t); if (i === 6) continue; shape(p, 2 + i * 0, i % 2 ? T.STONE : T.STONE_L, [[x - w / 2, y], [x - w / 2, y - 0.5], [x + w / 2, y - 0.65], [x + w / 2, y - 0.1]], 0.09); }
-  p.add(1, T.INK, [[-3, -4], [-2.9, -6], [-2.2, -6.7], [-1.4, -6.7], [-0.7, -6], [-0.6, -4]], HALB);
+  oeffnung(p, 0, 0, () => {
+  for (let i = 0; i < 5; i++) { const x = -7 + i * 2.7, h = 1.3 + p.rng() * 0.5, y = -6.2 + Math.abs(i - 2) * 0.3; if (i === 3) continue; p.add(0, T.INK, [[x - 0.55, y], [x - 0.55, y - h], [x - 0.2, y - h - 0.5], [x + 0.35, y - h - 0.5], [x + 0.6, y - h], [x + 0.6, y]], HOEHLE); }
+  p.add(1, T.INK, [[-3, -4], [-2.9, -6], [-2.2, -6.7], [-1.4, -6.7], [-0.7, -6], [-0.6, -4]], HOEHLE);
+  });
+  p.flat(() => { p.group(); for (let i = 0; i < 11; i++) { const t = i / 10, x = lerp(9.4, -1.4, t), y = lerp(1.4, -4, t), w = lerp(3, 1.5, t); if (i === 6) continue; shape(p, 2 + i * 0, i % 2 ? T.STONE : T.STONE_L, [[x - w / 2, y], [x - w / 2, y - 0.5], [x + w / 2, y - 0.65], [x + w / 2, y - 0.1]], 0.09); } });
   bloecke(p, -8, 0.6, 5.4, 1.4, 16, 1);
   p.group();
   shape(p, 0, T.STONE, [[10.6, 1], [10.8, -3.4], [11.6, -4.3], [12.4, -3.2], [13.4, -3.8], [13.8, 1]], 0.14); p.add(2, T.ROCK_D, [[12.4, -3.2], [13.4, -3.8], [13.8, 1], [12.3, 1]], HALB); // Turmstumpf
-  windkiefer(p, 4.6, -9.4, 3.4);
+  windkiefer(p, -13, -0.6, 3.4);
 }
 
 function zwergenstrasse(p) {
@@ -98,8 +98,7 @@ function zwergenstrasse(p) {
 }
 
 function zweiVaeter(p) {
-  wand(p, [[-12, -0.6], [-10, -5], [-7, -8], [-3, -9.6], [0.4, -8.8], [4, -9.8], [7.4, -7.6], [10, -4.4], [12, -0.8]], 1);
-  p.group();
+  oeffnung(p, 0, 0.5, () => {
   for (const x of [-4.2, 3.6]) {
     p.add(0, T.INK, [[x - 2.4, 0.4], [x - 2.4, -4.6], [x - 1.3, -6], [x + 1.3, -6], [x + 2.4, -4.6], [x + 2.4, 0.4]]);
     line(p, 1, T.STONE_L, [[x - 2.7, 0.5], [x - 2.7, -4.8], [x - 1.4, -6.4], [x + 1.4, -6.4]], 0.5, 0.4); line(p, 1, T.STONE, [[x + 1.4, -6.4], [x + 2.7, -4.8], [x + 2.7, 0.5]], 0.4, 0.5);
@@ -107,6 +106,7 @@ function zweiVaeter(p) {
   }
   line(p, 5, T.GOLD_D, [[-1.4, -3.6], [-0.9, -4.4], [-0.3, -3.6], [0.2, -4.4], [0.8, -3.6]], 0.16, 0.16);
   for (let i = 0; i < 3; i++) shape(p, 5, i % 2 ? T.STONE : T.STONE_L, rect(-7.4 - i * 0.7, 0.5 + i * 0.5, 6.8 + i * 0.7, 1 + i * 0.5), 0.09);
+  });
   bloecke(p, 9, 1.2, 2.6, 0.7, 6, 0.8);
 }
 

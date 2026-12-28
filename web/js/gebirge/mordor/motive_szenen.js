@@ -54,12 +54,14 @@ export function armoury(p) {
 
 /** Alte Straße im Graben zwischen Schattengebirge und Morgai. */
 export function trenchRoad(p) {
-  haze(p, 0, 0, 5, 11, T.ASH, true);
-  p.group();
-  const road = [[-2.4, -10], [0.4, -5], [-0.6, 0], [1.5, 5], [0.6, 10.6]], at = (t) => { const s = t * 4, i = Math.min(3, Math.floor(s)); return [lerp(road[i][0], road[i + 1][0], s - i), lerp(road[i][1], road[i + 1][1], s - i)]; };
-  line(p, 0, T.MORD_M, chaikin(road, 2, false), 2.2, 2.8, VEIL);
-  for (let i = 0; i < 70; i++) { if (p.rng() < 0.22) continue; const [x, y] = at((i + p.rng()) / 70.5), d = span(p, -0.95, 0.95), r = span(p, 0.32, 0.55); p.add(1, i % 3 ? T.STONE : T.ASH, [[x + d - r, y - 0.16], [x + d + r * 0.7, y - 0.24], [x + d + r, y + 0.16], [x + d - r * 0.8, y + 0.24]]); }
-  for (const s of [-0.5, 0.45]) line(p, 2, T.SHADOW, chaikin(road.map(([x, y]) => [x + s, y]), 2, false), 0.24, 0.3); // Wagenspuren
+  // Die Straße liegt am Grund und dreht sich mit der Karte, nur der Karren und die Blöcke stehen
+  p.flat(() => {
+    p.group();
+    const road = [[-2.4, -10], [0.4, -5], [-0.6, 0], [1.5, 5], [0.6, 10.6]], at = (t) => { const s = t * 4, i = Math.min(3, Math.floor(s)); return [lerp(road[i][0], road[i + 1][0], s - i), lerp(road[i][1], road[i + 1][1], s - i)]; };
+    line(p, 0, T.MORD_M, chaikin(road, 2, false), 2.2, 2.8);
+    for (let i = 0; i < 70; i++) { if (p.rng() < 0.22) continue; const [x, y] = at((i + p.rng()) / 70.5), d = span(p, -0.95, 0.95), r = span(p, 0.32, 0.55); p.add(1, i % 3 ? T.STONE : T.ASH, [[x + d - r, y - 0.16], [x + d + r * 0.7, y - 0.24], [x + d + r, y + 0.16], [x + d - r * 0.8, y + 0.24]]); }
+    for (const s of [-0.5, 0.45]) line(p, 2, T.SHADOW, chaikin(road.map(([x, y]) => [x + s, y]), 2, false), 0.24, 0.3); // Wagenspuren
+  });
   // Gestürzter Karren mit gebrochenem Rad
   p.group(); p.add(0, T.SHADOW, oval(3.8, -1.2, 3, 0.5, 12));
   shape(p, 1, T.BARK, [[1.4, -1.6], [5.4, -3.4], [6, -2.2], [2.2, -0.8]], 0.14); for (const t of [0.3, 0.6]) line(p, 3, T.BARK_D, [[lerp(1.4, 5.4, t), lerp(-1.6, -3.4, t)], [lerp(2.2, 6, t), lerp(-0.8, -2.2, t)]], 0.1);

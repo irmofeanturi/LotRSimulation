@@ -46,9 +46,11 @@ function refugees(p) {
 /** Burg der Hügelmenschen in Rhudaur: grob geschichtete Mauern auf einem Felskopf, schmale Fenster, im Hof Dornen. */
 function rhudaurKeep(p) {
   const M = { l: T.ROCK_M, m: T.STONE, d: T.ROCK_D, dd: T.TOWER_M };
-  bluff(p, [[-12, 1.4], [-10, -1.4], [-7.4, -2.8], [-4, -4.2], [0, -4.6], [4, -4.2], [7.6, -2.6], [10, -0.8], [12, 1.4]], 1.6, { tones: [T.ROCK_D, T.ROCK_M, T.TOWER_M], cut: 1.4, fade: 0.5, grass: DRY });
+  bluff(p, [[-12, 1.4], [-10, -1.4], [-7.4, -2.8], [-4, -4.2], [0, -4.6], [4, -4.2], [7.6, -2.6], [10, -0.8], [12, 1.4]], 1.6, { tones: [T.ROCK_D, T.ROCK_M, T.TOWER_M], cut: 1.4, fade: 0.5, grass: DRY, foot: 0.4 });
+  p.on(4, () => { // Mauern stehen auf dem Fels, auch gedreht
   oldWall(p, 0.4, 5, -3.9, [[0, 5], [0.16, 8.4], [0.34, 9.4], [0.5, 8.2], [0.66, 9], [0.8, 5.6], [1, 3]], { m: M, course: 0.74, moss: 0.2 }); p.group(); for (const [x, y] of [[2.2, -7.4], [3, -10], [3.6, -6.4]]) p.add(0, T.INK, rect(x - 0.15, y - 1.1, x + 0.15, y));
-  oldWall(p, -8.2, 1, -2.8, [[0, 0.7], [0.1, 2.4], [0.3, 3.4], [0.44, 2], [0.6, 3.8], [0.8, 4.4], [1, 4]], { m: M, course: 0.74, moss: 0.3, arches: [[-1.6, 1.2, 2.2]] }); oldWall(p, 5.4, 9, -1.6, [[0, 2], [0.3, 2.8], [0.6, 1.3], [1, 0.4]], { m: M, course: 0.74, moss: 0.3 }); fallenBlocks(p, 5.6, 0, 4, 10, M); fallenBlocks(p, -8, 0.4, 3, 7, M);
+  }); p.on(2.9, () => oldWall(p, -8.2, 1, -2.8, [[0, 0.7], [0.1, 2.4], [0.3, 3.4], [0.44, 2], [0.6, 3.8], [0.8, 4.4], [1, 4]], { m: M, course: 0.74, moss: 0.3, arches: [[-1.6, 1.2, 2.2]] })); p.on(1.7, () => oldWall(p, 5.4, 9, -1.6, [[0, 2], [0.3, 2.8], [0.6, 1.3], [1, 0.4]], { m: M, course: 0.74, moss: 0.3 }));
+  fallenBlocks(p, 5.6, 0, 4, 10, M); fallenBlocks(p, -8, 0.4, 3, 7, M);
   p.group(); for (const q of [[[-5.6, -2.2], [-6, -4], [-7.4, -5.2]], [[-5.8, -3.4], [-4.8, -4.6], [-4.6, -5.8]], [[-6, -4], [-6, -5.4], [-6.6, -6.6]]]) line(p, 0, T.TOWER_M, q, 0.3, 0.06); perched(p, -4.6, -5.7, 0.9, 1, T.TOWER_D); blades(p, -12, 12, 2, 60, 1.2, DRY); blades(p, -8, 8, -2.4, 26, 0.9, DRY);
 }
 /** Steinmal für Arador: aufgeschichtete Steine auf kahler Höhe, daran sein zerbrochener Schild, ein Stern ohne Namen. */

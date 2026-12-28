@@ -199,3 +199,45 @@ Nicht geprüft:
 - **Gram-Berg** (3545/823, ab 7-fach) und **Grauer Stollen** (4190/758): eigener Berg im Motiv. Vorschlag: nur Tore und Schutt.
 - **Gezeichnete Felsblöcke** (4058/712, 4350/655, 4452/655, ab 7-fach): stehen auf Kämmen und Gipfeln, violett in Angmar. Vorschlag: Symbole der Art `rock` und die Findlinge im Gebirge weglassen oder verkleinern.
 - **Grüne Hügel** (4325/805 und 4340/820, ab 5-fach): harte Umrisse südlich der Grauen Berge.
+
+# Runde 3: Fehler finden und beheben
+
+- Modell und Werkzeug: Claude Opus 5.6 (Claude Code)
+- Stand: 28.12.2026, Branch `runde3/gebirge-norden`, von `vorschau-berge` (v3.18.2)
+
+## 1. Zugewiesene Funde
+
+| Fund | Ergebnis |
+|---|---|
+| Zwei Kessel westlich von Carn Dûm (3445/646, 3413/666) | bestätigt, behoben: Turmkessel nach Norden, Bachkessel nach Westen offen (`frei` in `TERRAIN`) |
+| Brauner Felsklumpen im Schneewald (3365/615) | bestätigt, behoben: entfernt |
+
+## 2. Selbst gefunden und behoben
+
+- Felsplatten mit gerader Kante an sieben Bächen am Bergfuß (um 3500/850, 3544/873, 3776/752, 3803/737, 3874/809, 4271/709, 4441/764): Bach bleibt dort im Tal.
+- Gletscher lag als weißer Schleier auf der warmen Wiese: jetzt im Schneehang bei 4027/751 (vorher 4110/744).
+- Drachenbau und geschmolzener Hort standen nach der neuen Rechnung frei im Gras: an die Wand gesetzt, 4297/789 (vorher 4306/762) und 4235/759 (vorher 4244/768).
+- Höhlen, Tore, Wasserfall und Eis waren auch von hinten zu sehen: jetzt nur von vorn (`nurVorn` in `motive_stift.js`).
+
+## 3. Noch nicht gut
+
+- Drachenbau und Hort liegen von Norden gesehen nur mit der oberen Hälfte im Fels, der Fuß steht davor. Höher gesetzt, wirft die Sonne einen losen Schatten ins Gras.
+- Durch die neue Rechnung haben auch andere Berge im Ausschnitt eine andere Form, und `quellen` meldet mehr Quellen ohne Talschluss, etwa 4268/667, 4298/671, 4438/758 und 3525/892.
+- Platten an Bächen bleiben bei 3508/702, 3720/795 und 3928/717.
+
+## 4. Ursachen im gemeinsamen Code
+
+- `tools/web_export/export_gebirge.py`, `flussbetten` und `einbetten`: hebt Bachbetten auch neben flachem Land, die Platte endet mit gerader Kante.
+- `tools/web_export/berge.py`, `setzen`, Block „Vorposten“: kleine Kegel wie Maulwurfshügel an den Bergrändern. Dort hängt auch jede Bergform an der Reihenfolge der Zufallszahlen.
+- `web/js/hires_layer.js:83`: Der Schlagschatten rechnet ab dem Fuß des ganzen Funds. Was in einer Wand sitzt, wirft ihn deshalb lose ins Gras.
+- Kaltdrache (Gegend Rhovanion, um 4290/700), Blick nach Osten: Kopf über dem Höhlenfels, vom Leib getrennt.
+
+## 5. Geprüft und nicht geprüft
+
+- Schaukasten: Fehler 0, Hinweise 0, Sichtbarkeit geprüft. `tests/karte_fest.py`: 0 Fehler.
+- `tools/pruefen.py`: 5 von 6 bestanden. A.3 Leistung (Pygame-Version, hier nicht geändert) fiel unter hoher Last durch, ohne Last nicht wiederholt.
+- `tools/pakete.py pruefen gebirge-norden`: 184 Meldungen „fremde Datei geändert“, weil es gegen einen älteren Stand vergleicht. Zu eigenen Dateien keine Meldung.
+- Browser-Konsole: nur `AbortError`, vermutlich abgebrochene Ladevorgänge beim Springen. Mit dem alten Stand nicht verglichen.
+- Angesehen nach der Änderung: Carn Dûm 8-fach aus allen vier Richtungen, die übrigen Stellen 3- bis 18-fach in Stichproben aus wechselnden Richtungen, Papier 6- und 16-fach, Nacht 4,5- und 8-fach.
+- Nicht geprüft: jede Stelle in jeder Stufe aus jeder Richtung, Info-Karten, Ladezeit und Bildrate.
+- `.gelaende/gebirge.bin` liegt nicht im Repo. Nach dem Zusammenführen neu rechnen: `export_gebirge.py teil 3340,580,4530,920`.

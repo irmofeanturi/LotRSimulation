@@ -106,7 +106,7 @@ function riese(p, x, y, k, s, wirft) {
 }
 function steinriesen(p) {
   p.group(); p.add(0, T.SMOKE, chaikin(blob(0, -14, 11, 4, 14, p.rng, 0.2), 2), HAZE); p.add(1, T.SMOKE, chaikin(blob(3, -16.5, 8, 2.6, 12, p.rng, 0.2), 2), HAZE);
-  riese(p, -6, 0.2, 0.84, 1, true); riese(p, 6.4, 0.2, 0.74, -1, false); stones(p, 0, 0.3, 4, 9, 0.8, T.ROCK_M);
+  p.card(-6, 0.2, () => riese(p, -6, 0.2, 0.84, 1, true), { fix: true }); p.card(6.4, 0.2, () => riese(p, 6.4, 0.2, 0.74, -1, false), { fix: true }); stones(p, 0, 0.3, 4, 9, 0.8, T.ROCK_M);
   p.group(); shape(p, 0, T.ROCK_M, [[0.6, -14.4], [1.4, -15.6], [2.7, -15.3], [3, -14], [2, -13.2], [0.9, -13.5]], 0.12); p.add(2, T.ROCK_D, [[2, -15.5], [2.7, -15.3], [3, -14], [2, -13.2], [2.2, -14.2]]);
   p.group(); line(p, 0, T.WHITE, [[6.4, -20], [5.5, -18], [6.3, -17.6], [4.9, -15]], 0.24, 0.05); line(p, 0, T.WHITE, [[5.9, -17.7], [7.2, -16.4]], 0.12, 0.03);
   p.group(); for (let i = 0; i < 40; i++) { const x = -11 + p.rng() * 22, y = -14 + p.rng() * 14; line(p, 0, T.WATER_L, [[x, y], [x - 0.6, y + 1.7]], 0.07, 0.02, THIN); }

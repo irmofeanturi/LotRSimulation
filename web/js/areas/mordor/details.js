@@ -191,10 +191,12 @@ function castOffGear(p) {
   soil(p, 0, 0, 8.6, 3.4, T.ROCK_D);
   prints(p, [[-9, -3.4], [-5.4, -2.8], [-1.6, -2.4]], 0.7, 0.3, T.INK); // zwei kommen, und gehen leichter weiter nach Süden
   prints(p, [[2, -2.6], [5.6, -2], [9.4, -0.4]], 0.75, 0.26, T.INK); prints(p, [[2.2, -3.2], [6, -2.7], [9.6, -1.2]], 0.75, 0.26, T.INK);
+  p.flat(() => {
   p.group();
   shape(p, 0, T.MORD_D, [[-9, 0.7], [-6.6, 0.9], [-5, 1.5], [-3.2, 1.4], [-1.6, 2], [0.8, 1.9], [2.4, 2.6], [5.4, 2.5], [8.6, 3.2], [5, 3.3], [2, 3.2], [0.4, 2.7], [-2, 2.8], [-3.6, 2.1], [-6, 1.8]], 0.2);
   p.add(2, T.INK, [[-6, 1.2], [-3.4, 1.7], [-1.4, 2.2], [1, 2.2], [2.6, 2.9], [5.6, 2.9], [2, 3], [0.2, 2.5], [-2, 2.6], [-3.8, 1.9]]); line(p, 3, T.LAVA, [[-1.6, 2.4], [0.4, 2.35], [2, 2.85]], 0.12, 0.05); // ferne Glut
   for (const c of [[[-8.6, 0.65], [-6.6, 0.8], [-5, 1.4], [-3.2, 1.3], [-1.6, 1.9]], [[2.4, 2.5], [5.4, 2.4], [8, 3]]]) line(p, 3, T.STONE, c, 0.16, 0.06);
+  });
   tufts(p, -7, 0.2, 1.6, 0.5, T.BARK);
   turned(p, 0.6, -1.3, 0, 0.95, (q) => {
     // Rundschild, an einen Stein gelehnt
@@ -273,12 +275,15 @@ function wellOfTheSouth(p) {
 function fallenPillar(p) {
   p.group();
   const knoll = fx({ foot: { y: 4, len: 3.4 }, a: 0.8 }); // höchste Kuppe der Landzunge
+  p.flat(() => {
   p.add(0, T.SAND_D, chaikin([[-13, 4], [-10.4, 1.6], [-7, -0.2], [-1, -1], [5, -0.6], [9.6, 0.8], [13.4, 4]], 2), knoll);
   p.add(1, T.SAND, chaikin([[-12, 4], [-9.8, 1.8], [-6.4, 0.2], [-1, -0.6], [1.4, 0.4], [-1, 4]], 2), knoll);
+  });
   for (const [x, y, l] of [[-9.6, 2.8, 1.6], [9.4, 1.8, 1.8], [11, 3, 1.3], [-4, 3.1, 1.4]]) line(p, 2, T.HATCH, [[x - l, y + 0.5], [x, y], [x + l, y + 0.7]], 0.14, 0.04);
   tufts(p, 0, 2, 11, 1.8, T.MOSS);
   prints(p, [[12, 3.4], [7, 2.8], [2, 2.6]], 0.8, 0.3);
   // Drei runde Stufen, geborsten
+  p.card(-2.4, 0.9, () => {
   p.group();
   for (let i = 0; i < 3; i++) {
     const r = 5.4 - i * 1.1, y = 0.9 - i * 0.75, ring = [...domeRing(-2.4, y - 0.6, r, r * 0.2, 14), ...domeRing(-2.4, y, r, -r * 0.2, 14).reverse()];
@@ -294,14 +299,15 @@ function fallenPillar(p) {
   for (const x of [-3.6, -3.1, -2.5, -1.9, -1.3]) line(p, 3, T.HATCH, [[x, -1.1], [x, x < -2 ? -6.4 : -4.8]], 0.12, 0.08);
   line(p, 3, T.INK, [[-3.2, -7.3], [-2.9, -5.4], [-3.2, -4.4], [-2.6, -2.6]], 0.2, 0.05); // Riss vom Sturz
   for (const [x, h] of [[-3.8, 2.6], [-3.1, 1.7], [-2.5, 2.2], [-1.6, 1.3]]) p.add(3, T.SHADOW, [[x - 0.4, -0.9], [x - 0.1, -0.9 - h], [x + 0.35, -0.85]]); // Ruß alter Feuer
+  }, { slim: 0.7 });
   // Gestürzte Trommeln, im Fall auseinandergerissen
   const drum = (x, y, len, r, a) => {
     const c = Math.cos(a), s = Math.sin(a), g = (pts) => pts.map(([u, w]) => [x + u * c - w * s, y + u * s + w * c]);
-    p.group(); p.add(0, T.SHADOW, oval(x + 0.4, y + r, len * 0.62, r * 0.4, 10));
-    shape(p, 1, T.WHITE, g([[-len / 2, -r], [len / 2, -r], ...oval(len / 2, 0, r * 0.45, r, 12).slice(9), ...oval(len / 2, 0, r * 0.45, r, 12).slice(0, 4), [-len / 2, r]]), 0.2);
+    p.flat(() => p.add(0, T.SHADOW, oval(x + 0.4, y + r, len * 0.62, r * 0.4, 10)));
+    p.card(x, y + r, () => { p.group(); shape(p, 1, T.WHITE, g([[-len / 2, -r], [len / 2, -r], ...oval(len / 2, 0, r * 0.45, r, 12).slice(9), ...oval(len / 2, 0, r * 0.45, r, 12).slice(0, 4), [-len / 2, r]]), 0.2);
     p.add(3, T.WHITE_D, g([[-len / 2, r * 0.2], [len / 2, r * 0.2], [len / 2, r], [-len / 2, r]]));
     for (const w of [-0.6, -0.15, 0.35, 0.7]) line(p, 4, T.HATCH, g([[-len / 2, w * r], [len / 2, w * r]]), 0.1);
-    shape(p, 4, T.STONE_L, g(oval(-len / 2, 0, r * 0.45, r, 12)), 0.14); p.add(6, T.STONE, g(oval(-len / 2 + 0.06, 0.1, r * 0.2, r * 0.45, 8)));
+    shape(p, 4, T.STONE_L, g(oval(-len / 2, 0, r * 0.45, r, 12)), 0.14); p.add(6, T.STONE, g(oval(-len / 2 + 0.06, 0.1, r * 0.2, r * 0.45, 8))); }, { slim: 0.7 });
   };
   drum(3.6, -0.3, 3.4, 1.35, 0.16); drum(7.7, 0.9, 2.6, 1.3, -0.12); 
   // Die Kugel: Nur eine trübe Schale liegt noch im Gras

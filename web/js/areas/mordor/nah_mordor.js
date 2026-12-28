@@ -10,6 +10,7 @@ import { halfling, orc, thrall, tube } from "./wesen.js";
 /** Ein Gefallener unter der Wasserhaut, darüber ein Licht, das niemand trägt. */
 export function deadFace(p) {
   soil(p, 0, 0.2, 7.6, 2.8, T.PINE_D);
+  p.flat(() => {
   p.group(); shape(p, 0, T.TOWER_D, chaikin([[-6, 0.3], [-4.4, -1.4], [-1, -1.9], [2.8, -1.6], [5.8, -0.4], [5.4, 1.2], [2.2, 2.1], [-2.2, 2.2], [-5.2, 1.5]], 2), 0.16);
   p.add(2, T.PINE_D, chaikin([[-5.2, 0.4], [-3.8, -1], [-0.8, -1.4], [2.6, -1.2], [5, -0.2], [4.6, 1], [1.8, 1.6], [-2, 1.7], [-4.6, 1.2]], 2));
   // Ein Mann in Rüstung auf dem Rücken, Kopf im Profil: Stirn, Nase und Kinn nach oben, das Haar treibt weg
@@ -22,6 +23,7 @@ export function deadFace(p) {
   p.add(5, T.STONE, kopf(chaikin([[-2.05, -0.6], [-1.85, -0.35], [-2, -0.15], [-2.25, -0.35]], 1))); line(p, 6, T.TOWER_D, kopf([[-2.08, -0.62], [-1.9, -0.42]]), 0.12, 0.08); line(p, 6, T.TOWER_D, kopf([[-1.12, -0.74], [-1.06, -0.52]]), 0.1, 0.06); p.add(6, T.STONE, kopf(chaikin([[-1.5, -0.25], [-1.1, -0.35], [-0.8, -0.1], [-1.2, 0.1]], 1)), HALB); // Lid, Mund, hohle Wange
   shape(p, 6, T.WHITE_D, chaikin([[1.3, -0.2], [2.2, -0.5], [2.9, -0.3], [2.7, 0.1], [1.9, 0.2]], 1), 0.08); for (const u of [0, 0.22]) line(p, 8, T.STONE, [[1.9, -0.2 + u], [2.75, -0.24 + u * 1.2]], 0.08); // Hand auf der Brust
   for (const c of [[[-4.6, 1.1], [-2.6, 1.6], [0, 1.5]], [[1.8, -1.2], [3.2, -1], [4.6, -0.4]]]) line(p, 8, T.GHOST_D, c, 0.14, 0.04);
+  });
   // Flämmchen über dem Wasser und sein Spiegel
   p.group(); p.add(0, T.GHOST, oval(3.4, -3, 1.6, 1.9, 14), HAUCH); p.add(1, T.GHOST, chaikin([[3.1, -2.2], [2.9, -3], [3.3, -4.2], [3.8, -3], [3.6, -2.2]], 1)); p.add(2, T.WHITE, chaikin([[3.25, -2.3], [3.2, -2.9], [3.35, -3.4], [3.55, -2.8], [3.5, -2.3]], 1)); p.add(1, T.GHOST, oval(3.35, -0.9, 0.2, 0.42, 8), HALB);
   halme(p, -5.4, 0.9, 7, 2.8, T.THATCH_D, 0.7); halme(p, 5.4, 0.8, 6, 2.2, T.LEAF_D, 0.6); halme(p, -1, 2.3, 5, 1.2, T.LEAF_D, 1);
@@ -70,8 +72,10 @@ export function lembasLeaf(p) {
 /** Schöpfbaum am Graben: Knecht zieht, das Gegengewicht hebt, bitteres Wasser läuft ins Feld. */
 export function shadoof(p) {
   soil(p, 0, 0.6, 11, 3, T.BARK);
+  p.flat(() => {
   p.group(); shape(p, 0, T.BARK_D, chaikin([[-11, 1.4], [-5, 0.7], [1, 1.1], [1.4, 2], [-5, 1.8], [-11, 2.5]], 2), 0.12); p.add(2, T.WATER, chaikin([[-10.6, 1.7], [-5, 1], [0.6, 1.3], [0.8, 1.8], [-5, 1.5], [-10.6, 2.2]], 2), HALB); // Graben
-  for (let i = 0; i < 4; i++) { p.group(); line(p, 0, T.BARK_D, [[4.4 + i * 0.9, 2.6 - i * 0.9], [9.8 + i * 0.4, 2.4 - i * 0.9]], 0.34, 0.26); for (let k = 0; k < 6; k++) line(p, 1, T.THATCH_D, [[4.9 + i * 0.8 + k * 0.85, 2.5 - i * 0.9], [5 + i * 0.8 + k * 0.85, 1.7 - i * 0.9]], 0.16, 0.05); }
+  });
+  for (let i = 0; i < 4; i++) p.flat(() => { p.group(); line(p, 0, T.BARK_D, [[4.4 + i * 0.9, 2.6 - i * 0.9], [9.8 + i * 0.4, 2.4 - i * 0.9]], 0.34, 0.26); for (let k = 0; k < 6; k++) line(p, 1, T.THATCH_D, [[4.9 + i * 0.8 + k * 0.85, 2.5 - i * 0.9], [5 + i * 0.8 + k * 0.85, 1.7 - i * 0.9]], 0.16, 0.05); });
   p.group(); p.add(0, T.SHADOW, oval(3, 0.6, 2, 0.3, 9)); for (const s of [-1, 1]) line(p, 0, T.INK, [[2 + s * 1.1, 0.6], [2, -5.2]], 0.62, 0.5); for (const s of [-1, 1]) line(p, 1, T.BARK, [[2 + s * 1.1, 0.6], [2, -5.2]], 0.42, 0.32);
   p.group(); line(p, 0, T.INK, [[-4.4, -6.8], [6.4, -3.8]], 0.4, 0.62); line(p, 1, T.BARK_L, [[-4.4, -6.8], [6.4, -3.8]], 0.22, 0.42); shape(p, 2, T.STONE, chaikin([[5.3, -4.2], [6.8, -4.4], [7.4, -3.2], [6.6, -2.2], [5.4, -2.6]], 1), 0.14); p.add(4, T.ROCK_D, chaikin([[6.5, -4], [7.2, -3.2], [6.5, -2.4], [6.2, -3]], 1)); line(p, 4, T.THATCH_D, [[5.6, -4.4], [6.8, -2.2]], 0.16);
   line(p, 2, T.THATCH_D, [[-4.3, -6.7], [-4.2, -0.8]], 0.13); krug(p, -4.2, 0.9, 1.5, 1.7, T.BARK, T.BARK_D);

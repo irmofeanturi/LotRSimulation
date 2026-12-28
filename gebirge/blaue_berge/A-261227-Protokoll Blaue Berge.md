@@ -153,3 +153,44 @@ Neu sind drei Motive: Wegstein am Dolmed (2650/918), Mauerring am Rerir (2606/68
 - Der grüne Hügel bei 2690/928 liegt wie ein Deckel auf der Quelle. Er kommt nicht aus diesem Ordner.
 - Birken stehen weiter auf hohem Fels, etwa bei 2632/955.
 - Fels ist ab etwa 18× weiter marmoriert.
+
+## 10. Runde 3: Fehler beheben
+
+Gebaut von Claude Opus 5.6 (Claude Code), 28.12.2026, Branch `runde3/gebirge-blaue_berge` auf Stand v3.18.2.
+
+### Behoben
+
+| Ort | Was | Ursache und Lösung |
+| --- | --- | --- |
+| 2661/1009 (Nogrod), 2603/1060 (Bruchkante) | blassblaue glatte Platten, von Osten und auch von Süden | Die Zeichnungen brachten eine eigene Felswand mit, `hires_rock.js` macht daraus beim Drehen einen glatten Körper. Die Wand ist weg, den Berg liefert das Gelände |
+| Belegost, Kohlenstollen, Kammer der zwei Väter, Steinböcke, Adlerhorst | gleiche Ursache | ebenso. Tore und Fenster sind nur noch von vorn zu sehen |
+| Bruchkante 2608/1057 | keine Wand mehr im Rücken | Geländeform `wand` und `ruecken`, davor abgestürzte Felsbänke |
+| 2690/1020, östlich von Nogrod | Platte mit glatter, gebogener Kante | hochgelegtes Bachbett, dort jetzt `frei` |
+| Bergsee, Robbenfelsen, Treppe, Moos- und Heideflecken | Liegendes konnte beim Drehen aufrecht stehen | liegt jetzt am Boden (`p.flat`) |
+| Schuttzungen | Dunstfleck am Steilhang | Fleck entfernt |
+| Gletscher | gehört zum Südhang | nur noch von vorn zu sehen |
+
+### Nicht hier behoben, Ursache im gemeinsamen Code oder in fremden Ordnern
+
+- 2647/1044: Die graue Platte ist die Rückseite der Zwergenhallen, `web/js/areas/eriador/details.js:1799`. Der glatte Körper entsteht in `web/js/hires_rock.js:34` (`crag.body`).
+- Drei Felsblöcke liegen auf Gipfeln, etwa auf dem Schneegipfel westlich von Nogrod. Vermutlich Symbole `rock…` aus dem Export, die der Filter in `web/js/hires_worker.js:559` nicht erfasst. Die Ursache ist nicht nachgewiesen.
+- Hügelkette nach Osten bei etwa 2839/1210: Farbe wechselt von Blaugrün zu Gelbgrün. Vermutlich die Farbzuordnung je Gegend in `web/js/relief_layer.js:329`.
+- `tools/pakete.py` vergleicht Runde 3 noch mit der Basis von Runde 2 und meldet deshalb 185 fremde Dateien (Zeile 54).
+
+### Geprüft
+
+- Farbe: 3× und 8× in allen vier Richtungen, vor der letzten Geländerechnung. Danach Nogrod und Bruchkante bei 14× in vier Richtungen.
+- Zeichnungen bei 20×: alle 21 von Süden, 17 von Osten, ein Teil von Norden.
+- Papier und Nacht: 8×, die Mitte in vier Richtungen, Norden und Süden je einmal.
+- Schaukasten: 0 Fehler, 0 Hinweise, „Sichtbarkeit auf der Karte: geprüft“. `tests/karte_fest.py`: 0 Fehler.
+
+### Nicht geprüft
+
+- Das ganze Gebiet bei 16× in vier Richtungen, nur die Zeichnungen und Fundstellen. Blick nach Westen auf die einzelnen Zeichnungen.
+- Gelände nur im Ausschnitt 2540,960,2740,1110 neu gerechnet, die ganze Karte nicht. `gebirge.bin` muss beim Zusammenführen neu gerechnet werden.
+- Leistung, `tools/pruefen.py`, Safari, Firefox, echte Geräte.
+
+### Offen
+
+- Aus der Nähe sind die Fensterhöhlen von Belegost im dunklen Hang klein und leicht zu übersehen.
+- Von Süden verdecken Berge oder Bäume manche Zeichnung zum Teil, etwa die Steine der Grünelben.

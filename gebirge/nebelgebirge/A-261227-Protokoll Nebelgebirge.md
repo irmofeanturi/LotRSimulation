@@ -215,3 +215,50 @@ Nicht geprüft: Satellitenbilder in Runde 2 nicht angesehen, Bildrate der Web-Ka
 5. **Moria-Westtor und Moria-Osttor** (ab 6×): runde Felskuppen vor echtem Hang. Vorschlag wie bei Punkt 3.
 6. **Schatten im Gelände** (3806, 1040, ab 12×): Schattenseite im `relief_layer.js` etwas aufhellen.
 7. **Nachbar Angmar und Gundabad:** Die langen, parallelen Rücken bei 3450 bis 3545, 780 bis 930 (1,7×) liegen in dessen Ordner.
+
+## 10. Runde 3: Drehbare Karte
+
+Auftrag: `bereiche/A-261228-Durchsicht Runde 3.md`. Gebaut von Claude Opus 5.6 (Claude Code). Am Gelände wurde nichts geändert, `gebirge.bin` muss nicht neu gerechnet werden.
+
+### Funde aus der Durchsicht
+
+| Ort (x, y) | Fund | Ergebnis |
+|---|---|---|
+| Hochpass, Wasserfall (3747, 1036) | bestätigt: von Osten, Westen und Süden stand eine blaue Säule frei im Tal, die Felsstufen lagen einzeln daneben | behoben. Wand und Fall gehören jetzt an den Südhang, von der Seite sieht man nur Gumpe und Fichten |
+| Hochpass, Weg und Pass (3750, 1070) | kein Fehler | Pass und Weg sind aus allen vier Richtungen zu lesen, nichts geändert |
+| Moria-Westtor (3626, 1304) | bestätigt: Der Teich hängt beim Blick nach Osten und Westen als blauer Fleck am Hang, das Tor fehlt | **nicht behoben**, Ursache im gemeinsamen Code, siehe unten |
+
+### Selbst gefunden und behoben
+
+| Motiv | Fehler beim Drehen | Lösung |
+|---|---|---|
+| Schattenbachtreppe, Nimrodel, Isenquelle, Sirannon-Fall | mehrere Wände übereinander zerfielen in einzelne Felsscheiben am Boden | neuer Baustein `face`: Bild an einer Wand nach Süden, von der Seite und von hinten nicht zu sehen |
+| Orkpforte, Orkwache, Gletscher | drehten sich mit dem Betrachter mit, der Gletscher stand von hinten in der Luft | ebenfalls `face` |
+| Lager am Rothornpass, Hulstenstein | kippten von der Seite als schräge Scheibe hoch | Schnee und Pflaster liegen, Gestalten, Baum und Stein stehen einzeln |
+| Spiegelsee, Bergsee | von Osten und Westen ein schmaler, senkrechter Schlitz | aus jeder Richtung gleich verkürzt, dazu `flat` am Eintrag entfernt |
+| Adlerhorst | kreisende Adler lagen neben dem Horst am Boden | Horst und Adler sind ein Bild |
+| Sommeralm, Silberlaufquelle | Hütte hing an der Wiese, Rauch und Halme lagen daneben | getrennte Teile |
+| Gestalten, Ponys, Steinböcke | Schatten lagen lose im Gelände | Schatten bleibt an der Figur |
+| Talwiese bei 3712, 1197 | gelbgrüner Fleck in einem verschneiten Kar | Streufläche ins Tal zurückgezogen (3650, 1204) |
+
+### Ursachen im gemeinsamen Code, nicht geändert
+
+1. **Moria-Westtor:** `web/js/areas/rhovanion/places.js:96`, `pond(p, 0, 6, 15, 2.7)`. Der Teich ist 30 Einheiten breit und liegt mit der Standard-Stauchung im Bild. Gedreht wird daraus ein hoher, blauer Fleck, der weiter nach oben reicht als der Talboden. Vorschlag: Teich schmaler (etwa 8 statt 15) und dafür tiefer. Dass das Tor fehlt, kommt aus `web/js/hires_space.js:281`: Tore im Fels sind nur von vorn zu sehen. Das Tor schaut hier nach Süden, das Ausblenden ist also richtig. Soll es auch aus Westen zu sehen sein, müsste die Zeichnung nach Westen schauen.
+2. **Steinriesen** (3862, 1046): `web/js/areas/rhovanion/nah_fehler.js:107`. Aus Osten, Süden und Westen werden die Riesen zu braunen Felshüten, Arme und Blitz fallen auseinander. Vorschlag: jeden Riesen in `p.card`.
+3. **`tools/pakete.py:54`** vergleicht mit dem Stand von Runde 2 und meldet deshalb 186 fremde Dateien. Runde 3 fehlt als Ausgangsstand.
+
+### Geprüft und nicht geprüft
+
+- Alle 24 Entdeckungen im Prüfbogen aus vier Richtungen, vor den Änderungen und die geänderten danach. Fehler im Prüfbogen: 0.
+- Karte in Farbe aus vier Richtungen: ganzes Gebiet bei 3× und 8×, bei 14× bis 16× sechs Ausschnitte vom Quellgebiet im Norden bis Isengart. Der Streifen um 3620, 1400 (Dunland-Seite) nur bis 8×.
+- Papier und Nacht: je vier Ansichten bei 8× und 16×, nicht das ganze Gebiet.
+- `tests/karte_fest.py`: 0 Fehler. Schaukasten: 0 Fehler, 0 Hinweise. Sichtbarkeit auf der Karte geprüft.
+- `tools/pruefen.py`: 5 von 6 bestanden. Durchgefallen ist die Zeitmessung der Pygame-Version (Schieben im Mittel 24,9 ms, Ziel unter 9,0), gemessen bei einer Systemlast um 80 durch andere Sitzungen. An der Pygame-Version wurde nichts geändert.
+- Konsole: nur `AbortError` aus schnellen Sprüngen, wie schon in Runde 2.
+
+Nicht geprüft: Zwischenwinkel außer 45° und 60° an zwei Stellen, Leistung ohne Last, Streu-Elemente im Prüfbogen, Film und Kamerafahrten.
+
+### Noch nicht gut
+
+- Von Süden sind die Felswände um die Wasserfälle bei 16× als graue, durchscheinende Flächen zu erkennen.
+- Von Osten und Westen fehlen die Fälle ganz. Nur die Stufen im Bach, die das Gelände selbst zeichnet, sind dort zu sehen.

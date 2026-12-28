@@ -25,9 +25,7 @@ function galley(p, x, y, k, s) {
 }
 
 export function blackShips(p) {
-  galley(p, -9, -6.6, 0.72, 1);
-  galley(p, 9.4, -3.6, 0.82, 1);
-  galley(p, -2, 1.4, 1, 1);
+  for (const [x, y, k] of [[-9, -6.6, 0.72], [9.4, -3.6, 0.82], [-2, 1.4, 1]]) p.card(x, y + 0.4, () => galley(p, x, y, k, 1), { slim: 0.55 });
   p.group();
   for (const [x, y, w] of [[-2, 2.6, 7], [9.6, -2.6, 6], [-9, -5.8, 5]]) for (const d of [-0.5, 0.5]) line(p, 0, T.FOAM, [[x + d * w - 2, y + 0.2], [x + d * w, y - 0.1], [x + d * w + 2.2, y + 0.3]], 0.3, 0.08);
 }

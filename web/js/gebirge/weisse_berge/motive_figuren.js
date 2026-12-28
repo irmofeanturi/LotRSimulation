@@ -9,8 +9,12 @@ const DIM = fx({ a: 0.55 });
 /** Fels der Gegend, damit Motive die Farbe des Hangs haben. */
 export const rockOf = (p) => p.stone ?? { l: T.ROCK_L, d: T.ROCK_D, hi: T.STONE_L };
 
-/** Felsstufe im Hang: gebrochene Oberkante im Licht, darunter die Wand, deren Fuß sich im Gelände verliert. Kein eigener Berg. */
+/** Felsstufe im Hang: gebrochene Oberkante im Licht, darunter die Wand, deren Fuß sich im Gelände verliert. Kein eigener Berg.
+ * Nur von Süden: Gedreht würde daraus ein runder Felsklotz, dort zeigt das Gelände den Hang. */
 export function ledge(p, x0, x1, y, h, lean = 0) {
+  p.south(() => ledgeArt(p, x0, x1, y, h, lean));
+}
+function ledgeArt(p, x0, x1, y, h, lean) {
   p.group();
   const m = rockOf(p), n = Math.max(4, Math.round((x1 - x0) / 1.7)), top = [], low = [];
   for (let i = 0; i <= n; i++) {

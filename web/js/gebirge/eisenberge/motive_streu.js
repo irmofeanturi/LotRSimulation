@@ -2,10 +2,10 @@
 
 import { TONE as T, blob, chaikin, fx } from "../../hires_art.js";
 import { line, oval, rect, shape } from "../../hires_kit.js";
-import { fels, kiefer, schatten, stein, ziege } from "./motive_teile.js";
+import { anWand, fels, kiefer, schatten, stein, ziege } from "./motive_teile.js";
 
 const id = (n) => `gebirge-eisenberge-${n}`;
-const WIESE = fx({ soft: true, a: 0.3 }), FAECHER = fx({ soft: true, a: 0.3 }), GRUS = fx({ a: 0.55 }), LAUB = fx({ a: 0.9 }), MATTE = fx({ soft: true, a: 0.4 }), KIES = fx({ feather: 0.4, a: 0.6 });
+const WIESE = fx({ soft: true, a: 0.22 }), FAECHER = fx({ soft: true, a: 0.3 }), GRUS = fx({ a: 0.55 }), LAUB = fx({ a: 0.9 }), MATTE = fx({ soft: true, a: 0.4 }), KIES = fx({ feather: 0.4, a: 0.6 });
 const NASS = fx({ feather: 0.4, a: 0.62 }), DURCH = fx({ a: 0.55 }), GRUBE = fx({ feather: 0.5, a: 0.85 }), SAUM = fx({ feather: 0.3, a: 0.4 }), BANK = fx({ feather: 0.35, a: 0.72, foot: { y: 1, len: 1.9 } }), KOPF = fx({ feather: 0.18, a: 0.7 });
 
 /** Rostrinnsal: dünnes Wasser, breiter roter Saum. */
@@ -35,6 +35,8 @@ function schichtstufe(p, v) {
     line(p, 2, T.INK, [[u + 0.05, y + 0.1], [u - 0.05 + p.rng() * 0.2, y + 0.8 + p.rng() * 0.5]], 0.12, 0.03, KOPF);
   }
 }
+/** Bänder und Schuttfächer gehören zur Südflanke. Gedreht würde aus der großen Felsfläche sonst ein eigener Klotz mit flachem Deckel. */
+const amHang = (f) => (p, v) => anWand(p, 0, 0, () => f(p, v));
 /** Kleine Gruppe Bergziegen. */
 function ziegen(p) {
   const n = 2 + Math.floor(p.rng() * 3), q = Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * 2.7 + (p.rng() - 0.5), (p.rng() - 0.5) * 1.9]).sort((a, b) => a[1] - b[1]);
@@ -90,17 +92,17 @@ function schwemmland(p, v) {
 /** Feuchte Wiese im Talgrund: nur weiche Farbe unter allem anderen, damit das Tal grün am Bach liegt. */
 function talwiese(p, v) {
   const s = v % 2 ? 1 : -1;
-  p.add(0, T.LEAF_M, blob(0, 0, 8.5, 4.6, 20, p.rng, 0.24), WIESE); p.add(1, T.LEAF_L, blob(2.4 * s, 0.7, 5.6, 2.7, 18, p.rng, 0.28), WIESE); p.add(2, T.PINE_L, blob(-2.8 * s, -0.6, 3.6, 1.7, 16, p.rng, 0.3), WIESE);
+  p.add(0, T.LEAF_M, blob(0, 0, 7.6, 6.6, 20, p.rng, 0.3), WIESE); p.add(1, T.LEAF_L, blob(2 * s, 1.4, 4.4, 3.8, 18, p.rng, 0.32), WIESE); p.add(2, T.PINE_L, blob(-2.4 * s, -1.6, 3, 2.6, 16, p.rng, 0.34), WIESE);
 }
 
 const HOCH = [[4506, 878, 22, 24], [4606, 886, 40, 30], [4664, 892, 40, 22], [4740, 906, 40, 28], [4804, 950, 46, 34], [4856, 984, 44, 22]];
 const GRUND = [[4549, 893, 15, 28], [4553, 930, 11, 26], [4650, 862, 30, 6], [4744, 872, 44, 6], [4700, 936, 12, 12], [4852, 916, 26, 12], [4640, 930, 7, 13]];
 export const STREU = [
   { id: id("rinnsal"), stage: 4, scale: 0.6, up: 5, down: 2, half: 2.6, every: 25, flat: true, shapes: [[4660, 882, 90, 40], [4790, 930, 60, 34]], draw: rinnsal },
-  { id: id("schichtstufe"), stage: 3, scale: 0.68, up: 4.5, down: 1, half: 7.6, every: 21, apart: true, shapes: HOCH, variants: 9, draw: schichtstufe },
-  { id: id("blockhalde"), stage: 4, scale: 0.62, up: 5, down: 1.4, half: 5, every: 19, apart: true, shapes: HOCH, variants: 9, draw: blockhalde },
+  { id: id("schichtstufe"), stage: 3, scale: 0.68, up: 4.5, down: 1, half: 7.6, every: 21, apart: true, shapes: HOCH, variants: 9, draw: amHang(schichtstufe) },
+  { id: id("blockhalde"), stage: 4, scale: 0.62, up: 5, down: 1.4, half: 5, every: 19, apart: true, shapes: HOCH, variants: 9, draw: amHang(blockhalde) },
   { id: id("kiefern"), stage: 3, scale: 0.72, up: 8, down: 1.2, half: 5.4, every: 14, apart: true, wood: true, shapes: [[4610, 826, 80, 22], [4712, 828, 52, 20], [4570, 926, 18, 24], [4520, 912, 16, 24], [4728, 944, 26, 14]], variants: 9, draw: kiefern },
-  { id: id("talwiese"), stage: 3, scale: 1, up: 5, down: 5, half: 9, every: 13, flat: true, under: true, shapes: GRUND, variants: 8, draw: talwiese },
+  { id: id("talwiese"), stage: 3, scale: 1, up: 9, down: 9, half: 10, every: 13, flat: true, under: true, shapes: GRUND, variants: 8, draw: talwiese },
   { id: id("auwald"), stage: 4, scale: 0.62, up: 6.4, down: 1.2, half: 5, every: 9, apart: true, shapes: GRUND, variants: 9, draw: auwald },
   { id: id("schwemmland"), stage: 4, scale: 0.8, up: 1.8, down: 1.8, half: 6.6, every: 11, flat: true, shapes: GRUND, variants: 8, draw: schwemmland },
   { id: id("ziegen"), stage: 4, scale: 0.62, up: 3, down: 1.2, half: 6, every: 30, apart: true, shapes: [[4490, 884, 50, 28], [4790, 940, 60, 36], [4880, 876, 44, 30], [4600, 932, 40, 16]], draw: ziegen },

@@ -2,7 +2,8 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { line, oval, rect, shape } from "../../hires_kit.js";
-import { block, boden, fels, kiefer, lore, nische, pfad, pony, rauch, rost, schatten, staub, stein, stufen, sturz, zwerg } from "./motive_teile.js";
+import { archBridge } from "../../hires_solids.js";
+import { anWand, block, boden, fels, kiefer, lore, nische, pfad, pony, rauch, rost, schatten, staub, stein, stufen, sturz, zwerg } from "./motive_teile.js";
 
 /** Feste Unruhe, damit benachbarte Sohlen der Grube zueinander passen. */
 const WURF = [0.2, 0.9, 0.4, 0.7, 0.1, 0.6, 0.95, 0.3, 0.8, 0.5, 0.05];
@@ -12,6 +13,7 @@ const GLUT = fx({ soft: true, a: 0.7 }), DURCH = fx({ a: 0.5 }), NASS = fx({ fea
 
 /** Großes Tor: Stirnwand aus dem Fels gehauen, sechs Pfeiler, Treppe, Wachen. */
 function grossesTor(p) {
+  anWand(p, 0, 0, () => {
   nische(p, 0, 0.2, 7.6, 10.6, 8);
   // geglättete Stirnwand mit gestuftem Rand
   p.group();
@@ -29,6 +31,7 @@ function grossesTor(p) {
   p.group(); rost(p, 0, -5, -7.6, 1.6, 3.6); rost(p, 0, 4.7, -7.4, 1.4, 3); rost(p, 0, 0, -9.7, 4, 2, T.ROOF_R);
   sturz(p, 0, 0, 3.1, 5.2, { licht: T.WINDOW, tor: true, stufen: 3 });
   stufen(p, 0, 0, 6.2, 6, 0.36);
+  });
   for (const x of [-4.3, 4.3]) { p.group(); block(p, 0, x, 1.3, 1.1, 0.9); p.add(4, T.LAVA_H, blob(x, 0.1, 0.34, 0.5, 8, p.rng, 0.2)); p.add(3, T.GLOW, oval(x, 0.1, 1.5, 1.4, 14), GLUT); }
   pfad(p, [[0, 2], [0.6, 4.2], [-1.4, 6.4], [-0.6, 8.6]], 3.6, 1.2);
   zwerg(p, -2.6, 2.3, 2.8, 1, { geraet: "speer", rock: T.ASH, haar: T.THATCH_D }); zwerg(p, 2.7, 2.4, 2.75, -1, { geraet: "speer", rock: T.ASH });
@@ -39,7 +42,8 @@ function grossesTor(p) {
 function carnenQuelle(p) {
   const [hell, , dunkel] = fels(p);
   p.group(); // feuchter, rostiger Grund unter der Felsbank, nach unten schmaler
-  p.add(0, T.ROOF_RD, blob(0.4, 0.6, 4.6, 1.9, 20, p.rng, 0.22), fx({ soft: true, a: 0.34 })); p.add(0, T.MOSS, blob(-2.6, 0.1, 2.6, 0.9, 16, p.rng, 0.3), fx({ soft: true, a: 0.4 }));
+  p.flat(() => { p.add(0, T.ROOF_RD, blob(0.4, 0.6, 4.6, 1.9, 20, p.rng, 0.22), fx({ soft: true, a: 0.34 })); p.add(0, T.MOSS, blob(-2.6, 0.1, 2.6, 0.9, 16, p.rng, 0.3), fx({ soft: true, a: 0.4 })); });
+  anWand(p, 0, -1, () => {
   p.group(); // niedrige, überhängende Felsbank, breit und gebrochen, darunter tritt an drei Stellen Wasser aus
   const bank = [[-5.6, -1.2], [-5, -2.3], [-3.5, -2.6], [-2.8, -3.3], [-0.9, -3.1], [0.3, -3.7], [2.1, -3.2], [3, -2.5], [4.7, -2.3], [5.5, -1.3]], unten = [[4.4, -0.9], [2.6, -1.3], [1, -1.05], [-0.8, -1.35], [-2.7, -1], [-4.4, -1.15]], f = fx({ feather: 0.35, a: 0.9 });
   p.add(0, T.INK, [[-4.6, -1.5], [4.6, -1.6], [3.4, -0.6], [0.6, -0.4], [-3.2, -0.5]], fx({ feather: 0.4, a: 0.75 }));
@@ -47,6 +51,7 @@ function carnenQuelle(p) {
   p.add(3, T.EARTH, [...bank, ...unten], fx({ feather: 0.4, a: 0.4 })); p.add(3, T.ROOF_R, [[-3, -3], [0.4, -3.5], [2.6, -2.8], [2, -1.2], [-2, -1.2]], fx({ feather: 0.7, a: 0.3 }));
   for (const [a, b] of [[1, 3], [4, 6], [7, 9]]) p.add(4, hell, [...bank.slice(a, b), [bank[b - 1][0] - 0.2, bank[b - 1][1] + 0.7], [bank[a][0] + 0.1, bank[a][1] + 0.8]], fx({ feather: 0.25, a: 0.55 }));
   for (const x of [-3.4, -1.9, -0.4, 1.2, 2.5, 3.9]) line(p, 3, T.INK, [[x, -2.7 + Math.abs(x) * 0.15], [x + 0.15, -1.9], [x - 0.05, -1.3]], 0.13, 0.04, SCHNITT);
+  });
   // Sinterstufen: flache Becken nebeneinander und untereinander, jedes läuft über eine rote Lippe ins nächste
   const stufe = [[-2.3, -0.35, 1.5, 0.34, 0.9], [1.5, -0.25, 1.9, 0.38, -0.7], [-0.7, 0.7, 2.3, 0.46, 1.3], [1.1, 1.85, 1.7, 0.42, -0.6], [0.2, 2.9, 1.2, 0.34, 0]], ziel = [2, 2, 3, 4, -1];
   stufe.forEach(([x, y, rx, ry, aus], i) => {
@@ -58,7 +63,7 @@ function carnenQuelle(p) {
     p.add(4, T.WATER_L, [[x - rx * 0.6, y], [x - rx * 0.1, y - ry * 0.4], [x + rx * 0.4, y - ry * 0.2], [x - rx * 0.1, y + ry * 0.05]], DURCH);
     const z = stufe[ziel[i]], a = x + aus, b = z ? z[1] : y + 1.6; for (const d of [-0.18, 0.02, 0.2]) line(p, 5, d === 0.02 ? T.FOAM : T.WATER, [[a + d, y + ry * 0.6], [a + d * 1.4, b]], 0.22, 0.14);
   });
-  for (const x of [-2.6, 0.9, 2.1]) { p.group(); line(p, 0, T.WATER, [[x, -1.2], [x - 0.1, -0.4]], 0.3, 0.44); line(p, 1, T.FOAM, [[x, -1.2], [x - 0.1, -0.4]], 0.1, 0.16); }
+  p.south(() => { for (const x of [-2.6, 0.9, 2.1]) { p.group(); line(p, 0, T.WATER, [[x, -1.2], [x - 0.1, -0.4]], 0.3, 0.44); line(p, 1, T.FOAM, [[x, -1.2], [x - 0.1, -0.4]], 0.1, 0.16); } });
   for (const [x, y, w] of [[-4.6, 0.2, 1.2], [4.2, 0.3, 1.3], [-3.3, 1.5, 0.8], [3.2, 1.7, 0.9], [-1.6, 2.6, 0.7]]) { p.group(); stein(p, 0, x, y, w, w * 0.62); }
   p.group(); for (const [x, y] of [[-3.9, 0.9], [3.6, 0.9], [-2.4, 2], [2.4, 2.8], [-1, 3.5]]) for (let i = 0; i < 5; i++) line(p, 0, i % 2 ? T.MOSS : T.HILL_D, [[x + i * 0.18, y], [x + i * 0.2 - 0.1, y - 0.5], [x + i * 0.3 - 0.4, y - 0.85]], 0.1, 0.03);
 }
@@ -66,6 +71,7 @@ function carnenQuelle(p) {
 /** Seitenbach, der über eine rostige Wand fällt. */
 function rostfall(p) {
   const [hell, , dunkel] = fels(p);
+  anWand(p, 0, 0, () => {
   p.group(); // nur die Stufe, über die das Wasser geht: zwei gebrochene Bänke, seitlich im Hang verloren
   const bank = fx({ feather: 0.5, a: 0.85, foot: { y: 0.4, len: 3.4 } });
   p.add(0, T.STONE, [[-6.4, -0.2], [-5.7, -2.2], [-4.3, -2.7], [-3.9, -4.9], [-2.4, -5.3], [-1.9, -6.8], [-0.7, -7.5], [0.9, -7.3], [2.6, -7.7], [3.4, -6.2], [4.1, -5.9], [4.4, -3], [5.6, -2.5], [6, -0.3], [2.6, 0.4], [-2.6, 0.4]], bank);
@@ -75,6 +81,7 @@ function rostfall(p) {
   p.add(2, T.EARTH, [[-6.2, -0.2], [-5.5, -2.1], [-3.8, -4.7], [-1.9, -6.7], [0.9, -7.2], [3.4, -6.1], [4.4, -3], [5.8, -0.3]], fx({ feather: 0.8, a: 0.42, foot: { y: 0.4, len: 3 } }));
   const lauf = [[0, -8.6], [0.1, -7.4], [-0.15, -5], [-0.1, -3.7], [0.4, -3.4], [0.35, -0.1]];
   line(p, 3, T.WATER, lauf, 0.55, 1.15); for (const d of [-0.24, 0.02, 0.27]) line(p, 4, d === 0.02 ? T.FOAM : T.WATER_L, lauf.slice(1).map(([a, b]) => [a + d, b]), 0.16, 0.26);
+  });
   p.group(); p.add(0, T.WATER, blob(0.4, 0.45, 2, 0.6, 15, p.rng, 0.14), NASS); for (let i = 0; i < 6; i++) p.add(1, T.FOAM, blob(0.4 + (p.rng() - 0.5) * 1.8, 0.1 + p.rng() * 0.25, 0.36, 0.17, 8, p.rng, 0.2), DURCH);
   line(p, 0, T.WATER, [[0.8, 0.8], [1.2, 1.5], [0.9, 2.1]], 0.8, 0.5);
   for (const [x, y, w] of [[-2, 0.8, 1.4], [2.7, 0.7, 1.2], [-3.2, 0.5, 0.9], [2, 1.5, 0.7], [-0.7, 1.4, 0.7]]) { p.group(); stein(p, 0, x, y, w, w * 0.7); }
@@ -84,10 +91,11 @@ function rostfall(p) {
 function tagebau(p) {
   // Der Hang selbst ist angeschnitten: oben im Rund stehen die Wände, nach vorn ist die Grube offen
   const bogen = (k, dy = 0) => Array.from({ length: 19 }, (_, i) => { const a = Math.PI * (1.04 + (i / 18) * 0.92), r = 1 + Math.sin(i * 2.1 + k * 1.7) * 0.035 + (WURF[(i * 5 + k * 3) % 11] - 0.5) * 0.05; return [Math.cos(a) * (13 - k * 2.1) * r + k * 0.35, Math.sin(a) * (7.6 - k * 1.35) * r * (0.86 + WURF[(i + k) % 11] * 0.24) + dy]; });
+  p.flat(() => { // gedreht ist es ein offenes Halbrund im Boden, keine stehende Wand
   p.group(); p.add(0, T.EARTH, blob(0, 0.2, 14, 2.6, 20, p.rng, 0.14), fx({ feather: 1.4, a: 0.8 }));
   for (let k = 0; k < 4; k++) {
     p.group();
-    const o = bogen(k), u = bogen(k, 1.15 - k * 0.1), n = bogen(k + 1), f = fx({ feather: 0.25, foot: { y: 1, len: 2.6 } });
+    const o = bogen(k), u = bogen(k, 1.15 - k * 0.1), n = bogen(k + 1), f = p.stage ? fx({ feather: 0.25 }) : fx({ feather: 0.25, foot: { y: 1, len: 2.6 } });
     p.add(0, fels(p)[2], [...o, ...u.slice().reverse()], f); p.add(1, T.ROOF_RD, [...o, ...u.slice().reverse()], k % 2 ? HAUCH_B : HAUCH_A); // Wand
     p.add(1, T.SHADOW, [...o.slice(0, 9), ...u.slice(0, 9).reverse()], f); // links im eigenen Schatten
     p.add(0, fels(p)[1], [...u, ...n.slice().reverse()], f); p.add(1, T.ROOF_R, [...u, ...n.slice().reverse()], HAUCH_A); // Sohle
@@ -98,12 +106,16 @@ function tagebau(p) {
   p.add(1, T.WATER, blob(2.2, -1, 2, 0.5, 13, p.rng, 0.16), NASS); p.add(2, T.ROOF_RD, blob(2.2, -1, 1.8, 0.42, 12, p.rng, 0.16), fx({ feather: 0.3, a: 0.55 }));
   // Rampe über die Sohlen, Halden nach vorn
   line(p, 3, T.EARTH, chaikin([[11.4, -1.8], [9.6, -3.4], [6.6, -3.2], [5.4, -1.6], [2, 0.6], [-3.6, 1.6]], 2, false), 0.8, 1.1, fx({ feather: 0.25, a: 0.8 }));
-  for (const [x, y, w] of [[-9.4, 1.4, 4], [8.2, 1.9, 4.6]]) { p.group(); p.add(0, T.ROOF_RD, [[x - w * 0.8, y + 0.7], [x - w * 0.3, y - 0.9], [x + w * 0.1, y - 1.2], [x + w * 0.5, y - 0.5], [x + w * 0.9, y + 0.7]], fx({ feather: 0.6, a: 0.8, foot: { y: y + 0.8, len: 1 } })); for (let i = 0; i < 8; i++) stein(p, 1 + i * 3, x + (p.rng() - 0.5) * w * 1.3, y + p.rng() * 0.8, 0.45, 0.32, [T.ROOF_R, fels(p)[1], T.ROOF_RD]); }
+  }, "grube");
+  for (const [x, y, w] of [[-9.4, 1.4, 4], [8.2, 1.9, 4.6]]) p.card(x, y + 0.7, () => { p.group(); p.add(0, T.ROOF_RD, [[x - w * 0.8, y + 0.7], [x - w * 0.3, y - 0.9], [x + w * 0.1, y - 1.2], [x + w * 0.5, y - 0.5], [x + w * 0.9, y + 0.7]], fx({ feather: 0.6, a: 0.8, foot: { y: y + 0.8, len: 1 } })); for (let i = 0; i < 8; i++) stein(p, 1 + i * 3, x + (p.rng() - 0.5) * w * 1.3, y + p.rng() * 0.8, 0.45, 0.32, [T.ROOF_R, fels(p)[1], T.ROOF_RD]); });
   // Winde am Rand
+  p.card(-8.6, 0.6, () => {
   p.group();
   for (const [a, b] of [[-9.4, -8.6], [-7.6, -8.4]]) line(p, 0, T.BARK_D, [[a, 0.6], [b, -4.6]], 0.34, 0.26);
   line(p, 1, T.BARK, [[-10.2, -3.6], [-8.5, -4.6], [-4.6, -5.6]], 0.36, 0.24); line(p, 2, T.INK, [[-4.7, -5.5], [-4.7, -2.2]], 0.1); shape(p, 2, T.BARK_L, rect(-5.2, -2.3, -4.2, -1.6), 0.08);
-  shape(p, 3, T.BARK_L, oval(-8.6, -1.2, 0.8, 0.8, 10), 0.12); zwerg(p, -10.8, 1, 2.7, 1, { rock: T.THATCH_D, arm: [0.5, -0.5] });
+  shape(p, 3, T.BARK_L, oval(-8.6, -1.2, 0.8, 0.8, 10), 0.12);
+  });
+  zwerg(p, -10.8, 1, 2.7, 1, { rock: T.THATCH_D, arm: [0.5, -0.5] });
   lore(p, 6.4, 0.9, 1.35); lore(p, 9.4, 0.4, 1.3); zwerg(p, 4.2, 1.3, 2.7, 1, { arm: [0.4, -0.48], beuge: 0.3 });
   zwerg(p, -2.4, 0, 2.5, -1, { geraet: "hacke" }); zwerg(p, 7, -3.3, 2.3, 1, { geraet: "hacke", rock: T.THATCH_D });
 }
@@ -130,19 +142,24 @@ function huette(p) {
 
 /** Stollenmund mit Halde, Gleis aus Bohlen. */
 function stollen(p) {
-  nische(p, -0.6, 0.2, 2.3, 4.4, 4);
-  p.group(); rost(p, 2, -2.9, -1.8, 0.9, 1.8);
-  p.group(); p.add(0, T.EARTH, [[2.6, 0.6], [6.4, 0.4], [10.4, 1.8], [11, 4.4], [6.4, 4.8], [3.4, 3]], fx({ feather: 0.9, a: 0.95 })); p.add(1, T.ROOF_RD, [[3, 0.8], [6.2, 0.7], [9.2, 1.8], [8, 3.8], [5, 3]], fx({ feather: 0.9, a: 0.35 }));
-  for (let i = 0; i < 11; i++) stein(p, 2 + i, 4 + p.rng() * 6, 1.8 + p.rng() * 2.9, 0.7, 0.5, [T.ROOF_R, T.ROCK_M, T.ROOF_RD]);
-  sturz(p, -0.6, 0, 1.9, 2.5, { licht: T.GLOW, stufen: 2 });
+  anWand(p, -0.6, 0, () => { nische(p, -0.6, 0.2, 2.3, 4.4, 4); p.group(); rost(p, 2, -2.9, -1.8, 0.9, 1.8); sturz(p, -0.6, 0, 1.9, 2.5, { licht: T.GLOW, stufen: 2 }); });
+  p.group(); p.add(0, T.EARTH, [[2.6, 0.6], [6.4, 0.4], [9.4, 1.2], [9.8, 2.3], [6.4, 2.7], [3.2, 2]], fx({ feather: 0.9, a: 0.95 })); p.add(1, T.ROOF_RD, [[3, 0.8], [6.2, 0.7], [8.6, 1.3], [7.6, 2.2], [5, 1.9]], fx({ feather: 0.9, a: 0.35 }));
+  for (let i = 0; i < 11; i++) stein(p, 2 + i, 3.8 + p.rng() * 5, 1.1 + p.rng() * 1.3, 0.7, 0.5, [T.ROOF_R, T.ROCK_M, T.ROOF_RD]);
+  p.flat(() => { // Gleis
   p.group();
   for (let i = 0; i < 7; i++) p.add(0, T.BARK_D, [[-1.4 + i * 0.62, 0.36 + i * 0.05], [0.1 + i * 0.62, 0.26 + i * 0.05], [0.2 + i * 0.62, 0.44 + i * 0.05], [-1.3 + i * 0.62, 0.54 + i * 0.05]]);
   line(p, 1, T.BARK_L, [[-1.2, 0.3], [3.4, 0.62]], 0.12); line(p, 1, T.BARK_L, [[-1.2, 0.54], [3.4, 0.86]], 0.12);
+  });
   lore(p, 1.9, 0.75, 1.15); zwerg(p, 0.4, 0.95, 2.2, 1, { arm: [0.36, -0.44], beuge: 0.35, rock: T.THATCH_D });
 }
 
 /** Schwere Bogenbrücke der Zwergenstraße, im Fluss ein Pfeiler mit Eisbrecher. */
 function bruecke(p) {
+  // Gedreht: dieselbe Brücke als Körper, die Wege setzen an der Fahrbahn an
+  p.more(() => { for (const s of [-1, 1]) pfad(p, [[s * 6, 0.6], [s * 8, 0.9], [s * 10.6, 0.5], [s * 13, 0.8]], 1.3, 0.5); p.on(2.8, () => archBridge(p, [-6.6, -2.2], [6.6, -2.2], 2.8, 1, { l: T.STONE_L, d: T.STONE }, { width: 3, rise: 0.8 })); p.on(3.6, () => { pony(p, 2.1, -3, 2.3, -1, { last: true }); zwerg(p, -0.9, -3, 2.6, -1, { rock: T.ROOF_BD }); }, 3); });
+  p.south(() => brueckeBild(p));
+}
+function brueckeBild(p) {
   // Ein einziger schwerer Bogen, die Widerlager sitzen in den Ufern
   const deck = (x) => -2.5 - 0.8 * Math.cos((x / 6.4) * Math.PI * 0.5), bogen = (r, h) => Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (i / 10); return [Math.cos(a) * r, 0.9 - Math.sin(a) * h]; });
   pfad(p, [[-5.6, -2], [-8, -1.2], [-10.6, -1.6], [-13.4, -0.9]], 1.3, 0.5); pfad(p, [[5.6, -2], [7.8, -1.4], [10.4, -2], [13.4, -1.6]], 1.3, 0.5);
@@ -193,15 +210,13 @@ function musterplatz(p) {
 
 /** Grórs erste Halle: altes, kleines Tor, halb verschüttet, die Stufen ausgetreten. */
 function grorsHalle(p) {
-  nische(p, 0, 0.2, 2.9, 6.4, 5);
-  sturz(p, 0, 0, 2.6, 3.7, { stufen: 4, stein: T.ROCK_M });
+  anWand(p, 0, 0, () => { nische(p, 0, 0.2, 2.9, 6.4, 5); sturz(p, 0, 0, 2.6, 3.7, { stufen: 4, stein: T.ROCK_M }); stufen(p, 0, 0.1, 3.8, 4, 0.36); });
   p.group(); // Wächterstelen, eine gebrochen
   shape(p, 0, T.STONE, [[-4.7, 0.5], [-4.5, -4.2], [-3.9, -4.9], [-3.3, -4.2], [-3.1, 0.5]], 0.15); p.add(2, T.HATCH, [[-3.8, 0.5], [-3.8, -4.8], [-3.3, -4.2], [-3.1, 0.5]]); line(p, 3, T.HATCH, [[-4.3, -3], [-3.9, -3.6], [-3.5, -3]], 0.12); line(p, 3, T.HATCH, [[-4.2, -2], [-3.9, -2.5], [-3.6, -2]], 0.1);
   shape(p, 0, T.STONE, [[3.1, 0.5], [3.2, -1.8], [3.7, -2.4], [4.1, -1.9], [4.6, -2.1], [4.7, 0.5]], 0.15);
   p.group(); shape(p, 0, T.STONE, [[5.2, 1.3], [5.6, 0.5], [8, 0.8], [8.2, 1.6], [7.6, 1.9]], 0.13); p.add(2, T.MOSS, [[5.5, 0.6], [7.2, 0.72], [7, 1], [5.6, 0.95]], DURCH);
-  stufen(p, 0, 0.1, 3.8, 4, 0.36);
   for (const [x, y, w] of [[1.7, 0.9, 1.3], [2.5, 1.6, 1.5], [-2.3, 1.2, 0.9], [-6.2, 1.2, 1.7]]) stein(p, 14, x, y, w, w * 0.7);
-  p.group(); for (const [x, y] of [[-1.7, -4.7], [0.9, -5.3], [2.4, -0.4], [-4.3, -0.1]]) p.add(0, T.MOSS, blob(x, y, 0.8, 0.28, 9, p.rng, 0.3), DURCH);
+  p.group(); for (const [x, y] of [[2.4, -0.4], [-4.3, -0.1]]) p.add(0, T.MOSS, blob(x, y, 0.8, 0.28, 9, p.rng, 0.3), DURCH);
   kiefer(p, 7.6, 1, 6.6, { wind: 0.14 });
 }
 
@@ -214,7 +229,7 @@ function wachturm(p) {
   block(p, 6, 0, -10.7, 5, 0.8); block(p, 9, 0, -11.4, 4.4, 0.5); for (const x of [-1.9, -0.65, 0.65, 1.9]) block(p, 12, x, -11.8, 0.66, 0.95);
   p.group(); line(p, 0, T.TOWER_D, [[0, -11.8], [0, -13.6]], 0.2); shape(p, 1, T.TOWER_M, [[-0.8, -14.3], [0.8, -14.3], [0.5, -13.4], [-0.5, -13.4]], 0.1); for (const a of [-0.5, 0, 0.45]) line(p, 3, T.BARK, [[a - 0.2, -14.2], [a + 0.2, -14.9]], 0.18);
   zwerg(p, 1.3, -11.7, 2, 1, { rock: T.ROOF_BD, arm: [0.24, -0.8] });
-  for (let i = 0; i < 6; i++) shape(p, 6, i % 2 ? T.STONE : T.STONE_L, rect(-3.4 - i * 0.16, -1.4 + i * 0.36, -1.9 - i * 0.16, -1.02 + i * 0.36), 0.07);
+  p.south(() => { for (let i = 0; i < 6; i++) shape(p, 6, i % 2 ? T.STONE : T.STONE_L, rect(-3.4 - i * 0.16, -1.4 + i * 0.36, -1.9 - i * 0.16, -1.02 + i * 0.36), 0.07); }); // die Treppe hängt an der Südseite
 }
 
 const NAH = "Der Hobbit, Kapitel 15 bis 17", ANHANG = "Der Herr der Ringe, Anhang A III", VOELKER = "The Peoples of Middle-earth, Of Dwarves and Men";
@@ -230,10 +245,10 @@ export const ANLAGEN = [
   { id: id("rostfall"), x: 4527, y: 877, stage: 3, scale: 0.7, up: 9, down: 2.4, half: 5.6, clear: true, on: "any",
     name_de: "Rostfall", name_en: "Rust Fall", text_de: "Ein Seitenbach fällt hier über rote Bänke und läuft dem Carnen zu. Wo das Wasser den Fels netzt, blüht das Eisen aus.",
     text_en: "A side stream drops over red ledges here and runs on to the Carnen. Where water wets the rock, the iron blooms.", canon: "frei", source: "Frei ergänzt: Seitenbach des Carnen, passend zum Namen Rotwasser", draw: rostfall },
-  { id: id("tagebau"), x: 4685, y: 921, stage: 2, scale: 0.68, up: 10.4, down: 3.2, half: 16, clear: true,
+  { id: id("tagebau"), x: 4685, y: 918, stage: 2, scale: 0.68, up: 10.4, down: 3.2, half: 16, clear: true,
     name_de: "Die Rote Grube", name_en: "The Red Pit", text_de: "Aus den Eisenbergen kam einst das meiste Erz der Langbärte. Sohle um Sohle ist der Hang abgetragen, unten steht rotes Wasser. Die Grube selbst ist unser Entwurf.",
     text_en: "The Iron Hills once gave the Longbeards most of their ore. Bench by bench the slope is cut away, with red water at the bottom. The pit itself is our design.", canon: "buch", source: VOELKER, draw: tagebau },
-  { id: id("huette"), x: 4722, y: 925, stage: 2, scale: 0.62, up: 20, down: 3, half: 16, clear: true,
+  { id: id("huette"), x: 4687, y: 935, stage: 2, scale: 0.62, up: 20, down: 3, half: 16, clear: true,
     name_de: "Schmelzöfen", name_en: "Smelting Furnaces", text_de: "Drei Öfen geben Tag und Nacht Rauch. Von hier kommt der Stahl für die Kettenhemden, in denen Dáins Volk zum Einsamen Berg zog.",
     text_en: "Three furnaces smoke by day and night. From here comes the steel for the mail in which Dáin's people marched to the Lonely Mountain.", canon: "buch", source: "Der Hobbit, Kapitel 17 (Rüstung); Öfen frei gestaltet", draw: huette },
   { id: id("stollen"), x: 4667, y: 848, stage: 3, scale: 0.6, up: 7, down: 5.2, half: 11.5, clear: true,

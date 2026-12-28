@@ -416,6 +416,13 @@ const FLAT = { flat: true };
 
 export const newStage = () => (turned() ? new Stage(sight.dir) : null);
 
+/** Nur die Mitte des Grundrisses, ohne die Zeichnung ein zweites Mal zu füllen. */
+export function middleOf(paint) {
+  sight.mid = 0;
+  const { stage } = paint(), done = stage && stage.plan !== 1 && stage.finish();
+  return done ? stage.middle() : 0;
+}
+
 /** paint() füllt einen Stift. Gedreht läuft es zweimal: Erst wird gemessen, wo die Mitte liegt, dann um sie gedreht. */
 export function around(paint) {
   sight.mid = 0;

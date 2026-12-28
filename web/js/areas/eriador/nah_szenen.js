@@ -32,7 +32,7 @@ function lossothCamp(p) {
   ground(p, 0, 1, 11, 2, T.SNOW_S);
   const hut = (x, y, rx, ry, s) => {
     const f = fx({ foot: { y: y + 0.2, len: ry * 0.3 } }), dome = Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * Math.PI; return [x - Math.cos(a) * rx * (1 + 0.03 * Math.sin(i * 2.3)), y - Math.sin(a) * ry]; });
-    p.group(); p.add(0, T.SHADOW, oval(x + rx * 0.4, y + 0.1, rx * 1.05, 0.5, 14), HAZE); p.add(1, T.ROCK_D, offset(dome, 0.07), f); p.add(2, T.SNOW, dome, f); p.add(3, T.SNOW_S, clip(dome, x + rx * 0.34, y - ry, x + rx * 0.1, y), f);
+    p.group(); p.add(0, T.SHADOW, oval(x + rx * 0.4, y + 0.1, rx * 1.05, 0.5, 14), HAZE); p.add(1, T.TOWER_M, offset(dome, 0.07), f); p.add(2, T.SNOW, dome, f); p.add(3, T.SNOW_S, clip(dome, x + rx * 0.34, y - ry, x + rx * 0.1, y), f);
     for (let k = 1; k < 5; k++) { const v = k / 5.2, w = rx * Math.sqrt(1 - v * v), row = Array.from({ length: 9 }, (_, i) => { const u = -1 + i / 4; return [x + u * w, y - ry * v + 0.16 * (1 - u * u)]; }); line(p, 4, T.ROCK_M, row, 0.06, 0.05, PALE); for (let i = 0; i < 6; i++) { const u = -0.8 + i * 0.32 + (k % 2) * 0.14; line(p, 4, T.ROCK_M, [[x + u * w, y - ry * v + 0.12], [x + u * w * 1.06, y - ry * v + ry * 0.2]], 0.05, 0.04, PALE); } }
     const gx = x + s * rx * 0.86, g = [[gx - 0.9, y + 0.3], [gx - 0.8, y - 0.7], [gx - 0.3, y - 1.15], [gx + 0.4, y - 1.1], [gx + 0.85, y - 0.6], [gx + 0.95, y + 0.3]]; p.group(); shape(p, 0, T.SNOW, chaikin(g, 1), 0.08); p.add(2, T.SNOW_S, clip(chaikin(g, 1), gx + 0.3, -9, gx + 0.2, 9)); p.add(3, T.TOWER_D, chaikin([[gx - 0.45, y + 0.3], [gx - 0.4, y - 0.4], [gx, y - 0.7], [gx + 0.4, y - 0.4], [gx + 0.45, y + 0.3]], 1)); p.add(4, T.BARK, [[gx - 0.42, y - 0.3], [gx, y - 0.68], [gx + 0.05, y + 0.1], [gx - 0.3, y + 0.3]], THIN); // Fell vor dem Eingang
   };
@@ -85,7 +85,7 @@ export const REDRAW = {
   "eriador-lossoth-lager": { draw: lossothCamp, up: 7.5, down: 3, half: 12 },
   "eriador-vorwerke-carn-dum": { draw: outworks, up: 11, down: 3, half: 14 },
   "eriador-huenengrab-huegelgraeber": { draw: openBarrow, up: 7, down: 3, half: 10.5 },
-  "eriador-trollhoehle": { draw: trollDen, up: 9.4, down: 3, half: 10.8 },
+  "eriador-trollhoehle": { draw: trollDen, up: 6.4, down: 3, half: 10.8 },
   "eriador-bilbos-gartentor": { draw: anchor, x: 2987.4, y: 1030, up: 3, down: 1, half: 4, on: "any", place: "Hobbiton", clear: false }, // stand 15 Daten-Pixel südlich von Beutelsend auf der Wiese
   "stimmung-etten-moor": { draw: (p) => wetHollow(p), every: 24 }, "stimmung-enedwaith-moor": { draw: (p) => wetHollow(p) }, "stimmung-grabhuegel-moor": { draw: (p) => wetHollow(p, false) },
   "stimmung-trollhoehen-totholz": { draw: windfall, every: 34 }, "stimmung-nah-pfuetze": { draw: rutPuddle },
@@ -110,7 +110,7 @@ export const REDRAW = {
     text_de: "Ein breiter Steg mit weißen Pollern, zwei Laternen, ein flacher Prahm: Hier setzen die Bockländer über den Brandywein. Merry stößt mit der Stange ab, und am anderen Ufer bleibt ein schwarzer Schatten zurück.",
     text_en: "A broad landing-stage with white bollards, two lamps and a flat ferry-boat: here the Bucklanders cross the Brandywine. Merry pushes off with a pole, and a black shape is left behind on the far bank.",
   },
-  "eriador-schwanenschiff-lhun": { draw: swanShip, scale: 0.6, up: 18, down: 3, half: 13 },
+  "eriador-schwanenschiff-lhun": { draw: swanShip, x: 2550, y: 1095, scale: 0.6, up: 18, down: 3, half: 13 },
   "eriador-pilger-turmberge": {
     draw: pilgrims, scale: 0.56, up: 6.4, down: 2.2, half: 8, name_de: "Elben auf dem Weg nach Westen", name_en: "Elves on the Westward Road",
     text_de: "Immer öfter ziehen Elben durch das Auenland nach Westen, zu den Anfurten. Sie reisen am liebsten in der Dämmerung und kommen nicht zurück.",

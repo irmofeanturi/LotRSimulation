@@ -15,12 +15,13 @@ import { ORTE_2 } from "./nah_plaetze.js";
 import { NEU } from "./nah_neu.js";
 import { NEU_3 } from "./nah_neu3.js";
 import { ALT_BERG, BERG, DOPPELT, NEU_BERG } from "./nah_berg.js";
+import { imRaum } from "./nah_raum.js";
 import { ALT_DREI, DREI } from "./nah_drei.js";
 
 /** Runde 2 (nah_besser.js) geht vor: neue Zeichnung, anderer Ort oder Maßstab, berichtigter Text. NEU bringt den Kasten in der Zeile mit. */
 export const DETAILS = [...WEST, ...OST, ...NEU, ...NEU_3, ...NEU_BERG].filter(([key]) => !DOPPELT.includes(key)).map(([key, x, y, stage, scale, name_de, name_en, text_de, text_en, canon, source, draw, more, kasten]) => {
   const b = { ...BESSER[key], ...DREI[key], ...BERG[key] }, [up, down, half] = b.masse ?? kasten ?? MASSE[key];
-  return { id: `rhovanion-nah-${key}`, x: b.x ?? x, y: b.y ?? y, stage, scale: b.scale ?? scale, up, down, half, name_de, name_en, text_de: b.de ?? text_de, text_en: b.en ?? text_en, canon, source, draw: b.draw ?? draw, ...more };
+  return { id: `rhovanion-nah-${key}`, x: b.x ?? x, y: b.y ?? y, stage, scale: b.scale ?? scale, up, down, half, name_de, name_en, text_de: b.de ?? text_de, text_en: b.en ?? text_en, canon, source, draw: imRaum(`rhovanion-nah-${key}`, b.draw ?? draw), ...more };
 });
 export const SCATTER = STREU;
 
@@ -40,6 +41,6 @@ const BOX = {
 };
 /** Vorhandenes Motiv dieses Bereichs ändern: { "id": { x, y, scale, draw … } }, streichen: { "id": { gone: true } }. */
 const kasten = (draw, [scale, up, down, half, more]) => ({ draw, scale, up, down, half, ...more });
-export const REDRAW = Object.fromEntries([...Object.entries({ ...TEIL_A, ...TEIL_B }).map(([id, draw]) => [id, kasten(draw, BOX[id])]), ["rhovanion-kaltdrache", { x: 4292, y: 703, scale: 0.56 }], ...Object.entries({ ...ALT_NEU, ...ALT_DREI, ...ALT_BERG }).map(([id, [draw, ...box]]) => [id, kasten(draw, box)])]);
+export const REDRAW = Object.fromEntries([...Object.entries({ ...TEIL_A, ...TEIL_B }).map(([id, draw]) => [id, kasten(imRaum(id, draw), BOX[id])]), ["rhovanion-kaltdrache", { x: 4292, y: 703, scale: 0.56 }], ...Object.entries({ ...ALT_NEU, ...ALT_DREI, ...ALT_BERG }).map(([id, [draw, ...box]]) => [id, kasten(imRaum(id, draw), box)])]);
 export const PLACES = { ...ORTE, ...ORTE_2 };
 export const SMALL = DORF;

@@ -6,7 +6,7 @@ Während der Arbeit führen, nicht am Ende.
 
 | Modell und Werkzeug | von | bis | Anteil |
 |---|---|---|---|
-| Claude Opus 5.6 (Claude Code) | 26.12.2026 | 27.12.2026 | alles, Runde 1 bis 3 und Runde 2 der Gebirge |
+| Claude Opus 5.6 (Claude Code) | 26.12.2026 | 28.12.2026 | alles, Runde 1 bis 3, Runde 2 der Gebirge und Durchsicht Runde 3 |
 
 ## Befunde aus Schritt A
 
@@ -393,3 +393,50 @@ Noch nicht gut:
 - **Lila Exportfelsen** in Angmar und den Ettenöden, etwa 3480, 770 und 3545, 900: Farbe an den Fels angleichen.
 - **Dörfer und Steinkreise auf Hängen** aus dem Export: 3481, 1455; 2650, 806; 2746, 1166; 3135, 900; 3634, 1027. Ins Tal versetzen.
 - **Streu entlang eines Flusses**: ein Feld wie `by: ["fluss", n]`. Die Ufer bestehen jetzt aus vielen kleinen Ellipsen.
+
+# Durchsicht Runde 3 (28.12.2026)
+
+Auftrag: `bereiche/A-261228-Durchsicht Runde 3.md`. Nur Fehler behoben, keine neuen Orte oder Entdeckungen.
+
+## Gemeldete Funde
+
+| Fund | Ergebnis |
+| --- | --- |
+| Weißes Schiff 2602, 1072 | Behoben. Das Schiff liegt jetzt bei 2550, 1095 mitten im Golf. Das kastige Segel ist oben schmal und unten breit und heller Stein statt Weiß. |
+| Hügelgräberhöhen 3155, 1070 | Grabtüren und Steine passen, nichts geändert. Die Büsche hinter den Kuppen kommen aus dem Export, siehe unten. |
+| Trollhöhle 3526, 1010 | Zum Teil. Die Höhle ist flacher und dunkler und passt zum Fels dahinter. Der hohe Fels selbst ist Gelände, siehe unten. |
+| Blasse Felsbrocken 3435, 970 und 3535, 990 | Bestätigt, hier nicht zu beheben, siehe unten. |
+
+## Fehler gleicher Art, mitbehoben
+
+- **Felswände wurden von der Seite zu Klötzen:** Trollhöhle, Kohlengrube und Steilküste von Eryn Vorn bleiben jetzt flache Rücken.
+- **Mauern lösten sich vom Fels:** Himling und die Burg in Rhudaur stehen gedreht auf ihrem Fels.
+- **Höhlen und Tore standen von hinten frei in der Landschaft:** Zwergenhallen, Gram und Arveduis Höhle sieht man nur noch von vorn.
+- **Liegendes oder Breites kippte schräg:** weiße Wölfe, Athelas, letzter Lastkahn, Círdans Helling, Pflasterstraße nach Hulsten.
+- **Lossoth-Lager:** Eine Schneehütte wurde beim Drehen zu einem dunklen Felsklumpen.
+
+## Ursachen im gemeinsamen Code
+
+- **Fels hinter der Trollhöhle:** `web/js/gebirge/nebelgebirge/gebirge.js:54` hebt an 3558, 1022 einen 9 hohen Rücken. Niedriger machen oder weglassen.
+- **Blasse Felsen:** `web/js/regions.js:17` (`SHADE`) macht jede dritte Abstufung heller und wärmer, `graded()` in `web/js/hires_art.js:114` verstärkt das: `#c0ac8a` statt `#9a9286` für fast denselben Fels. `web/js/hires_fine.js:290` legt noch `ROCK_L` darauf. Der Felston in `regions.json` ändert nur die Farbe, nicht die Helligkeit.
+- **Büsche hinter Kuppen:** Die Kuppen aus `EXTRA_HILLS` in `web/js/hires_worker.js` (ab Zeile 72) prüfen keinen Abstand zu `bush_*`, etwa 3153, 1053 und 3183, 1068.
+- **Elbenruinen in Eregion zerfallen beim Drehen:** In `web/js/hires_ruins.js:30` (Säulengang) und in der Rotunde darunter liegen Gebälk und Kuppel ohne `p.on` in eigenen Gruppen und schweben quer zu den Säulen, etwa 3448, 1288 (Säulengang) und 3437, 1301 (Rotunde).
+- **Streifen in Minhiriath stehen von Osten und Westen hochkant:** Streu aus dem Paket Landschaft, etwa 3162, 1435.
+
+## Geprüft
+
+- Alle 114 eigenen Entdeckungen und 15 Orte auf dem Prüfbogen aus vier Richtungen, die geänderten danach erneut.
+- Karte in Farbe: 3-fach nach Norden, 8-fach mit 16 Ausschnitten in vier Richtungen (Bockland nach Osten war noch nicht fertig gezeichnet), 16-fach an den geänderten Felsen in vier Richtungen.
+- Papier nach Norden und Süden, Nacht nach Norden und Westen, je acht Ausschnitte bei 8-fach.
+- `tests/karte_fest.py`: 0 Fehler. Schaukasten: 0 Fehler, Sichtbarkeit geprüft (5 bekannte Klickpunkte, die in ihrem Ort gezeichnet sind). Konsole: nur abgebrochene Kachelanfragen durch die Sprünge der Prüfung.
+- `tools/pruefen.py`: 5 von 6. Der Pygame-Zeittest verfehlt das Ziel, auch in der Wiederholung (Schieben im Mittel 11,27 und 19,48 statt 9 ms, Zoomen 12,56 und 30,80 statt 16 ms). An Pygame wurde nichts geändert, Browser und andere Sitzungen liefen gleichzeitig.
+
+Nicht geprüft:
+
+- 3-fach in den anderen drei Richtungen, 16-fach flächig, Papier nach Osten und Westen, Nacht nach Osten und Süden.
+- Handy, andere Browser, andere Tage der Zeitleiste.
+
+Noch nicht gut:
+
+- Die Burg in Rhudaur wirkt von der Seite schmal und hoch, ihr Fels kantig.
+- Hinter den Zwergenhallen bleiben von hinten einzelne Bäume und Geröll ohne Tor sichtbar.

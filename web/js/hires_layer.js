@@ -446,7 +446,7 @@ export function initHiresLayer(map) {
     heroes ??= { peaks: buildHeroFeatures(appState.world), tower: buildBaradDurFeatures() };
     const { peaks, tower } = heroes, set = (id, features) => map.getSource(id)?.setData({ type: "FeatureCollection", features });
     if (!b) { set("hires-heroes", peaks.features); set("hires-barad-dur", tower.features); return; }
-    const fires = standUp({ ...peaks, features: peaks.features.filter((f) => f.properties.hero !== "volcano") }, look, beaconPeaks(appState.world)).features;
+    const fires = standUp({ ...peaks, features: peaks.features.filter((f) => f.properties.hero !== "volcano") }, look, stats.summits ?? beaconPeaks(appState.world)).features;
     set("hires-heroes", [...landmarkFeatures({ volcano: true }, look, dataToLngLat, { hero: "volcano" }), ...fires]);
     set("hires-barad-dur", landmarkFeatures({ tower: true }, look, dataToLngLat, { name_de: "Barad-dûr" }));
   }
@@ -645,7 +645,13 @@ export function initHiresLayer(map) {
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
       stats.pivots = data.pivots;
+      stats.summits = data.summits; // darum drehen sich die Leuchtfeuer
+      stoodAt = 0;
+      standHeroes();
       map.getSource("hires-landmarks")?.setData(placesUrl);
+    } else if (data.type === "frames") {
+      stats.placeFrames = data.frames;
+      map.triggerRepaint();
     } else if (data.type === "hits") {
       map.getSource("hires-landmarks")?.setData((placesUrl = data.url));
     } else if (["water", "springs", "coastline"].includes(data.type)) {

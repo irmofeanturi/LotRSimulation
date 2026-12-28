@@ -35,12 +35,16 @@ export function kingCairn(p) {
 export function thornLeap(p) {
   soil(p, 0, 0.4, 7.4, 2, T.MORD_D); p.group(); p.add(0, T.SHADOW, chaikin([[-7, 0.8], [-3, -0.4], [3, -0.4], [8, 0.4], [4, 1.4], [-4, 1.5]], 2), HALB);
   const ranke = (x, h, w, l, t, hell) => { const c = chaikin([[x, r(p, 0, 0.7)], [x + w * 0.3, -h], [x + w * 0.8, -h * 0.9], [x + w, -h * 0.25]], 2, false); line(p, l, T.INK, c, 0.4, 0.14); line(p, l + 1, t, c, 0.26, 0.07); for (let i = 1; i < c.length - 1; i += 2) line(p, l + 2, hell, [c[i], [c[i][0] + (i % 4 > 1 ? 0.36 : -0.3), c[i][1] - 0.32]], 0.14, 0.03); };
+  p.card(0, 0.7, () => {
   p.group(); for (let i = 0; i < 15; i++) { const x = -6 + i * 0.86; if (Math.abs(x) < 1.7) continue; ranke(x, r(p, 2.4, 4), (i % 2 ? 1 : -1) * r(p, 1.2, 2.8), 0, T.BARK_D, T.BARK); }
   p.group(); for (let i = 0; i < 11; i++) { const x = -5.6 + i * 1.15; if (Math.abs(x) < 1.5) { ranke(x, 0.9, (i % 2 ? 1 : -1) * 2, 0, T.BARK, T.THATCH_D); continue; } ranke(x, r(p, 1.4, 2.8), (x < 0 ? 1 : -1) * r(p, -1.6, 2.4), 0, i % 3 ? T.BARK : T.EARTH, T.THATCH_D); }
   p.group(); for (const [x, y, a] of [[-0.9, 0.2, 0.5], [0.4, -0.1, -0.4], [1.1, 0.7, 0.3]]) { line(p, 0, T.BARK, [[x - 1, y + a], [x, y]], 0.24); line(p, 1, T.THATCH, [[x, y], [x + 0.26, y - 0.1]], 0.3, 0.16); } // helle Bruchstellen
   // Streifen vom grauen Mantel, über zwei Ranken gezogen
   p.group(); shape(p, 0, T.STONE_L, chaikin([[1.6, -2.7], [2.5, -2.4], [3.6, -2.9], [4.3, -2.6], [4.2, -1.9], [3.9, -0.7], [3.6, -1.6], [3.2, -1.9], [2.9, -0.4], [2.5, -1.7], [2, -1.9]], 1), 0.11); p.add(2, T.STONE, [[2.5, -2.3], [3.5, -2.7], [3.3, -2], [2.9, -0.7], [2.6, -1.7]]); for (const [x, y] of [[2.9, -0.4], [3.9, -0.7]]) line(p, 2, T.STONE_L, [[x, y], [x + 0.1, y + 0.6]], 0.09, 0.03);
-  p.group(); for (let i = 0; i < 4; i++) fuss(p, 0.6 + i * 1.5, 1.7 - (i % 2) * 0.5, -0.05, 0.5, T.INK, LASUR); kies(p, 0, 1.6, 6.4, 0.6, 9, [T.ROCK_D, T.ASH]);
+  }, { slim: 0.7 });
+  p.flat(() => {
+  p.group(); for (let i = 0; i < 4; i++) fuss(p, 0.6 + i * 1.5, 1.7 - (i % 2) * 0.5, -0.05, 0.5, T.INK, LASUR);
+  });  kies(p, 0, 1.6, 6.4, 0.6, 9, [T.ROCK_D, T.ASH]);
 }
 /** In grauer Asche: zwei Fährten nebeneinander, eine Kuhle, dann nur noch eine, doppelt so tief. */
 export function oneTrack(p) {
@@ -77,12 +81,14 @@ export function twoWatchers(p) {
 /** Auf schwarzem Tuch: ein Kettenhemd, der gefaltete Mantel mit Blattspange, ein kurzes Schwert. */
 export function hostagePledge(p) {
   soil(p, 0, 0.3, 7.2, 2.4, T.EARTH);
+  p.flat(() => {
   p.group(); shape(p, 0, T.TOWER_D, chaikin([[-6.4, 1.4], [-6, -1.6], [-3.4, -2.9], [1.4, -2.7], [5.4, -2.2], [6.2, 0], [5.6, 2], [2.2, 1.9], [0, 2.7], [-3.6, 2.2]], 1), 0.13); for (const c of [[[-5.8, -1.4], [-5.2, 0.4], [-5.8, 1.4]], [[5.6, -1.8], [5, -0.2], [5.5, 1.6]], [[-0.4, 1.4], [0.4, 2], [0, 2.6]]]) line(p, 2, T.ROCK_D, c, 0.2, 0.05);
   // Hemd mit ausgebreiteten Ärmeln, gezackter Saum, Halsausschnitt
   p.group(); const hemd = [[-3.9, -2.4], [-2.9, -2.6], [-2.4, -2.2], [-1.8, -2.6], [-0.8, -2.4], [0.7, -0.9], [0, -0.2], [-0.9, -0.9], [-0.8, 1.4], [-1.3, 1.1], [-1.8, 1.6], [-2.4, 1.2], [-2.9, 1.6], [-3.4, 1.2], [-3.9, 1.5], [-3.8, -0.9], [-4.8, -0.1], [-5.5, -0.8]]; shape(p, 0, T.WHITE, hemd, 0.15); p.add(2, T.STONE_L, [[-1.6, 1.3], [-1.6, -2.2], [-0.9, -2.3], [0.5, -0.9], [0, -0.4], [-1, -1.1], [-1, 1.2]]); p.add(3, T.TOWER_D, chaikin([[-2.9, -2.6], [-2.4, -1.7], [-1.8, -2.6]], 1));
   for (let i = 0; i < 6; i++) line(p, 3, T.ROCK_D, Array.from({ length: 11 }, (_, k) => [-3.7 + k * 0.28, -1.3 + i * 0.46 + (k % 2) * 0.16]), 0.09, 0.09, HALB); for (const [a, b] of [[-4.7, -1.2], [-0.6, -1.4]]) for (let i = 0; i < 2; i++) line(p, 3, T.ROCK_D, [[a, b + i * 0.4], [a + 0.7, b + 0.1 + i * 0.4]], 0.09, 0.09, HALB);
   p.group(); shape(p, 0, T.STONE, chaikin([[1.4, 0.2], [1.5, -1.9], [2.6, -2.2], [4.8, -1.8], [5, -0.4], [4.4, 0.5], [2.6, 0.7]], 1), 0.14); p.add(2, T.ROCK_D, chaikin([[3.4, 0.5], [3.7, -1.9], [4.7, -1.6], [4.8, -0.4], [4.3, 0.4]], 1)); line(p, 3, T.STONE_L, chaikin([[1.7, -1.4], [2.8, -1.6], [3.4, -1.4]], 1, false), 0.24, 0.08); shape(p, 4, T.LEAF_M, [[2, -0.6], [2.5, -1.3], [3.2, -1.1], [3, -0.5], [2.4, -0.2]], 0.1); line(p, 6, T.WHITE, [[2.1, -0.5], [3, -1]], 0.13, 0.05); // Mantel und Lórienblatt
   p.group(); line(p, 0, T.INK, [[-0.8, 2.1], [5.2, 1.1]], 0.62, 0.16); line(p, 1, T.WHITE_D, [[0.4, 1.9], [5, 1.13]], 0.42, 0.1); line(p, 2, T.STONE, [[0.5, 1.98], [4.6, 1.26]], 0.13, 0.05); line(p, 2, T.BARK, [[-0.9, 2.12], [0.2, 1.93]], 0.34); line(p, 3, T.GOLD_D, [[0.1, 1.3], [0.35, 2.55]], 0.3); p.add(3, T.GOLD_D, oval(-1.05, 2.15, 0.24, 0.24, 8));
+  });
   prints(p, [[6.8, -1.4], [5, -3.2], [1, -3.8]], 0.9, 0.3, T.INK); kies(p, 0, 0.4, 7, 2.6, 7, [T.ROCK_D, T.STONE]);
 }
 /** Winde des Tores: Die Glieder hängen durch, liegen im Dreck, laufen auf die Trommel. */

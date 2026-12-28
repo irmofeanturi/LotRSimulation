@@ -53,6 +53,7 @@ function stoneHouse(p, x, y, { g = 4.4, s = 3.6, h = 2.5, r = 2.2, f = 1, fire =
 /** Felssporn mit Rippen, der Fuß läuft ins Gelände aus. ridge: Grat von links nach rechts, k: Punkt, an dem das Licht kippt. */
 function spur(p, ridge, k, y) {
   const foot = fx({ foot: { y: y + 0.5, len: 2.4 } }), ring = [[ridge[0][0] - 1.0, y + 0.5], ...ridge, [ridge[ridge.length - 1][0] + 1.0, y + 0.5]];
+  p.card((ring[0][0] + ring.at(-1)[0]) / 2, y + 0.5, () => {
   p.group();
   p.add(0, T.INK, offset(ring, 0.24), foot);
   p.add(1, T.ROCK_L, ring, foot);
@@ -60,6 +61,7 @@ function spur(p, ridge, k, y) {
   p.add(2, T.ROCK_M, [...right, ring[ring.length - 1], [split[0] + 1.6, y + 0.5], [split[0] + 0.5, lerp(split[1], y, 0.66)], [split[0] + 1.3, lerp(split[1], y, 0.33)]], foot);
   p.add(3, T.ROCK_D, [...right.slice(1), ring[ring.length - 1], [split[0] + 4.0, y + 0.5], [split[0] + 2.8, lerp(split[1], y, 0.6)]], foot);
   for (const [a, b] of ridge.slice(1, -1)) line(p, 4, T.HATCH, [[a + 0.2, b + 0.7], [a - 0.1, lerp(b, y, 0.42)], [a + 0.25, lerp(b, y, 0.7)]], 0.28, 0.1, foot);
+  }, { fix: true }); // gedreht bleibt es ein gezeichneter Fels, kein glatter Block
 }
 
 /** Stufen, die nach vorn breiter werden. */

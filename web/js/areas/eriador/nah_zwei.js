@@ -15,6 +15,11 @@ const ROCK = [T.ROCK_M, T.STONE_L, T.ROCK_D];
  * Platten im Licht links, Klüfte rechts, der Fuß löst sich auf. o: tones [Mitte, Licht, Schatten], cut Lage der Lichtkante, turf Gras auf der Oberkante
  */
 export function bluff(p, top, base, o = {}) {
+  // Gedreht bleibt der Fels ein flacher Rücken. Ohne plan würde er so tief wie breit und stünde von der Seite als Klotz da.
+  // deep: trägt Mauern, die an ihrem Platz auf dem Fels bleiben müssen. foot: dort steht er im Grundriss, wenn nicht an base.
+  p.card((top[0][0] + top.at(-1)[0]) / 2, base, () => bluffArt(p, top, base, o), { rock: true, ...(o.deep ? {} : { plan: 0.2 }), ...(o.foot === undefined ? {} : { d: o.foot }) });
+}
+function bluffArt(p, top, base, o) {
   const [mid, light, dark] = p.stone ? [p.stone.l, p.stone.hi, p.stone.d] : o.tones ?? ROCK, x0 = top[0][0], x1 = top.at(-1)[0], H = base - Math.min(...top.map((q) => q[1])), f = fx({ foot: { y: base + 0.3, len: H * (o.fade ?? 0.42) } });
   const edge = top.flatMap((a, i) => { const b = top[i + 1]; if (!b) return [a]; const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.1)); return Array.from({ length: n }, (_, k) => [lerp(a[0], b[0], k / n) + (k ? r(p, -0.18, 0.18) : 0), lerp(a[1], b[1], k / n) + (k ? r(p, -0.34, 0.2) : 0)]); });
   const topAt = (x) => { for (let i = 1; i < edge.length; i++) if (x <= edge[i][0]) return lerp(edge[i - 1][1], edge[i][1], (x - edge[i - 1][0]) / (edge[i][0] - edge[i - 1][0] || 1)); return base; };
@@ -40,12 +45,12 @@ const snow = (p, x, y, w, h = 0.4) => p.add(6, T.SNOW, chaikin([[x - w, y + h * 
 // ---------------------------------------------------------------------------------------------- Orte
 /** Himling: Gipfel des Himring, der über Wasser blieb. Auf der Kuppe graue Mauern, vom Wind rund gescheuert. */
 export function himling(p) {
-  rise(p, -13, 12.6, 2.2, 4.6, T.HILL_M, T.HILL_D, [T.MOSS, T.THATCH_D, T.LEAF_D]);
-  bluff(p, [[-10, 1.4], [-8.6, -1.6], [-6.4, -3], [-4.6, -5.6], [-1.6, -6.4], [2.6, -6.7], [5, -5.4], [6.8, -3], [9, -1.8], [10.4, 1.4]], 1.6, { tones: [T.ROCK_M, T.STONE, T.ROCK_D], cut: 2.4 });
-  oldWall(p, -4.6, 1.6, -5.8, [[0, 0.6], [0.12, 1.9], [0.3, 2.7], [0.44, 2.2], [0.6, 4.2], [0.8, 5.4], [0.92, 4.9], [1, 3]], { m: HEW, course: 0.5, arches: [[-2.6, 0.8, 1.4]], round: true });
-  oldWall(p, 2.6, 5, -5.2, [[0, 2], [0.3, 2.9], [0.6, 1.3], [1, 0.5]], { m: HEW, course: 0.5 }); oldWall(p, -8, -5.4, -2.6, [[0, 0.4], [0.4, 1.5], [0.7, 1], [1, 0.4]], { m: HEW, course: 0.46 });
-  fallenBlocks(p, 3.4, -3, 2.2, 6, HEW); fallenBlocks(p, -6, 0.6, 2.6, 5, HEW);
-  for (const [x, y, w] of [[-9.6, 1.8, 1.5], [7.8, 1.6, 1.8], [10.4, 2.3, 1], [-4.4, 2.2, 1.1]]) stone(p, x, y, w, w * 0.6, { m: T.ROCK_M, moss: p.rng() < 0.6 }); blades(p, -12, 12, 2.4, 60, 1, DRY); blades(p, -4.6, 5, -5.5, 24, 0.7, DRY);
+  p.south(() => rise(p, -13, 12.6, 2.2, 4.6, T.HILL_M, T.HILL_D, [T.MOSS, T.THATCH_D, T.LEAF_D]));
+  bluff(p, [[-10, 1.4], [-8.6, -1.6], [-6.4, -3], [-4.6, -5.6], [-1.6, -6.4], [2.6, -6.7], [5, -5.4], [6.8, -3], [9, -1.8], [10.4, 1.4]], 1.6, { tones: [T.ROCK_M, T.STONE, T.ROCK_D], cut: 2.4, deep: true });
+  p.on(5.6, () => oldWall(p, -4.6, 1.6, -5.8, [[0, 0.6], [0.12, 1.9], [0.3, 2.7], [0.44, 2.2], [0.6, 4.2], [0.8, 5.4], [0.92, 4.9], [1, 3]], { m: HEW, course: 0.5, arches: [[-2.6, 0.8, 1.4]], round: true }));
+  p.on(5, () => oldWall(p, 2.6, 5, -5.2, [[0, 2], [0.3, 2.9], [0.6, 1.3], [1, 0.5]], { m: HEW, course: 0.5 })); p.on(2.6, () => oldWall(p, -8, -5.4, -2.6, [[0, 0.4], [0.4, 1.5], [0.7, 1], [1, 0.4]], { m: HEW, course: 0.46 }));
+  p.on(3, () => fallenBlocks(p, 3.4, -3, 2.2, 6, HEW)); fallenBlocks(p, -6, 0.6, 2.6, 5, HEW);
+  for (const [x, y, w] of [[-9.6, 1.8, 1.5], [7.8, 1.6, 1.8], [10.4, 2.3, 1], [-4.4, 2.2, 1.1]]) stone(p, x, y, w, w * 0.6, { m: T.ROCK_M, moss: p.rng() < 0.6 }); blades(p, -12, 12, 2.4, 60, 1, DRY); p.on(5.4, () => blades(p, -4.6, 5, -5.5, 24, 0.7, DRY));
 }
 /** Lond Daer: Molenstümpfe aus Riesenquadern, eine Werftmauer mit Schleusentor, davor faulende Pfähle. */
 export function londDaer(p) {
@@ -205,9 +210,9 @@ export function battlefield(p) {
 }
 /** Trollhöhle: breiter Felshang mit tiefer Spalte, die Steintür steht schräg davor. */
 export function trollDen(p) {
-  bluff(p, [[-9.8, 1], [-9.2, -1.6], [-7, -2.2], [-6.4, -5.2], [-3.8, -5.8], [-2.8, -8], [0.8, -8.6], [2.2, -6.6], [4.8, -6.2], [5.6, -3.4], [8, -2.8], [9.8, 1]], 1.2, { tones: [T.ROCK_M, T.STONE, T.ROCK_D], cut: 1.2 });
+  bluff(p, [[-9.8, 1], [-9, -0.7], [-7.2, -1.5], [-5.6, -3], [-3.4, -4], [-1.6, -5.1], [1.2, -5.3], [3.4, -4.1], [5.6, -2.8], [8, -1.4], [9.8, 1]], 1.2, { tones: [T.ROCK_D, T.ROCK_M, T.TOWER_M], cut: 1.2 });
   p.group(); p.add(0, T.INK, chaikin([[-2.4, 1.3], [-2.2, -1.4], [-1.3, -3.4], [-0.2, -4], [0.9, -2.8], [1.7, -1.4], [1.9, 1.3]], 1), fx({ a: 0.92 })); p.add(1, T.TOWER_D, chaikin([[-1.4, 1.3], [-1.2, -0.8], [-0.3, -2], [0.6, -0.8], [0.9, 1.3]], 1)); line(p, 2, T.STONE_L, [[-2.3, -1.2], [-1.4, -3.4], [-0.3, -4.1]], 0.2, 0.08, THIN);
-  p.group(); p.add(0, T.SHADOW, oval(3.2, 1.7, 2, 0.4, 11), THIN); shape(p, 1, T.STONE, [[1.7, 1.6], [1.9, -2], [2.6, -2.5], [3.9, -2.2], [4.3, 1.8]], 0.1); p.add(3, T.ROCK_D, [[3.2, 1.7], [3.2, -2.3], [3.9, -2.2], [4.3, 1.8]], THIN); line(p, 4, T.HATCH, [[2, -0.4], [3.1, -0.3]], 0.1, 0.05); p.add(4, T.TOWER_M, oval(2.3, 0.2, 0.17, 0.24, 9)); mossy(p, -4.6, -5.4, 1.5, 0.35); mossy(p, 4, -6, 1.3, 0.3);
+  p.group(); p.add(0, T.SHADOW, oval(3.2, 1.7, 2, 0.4, 11), THIN); shape(p, 1, T.STONE, [[1.7, 1.6], [1.9, -2], [2.6, -2.5], [3.9, -2.2], [4.3, 1.8]], 0.1); p.add(3, T.ROCK_D, [[3.2, 1.7], [3.2, -2.3], [3.9, -2.2], [4.3, 1.8]], THIN); line(p, 4, T.HATCH, [[2, -0.4], [3.1, -0.3]], 0.1, 0.05); p.add(4, T.TOWER_M, oval(2.3, 0.2, 0.17, 0.24, 9)); mossy(p, -4.6, -3.4, 1.5, 0.35); mossy(p, 4, -3.7, 1.3, 0.3);
   ground(p, 0, 1.8, 4, 0.8, T.EARTH); p.group(); for (let i = 0; i < 7; i++) { const x = r(p, -3.4, 2.4), y = r(p, 1.6, 2.4), a = r(p, -0.3, 0.3); line(p, 0, T.WHITE_D, [[x - 0.42, y - a * 0.4], [x + 0.42, y + a * 0.4]], 0.11, 0.11); for (const s of [-1, 1]) p.add(0, T.WHITE_D, oval(x + s * 0.43, y + s * a * 0.4, 0.12, 0.1, 7)); } p.add(1, T.WHITE_D, oval(-4.2, 1.8, 0.34, 0.28, 10)); p.add(2, T.INK, oval(-4.3, 1.8, 0.09, 0.08, 6)); // Knochen
   nature(p, "tree_pine_1", -9.6, 0.8, 2.8, 5.8); blades(p, -9.4, -2.6, 1.6, 26, 1.1, DRY); blades(p, 4.4, 10, 1.8, 22, 1.1, DRY);
 }

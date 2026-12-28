@@ -25,16 +25,16 @@ function salt(p) {
 /** Schwanenschiff auf der Helling: Spanten offen, der Bug als Schwanenhals schon gesetzt. */
 function slip(p) {
   worn(p, 0, 0.6, 8.6, 1.8, T.SAND, 8); worn(p, -7, 1, 3, 1.2, T.SAND_D, 4); shadow(p, 0, 0.6, 7, 0.7);
-  p.group(); for (const d of [0, 1.05]) rod(p, 0, T.BARK, [[4.4, 0.35 + d], [-6, 0.75 + d], [-11.4, 1.9 + d]], 0.3, 0.24); for (let i = 0; i < 6; i++) rod(p, 2, T.BARK_D, [[-10.6 + i * 1.5, 1.4 - i * 0.16], [-10.4 + i * 1.5, 3 - i * 0.2]], 0.24); // die Gleitbahn läuft ins Wasser
+  p.flat(() => { p.group(); for (const d of [0, 1.05]) rod(p, 0, T.BARK, [[4.4, 0.35 + d], [-6, 0.75 + d], [-11.4, 1.9 + d]], 0.3, 0.24); for (let i = 0; i < 6; i++) rod(p, 2, T.BARK_D, [[-10.6 + i * 1.5, 1.4 - i * 0.16], [-10.4 + i * 1.5, 3 - i * 0.2]], 0.24); }); // die Gleitbahn läuft ins Wasser
   p.group(); for (const [x, y, w] of [[-10.6, 2.5, 1.5], [-9.6, 3.2, 1.3], [-11.2, 1.7, 1]]) line(p, 0, T.FOAM, chaikin([[x - w, y + 0.1], [x, y - 0.1], [x + w, y + 0.1]], 1, false), 0.18, 0.05);
-  p.group(); for (const x of [-5, -2.4, 0.2, 2.8]) rod(p, 0, T.BARK, [[x - 0.7, 0.9], [x + 0.7, 0.35]], 0.34); rod(p, 2, T.BARK_L, [[-6.4, 0.2], [4.6, 0.2]], 0.3);
+  p.card(0, 0.6, () => { p.group(); for (const x of [-5, -2.4, 0.2, 2.8]) rod(p, 0, T.BARK, [[x - 0.7, 0.9], [x + 0.7, 0.35]], 0.34); rod(p, 2, T.BARK_L, [[-6.4, 0.2], [4.6, 0.2]], 0.3);
   p.group(); // Rumpf: hinten beplankt, vorn noch Spanten
   for (let i = 0; i < 7; i++) { const x = -0.4 + i * 0.75, h = 2.5 + i * 0.08; line(p, 0, T.INK, chaikin([[x, -0.05], [x + 0.15, -h * 0.6], [x + 0.32, -h]], 1, false), 0.32, 0.24); line(p, 1, T.THATCH, chaikin([[x, -0.05], [x + 0.15, -h * 0.6], [x + 0.32, -h]], 1, false), 0.2, 0.14); }
   shape(p, 2, T.WHITE, chaikin([[-5.6, -3.3], [-6, -2.4], [-4.9, -0.7], [-3.4, 0.05], [0.4, 0.1], [0.7, -1], [0.5, -2.3], [-2.6, -2.2]], 1), 0.13); p.add(4, T.WHITE_D, chaikin([[-5, -0.8], [-3.4, 0.05], [0.4, 0.1], [0.6, -0.7], [-2.6, -0.7]], 1)); for (const f of [0.35, 0.65]) line(p, 5, T.HATCH, chaikin([[-5.8, -3.1 + f * 2.2], [-3, -2.1 + f * 1.9], [0.5, -2.2 + f * 2]], 1, false), 0.08);
   for (const y of [-1, -1.7]) rod(p, 3, T.BARK_L, [[0.4, y], [4.4, y - 0.25]], 0.17, 0.13);
   const neck = chaikin([[4.4, 0.05], [5.7, -0.9], [6, -2.2], [5.2, -3.6], [5.2, -4.9], [6, -5.7], [6.8, -5.4]], 2, false); line(p, 6, T.INK, neck, 1.1, 0.64); line(p, 7, T.WHITE, neck, 0.86, 0.44); shape(p, 8, T.WHITE, oval(6.7, -5.4, 0.48, 0.38, 12), 0.1); p.add(10, T.GOLD, [[7, -5.6], [7.9, -5.05], [6.95, -5.1]]); p.add(11, T.INK, oval(6.75, -5.5, 0.09, 0.09, 6)); line(p, 9, T.WHITE_D, neck.slice(2, -4).map(([a, b]) => [a + 0.28, b + 0.08]), 0.2, 0.1);
   p.group(); for (const [x, s] of [[-4.2, -1], [-1.4, -1], [2.2, 1]]) rod(p, 0, T.BARK, [[x + s * 0.2, 0.95], [x, -1.7]], 0.2, 0.17); // Stützen
-  p.group(); for (const x of [-3.4, -0.6]) rod(p, 0, T.BARK_L, [[x, 1.3], [x + 0.2, -3.6]], 0.15); rod(p, 2, T.BARK_L, [[-4.2, -2.6], [0.4, -2.7]], 0.2); folk(p, -2.2, -2.7, 0.85, T.ROOF_BD, { hair: T.BARK_D }); folk(p, 1.6, 1.5, 0.92, T.THATCH_D, { hair: T.TOWER_M }); folk(p, 7.2, 1.3, 0.95, T.ROOF_B, { hair: T.BARK_D });
+  p.group(); for (const x of [-3.4, -0.6]) rod(p, 0, T.BARK_L, [[x, 1.3], [x + 0.2, -3.6]], 0.15); rod(p, 2, T.BARK_L, [[-4.2, -2.6], [0.4, -2.7]], 0.2); folk(p, -2.2, -2.7, 0.85, T.ROOF_BD, { hair: T.BARK_D }); }, { slim: 0.6 }); folk(p, 1.6, 1.5, 0.92, T.THATCH_D, { hair: T.TOWER_M }); folk(p, 7.2, 1.3, 0.95, T.ROOF_B, { hair: T.BARK_D });
   p.group(); for (let i = 0; i < 4; i++) rod(p, i * 2, T.THATCH, [[3.4, 1.7 - i * 0.22], [6, 1.6 - i * 0.22]], 0.18); coil(p, -5.6, 1.5, 0.85); barrel(p, -6.9, 1.4, 0.7, { open: true });
 }
 

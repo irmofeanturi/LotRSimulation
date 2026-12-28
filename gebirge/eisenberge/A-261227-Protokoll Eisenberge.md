@@ -175,3 +175,55 @@ Noch nicht gut:
 - `pruefen.py`: 5 von 6 bestanden. Durchgefallen ist die Leistungsmessung der Pygame-Version (Schieben im Mittel 27 ms, Zoomen 38 ms), bei einer Systemlast um 16 durch parallele Sitzungen. An der Pygame-Version wurde nichts geändert. Ohne Last nicht wiederholt.
 
 Nicht geprüft: Vorlagekarte und Satellitenbilder in Runde 2 nicht noch einmal angesehen, Bildrate der Web-Karte nicht gemessen, echtes Handy nicht getestet.
+
+## Runde 3
+
+Grundlage: v3.18.2, die Karte dreht sich. Der Auftrag nannte keine groben Funde, nur die Bäche am Kamm um 4640/880 und die kleinen Felsen davor von Süden. Durchgesehen bei 3-, 8- und 16-fach nach Norden, Osten, Süden und Westen, dazu näher an den eigenen Motiven.
+
+### Die beiden genannten Stellen
+
+- Bäche um 4640/880: Sie enden in ihren Rinnen. Einzelne feine Quellfäden laufen je nach Blick kurz über den Grat. Das kommt aus den gemeinsamen Flüssen, hier nichts geändert.
+- Kleine Felsen davor: niedrige grüne Kuppen des Geländes. Sie stehen aus allen Richtungen ruhig, nichts geändert.
+
+### Behoben
+
+| Stelle | Fehler | Lösung |
+|---|---|---|
+| Dáins Tor 4630/904, Grórs Halle 4497/891, Stollen 4667/848 | Nische wurde gedreht zum freistehenden grauen Klotz, die Stirnwand zur Klinge | Portal steht als Wandbild nach Süden (`anWand`), von der Seite und von hinten sieht man nur den Berg |
+| Quelle 4530/862, Rostfall 4527/877 | Felsbank kippte, Wasserfäden schwebten | Bank und Fall als Wandbild, nasser Grund liegt flach |
+| Rote Grube 4685/918 | Sohlen standen hochkant | Sohlen, Grund und Wasser liegen am Boden; Winde und Halden stehen. 3 Punkte nach Norden an den Hang gerückt |
+| Brücke 4554.5/907 | immer dieselbe Vorderseite, Wege lose | gedreht ein Körper (`archBridge`), Zwerg und Pony auf der Fahrbahn |
+| Schmelzhütte | stand am Zusammenfluss im Wasser, Rauch lag am Boden | nach 4687/935 auf das trockene Westufer, Rauch hängt am Ofen. Die Barren sind mitgezogen (4693/939) |
+| Ostwacht 4893/896 | Treppe löste sich vom Turm | Treppe nur im Blick nach Norden |
+| Stollen | Gleis hochkant, Halde weit weg | Gleis liegt, Halde näher am Mund |
+| Widderpferch 4786/948 | Schatten des Felsdachs als dunkle Klinge | nur im Blick nach Norden |
+| Bergsee | lag neben dem Bach, eigener Abfluss lief quer darüber | nach 4832/945, der Bach läuft hindurch, Abfluss entfernt |
+| Schichtstufen, Schuttfächer | wurden gedreht zu rotbraunen Platten auf dem Hang | Wandbild |
+| Talwiese | senkrechte grüne Streifen im Blick nach Osten und Westen | rundere, blassere Flecken |
+| Nordfuß 4503/832 bis 848 | grüne Fläche mit gerader Kante | freie Stelle bei 4508/843, Ausschnitt 4470,800,4560,880 neu gerechnet |
+
+Nach dem Zusammenführen muss `export_gebirge.py` laufen, sonst fehlt die letzte Zeile der Tabelle auf der Karte.
+
+### Gemeinsames, nur gemeldet
+
+- `tools/web_export/export_gebirge.py:474` bis 482 (`einbetten`): Jede Stelle nimmt die Höhe des nächsten Bachpunkts. Wo das Bett plötzlich ansteigt, entsteht vermutlich dadurch die gerade Kante. Nicht im Einzelnen nachgewiesen.
+- `web/js/hires_rock.js:15` (`crag.is`): Große Flächen in Felstönen werden gedreht zum Körper mit flachem Deckel, auch wenn sie ein Schatten oder ein Band sind.
+- `web/js/pakete/feinschliff/zwerge.js:224`: Die Siedlungen 4571/884, 4616/845, 4665/921 und 4489/853 bringen eigene Felskuppen mit, die gedreht wie Klötze neben dem Gelände stehen.
+- Rot-weiß gestückelter Streifen quer über dem Bach bei etwa 4840/935: steht im Blick nach Osten und Westen hochkant. Herkunft nicht gefunden, nicht aus den Eisenbergen.
+- Gelbgrüne Hügel der Ebene, etwa 4590/960: wirken vor dem Hang fremd, nach Westen mit hartem Schlagschatten.
+
+### Noch nicht gut
+
+- Rostfall: Der Bach kommt weiter nicht sichtbar von oben.
+- Loren und Zwerge zeigen aus jeder Richtung dieselbe Seite.
+- Ohne Talschluss sind laut `quellen` acht Bäche, vorher ebenfalls acht. Neu dabei sind 4512/846 (durch die freie Stelle) und 4493/860, dafür sind 4670/825 und 4555/831 jetzt in Ordnung.
+
+### Geprüft
+
+- Schaukasten: Fehler 0, Hinweise 0. Die Teilprüfung „Sichtbarkeit auf der Karte“ war nach über zehn Minuten bei Systemlast 30 bis 55 nicht fertig, ihr Ergebnis fehlt. Schmelzhütte, Barren, Grube und Bergsee sind auf der Karte selbst zu sehen.
+- `tests/karte_fest.py`: 0 Fehler.
+- Papier und Nacht: je zwei Stellen bei 16-fach und die Übersicht bei 4-fach.
+- Browser-Konsole: nur `AbortError` durch das schnelle Springen und den Stilwechsel der Prüfskripte.
+- `pakete.py pruefen` ist hier nicht aussagekräftig: Es vergleicht mit einem älteren Stand und meldet 185 Dateien der Hauptsitzung. Gegen `vorschau-berge` sind nur eigene Dateien geändert.
+
+Nicht geprüft: Schichtstufen und Schuttfächer in Papier und Nacht, `pruefen.py`, Bildrate, echtes Handy.

@@ -38,7 +38,9 @@ export function drawDetail(d, seed, v = seed % 97) {
 
 /** Zeichenfunktion für hires_worker.js: legt den Eintrag o.d bei (o.x, o.y) ab. */
 function buildDetail(o, out) {
-  layDown(o.d.flat ? lying(() => drawDetail(o.d, o.seed, o.v)) : drawDetail(o.d, o.seed, o.v), out, (sk) => o.sort * 1024 + sk, o.x, o.y, o.scale, placeFx);
+  const { d } = o, oblique = d.flat && (d.up ?? 0) + (d.down ?? 0) < 1.2 * (d.half ?? 0); // schräg gesehen gezeichnet: breiter als tief
+  const items = oblique ? drawDetail({ ...d, draw: (p, v) => p.flat(() => d.draw(p, v)) }, o.seed, o.v) : d.flat ? lying(() => drawDetail(d, o.seed, o.v)) : drawDetail(d, o.seed, o.v);
+  layDown(items, out, (sk) => o.sort * 1024 + sk, o.x, o.y, o.scale, placeFx);
 }
 
 export const detailBox = ({ x, y, scale = 1, half, up, down = 0 }) => [x - half * scale, y - up * scale, x + half * scale, y + down * scale];

@@ -97,9 +97,14 @@ function furnace(p, x, y, w, h, lean) {
 /** Schmieden von Gorgoroth: Die Waffen der Heere entstehen hier. */
 export function forges(p) {
   soil(p, 0, 1.4, 17, 4.4, T.TOWER_D);
-  p.group(); shape(p, 0, T.MORD_M, chaikin([[-16, 0.6], [-14, -3.6], [-9, -5.8], [-2, -6.6], [6, -6], [12, -5.2], [15.4, -2.4], [17, 0.8]], 1), 0.3); p.add(2, T.MORD_D, chaikin([[-3, 0.6], [2, -5.6], [6, -6], [12, -5.2], [15.4, -2.4], [17, 0.8]], 1)); // Schlackenberg, in den die Essen gebaut sind
+  p.card(0, 0.6, () => {
+  p.group(); shape(p, 0, T.MORD_M, chaikin([[-16, 0.6], [-14, -3.6], [-9, -5.8], [-2, -6.6], [6, -6], [12, -5.2], [15.4, -2.4], [17, 0.8]], 1), 0.3); p.add(2, T.MORD_D, chaikin([[-3, 0.6], [2, -5.6], [6, -6], [12, -5.2], [15.4, -2.4], [17, 0.8]], 1));
+  // Schlackenberg, in den die Essen gebaut sind
   furnace(p, -10, -0.4, 7.4, 11, -0.6); furnace(p, 0, -1, 8.4, 14.4, 0.5); furnace(p, 9.8, -0.6, 7, 10, 0.8);
-  p.group(); p.add(0, T.INK, chaikin([[-0.8, -0.6], [0.8, -0.6], [1.6, 1.2], [4.6, 2.4], [8.4, 2.5], [8.2, 3.3], [4, 3.3], [0, 1.8]], 1)); p.add(1, T.LAVA, chaikin([[-0.5, -0.6], [0.5, -0.6], [1.2, 1.4], [4.6, 2.7], [7.8, 2.8], [4.2, 3], [0.4, 1.6]], 1)); p.add(2, T.LAVA_H, ribbon([[0, -0.6], [0.7, 1.3], [3.6, 2.6]], 0.34, 0.06)); // Gussrinne
+  }, { slim: 0.7, fix: true });
+  p.flat(() => {
+  p.group(); p.add(0, T.INK, chaikin([[-0.8, -0.6], [0.8, -0.6], [1.6, 1.2], [4.6, 2.4], [8.4, 2.5], [8.2, 3.3], [4, 3.3], [0, 1.8]], 1)); p.add(1, T.LAVA, chaikin([[-0.5, -0.6], [0.5, -0.6], [1.2, 1.4], [4.6, 2.7], [7.8, 2.8], [4.2, 3], [0.4, 1.6]], 1)); p.add(2, T.LAVA_H, ribbon([[0, -0.6], [0.7, 1.3], [3.6, 2.6]], 0.34, 0.06));
+  });  // Gussrinne
   scene([
     [1, () => { p.group(); shape(p, 0, T.BARK, [[-6.8, 0.6], [-4.4, -0.4], [-4.2, 1], [-6.6, 1.5]], 0.16); shape(p, 0, T.BARK_L, [[-6.8, 0.6], [-6.4, -0.9], [-4.4, -0.4]], 0.14); line(p, 2, T.BARK_D, [[-6.6, -0.8], [-3.2, -1.7]], 0.22); }], [1.2, () => thrall(p, -2.9, 1.2, 0.3, -1, { tone: T.EARTH })], // Blasebalg
     [2.6, () => { p.group(); shape(p, 0, T.BARK_D, rect(-10.8, 1.8, -9.2, 3.2), 0.16); shape(p, 1, T.STONE, [[-11.8, 1.1], [-8.8, 1.1], [-8.3, 1.5], [-9.4, 1.9], [-10.8, 1.9], [-11.4, 1.6]], 0.14); p.add(3, T.LAVA, [[-10.6, 0.8], [-8.4, 0.75], [-8.4, 1.05], [-10.6, 1.1]]); }],
@@ -113,9 +118,13 @@ export function forges(p) {
 // ---------------------------------------------------------------------------------------------- Nurn
 /** Flacher Kornkahn. */
 function barge(p, x, y, w, load) {
+  p.flat(() => {
   p.group(); p.add(0, T.SHADOW, oval(x + 0.6, y + 0.8, w * 0.56, 0.7, 14));
+  });
+  p.card(x, y + 0.6, () => {
   shape(p, 1, T.BARK, [[x - w * 0.54, y - 1.3], [x - w * 0.44, y + 0.6], [x + w * 0.42, y + 0.6], [x + w * 0.56, y - 1.4], [x + w * 0.4, y - 0.8], [x - w * 0.4, y - 0.8]], 0.2); p.add(3, T.BARK_D, [[x - w * 0.47, y], [x - w * 0.44, y + 0.6], [x + w * 0.42, y + 0.6], [x + w * 0.47, y]]); line(p, 3, T.HATCH, [[x - w * 0.46, y - 0.3], [x + w * 0.48, y - 0.3]], 0.12);
   p.group(); if (load) { shape(p, 0, T.THATCH_D, chaikin([[x - w * 0.34, y - 0.8], [x - w * 0.2, y - 2.6], [x + w * 0.05, y - 3.1], [x + w * 0.26, y - 2.4], [x + w * 0.36, y - 0.8]], 1), 0.18); p.add(2, T.THATCH, chaikin([[x - w * 0.3, y - 0.9], [x - w * 0.18, y - 2.4], [x + w * 0.04, y - 2.9], [x - w * 0.02, y - 1.4]], 1)); }
+  }, { slim: 0.7 });
   line(p, 3, T.FOAM, [[x - w * 0.6, y + 0.8], [x - w * 0.3, y + 1.05], [x + w * 0.1, y + 0.95]], 0.12, 0.04, HALB);
 }
 /** Kornhafen: oben Land, unten der See. Die Kette der Träger läuft vom Speicher über den Steg. */

@@ -35,10 +35,13 @@ const STAUB = fx({ feather: 0.3, a: 0.2 });
 export const staub = (p, ring, ton = T.ROOF_R) => { p.group(); p.add(0, ton, ring, STAUB); };
 const RAUCH = [0.5, 0.42, 0.34, 0.26, 0.2, 0.14].map((a) => fx({ soft: true, a }));
 /** Rauchfahne, die nach rechts wegzieht und sich auflöst. */
-export function rauch(p, x, y, g = 1) {
+export function rauch(p, x, y, g = 1, fuss = 0) { // fuss: wo der Schornstein am Boden steht, sonst sinkt der Rauch beim Drehen zu Boden
   p.group();
-  for (let i = 0; i < 6; i++) { const q = i * g; p.add(i, i % 2 ? T.SMOKE : T.ASH, blob(x + q * 0.35 + q * q * 0.16 / g, y - q * 1.15, (0.75 + i * 0.42) * g, (0.85 + i * 0.26) * g, 14, p.rng, 0.12), RAUCH[i]); }
+  p.card(x, fuss + 0.05, () => { for (let i = 0; i < 6; i++) { const q = i * g; p.add(i, i % 2 ? T.SMOKE : T.ASH, blob(x + q * 0.35 + q * q * 0.16 / g, y - q * 1.15, (0.75 + i * 0.42) * g, (0.85 + i * 0.26) * g, 14, p.rng, 0.12), RAUCH[i]); } }, { fix: true });
 }
+
+/** Bild an einer Wand, die nach Süden schaut: Tor, Felsbank, Wasserfall. Von der Seite und von hinten steht dort nur der Berg. */
+export const anWand = (p, x, y, f) => p.panel(x, y, f, { front: true });
 
 /** Getretener oder verfärbter Boden. */
 export const boden = (p, x, y, rx, ry, ton = T.EARTH) => { p.group(); p.add(0, ton, blob(x, y, rx, ry, 16, p.rng, 0.2), WEICH); };

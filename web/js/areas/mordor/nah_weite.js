@@ -38,7 +38,9 @@ export function valleyHerd(p) {
   p.group(); p.add(0, T.SHADOW, oval(19.6, 0.2, 5, 1, 12)); shape(p, 1, T.BARK, tube([[18, 0.4, 2.8], [18.4, -5, 1.9], [17.4, -11, 1.5], [18.2, -16, 1.1]], 2), 0.2); strich(p, 3, T.BARK_L, [[17.4, -0.4], [17.7, -6], [16.9, -11]], 0.36, 0.1); p.add(3, T.BARK_L, chaikin([[17.4, -5.4], [18.6, -5.2], [18.5, -8.6], [17.2, -8.8]], 1)); // blanke Stelle, von Generationen gescheuert
   for (const [x, y, w] of [[13.4, -16.6, 6.6], [22.6, -17.4, 6.4], [17.6, -20, 7.6]]) { shape(p, 4, T.LEAF_D, chaikin([[x - w, y + 0.6], [x - w * 0.5, y - 1.6], [x + w * 0.2, y - 2], [x + w, y + 0.2], [x + w * 0.5, y + 0.9], [x - w * 0.3, y + 0.7]], 2), 0.17); p.add(6, T.LEAF_M, chaikin([[x - w * 0.8, y - 0.1], [x - w * 0.4, y - 1.3], [x + w * 0.3, y - 1.6], [x + w * 0.4, y - 0.8]], 1)); }
   oliphaunt(p, 6.4, -0.8, 0.64, 1);
+  p.flat(() => {
   p.group(); shape(p, 0, T.EARTH, chaikin([[-24.6, 3.6], [-19, 1.6], [-9, 1.8], [-2.6, 3.4], [-6, 5.6], [-18, 5.8]], 2), 0.14); p.add(2, T.WATER, chaikin([[-22, 3.7], [-17.6, 2.5], [-10, 2.6], [-5, 3.6], [-8, 4.7], [-17, 4.9]], 2)); for (const c of [[[-19, 3.4], [-15, 3.2], [-11.4, 3.5]], [[-15, 4.3], [-10, 4.1]]]) line(p, 3, T.WATER_L, c, 0.24, 0.08);
+  });
   oliphaunt(p, -18.6, 1.2, 0.68, 1, { trunk: "down" }); oliphaunt(p, 0.6, 4.6, 0.32, -1, { calf: true });
   p.group(); for (const [x, y] of [[-22, -11.4], [-19.6, -11.7], [3.4, -12.6], [-3.4, 6], [10, 4.4]]) { p.add(0, T.WHITE, chaikin([[x - 0.8, y], [x - 0.2, y - 0.8], [x + 0.3, y - 0.8], [x + 0.6, y - 1.6], [x + 0.9, y - 1.5], [x + 0.6, y - 0.4], [x + 0.1, y + 0.1]], 1)); line(p, 1, T.GOLD_D, [[x + 0.9, y - 1.5], [x + 1.4, y - 1.4]], 0.14, 0.04); line(p, 0, T.TOWER_M, [[x, y], [x + 0.05, y + 0.7]], 0.1); } // Reiher
   prints(p, [[-1, 6.4], [6, 6], [14, 2.4], [22, 2.6]], 2.6, 0.8, T.BARK); halme(p, -24, 4.2, 9, 2.2, T.LEAF_D, 1.6); halme(p, -3, 5.4, 7, 1.7, T.LEAF_D, 1.4); halme(p, 13, 1.6, 12, 2, T.LEAF_D, 2.4);
@@ -47,16 +49,24 @@ export function valleyHerd(p) {
 // ---------------------------------------------------------------------------------------------- Mordor und Harondor
 /** Abbruchkante auf Gorgoroth: Die Ebene bricht ein, unten liegt Schutt, tief im Riss glimmt es. */
 export function brokenEdge(p) {
-  p.group(); wehe(p, -1, -2.6, 18, 2.8, T.MORD_M, HAUCH); // die Wand selbst verdeckt das helle Band der Karte
   const kante = [[-19, 0.4], [-17.6, -1.2], [-13, -1.6], [-11.8, -3.4], [-6.6, -3], [-5.6, -4.4], [-3.8, -4], [0.8, -4.8], [2, -3], [7.6, -3.7], [8.8, -2.2], [12.4, -2.6], [15.8, -0.8], [19.4, 0.8]];
   const fuss = kante.map(([x, y], i) => [x + (i % 2 ? 0.5 : -0.3), y + Math.sin((i / 13) * Math.PI) * [4, 3.6, 5.4, 6.6, 5, 7.2, 6.4, 6.9, 4.6, 5.6, 3.8, 4.8, 3, 2][i] + 0.2]);
+  p.flat(() => {
+  p.group(); wehe(p, -1, -2.6, 18, 2.8, T.MORD_M, HAUCH); // die Wand selbst verdeckt das helle Band der Karte
   p.add(2, T.TOWER_D, chaikin([[-17, 0.6], [-6, -1], [8, -1], [17, 1.2], [10, 5.6], [-1, 6.6], [-11, 5]], 2), SCHEIN); // Schatten in der Tiefe
+  });
+  p.panel(0, 0.6, () => {
   p.group(); shape(p, 0, T.TOWER_D, [...kante, ...fuss.slice().reverse()], 0.13); // Wand
   for (let i = 0; i < 13; i++) { const [a, b, c, d] = [kante[i], kante[i + 1], fuss[i + 1], fuss[i]]; p.add(2, [T.TOWER_M, T.MORD_M, T.TOWER_M, T.ASH, T.MORD_M][i % 5], [a, b, [lerp(b[0], c[0], 0.8), lerp(b[1], c[1], 0.8)], [lerp(a[0], d[0], 0.6) + 0.5, lerp(a[1], d[1], 0.62)]]); line(p, 3, T.INK, [[b[0], b[1]], [lerp(b[0], c[0], 0.9), lerp(b[1], c[1], 0.9)]], 0.17, 0.05); }
   for (let i = 0; i < 13; i++) line(p, 4, i % 4 === 2 ? T.STONE : T.ROCK_D, [kante[i], kante[i + 1]], 0.2, 0.06); // Licht nur auf der Kante, nicht als Band
+  }, { front: true }); // von hinten sieht man nur die Kante der Ebene
   p.group(); for (let i = 0; i < 24; i++) { const u = p.rng(), j = 1 + Math.floor(u * 11), [x, y] = fuss[j], s = r(p, 0.5, 1.7); fels(p, x + r(p, -2.6, 2.6), y + r(p, -0.4, 2.2), s * r(p, 0.8, 1.7), s * r(p, 0.5, 1), i % 3 ? T.MORD_M : T.ASH, T.TOWER_M, T.ROCK_D, 0.1); }
+  p.flat(() => {
   strich(p, 2, T.LAVA, [[-3.6, 3.7], [-1, 4.4], [1.6, 3.9], [4.4, 4.7]], 0.46, 0.1); strich(p, 3, T.LAVA_H, [[-2.6, 3.95], [-0.8, 4.35], [1.4, 3.95]], 0.18, 0.05); p.add(1, T.GLOW, oval(0.6, 4.1, 5.4, 1.4, 14), HAUCH);
+  });
+  p.flat(() => {
   p.group(); for (const c of [[[-9, -4.4], [-7.6, -6.2], [-8.4, -7.4], [-6.6, -8.6]], [[6, -4.6], [7.4, -5.8], [6.9, -7]], [[12, -3.4], [14, -4.8], [15.8, -4.6]]]) strich(p, 1, T.INK, c, 0.34, 0.06); // Risse laufen in die Ebene
+  });
   plume(p, 1.4, 3.4, 0.8); kies(p, 0, 6.6, 17, 1.6, 20, [T.ROCK_D, T.ASH, T.TOWER_M]);
 }
 /** Grenzhaus in Harondor: Gondors Mauerwerk, ausgebrannt, über dem Tor beide Zeichen, keines ganz. */
@@ -73,19 +83,27 @@ export function borderHouse(p) {
 }
 /** Straßenrand vor der Isenmünde: Zwei Schilde und Helme liegen im Graben, die Spur des Trupps ging weiter. */
 export function roadsideShields(p) {
+  p.flat(() => {
   p.group(); wehe(p, 0, 0.4, 10.6, 3.2, T.MORD_M); for (let i = 0; i < 26; i++) { const x = -10 + i * 0.8; p.add(1, T.TOWER_D, oval(x + r(p, -0.2, 0.2), -1.6 + r(p, -0.7, 0.6) - x * 0.06, 0.44, 0.17, 7), HALB); } // festgestampft von eisernen Schuhen
   p.group(); p.add(0, T.TOWER_D, chaikin([[-9, 1.4], [-4, 0.5], [4, 0.6], [9.4, 1.6], [4, 3], [-5, 3]], 2), HALB); // Graben
   for (const [x, y, a, t] of [[-3.4, 1.7, -0.4, T.TOWER_M], [1.8, 2.1, 0.3, T.ROCK_D]]) { p.add(1, T.INK, oval(x + 0.4, y + 0.5, 2.4, 0.9, 16), HALB); const e = oval(0, 0, 2.2, 1.15, 20).map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]); shape(p, 2, T.ASH, e, 0.14); p.add(4, t, e.map(([u, v]) => [lerp(x, u, 0.84), lerp(y, v, 0.84)])); p.add(5, T.ROOF_RD, chaikin([[x - 1, y + 0.04], [x, y - 0.5], [x + 1, y + 0.04], [x, y + 0.5]], 2)); p.add(6, T.INK, oval(x, y, 0.16, 0.42, 9)); line(p, 5, T.STONE, [[x - 1.7, y - 0.4], [x - 0.9, y - 0.7]], 0.12, 0.04); } // das Auge auf schwarzem Blech
+  });
   for (const [x, y, s] of [[-0.8, 0.9, 1], [5, 1.8, -1]]) { p.group(); p.add(0, T.SHADOW, oval(x + 0.3, y + 0.1, 1.3, 0.3, 10)); shape(p, 1, T.ASH, chaikin([[x - 1 * s, y], [x - 1.1 * s, y - 1], [x - 0.2 * s, y - 1.8], [x + 0.9 * s, y - 1.2], [x + 1 * s, y - 0.1]], 1), 0.13); p.add(3, T.STONE, chaikin([[x - 0.8 * s, y - 0.9], [x - 0.2 * s, y - 1.6], [x + 0.2 * s, y - 1.5], [x - 0.3 * s, y - 0.8]], 1)); line(p, 3, T.TOWER_D, [[x + 0.1 * s, y - 1.7], [x + 0.1 * s, y - 0.1]], 0.2); shape(p, 1, T.STONE, [[x - 0.6 * s, y - 1.5], [x - 1.3 * s, y - 2.4], [x - 0.1 * s, y - 1.8]], 0.09); }
+  p.flat(() => {
   p.group(); line(p, 0, T.INK, [[6.6, 2.6], [10, 0.4]], 0.4); line(p, 1, T.BARK, [[6.6, 2.6], [10, 0.4]], 0.24); strich(p, 1, T.BARK_L, [[-7.4, 2.2], [-6.4, 1.6], [-5.8, 2.4], [-6.8, 2.8], [-7.8, 2.3]], 0.2, 0.12);
+  });
   prints(p, [[3.4, 3.2], [0.6, 4], [-3.6, 4.3], [-8, 4]], 0.9, 0.24, T.TOWER_D); kies(p, 0, 2.4, 9, 1, 15, [T.ROCK_D, T.ASH, T.TOWER_M]);
 }
 /** Marke eines Orks: gelochtes Blech an einem Riemen, über einen Stein geworfen, darum die Peitsche. */
 export function orcTagStone(p) {
-  soil(p, 0, 0.4, 6.4, 1.8, T.MORD_D); fels(p, -0.4, 0.9, 7, 3.4, T.ROCK_D, T.TOWER_M, T.ASH, 0.15);
+  soil(p, 0, 0.4, 6.4, 1.8, T.MORD_D); p.card(-0.4, 0.9, () => {
+  fels(p, -0.4, 0.9, 7, 3.4, T.ROCK_D, T.TOWER_M, T.ASH, 0.15);
   p.group(); strich(p, 0, T.INK, [[-3, -1.2], [-1.4, -2.7], [0.4, -2.4], [1, -1.6]], 0.42, 0.36); strich(p, 1, T.BARK_L, [[-3, -1.2], [-1.4, -2.7], [0.4, -2.4], [1, -1.6]], 0.24, 0.2);
   shape(p, 2, T.STONE, [[0.1, -1.7], [2, -1.9], [2.5, -1.4], [2.4, 0.4], [0.2, 0.6], [-0.2, 0]], 0.15); p.add(4, T.STONE_L, [[0.1, -1.6], [1.9, -1.8], [2.2, -1.5], [0.2, -1.2]]); p.add(4, T.INK, oval(0.9, -1.45, 0.16, 0.14, 7)); for (let i = 0; i < 5; i++) line(p, 5, T.INK, [[0.4 + i * 0.36, -0.7], [0.42 + i * 0.36, 0.1]], 0.15, 0.1); line(p, 5, T.INK, [[0.2, -0.1], [2.1, -0.5]], 0.13, 0.08); p.add(5, T.ROOF_RD, chaikin([[1.8, 0.3], [2.4, -0.2], [2.3, 0.4]], 1));
+  }, { slim: 0.7, fix: true });
+  p.flat(() => {
   p.group(); const peitsche = [[-6, 2.2], [-4.4, 1.7], [-2, 2], [1, 2.4], [3.6, 1.6], [4.6, 0.6], [3.4, 0.4], [3.2, 1.4], [5.2, 2.2], [6.8, 1.6]]; strich(p, 0, T.INK, peitsche, 0.6, 0.14); strich(p, 1, T.EARTH, peitsche, 0.38, 0.06); line(p, 2, T.INK, [[-6.6, 2.4], [-4.4, 1.7]], 0.84, 0.7); line(p, 3, T.BARK, [[-6.6, 2.4], [-4.4, 1.7]], 0.6, 0.46); for (let i = 0; i < 4; i++) line(p, 4, T.THATCH_D, [[-6.3 + i * 0.5, 2.05 - i * 0.16], [-6.1 + i * 0.5, 2.55 - i * 0.16]], 0.13);
+  });
   kies(p, 0, 1.8, 6, 0.8, 10, [T.ROCK_D, T.ASH, T.TOWER_M]);
 }
 
@@ -168,7 +186,9 @@ function saiga(p, x, y, k, s, bock, pose) {
 }
 /** Herde der Saiga auf dem Zug nach Süden, eine lange Kette mit Staub dahinter. */
 export function saigaHerd(p) {
-  p.group(); wehe(p, 0, 0.4, 26, 5, T.THATCH_D, HAUCH); for (const [y, t] of [[-3.6, 0], [0.4, 1], [4, 2]]) strich(p, 1, T.EARTH, [[-26, y + 1], [-8, y], [8, y + 0.7], [26, y - 0.4]], 0.4, 0.14); // ausgetretene Pfade
+  p.flat(() => {
+  p.group(); wehe(p, 0, 0.4, 26, 5, T.THATCH_D, HAUCH); for (const [y, t] of [[-3.6, 0], [0.4, 1], [4, 2]]) strich(p, 1, T.EARTH, [[-26, y + 1], [-8, y], [8, y + 0.7], [26, y - 0.4]], 0.4, 0.14);
+  });  // ausgetretene Pfade
   dust(p, -21, -3.4, 6, 2, T.THATCH_D); dust(p, -16, 0, 5, 1.6, T.THATCH_D);
   for (const [x, y, k, s, b, o] of [[-23, -5.4, 0.46, 1, false, "lauf"], [-18.6, -6.4, 0.46, 1, true, "lauf"], [-15.6, -5, 0.48, 1, false, "lauf"], [-2, -6.8, 0.44, 1, false, "gras"], [1.4, -5.6, 0.47, 1, false, "steh"], [14, -7, 0.45, 1, true, "steh"], [21, -4.6, 0.5, 1, false, "lauf"], [-11.6, -1.2, 0.6, 1, true, "lauf"], [-6.4, -2.2, 0.58, 1, false, "lauf"], [9.2, -2.4, 0.6, 1, false, "gras"], [13.4, -0.6, 0.62, 1, false, "steh"], [-21.6, 1.4, 0.64, 1, false, "lauf"], [-1.6, 3.4, 0.74, 1, true, "lauf"], [3.4, 5, 0.48, 1, false, "lauf"], [-14, 5.4, 0.78, 1, false, "gras"], [18.6, 5, 0.78, 1, true, "steh"]]) saiga(p, x, y, k, s, b, o);
   halme(p, -20, 3.4, 10, 1.9, T.THATCH_D, 3); halme(p, 11, 6, 12, 1.8, T.THATCH_D, 3.4); halme(p, 22, 2, 9, 1.9, T.THATCH_D, 2.6);

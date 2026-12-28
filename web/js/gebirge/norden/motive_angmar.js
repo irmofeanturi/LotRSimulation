@@ -1,6 +1,6 @@
 /** Berge von Angmar und Ettenöden: was vom Hexenreich blieb, dazu Trolle und die Orks vom Gram-Berg. */
 
-import { ANGMAR, HAZE, SOFT, T, THIN, any, blob, bruch, brocken, chaikin, fleck, mund, schnee, strich, wand } from "./motive_stift.js";
+import { ANGMAR, HAZE, SOFT, T, THIN, any, blob, brocken, bruch, chaikin, fleck, mund, nurVorn, schnee, strich, wand } from "./motive_stift.js";
 import { gletscher } from "./motive_grau.js";
 
 /** Straße der Heere: gepflasterter Damm, aufgerissen, gesäumt von stumpfen Pfählen aus Stein. */
@@ -74,10 +74,12 @@ function golfimbul(p) {
 
 /** Trollhöhle: riesiger Türstein, Kochstelle, Schafsknochen. Am Eingang ein Mann aus Stein, der zu spät heimkam. */
 function trollhoehle(p) {
-  wand(p, [[-8, -1], [-6, -5], [-3, -8], [1, -8.6], [5, -7.4], [8, -4], [10, -1]], 0, { l: T.STONE_L, m: T.STONE, d: T.ASH });
-  mund(p, -1.4, 0.3, 3.6, 6, ANGMAR);
-  p.add(0, T.STONE, chaikin([[2.4, 0.6], [2, -3.4], [3.6, -6], [6, -5.4], [7, -2], [6.6, 0.7]], 1)); p.add(1, T.MORD_M, chaikin([[4.8, 0.7], [5, -4.4], [6, -5.4], [7, -2], [6.6, 0.7]], 1), THIN);
-  strich(p, 2, T.MOSS, [[2.5, -3.2], [3.6, -5.5], [5, -5.7]], 0.4, 0.15, THIN);
+  p.panel(0, 0, () => {
+    wand(p, [[-8, -1], [-6, -5], [-3, -8], [1, -8.6], [5, -7.4], [8, -4], [10, -1]], 0, { l: T.STONE_L, m: T.STONE, d: T.ASH });
+    mund(p, -1.4, 0.3, 3.6, 6, ANGMAR);
+    p.add(0, T.STONE, chaikin([[2.4, 0.6], [2, -3.4], [3.6, -6], [6, -5.4], [7, -2], [6.6, 0.7]], 1)); p.add(1, T.MORD_M, chaikin([[4.8, 0.7], [5, -4.4], [6, -5.4], [7, -2], [6.6, 0.7]], 1), THIN);
+    strich(p, 2, T.MOSS, [[2.5, -3.2], [3.6, -5.5], [5, -5.7]], 0.4, 0.15, THIN);
+  }, { front: true });
   p.group(); // versteinerter Troll, gebückt: nur ein Fels mit Schultern
   p.add(0, T.SHADOW, blob(-10.6, 3, 3, 0.6, 10, p.rng, 0.1));
   p.add(1, T.STONE, [[-13.4, 3], [-13.6, 0.2], [-14, -2.2], [-12.8, -4], [-11.8, -4.2], [-11.2, -5.2], [-10.2, -5], [-10, -4], [-9, -3.2], [-8.8, -0.6], [-9.6, 0.4], [-9.4, 3], [-10.8, 3], [-11.2, 1], [-11.9, 3]]);
@@ -100,7 +102,7 @@ export const ANGMAR_FUNDE = [
     name_de: "Eisbruch über Carn Dûm", name_en: "Icefall above Carn Dûm",
     text_de: "Bei den Lossoth galt der Winter als Waffe des Hexenkönigs. Sein Reich ist lange gefallen, doch an seinem Berg ist das Eis nie gewichen.",
     text_en: "To the Lossoth winter was a weapon of the Witch-king. His realm fell long ago, yet on his mountain the ice has never withdrawn.",
-    canon: "buch", source: "Der Herr der Ringe, Anhang A, I.iii (belegt: Macht über den Frost; ergänzt: der Eisbruch)", draw: gletscher,
+    canon: "buch", source: "Der Herr der Ringe, Anhang A, I.iii (belegt: Macht über den Frost; ergänzt: der Eisbruch)", draw: nurVorn(gletscher),
   },
   {
     id: "gebirge-norden-graeber", x: 3602, y: 734, stage: 2, scale: 0.65, up: 7, down: 4, half: 13.5, clear: true,
@@ -114,7 +116,7 @@ export const ANGMAR_FUNDE = [
     name_de: "Stollen der Grabunholde", name_en: "Delving of the Barrow-wights",
     text_de: "Die Unholde der Hügelgräber bei Bree waren eine Waffe aus dem Hexenreich. In diesem Stollen wurden sie gerufen, und noch immer kriecht kalter Nebel aus dem Fels.",
     text_en: "The wights of the barrows near Bree were a weapon of the witch-realm. In this delving they were called, and cold mist still creeps from the rock.",
-    canon: "buch", source: "Der Herr der Ringe, Anhang A, I.iii (belegt: Herkunft der Unholde; ergänzt: der Stollen)", draw: unholde,
+    canon: "buch", source: "Der Herr der Ringe, Anhang A, I.iii (belegt: Herkunft der Unholde; ergänzt: der Stollen)", draw: nurVorn(unholde),
   },
   {
     id: "gebirge-norden-wachturm", x: 3638, y: 728, stage: 2, scale: 0.75, up: 15.5, down: 2, half: 10, clear: true,

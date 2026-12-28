@@ -835,7 +835,7 @@ function whiteStones(p) {
 
 export const DETAILS = [
   {
-    id: "rhovanion-feuerdrache", x: 4470, y: 716, stage: 1, scale: 1.1, up: 22, down: 7.5, half: 30.5, clear: true, on: "any",
+    id: "rhovanion-feuerdrache", x: 4470, y: 716, stage: 1, scale: 0.6, up: 17, down: 8, half: 31, clear: true, on: "any",
     name_de: "Schläfer in der Dürren Heide", name_en: "Sleeper on the Withered Heath",
     text_de: "In der Dürren Heide zwischen den letzten Ausläufern der Grauen Berge brüteten einst die Drachen. Einige leben noch, doch in keinem brennt das alte Feuer heiß genug für einen Ring der Macht.",
     text_en: "On the Withered Heath, between the last spurs of the Grey Mountains, dragons once bred. A few still live, but none holds the old fire that could melt a Ring of Power.",

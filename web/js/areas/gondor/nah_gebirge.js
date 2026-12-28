@@ -92,8 +92,7 @@ function drum(p) {
 /** Wagen der Abziehenden: Frauen, Kinder und Alte verlassen die Stadt nach Süden. */
 function wains(p) {
   worn(p, 0, 0.3, 8, 0.8, T.EARTH, 7); p.group(); for (const b of [0.1, 0.65]) line(p, 0, T.BARK, [[-8.6, b + 0.1], [-3, b], [3, b + 0.08], [8.6, b]], 0.08);
-  for (const [x, y, c] of [[-4.6, 0, T.SAND], [4.4, 0.1, T.STONE_L]]) { shadow(p, x, y, 3); steed(p, x - 4.1, y, 0.78, -1, x < 0 ? T.BARK : T.THATCH_D, {}); cart(p, x, y, 0.82, -1, c); }
-  p.group(); line(p, 0, T.BARK_D, [[-7.4, -1.8], [-6, -1.3]], 0.1); line(p, 0, T.BARK_D, [[1.5, -1.7], [3, -1.2]], 0.1);
+  for (const [x, y, c] of [[-4.6, 0, T.SAND], [4.4, 0.1, T.STONE_L]]) { shadow(p, x, y, 3); p.card(x - 1.6, y, () => { steed(p, x - 4.1, y, 0.78, -1, x < 0 ? T.BARK : T.THATCH_D, {}); cart(p, x, y, 0.82, -1, c); p.group(); line(p, 0, T.BARK_D, [[x - 2.8, y - 1.8], [x - 1.4, y - 1.3]], 0.1); }); }
   folk(p, -0.9, 0.7, 0.98, T.ROOF_BD, { hood: T.STONE }); folk(p, 0.1, 0.9, 0.62, T.THATCH_D, { hair: T.BARK_D }); folk(p, -7.2, 0.8, 0.98, T.BARK, { spear: 3.6, hood: T.STONE_L }); folk(p, 7.6, 0.8, 0.95, T.ROOF_RD, { hair: T.TOWER_M });
   basket(p, 6.7, 1, 0.55); sack(p, -2, 1.1, 0.6); grass(p, 0, 1.3, 8, 0.2, 18, 0.6);
 }
@@ -203,7 +202,7 @@ export const DETAILS = [
     canon: "buch", source: "Der Herr der Ringe, Buch IV, Kapitel 4", draw: basin,
   },
   {
-    id: "gondor-nah-suedlaender", x: 4157, y: 1910, stage: 5, scale: 0.6, up: 3.2, down: 2, half: 6.9, days: [168, 176],
+    id: "gondor-nah-suedlaender", x: 4162, y: 1916, stage: 5, clear: true, scale: 0.6, up: 3.2, down: 2, half: 6.9, days: [168, 176],
     name_de: "Gold und Scharlach", name_en: "Gold and Scarlet",
     text_de: "Ein zerbrochenes Schwert, ein roter Mantel, ein goldener Reif. Wer war der Mann aus dem Süden, und welche Drohung trieb ihn so weit von zu Hause fort? Sam hätte es gern gewusst.",
     text_en: "A broken sword, a red cloak, a golden collar. Who was the man from the South, and what threat drove him so far from home? Sam would have liked to know.",

@@ -30,6 +30,9 @@ export function bruch(p, pts, amp = 0.4) {
 /** Fels des Hangs an dieser Stelle, damit nichts wie aufgesetzt wirkt. m gilt nur außerhalb der Gebirge. */
 export const gestein = (p, m) => (p.stone ? { l: p.stone.hi, m: p.stone.l, d: p.stone.d } : m);
 
+/** Höhlen, Tore und Fälle sitzen in einer Wand, die nach Süden schaut: Von hinten und von der Seite ist nichts davon zu sehen. hoch: so weit liegt die Öffnung über dem Fuß der Wand, der weich ins Gras ausläuft. */
+export const nurVorn = (f, hoch = 0) => (p) => p.panel(0, -hoch, () => { p.add = (l, tone, ring, w) => Object.getPrototypeOf(p).add.call(p, l, tone, ring?.map(([x, y, ...q]) => [x, y - hoch, ...q]), w); try { f(p); } finally { delete p.add; } }, { front: true });
+
 /**
  * Angeschnittener Hang um ein Tor oder eine Höhle, top = Oberkante [[x, y], ...] von links nach rechts, Fuß bei y = 0.
  * Kein eigener Berg: keine Umrisslinie, die Fläche liegt als Schatten im Hang, nur Klüfte und Bruchkanten sind gezeichnet.

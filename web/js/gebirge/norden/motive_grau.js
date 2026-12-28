@@ -1,7 +1,7 @@
 /** Graue Berge (Ered Mithrin): verlassene Hallen der Zwerge, Eis im Norden, Drachenöde im Osten. */
 
 import { fx } from "../../hires_art.js";
-import { BRAND, GRAU, HAZE, SOFT, T, THIN, any, blob, bruch, brocken, chaikin, fleck, gestein, mund, schnee, strich, wand } from "./motive_stift.js";
+import { BRAND, GRAU, HAZE, SOFT, T, THIN, any, blob, brocken, bruch, chaikin, fleck, gestein, mund, nurVorn, schnee, strich, wand } from "./motive_stift.js";
 
 /** Drachenbau: breiter, flacher Spalt im Hang. Davor ist der Fels zu schwarzem Glas zerlaufen, daneben Knochen und Münzen. */
 function drachenbau(p) {
@@ -214,11 +214,11 @@ export const GRAUE_FUNDE = [
     canon: "frei", source: "Frei ergänzt: Spur der Drachen an der Dürren Heide (Drachen dort: Der Hobbit, Kapitel 1)", draw: drachenspur,
   },
   {
-    id: "gebirge-norden-drachenbau", x: 4306, y: 762, stage: 1, scale: 0.55, up: 11, down: 11, half: 19, clear: true,
+    id: "gebirge-norden-drachenbau", x: 4297, y: 789, stage: 1, scale: 0.55, up: 15.5, down: 7, half: 19, clear: true, flat: true,
     name_de: "Drachenbau über der Dürren Heide", name_en: "Dragon's den above the Withered Heath",
     text_de: "Der Rand der Höhle ist geschmolzen und wieder erstarrt. Aus der Dürren Heide kamen die Drachen, die Durins Volk aus den Grauen Bergen vertrieben.",
     text_en: "The rim of the cave has melted and set again. From the Withered Heath came the dragons that drove Durin's folk out of the Grey Mountains.",
-    canon: "buch", source: "Der Hobbit, Kapitel 1 und Karte; Der Herr der Ringe, Anhang A III (ergänzt: dieser Bau)", draw: drachenbau,
+    canon: "buch", source: "Der Hobbit, Kapitel 1 und Karte; Der Herr der Ringe, Anhang A III (ergänzt: dieser Bau)", draw: nurVorn(drachenbau, 4),
   },
   {
     id: "gebirge-norden-adlerhorst", x: 4075, y: 692, stage: 2, scale: 0.5, up: 24, down: 2, half: 12.5, clear: true,
@@ -228,11 +228,11 @@ export const GRAUE_FUNDE = [
     canon: "buch", source: "Der Hobbit, Kapitel 6 (belegt: Adler der nördlichen Berge; ergänzt: Horst in den Grauen Bergen)", draw: adlerhorst,
   },
   {
-    id: "gebirge-norden-zwergenhalle", x: 4126, y: 757, stage: 1, scale: 0.55, up: 19, down: 5, half: 19, clear: true,
+    id: "gebirge-norden-zwergenhalle", x: 4126, y: 755, stage: 1, scale: 0.55, up: 19, down: 5, half: 19, clear: true,
     name_de: "Halle des Grauen Volkes", name_en: "Hall of the Grey folk",
     text_de: "Nach Thorin I. sammelte sich ein großer Teil von Durins Volk in den Grauen Bergen. Als die Drachen kamen, blieben die Hallen leer zurück.",
     text_en: "After Thorin I much of Durin's folk gathered in the Grey Mountains. When the dragons came the halls were left empty.",
-    canon: "buch", source: "Der Herr der Ringe, Anhang A III (ergänzt: Lage und Gestalt der Halle)", draw: zwergenhalle,
+    canon: "buch", source: "Der Herr der Ringe, Anhang A III (ergänzt: Lage und Gestalt der Halle)", draw: nurVorn(zwergenhalle),
   },
   {
     id: "gebirge-norden-karren", x: 4212, y: 748, stage: 4, scale: 0.42, up: 5.6, down: 3, half: 10.8, clear: true,
@@ -246,7 +246,7 @@ export const GRAUE_FUNDE = [
     name_de: "Quelle des Grauquells", name_en: "Springs of the Greylin",
     text_de: "Schmelzwasser der Grauen Berge fällt über Felsbänder ins Tal. Mit dem Langquell vereint wird daraus der Anduin, bei Framsburg im alten Land der Éothéod.",
     text_en: "Meltwater of the Grey Mountains falls over ledges into the vale. Joined by the Langwell it becomes the Anduin, by Framsburg in the old land of the Éothéod.",
-    canon: "buch", source: "Nachrichten aus Mittelerde, „Cirion und Eorl“ (belegt: Greylin und Langwell; ergänzt: der Wasserfall)", draw: quellfall,
+    canon: "buch", source: "Nachrichten aus Mittelerde, „Cirion und Eorl“ (belegt: Greylin und Langwell; ergänzt: der Wasserfall)", draw: nurVorn(quellfall),
   },
   {
     id: "gebirge-norden-karsee", x: 4061, y: 703, on: "any", stage: 2, scale: 0.55, up: 5.4, down: 5.6, half: 11.7, flat: true, clear: true,
@@ -256,11 +256,11 @@ export const GRAUE_FUNDE = [
     canon: "frei", source: "Frei ergänzt: Bergsee im Hochgebirge, passend zu den Flüssen, die hier entspringen", draw: karsee,
   },
   {
-    id: "gebirge-norden-gletscher", x: 4110, y: 744, stage: 2, scale: 0.55, up: 16.5, down: 5, half: 8, clear: true, flat: true,
+    id: "gebirge-norden-gletscher", x: 4027, y: 751, stage: 2, scale: 0.55, up: 16.5, down: 5, half: 8, clear: true, flat: true,
     name_de: "Gletscher unter dem Hochkamm", name_en: "Glacier below the high ridge",
     text_de: "Zwischen zwei Graten schiebt sich blaues Eis aus dem Firn des Hochkamms talwärts. Am unteren Rand hat es einen Wall aus Schutt aufgeworfen.",
     text_en: "Between two spurs blue ice creeps down from the snows of the high ridge. At its lower edge it has pushed up a bank of rubble.",
-    canon: "frei", source: "Frei ergänzt: Eis in der Nähe der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist", draw: gletscher,
+    canon: "frei", source: "Frei ergänzt: Eis in der Nähe der Forodwaith, deren Kälte in HdR Anhang A, I.iii beschrieben ist", draw: nurVorn(gletscher),
   },
   {
     id: "gebirge-norden-brandhain", x: 4386, y: 731, stage: 2, scale: 0.5, up: 9, down: 4.5, half: 14, clear: true,
@@ -270,11 +270,11 @@ export const GRAUE_FUNDE = [
     canon: "buch", source: "Der Hobbit, Karte und Kapitel 1 (belegt: Dürre Heide als Ort der Großen Drachen; ergänzt: der Hain)", draw: brandhain,
   },
   {
-    id: "gebirge-norden-schmelzhort", x: 4244, y: 768, stage: 3, scale: 0.46, up: 10.3, down: 3.8, half: 11.8, clear: true,
+    id: "gebirge-norden-schmelzhort", x: 4235, y: 759, stage: 3, scale: 0.46, up: 12.8, down: 1.3, half: 11.8, clear: true, flat: true,
     name_de: "Geschmolzener Hort", name_en: "Melted hoard",
     text_de: "Gold ist hier wie Wasser über den Boden gelaufen. Von den Sieben Ringen der Zwerge heißt es, dass Drachenfeuer einige verzehrt habe.",
     text_en: "Gold has run across this floor like water. Of the Seven Rings of the Dwarves it is said that some were consumed by dragon-fire.",
-    canon: "buch", source: "Der Herr der Ringe, Buch I, Kapitel 2 (belegt: von Drachen vernichtete Ringe; ergänzt: dieser Hort)", draw: schmelzhort,
+    canon: "buch", source: "Der Herr der Ringe, Buch I, Kapitel 2 (belegt: von Drachen vernichtete Ringe; ergänzt: dieser Hort)", draw: nurVorn(schmelzhort, 2.5),
   },
   {
     id: "gebirge-norden-drachenhaut", x: 4412, y: 738, stage: 3, scale: 0.5, up: 5, down: 3.4, half: 10.5, clear: true,

@@ -32,15 +32,17 @@ function roseVale(p) {
   p.group();
   for (const [x0, x1, y] of [[-15, -3, -2], [-13, 1, 0.8], [6, 17, 1.4], [-9, 13, 5]]) {
     const n = Math.round((x1 - x0) / 1.1);
-    for (let i = 0; i <= n; i++) shape(p, 0, i % 3 ? T.STONE_L : T.STONE, blob(lerp(x0, x1, i / n), y - 0.3 + p.rng() * 0.3, 0.62, 0.45, 7, p.rng, 0.16), 0.1);
+    for (let i = 0; i <= n; i++) p.card(lerp(x0, x1, i / n), y, () => shape(p, 0, i % 3 ? T.STONE_L : T.STONE, blob(lerp(x0, x1, i / n), y - 0.3 + p.rng() * 0.3, 0.62, 0.45, 7, p.rng, 0.16), 0.1)); // Stein für Stein, sonst kippt die Mauer beim Drehen hochkant
   }
   for (const [x0, x1, y] of [[-14.4, -3.4, -2.6], [-12.4, 0.6, 0.2], [6.6, 16.6, 0.8], [-8.4, 12.4, 4.4]]) { // Hecken, darin die Blüten
     p.group();
     const n = Math.round((x1 - x0) / 1.6);
     for (let i = 0; i <= n; i++) {
       const x = lerp(x0, x1, i / n) + (p.rng() - 0.5), r = 0.9 + p.rng() * 0.6;
-      p.add(0, T.LEAF_D, blob(x + 0.2, y - r * 0.6, r * 1.15, r, 9, p.rng, 0.2)); p.add(1, T.LEAF_M, blob(x - 0.1, y - r * 0.85, r * 0.9, r * 0.75, 9, p.rng, 0.22));
-      for (let k = 0; k < 4; k++) p.add(2, k % 3 ? T.ROOF_R : T.WHITE, blob(x + (p.rng() - 0.5) * r * 1.9, y - r * (0.25 + p.rng() * 1.2), 0.26, 0.24, 6, p.rng, 0.15));
+      p.card(x, y, () => {
+        p.add(0, T.LEAF_D, blob(x + 0.2, y - r * 0.6, r * 1.15, r, 9, p.rng, 0.2)); p.add(1, T.LEAF_M, blob(x - 0.1, y - r * 0.85, r * 0.9, r * 0.75, 9, p.rng, 0.22));
+        for (let k = 0; k < 4; k++) p.add(2, k % 3 ? T.ROOF_R : T.WHITE, blob(x + (p.rng() - 0.5) * r * 1.9, y - r * (0.25 + p.rng() * 1.2), 0.26, 0.24, 6, p.rng, 0.15));
+      });
     }
   }
   man(p, -5.6, 3.6, 4.4, { cloak: T.WHITE_D, dir: -1, arm: "rein" });
@@ -141,11 +143,13 @@ function oathbreakers(p) {
 function drugCave(p) {
   soil(p, 0, 1, 14, 3.4, T.EARTH);
   ledge(p, -12, 11, 0.2, 5, 1);
-  p.group();
-  p.add(0, rockOf(p).d, blob(-1, -2.4, 4.7, 3.9, 14, p.rng, 0.12), ICE); p.add(1, T.INK, [[-5, 1], [-4.8, -2.6], [-2.8, -5], [0.4, -5.3], [2.4, -3.4], [3, 1]]);
-  p.add(2, T.GLOW, blob(-0.8, -1, 2.6, 2, 10, p.rng, 0.1), HAZE);
-  shape(p, 3, T.STONE, [[-7.4, 1.6], [-7.8, -1], [-7.2, -2.2], [-7.2, -3.8], [-6, -4.4], [-4.9, -3.7], [-4.9, -2.2], [-4.2, -0.8], [-4.4, 1.6]], 0.2); // hockende Steingestalt
-  line(p, 5, T.ROCK_D, [[-7.3, -0.6], [-6, 0.2], [-4.6, -0.7]], 0.34, 0.24); p.add(5, T.ROCK_D, rect(-6.8, -3.2, -5.3, -2.9));
+  p.card(-1, 1, () => { // Eingang und Wächter
+    p.group();
+    p.south(() => p.add(0, rockOf(p).d, blob(-1, -2.4, 4.7, 3.9, 14, p.rng, 0.12), ICE)); p.add(1, T.INK, [[-5, 1], [-4.8, -2.6], [-2.8, -5], [0.4, -5.3], [2.4, -3.4], [3, 1]]);
+    p.add(2, T.GLOW, blob(-0.8, -1, 2.6, 2, 10, p.rng, 0.1), HAZE);
+    shape(p, 3, T.STONE, [[-7.4, 1.6], [-7.8, -1], [-7.2, -2.2], [-7.2, -3.8], [-6, -4.4], [-4.9, -3.7], [-4.9, -2.2], [-4.2, -0.8], [-4.4, 1.6]], 0.2); // hockende Steingestalt
+    line(p, 5, T.ROCK_D, [[-7.3, -0.6], [-6, 0.2], [-4.6, -0.7]], 0.34, 0.24); p.add(5, T.ROCK_D, rect(-6.8, -3.2, -5.3, -2.9));
+  });
   const squat = (x, y, h, dir, arm) => man(p, x, y, h, { cloak: T.MOSS, pants: T.BARK, hair: T.THATCH_D, dir, arm });
   squat(5.8, 1.6, 3.7, -1, "bow"); squat(9.4, 2.8, 3.4, -1, null);
   p.group(); for (const [a, b] of [[-1, 0.5], [0, 0.2], [1, 0.6]]) line(p, 0, T.BARK_D, [[7.2 - a * 0.9, 3.4], [7.2 + a * 0.4, 2.4 + b * 0.3]], 0.3, 0.2);
@@ -209,15 +213,17 @@ function oldMan(p) {
 /** Gletscher unter dem Dach des Gebirges: der Firn fließt als Eisstrom ins Tal, quer gerissen, am Ende ein Eistor mit Schmelzwasser. */
 function glacier(p) {
   const mid = chaikin([[3.4, -20], [2, -15], [-0.6, -10.6], [-1.4, -6], [0, -2], [-1.4, 2], [-2.4, 4]], 2, false), n = mid.length - 1;
-  const wide = (t) => 4.6 * (1 - t) ** 0.8 + 2.2 + Math.sin(t * 8) * 0.4, bank = (k, a = 0) => mid.slice(a).map(([x, y], i) => [x + k * wide((i + a) / n) + (p.rng() - 0.5) * 0.6, y + (1 - k * k) * 0.8 + (p.rng() - 0.5) * 0.3]);
+  const wide = (t) => (4.6 * (1 - t) ** 0.8 + 2.2 + Math.sin(t * 8) * 0.4) * Math.min(1, 0.12 + t / 0.3) ** 0.7, bank = (k, a = 0) => mid.slice(a).map(([x, y], i) => [x + k * wide((i + a) / n) + (p.rng() - 0.5) * 0.6, y + (1 - k * k) * 0.8 + (p.rng() - 0.5) * 0.3]);
   const slab = (a, b) => a.concat(b.reverse()), blue = Math.floor(n * 0.42);
-  p.group(); p.add(0, T.SNOW, slab(bank(-1), bank(1)), ICE); // oben breit aus dem Firn, nach unten schmal
+  p.card(0, 4.5, () => { // liegend würde das Eis von der Seite als Streifen über dem Hang schweben
+  p.group(); p.add(0, T.SNOW, slab(bank(-1), bank(1)), ICE); // oben läuft es in den Firn aus
   p.add(1, T.WATER_L, slab(bank(-0.7, blue), bank(0.8, blue)), HAZE); // blankes Eis nur im unteren Teil
   for (let i = 0; i < 9; i++) { // wenige Spalten, talwärts gebogen und versetzt
     const t = 0.34 + i * 0.066, [x, y] = mid[Math.round(t * n)], w = wide(t), a = (i % 3) * 0.42 - 0.86 + p.rng() * 0.16, b = a + 0.75 + p.rng() * 0.4, at = (q) => [x + w * q, y + (1 - q * q) * 1.7];
     line(p, 2, T.ROOF_B, [at(a), at((a * 2 + b) / 3), at((a + b * 2) / 3), at(Math.min(0.85, b))], 0.13, 0.03, DEEP);
   }
   for (let i = blue; i <= n; i++) for (const k of [-1, 1]) if (p.rng() < 0.45) { const [x, y] = mid[i], w = wide(i / n); p.add(3, T.ROCK_D, blob(x + k * w, y + 0.5, 0.15 + p.rng() * 0.25, 0.12 + p.rng() * 0.15, 7, p.rng, 0.2)); } // Schutt am Rand
+  });
   p.group(); p.add(0, T.ROOF_BD, blob(-2.6, 4.5, 0.9, 0.5, 10, p.rng, 0.14)); // Tor, aus dem der Bach tritt
   cascade(p, [[-2.6, 4.6], [-3.4, 5.6], [-2.8, 6.6], [-3.6, 7.6]], 0.35, 0.6);
   rubble(p, -5.4, 4.4, 2, 6, rockOf(p)); rubble(p, 0.6, 4.8, 2, 6, rockOf(p));

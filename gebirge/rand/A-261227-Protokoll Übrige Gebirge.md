@@ -229,3 +229,50 @@ Dazu entfernt: **die Nordtreppe**. Am Rauros steht schon eine Treppe eines ander
 4. Haupttor und Haustor am Erebor (`nah-rhovanion`) leuchten sehr orange gegen den Hang.
 5. Rauros und Tol Brandir sowie die Wetterspitze bringen noch eigene Felsen mit.
 6. Nachts zeigt die Wüste westlich des Tafellands (5000/3100, 1,7×) breite braune Streifen, die Dünen wirken dort zu grob.
+
+# Runde 3 (28.12.2026)
+
+Grundlage: `bereiche/A-261228-Durchsicht Runde 3.md`, Stand v3.18.2. Gebaut von Claude Opus 5.6 (Claude Code).
+
+## R3.1 Funde aus der Durchsicht
+
+| Fund | Trifft zu | Ursache | Behebung |
+|---|---|---|---|
+| Emyn Muil, Blick nach Osten: Dreiecke wie Tannen | ja | Berge waren nur halb so tief wie breit (`tief` 0,58) und einzeln gesetzt. Von der Seite blieb eine schmale Zacke | so tief wie breit, lange gestufte Mauern mit flacher Oberkante, dichter gesetzt, mit hohen Sätteln verbunden |
+| Düsterwald: glatte Kegel mit senkrechten Streifen | ja | Form „alt“ ohne Nebengipfel, Rinnen liefen vom Gipfel bis zum Fuß | zusammenhängende Rücken mit Schultern, Nebengipfeln und krummen Seitengraten; `rough` niedriger, dafür Schichten |
+| Orocarni und Süden: Schnee als Netz | ja | Schneegrenze lag knapp unter den Gipfeln, weiß wurden nur die Gratlinien | Grenze gesenkt, der Schnee schließt sich zur Kappe: Orocarni, Ostharad, Gelbe und Graue Berge, Westrand, Ferner Osten. Khand, südliche Orocarni und Rhûn jetzt ganz ohne Schnee |
+
+## R3.2 Selbst gefunden
+
+- **Zeichnungen zerfielen beim Drehen.** Bei etwa 20 der 34 Entdeckungen wanderten die Teile einzeln: Gollum in Kopf, Rumpf und Glieder, Lasttiere ohne Beine, Rucksäcke neben den Zwergen, Dach neben dem Unterschlupf der Avari, Felsgräber und Felsbilder nur als grauer Block. Jetzt gilt: Gestalten, Tiere und Vögel sind je ein stehendes Bauteil (`motive_kit.js`). Motive an einem Felsen bleiben als Ganzes stehen (`ganz`).
+- **Mûmakil in den Gelben Bergen** (5280/4180) standen auf Gipfeln. Der Ort bleibt, das Gelände hat dort eine Talweitung.
+- **Thorins Lager** schwebte neben dem schmaler gewordenen Erebor. Jetzt am Westhang, 4316/881 statt 4291/875.
+- **Cuiviénen:** Der Wasserfall stand gedreht wie ein Springbrunnen in der Ebene. Er erscheint nur noch im Blick nach Norden, wo die Wand hinter ihm liegt.
+
+## R3.3 Ursachen im Gemeinsamen, nicht geändert
+
+1. `tools/web_export/berge.py`, Tabelle `STIL` ab Zeile 19: Fast alle Formen haben `tief` zwischen 0,50 und 0,66. Jeder Berg ist damit im Blick nach Osten oder Westen nur halb so breit wie von Süden. In den Emyn Muil fiel das am stärksten auf, am Erebor sieht man es auch.
+2. `web/js/relief_layer.js:198`: Die Schneegrenze hängt an der Höhe je Punkt. Liegt sie knapp unter den Gipfeln, werden nur Gratlinien weiß. Eine geglättete Höhe gäbe auch bei hoher Grenze eine Kappe.
+3. `web/js/hires_rock.js:14`: Bemalter Fels wird beim Drehen zum Körper ohne Bild. `fix: true` am Bauteil verhindert das.
+
+## R3.4 Geprüft
+
+- Vorher und nachher aus vier Richtungen: Emyn Muil und Düsterwald (8×). Orocarni und Süden (1,2× bis 1,7×) vorher aus vier, nachher nach Norden und Süden.
+- Alle Ketten bei 3× aus vier Richtungen. Bei 8× je eine Stelle jeder Kette, in den Orocarni zwei. Bei 16× Emyn Muil, Düsterwald, Cuiviénen, Schmiede, bei 20× Erebor.
+- Sechs Stellen in Papier und Nacht.
+- Alle 34 Entdeckungen im Prüfbogen `ansichten.html` aus vier Richtungen.
+- `tests/karte_fest.py` 0 Fehler, `tools/pruefen.py` 6 von 6, Schaukasten 0 Fehler und 0 Hinweise. Konsole: nur der bekannte `AbortError`.
+
+## R3.5 Nicht geprüft
+
+- 8× nur an einer Stelle je Kette (im Fernen Osten nur der Rand), 16× nur an den genannten vier Stellen, also nicht flächendeckend.
+- Streu-Elemente nicht einzeln aus vier Richtungen.
+- Papier und Nacht nur an den sechs Stellen.
+- Gelände nur in Ausschnitten neu gerechnet (`teil`), nicht die ganze Karte. `gebirge.bin` liegt nicht im Repo, beim Zusammenführen einmal ganz rechnen.
+
+## R3.6 Offen
+
+- Der Erebor ist von Osten und Westen schmal. Tiefer machen hieße, Haustor und Thal mit zu verschieben.
+- Motive am Fels zeigen aus jeder Richtung ihre Vorderseite. Von Norden steht ein Tor deshalb vor dem falschen Hang.
+- Khand und Umbar haben am Bergfuß grelle grüne Säume.
+- Das Tor von Utumno steht recht frei im Schnee, die Felsen dahinter sind niedrig.

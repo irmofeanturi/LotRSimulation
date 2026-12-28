@@ -333,7 +333,16 @@ function landGrid(style) {
     rows.forEach(([tones, v], n) => data.set([...mix(tones), v * 255].map((c) => Math.max(0, Math.min(255, Math.round(c)))), n * GW * GH * 4 + o));
     data.set([l.relief / 3, l.ember, l.facet, l.grain / 2].map((c) => Math.max(0, Math.min(255, Math.round(c * 255)))), 5 * GW * GH * 4 + o);
   }
+  for (const n of [0, 1, 2, 3, 4, 6]) soften(data, n * GW * GH * 4);
   return data;
+}
+
+/** Farben laufen über Gebirgsgrenzen weich ineinander. landAt() mischt nur Zahlen, die Farben springen dort. */
+function soften(data, from) {
+  const src = new Float32Array(GW * GH * 3), tmp = new Float32Array(src.length), K = [1, 4, 6, 4, 1];
+  for (let i = 0; i < GW * GH; i++) for (let c = 0; c < 3; c++) src[i * 3 + c] = data[from + i * 4 + c];
+  for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++) for (let c = 0; c < 3; c++, o++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * src[(j * GW + Math.max(0, Math.min(GW - 1, i + k))) * 3 + c]; tmp[o] = v / 16; }
+  for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++, o++) for (let c = 0; c < 3; c++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * tmp[(Math.max(0, Math.min(GH - 1, j + k)) * GW + i) * 3 + c]; data[from + o * 4 + c] = Math.round(v / 16); }
 }
 
 /** Kacheln des Höhenmodells, dazu die Stücke des Gitters mit Bergen, von Nord nach Süd: Hinteres zuerst. */

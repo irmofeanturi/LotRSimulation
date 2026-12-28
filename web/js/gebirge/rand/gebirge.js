@@ -11,19 +11,19 @@ export const RANGES = [
   { name: "Emyn Muil", shapes: [[4075, 1590, 95, 130]], style: { form: "cuesta", slim: 1.14, tall: 0.7 },
     land: { rough: 1.0, facet: 1, grain: 0.7, snow: 1, meadow: 0.1, forest: 0.05, strata: 0.75, relief: 0.78, rock: ["ROCK_M", "STONE_L", 0.35], shade: ["ROCK_M", "STONE", 0.45], scree: ["ROCK_M", "HILL_M", 0.45] } },
   { name: "Berge des Düsterwalds", shapes: [[4180, 1060, 190, 75]], style: { form: "wooded", slim: 1.16, tall: 0.84, tones: "grim" },
-    land: { rough: 0.8, facet: 0.3, snow: 1, meadow: 0.5, forest: 1, rock: ["ROCK_D", "STONE", 0.45], shade: ["MORD_M", "ROCK_D", 0.5], wood: ["MIRK_M", "MIRK_D", 0.4], grass: ["MIRK_M", "HILL_D", 0.4], relief: 0.8 } },
+    land: { rough: 0.65, facet: 0.55, strata: 0.5, snow: 1, meadow: 0.5, forest: 1, rock: ["ROCK_D", "STONE", 0.45], shade: ["MORD_M", "ROCK_D", 0.5], wood: ["MIRK_M", "MIRK_D", 0.4], grass: ["MIRK_M", "HILL_D", 0.4], relief: 0.8 } },
   // Ein einzelner Berg über der Ebene, Schnee bis in den Frühling
   { name: "Erebor", shapes: [[4335, 868, 62, 48]], style: { form: "lone", slim: 1, tall: 1 },
     land: { rough: 0.95, facet: 0.75, grain: 1.2, snow: 0.97, meadow: 0.16, forest: 0.12, strata: 0.25, relief: 0.9, grass: ["HILL_D", "HILL_M", 0.4], rock: ["ROCK_M", "ROCK_L", 0.55], scree: ["ROCK_M", "HILL_L", 0.5] } },
   // Einsame Höhen am Binnenmeer, auf Tolkiens Karte nur mit wenigen Strichen
   { name: "Berge am Meer von Rhûn", shapes: [[4700, 1400, 150, 170], [4870, 1235, 85, 45], [4930, 1510, 55, 80], [5030, 1320, 50, 80], [5090, 1420, 70, 40]], style: { form: "old", slim: 1.1, tall: 0.8 },
-    land: { rough: 0.85, facet: 0.4, grain: 1.3, snow: 0.97, meadow: 0.36, forest: 0.5, strata: 0.3, relief: 0.85 } },
+    land: { rough: 0.85, facet: 0.4, grain: 1.3, snow: 1, meadow: 0.36, forest: 0.5, strata: 0.3, relief: 0.85 } },
   { name: "Orocarni", shapes: [[5350, 640, 330, 240], [5680, 960, 250, 240], [6080, 1270, 330, 260], [6480, 1720, 290, 360], [6370, 2280, 240, 260]], style: { form: "wall", slim: 1.16, tall: 0.96 },
-    land: { rough: 1.15, facet: 0.9, grain: 1.3, snow: 0.86, meadow: 0.08, forest: 0.12, strata: 0.65, relief: 1.1, rock: ["STONE", "ROOF_R", 0.4], shade: ["STONE", "ROOF_RD", 0.62], scree: ["STONE", "BARK_L", 0.45] } },
+    land: { rough: 1.15, facet: 0.9, grain: 1.3, snow: 0.62, meadow: 0.08, forest: 0.12, strata: 0.65, relief: 1.1, rock: ["STONE", "ROOF_R", 0.4], shade: ["STONE", "ROOF_RD", 0.62], scree: ["STONE", "BARK_L", 0.45] } },
   { name: "Berge von Khand", shapes: [[5380, 2300, 230, 290], [5520, 2680, 260, 170]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 1.05, facet: 0.8, grain: 1.1, snow: 0.9, meadow: 0.14, forest: 0.06, strata: 0.5, rock: ["STONE", "ROOF_RD", 0.22], shade: ["STONE", "ASH", 0.75], scree: ["SAND_D", "STONE", 0.4] } },
+    land: { rough: 1.05, facet: 0.8, grain: 1.1, snow: 1, meadow: 0.14, forest: 0.06, strata: 0.5, rock: ["STONE", "ROOF_RD", 0.22], shade: ["STONE", "ASH", 0.75], scree: ["SAND_D", "STONE", 0.4] } },
   { name: "Berge von Ostharad", shapes: [[5900, 2850, 330, 220], [6270, 3220, 300, 430]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 1.1, facet: 0.6, grain: 1.1, snow: 0.86, meadow: 0.3, forest: 0.7, wood: ["JUNG_M", "PINE_M", 0.5], strata: 0.3 } },
+    land: { rough: 1.1, facet: 0.6, grain: 1.1, snow: 0.6, meadow: 0.3, forest: 0.7, wood: ["JUNG_M", "PINE_M", 0.5], strata: 0.3 } },
   // Zerschnittene Tafelberge um den großen See der Wüste
   { name: "Tafelland von Harad", shapes: [[5180, 3150, 420, 350]], style: { form: "wall", slim: 1.16, tall: 0.8 },
     land: { rough: 0.9, facet: 1, grain: 1.5, snow: 1, meadow: 0.06, forest: 0.05, strata: 1, relief: 0.95, rock: ["SAND", "ROCK_L", 0.4], shade: ["SAND_D", "ROCK_M", 0.5], scree: ["SAND", "SAND_D", 0.35] } },
@@ -31,14 +31,14 @@ export const RANGES = [
     land: { rough: 1, facet: 0.7, grain: 0.9, snow: 0.99, meadow: 0.26, forest: 0.3, strata: 0.55, rock: ["STONE_L", "BARK_L", 0.3], shade: ["STONE", "ASH", 0.45], scree: ["SAND_D", "HILL_M", 0.4] } },
   // Nach den Karten des Ambarkanta: im Südosten die Gelben, im Südwesten die Grauen Berge
   { name: "Gelbe Berge", shapes: [[5200, 4100, 850, 220], [5880, 4290, 280, 230], [5200, 4550, 700, 380]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 1, facet: 0.5, grain: 1, snow: 0.8, meadow: 0.34, forest: 1, wood: ["LEAF_D", "HILL_D", 0.35], grass: ["HILL_D", "HILL_M", 0.45], strata: 0.4, rock: ["SAND", "ROCK_L", 0.55], shade: ["SAND_D", "ROCK_M", 0.45] } },
+    land: { rough: 1, facet: 0.5, grain: 1, snow: 0.64, meadow: 0.34, forest: 1, wood: ["LEAF_D", "HILL_D", 0.35], grass: ["HILL_D", "HILL_M", 0.45], strata: 0.4, rock: ["SAND", "ROCK_L", 0.55], shade: ["SAND_D", "ROCK_M", 0.45] } },
   { name: "Graue Berge des Südens", shapes: [[4250, 4330, 230, 250], [3880, 4780, 280, 230], [3300, 5160, 520, 260]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 1.15, facet: 0.8, grain: 0.9, snow: 0.72, meadow: 0.24, forest: 0.7, strata: 0.2, rock: ["STONE", "ROCK_L", 0.4], shade: ["ROCK_D", "STONE", 0.3] } },
+    land: { rough: 1.15, facet: 0.8, grain: 0.9, snow: 0.58, meadow: 0.24, forest: 0.7, strata: 0.2, rock: ["STONE", "ROCK_L", 0.4], shade: ["ROCK_D", "STONE", 0.3] } },
   // Westrand: eine helle, steile Mauer hinter dem Großen Meer
   { name: "Berge am Westrand", shapes: [[210, 2150, 330, 330], [310, 3000, 200, 720], [170, 4300, 260, 640], [200, 5300, 180, 420]], style: { form: "chalk", slim: 1, tall: 1.1 },
-    land: { rough: 1.2, facet: 1, grain: 0.8, snow: 0.62, meadow: 0.2, forest: 0.5, strata: 0.1, relief: 1.2, rock: ["ROCK_L", "WHITE", 0.4], shade: ["ROCK_M", "STONE", 0.4] } },
+    land: { rough: 1.2, facet: 1, grain: 0.8, snow: 0.52, meadow: 0.2, forest: 0.5, strata: 0.1, relief: 1.2, rock: ["ROCK_L", "WHITE", 0.4], shade: ["ROCK_M", "STONE", 0.4] } },
   { name: "Berge des Fernen Ostens", shapes: [[7060, 2620, 380, 560]], style: { form: "wall", slim: 1.16, tall: 0.92 },
-    land: { rough: 0.95, facet: 0.35, grain: 1.2, snow: 0.8, meadow: 0.3, forest: 0.6, strata: 0.35, rock: ["ROCK_M", "STONE", 0.5] } },
+    land: { rough: 0.95, facet: 0.35, grain: 1.2, snow: 0.62, meadow: 0.3, forest: 0.6, strata: 0.35, rock: ["ROCK_M", "STONE", 0.5] } },
   // Kahler Frostfels, der aus dem Eis ragt
   { name: "Berge der Nordöde", shapes: [[4820, 260, 380, 270], [3250, 20, 200, 90], [3150, 560, 380, 60], [300, 250, 480, 400]], style: { form: "horn", tall: 1.04 },
     land: { rough: 1.1, facet: 0.8, grain: 0.8, snow: 0.3, meadow: 0, forest: 0, strata: 0.15, rock: ["ROCK_M", "STONE", 0.5], shade: ["ROCK_D", "MORD_M", 0.25], scree: ["SNOW_S", "ROCK_L", 0.3] } },
@@ -52,17 +52,17 @@ export const ZONES = [
   { shapes: [[4104, 1600, 20, 62]], land: { meadow: 0, forest: 0, rough: 1.3, shade: ["ROCK_M", "ROCK_D", 0.4], relief: 0.9 } },       // Ostabbruch zu den Totensümpfen
   { shapes: [[4335, 836, 54, 16]], land: { meadow: 0.02, forest: 0, shade: ["ROCK_D", "MORD_M", 0.5], scree: ["ASH", "HILL_M", 0.45] } }, // Nordhang des Erebor, Smaugs Einöde
   { shapes: [[4336, 890, 34, 14]], land: { meadow: 0.3, forest: 0.3 } },                                                               // Vorhöhen über Thal, wieder grün
-  { shapes: [[4295, 1040, 48, 42]], land: { rough: 1.15, facet: 0.65, meadow: 0.36, rock: ["ROCK_D", "STONE", 0.3], shade: ["MORD_M", "ROCK_D", 0.3], relief: 1.05 } },  // Düsterwald: der höhere Ostteil, nackter schwarzer Fels
+  { shapes: [[4295, 1040, 48, 42]], land: { rough: 0.8, facet: 0.7, meadow: 0.36, rock: ["ROCK_D", "STONE", 0.3], shade: ["MORD_M", "ROCK_D", 0.3], relief: 1.05 } },  // Düsterwald: der höhere Ostteil, nackter schwarzer Fels
   { shapes: [[4785, 1480, 42, 90]], land: { rough: 1.15, facet: 0.8, meadow: 0.2, forest: 0.25, relief: 1 } },                           // Rhûn: Steilküste über dem Meer
   // Orocarni: von Eisgrau im Norden in kleinen Schritten zum Rot, damit nirgends eine Kante steht. Die Töne sind in allen Gegenden gleich
-  { shapes: [[5330, 640, 330, 300]], land: { snow: 0.66, rock: ["STONE", "ROOF_R", 0.3], shade: ["STONE", "ROOF_RD", 0.55] } },
-  { shapes: [[5270, 590, 270, 260]], land: { snow: 0.6, rock: ["STONE", "ROOF_R", 0.2], shade: ["STONE", "ROOF_RD", 0.48] } },
-  { shapes: [[5210, 540, 230, 220]], land: { snow: 0.54, meadow: 0.02, forest: 0.05, rock: ["STONE", "ROOF_R", 0.11], shade: ["STONE", "ASH", 0.75], scree: ["SNOW_S", "ROCK_M", 0.45] } },
-  { shapes: [[5140, 470, 200, 190]], land: { snow: 0.48, rock: ["STONE", "ASH", 0.12], shade: ["STONE", "ASH", 0.8] } },
+  { shapes: [[5330, 640, 330, 300]], land: { snow: 0.56, rock: ["STONE", "ROOF_R", 0.3], shade: ["STONE", "ROOF_RD", 0.55] } },
+  { shapes: [[5270, 590, 270, 260]], land: { snow: 0.51, rock: ["STONE", "ROOF_R", 0.2], shade: ["STONE", "ROOF_RD", 0.48] } },
+  { shapes: [[5210, 540, 230, 220]], land: { snow: 0.47, meadow: 0.02, forest: 0.05, rock: ["STONE", "ROOF_R", 0.11], shade: ["STONE", "ASH", 0.75], scree: ["SNOW_S", "ROCK_M", 0.45] } },
+  { shapes: [[5140, 470, 200, 190]], land: { snow: 0.43, rock: ["STONE", "ASH", 0.12], shade: ["STONE", "ASH", 0.8] } },
   { shapes: [[6000, 1210, 250, 150]], land: { strata: 0.9, rock: ["STONE", "ROOF_R", 0.47], forest: 0.3, meadow: 0.14 } },               // rote Wände mit Terrassen und Föhren
-  { shapes: [[6420, 2180, 260, 290]], land: { snow: 0.9, meadow: 0.05, forest: 0.03, rock: ["STONE", "ROOF_R", 0.33], shade: ["STONE", "ROOF_RD", 0.56] } },
-  { shapes: [[6370, 2280, 200, 200]], land: { snow: 0.95, meadow: 0.03, forest: 0, facet: 1, rock: ["STONE", "ROOF_R", 0.26], shade: ["STONE", "ROOF_RD", 0.5], scree: ["SAND_D", "STONE", 0.35] } },   // dürrer Süden
-  { shapes: [[5160, 4080, 220, 110]], land: { snow: 0.68, rough: 1.2, facet: 0.7 } },                                                  // Dach des Südens
+  { shapes: [[6420, 2180, 260, 290]], land: { snow: 1, meadow: 0.05, forest: 0.03, rock: ["STONE", "ROOF_R", 0.33], shade: ["STONE", "ROOF_RD", 0.56] } },
+  { shapes: [[6370, 2280, 200, 200]], land: { snow: 1, meadow: 0.03, forest: 0, facet: 1, rock: ["STONE", "ROOF_R", 0.26], shade: ["STONE", "ROOF_RD", 0.5], scree: ["SAND_D", "STONE", 0.35] } },   // dürrer Süden
+  { shapes: [[5160, 4080, 220, 110]], land: { snow: 0.54, rough: 1.2, facet: 0.7 } },                                                  // Dach des Südens
   { shapes: [[4860, 3040, 180, 130]], land: { rock: ["SAND", "ROCK_L", 0.25], strata: 1, facet: 1 } },                                 // Tafelberge im Westen des Sees
 ];
 
@@ -83,8 +83,10 @@ export const TERRAIN = [
   { kind: "ruecken", at: [5421, 4064], h: 15 }, // Nebelfall
   { kind: "ruecken", at: [5874, 1247], h: 14 }, // Zwergenhalle
   // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
-  { kind: "gestalt", at: [4075, 1590], r: [120, 160], form: "pult", max: 9, neig: 0.8 },
-  { kind: "gestalt", at: [4180, 1060], r: [230, 100], form: "alt", breit: 1.3 },
+  // Emyn Muil: lange Klippenzüge. tief nahe 1, sonst werden daraus im Blick nach Osten schmale Zacken
+  { kind: "gestalt", at: [4075, 1600], r: [150, 190], form: "pult", max: 9, neig: 0.6, breit: 1.75, tief: 1.05, sattel: 0.85, platt: 0.72, stufe: 2.6, zack: 0.05, rippen: 2, dicht: 0.62, klein: 1, zwilling: 0.1 },
+  // Düsterwald: zusammenhängende Waldrücken mit Schultern und Seitengraten statt einzelner Kegel
+  { kind: "gestalt", at: [4180, 1060], r: [230, 100], form: "alp", max: 13, breit: 1.75, tief: 0.85, e: 0.9, rund: 0.25, rippen: 3, zack: 0.1, bieg: 0.75, hang: 1.0, zwilling: 0.75, sattel: 0.8, dicht: 0.8 },
   { kind: "gestalt", at: [4335, 868], r: [85, 75], form: "horn", max: 5, klein: 0.1, tief: 0.62 },
   { kind: "gestalt", at: [4850, 1400], r: [420, 300], form: "alt" },
   { kind: "gestalt", at: [5900, 1300], r: [1000, 1300], form: "wand" },
@@ -136,6 +138,7 @@ export const TERRAIN = [
   { kind: "grat", w: 3, pts: [[4352, 880, 8], [4361, 880, 5], [4368, 885, 1]] },
   { kind: "tal", w: 4, pts: [[4337, 882, 7], [4338, 890, 9], [4341, 900, 8]] },
   { kind: "frei", at: [4341, 903], r: [12, 8] },
+  { kind: "frei", at: [5280, 4183], r: [30, 15] },   // Talweitung, sonst stünden die Mûmakil auf den Gipfeln der Gelben Berge
 
   // Emyn Muil: zwei Ketten, zwischen ihnen der Anduin und Nen Hithoel. Im Osten steil und zerrissen, dort noch einmal
   // geteilt: vorn der niedrige Uferkamm, hinten die hohe Wand über den Sümpfen, dazwischen ein leeres Hochtal

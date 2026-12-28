@@ -6,7 +6,7 @@
  */
 
 import { TONE as T, chaikin, fx, lerp } from "../../hires_art.js";
-import { line, oval, shape } from "../../hires_kit.js";
+import { either, line, oval, shape } from "../../hires_kit.js";
 import { gableHouse } from "../../hires_solids.js";
 import { tube } from "./wesen.js";
 
@@ -136,6 +136,15 @@ export function plume(p, x, y, s, tone = T.SMOKE) {
 }
 /** Angespitzte Pfähle entlang einer Linie, schief und ungleich. */
 export function palisade(p, pts, h, tone = T.BARK, step = 0.62) {
+  either(p, () => palisadeArt(p, pts, h, tone, step), () => { // gedreht steht jeder Pfahl für sich, sonst kippt der Ring als Ganzes
+    let k = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, (by - ay) * 2.2) / step));
+      for (let j = 0; j < n; j++) { const x = lerp(ax, bx, j / n), y = lerp(ay, by, j / n), g = h * (0.95 + 0.18 * Math.sin(++k * 2.7)), t = 0.24 * Math.sin(k * 1.9); p.card(x, y, () => { shape(p, 0, j % 3 ? tone : T.ROCK_D, [[x - 0.28, y], [x - 0.24 + t, y - g * 0.8], [x + t * 1.2, y - g], [x + 0.24 + t, y - g * 0.8], [x + 0.28, y]], 0.12); line(p, 2, T.BARK_D, [[x - 0.34, y - h * 0.45], [x + 0.34, y - h * 0.45]], 0.16); }); }
+    }
+  });
+}
+function palisadeArt(p, pts, h, tone, step) {
   p.group();
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / step));

@@ -3,7 +3,6 @@
  * Führt zusammen, was die eigenen Dateien daneben (nah_*.js) beitragen. Felder: ../README.md, Abschnitt „nah.js“.
  */
 
-import { insTal } from "./doerfer.js";
 import { kuestendorf } from "./nah_doerfer.js";
 import * as N from "./nah_neu.js";
 import * as D from "./nah_drei.js";
@@ -232,4 +231,4 @@ export { SCATTER } from "./nah_streu.js";
 import { PLACES, REDRAW as REDRAW1 } from "./nah_orte.js"; // Verfeinerungen und Größen, dort erklärt
 export { PLACES };
 export const REDRAW = { ...REDRAW1, ...REDRAW2, ...REDRAW3 };
-export const SMALL = { village_harad: insTal(kuestendorf, 0.7) }; // nur die Orte um Umbar, die übrigen wie bisher
+export const SMALL = { village_harad: kuestendorf }; // nur die Orte um Umbar, die übrigen wie bisher

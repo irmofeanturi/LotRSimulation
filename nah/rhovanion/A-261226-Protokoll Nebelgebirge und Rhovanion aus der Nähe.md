@@ -10,6 +10,7 @@ Während der Arbeit führen, nicht am Ende.
 | Claude Opus 5.6 (Claude Code) | 27.12.2026 | 27.12.2026, 10:15 | Runde 2, alles |
 | Claude Opus 5.6 (Claude Code) | 27.12.2026, 10:30 | 27.12.2026, 11:00 | Runde 3, alles |
 | Claude Opus 5.6 (Claude Code) | 27.12.2026, 13:35 | 27.12.2026, 14:00 | Runde 2 (Gebirge), alles |
+| Claude Opus 5.6 (Claude Code) | 28.12.2026, 13:55 | 28.12.2026, 15:00 | Durchsicht Runde 3, alles |
 
 ## Befunde aus Schritt A
 
@@ -281,3 +282,34 @@ Säumer auf dem Weg zum Hohen Pass 3873/1078, Heu im Bergtal 3857/919, Biberdamm
 - Adlerhorst 3846/986 (nebelgebirge): eigener Felsblock, heller als der Hang.
 - Bäche ohne Talschluss am Ostrand: 3873/864, 3912/983, 3911/997, 3717/1056, 3851/1126. Vorschlag: kurzer Einschnitt bis zum Bachanfang.
 - Westtor 3628/1296: Felswand im Gelände hinter dem Tor.
+
+## Durchsicht Runde 3 (28.12.2026)
+
+### Behoben
+
+- Feuerdrache 4470/716: Maßstab 1,1 auf 0,6, flacher gezeichnet, gedeckte Brauntöne, weiße Knochen gestrichen. Er bleibt beim Drehen ein Stück.
+- Kaltdrache 4292/703: Der Drache bleibt gedreht ganz, das Tor ist nur von vorn zu sehen.
+- Felsen der Dürren Heide: Farbe kommt aus `regions.json`. „Erebor und Thal“ bekam zwei kleine Umrisse, 4447/730 ist jetzt braun statt blau. 4525/746 ist weniger grell, aber noch rötlich.
+- Thranduils Hallen: Bäume und Hügel sind ein Stück, vorher schwebten die Bäume gedreht über dem Hang.
+- Tore im Fels (Erebor, verborgene Tür, Passhöhle, Kellertor, Grauer Stollen, Knöpfe): waren gedreht graue oder orange Klötze, jetzt nur von vorn zu sehen.
+- 33 Motive zerfielen beim Drehen oder standen hochkant. Sie bleiben jetzt beisammen (`nah_raum.js`), sehen dafür immer zum Betrachter.
+
+### Abgelehnt
+
+- Blaugraue Felsen 4452/650 und 4492/649: liegen auf hellem, kühlem Boden, der Ton passt dort.
+- Fuß von Thal, Blick nach Südosten: steht richtig. Von Norden verdeckt der Erebor einen Teil der Stadt.
+
+### Ursachen im Gemeinsamen
+
+- Namen im gedrehten Blick: `web/js/overlay_fx.js:2228` nutzt den Kasten aus `web/js/hires_places.js:58`, der nur von Süden gemessen ist. „Thranduils Hallen“ steht dadurch zu weit unter dem Hügel, „Thal“ auf dem Erebor.
+- Farbtafel: `web/js/regions.js:13` erlaubt 252 Zeilen, genau so viele sind belegt. Jede neue Gegend verdrängt Übergänge am Ende der Liste (Harad, Khand).
+
+### Geprüft
+
+- Alle eigenen Funde und Orte im Prüfbogen aus vier Richtungen. Auf der Karte 3× und 8× aus vier Richtungen an ausgewählten Mitten, 16× an den geänderten Motiven, Papier und Nacht an acht Ausschnitten.
+- `tests/karte_fest.py`: 0 Fehler. Schaukasten: Fehler 0, 8 Hinweise.
+
+### Offen
+
+- Nicht das ganze Gebiet lückenlos bei 8× und 16×. Die Sichtbarkeitsprüfung im Schaukasten lief nicht zu Ende. `tools/pruefen.py` lief nicht.
+- `tools/pakete.py pruefen` meldet 172 fremde Dateien, weil es mit einem älteren Stand vergleicht. In diesem Schritt wurde nur `areas/rhovanion/` und dieses Protokoll geändert.

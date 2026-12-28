@@ -5,7 +5,7 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { line, oval, rect, shape, smoke } from "../../hires_kit.js";
-import { PLACES as OLD } from "./places.js";
+import { PLACES as OLD, deeper } from "./places.js";
 import { blossoms, folk, simbelmyne, steed, stump, sub } from "./figures.js";
 import { arrow, barrel, basket, bedroll, boulder, coil, crate, ferns, fire, grass, r, rail, rod, sack, shadow, shield, spears, stoneBlock, worn } from "./nah_bausteine.js";
 import { filtered } from "./nah_korrekturen.js";
@@ -65,7 +65,7 @@ function osgiliath(p) {
 /** Dol Amroth: Schwäne am Kai, blaue Banner, Netze, Kisten und Taue, eine Wache am Seeturm. */
 function dolAmroth(p) {
   OLD.landmark_dol_amroth.draw(p);
-  p.on(9, () => { for (const x of [-10.4, -6, 1.4, 10.6]) hanging(p, x, x < -3 ? -8.8 + (x + 13) * -0.2 : -10 + x * 0.12, 0.95, 2.1, T.ROOF_BD, "swan"); }, 2.2);
+  deeper(p, 0.5, () => p.on(9.2, () => { for (const x of [-10.4, -6, 1.4, 10.6]) hanging(p, x, x < -3 ? -8.8 + (x + 13) * -0.2 : -10 + x * 0.12, 0.95, 2.1, T.ROOF_BD, "swan"); }, 2.2));
   for (const [x, y, s, k] of [[1, 9.4, 1, 1], [3.4, 10.4, 1, 0.9], [-0.8, 11.2, -1, 0.95]]) { // Schwäne auf dem Wasser
     const q = sub(p, x, y, k * 0.62, s).group(); q.add(0, T.WATER_L, oval(0, 0.1, 1.7, 0.24, 14)); shape(q, 1, T.WHITE, chaikin([[-1.4, -0.7], [-0.6, -0.95], [0.5, -0.8], [0.95, -0.3], [0.4, 0.05], [-0.8, 0.05]], 1), 0.09); const n = chaikin([[0.7, -0.4], [1.2, -0.9], [0.8, -1.6], [1.15, -2], [1.45, -1.8]], 2, false); line(q, 3, T.INK, n, 0.38, 0.28); line(q, 4, T.WHITE, n, 0.25, 0.17); q.add(5, T.LAVA_H, [[1.4, -1.9], [1.85, -1.65], [1.4, -1.68]]); line(q, 3, T.WHITE_D, chaikin([[-1.1, -0.6], [-0.3, -0.7], [0.3, -0.4]], 1, false), 0.12, 0.04);
   }
@@ -77,10 +77,10 @@ function dolAmroth(p) {
 /** Helms Klamm: Fackeln am Höhleneingang, Posten und Schilde auf dem Klammwall, Vorräte im Hof. */
 function helmsDeep(p) {
   OLD.landmark_helms_deep.draw(p);
-  for (const x of [3.1, 7.3]) { p.group(); p.add(0, T.GLOW, oval(x, -6.4, 1.3, 1.2, 14), SOFT); line(p, 1, T.BARK_D, [[x, -4.8], [x, -6.2]], 0.16); p.add(2, T.LAVA, [[x - 0.22, -6.1], [x, -7.1], [x + 0.24, -6.1]]); p.add(3, T.LAVA_H, [[x - 0.1, -6.1], [x, -6.7], [x + 0.12, -6.1]]); }
-  p.group(); for (const [x, y] of [[4.4, -7.4], [5.9, -8.1], [6.3, -6.6], [4.8, -6], [5.4, -7]]) { p.add(0, T.WHITE, [[x, y - 0.22], [x + 0.08, y], [x, y + 0.2], [x - 0.08, y]]); } // Kristalle fangen das Licht
-  for (const [x, c] of [[-0.8, T.LEAF_D], [2.6, T.BARK], [5.6, T.LEAF_D], [9.4, T.LEAF_M], [12.4, T.BARK]]) { p.group(); p.add(0, c, [[x - 0.32, -4.7], [x - 0.24, -5.6], [x + 0.24, -5.6], [x + 0.32, -4.7]]); p.add(1, T.STONE_L, oval(x, -5.85, 0.22, 0.28, 9)); line(p, 0, T.INK, [[x + 0.45, -4.7], [x + 0.5, -7.1]], 0.1); }
-  for (const x of [1, 4.2, 11]) shield(p, x, -3, 0.46, x > 5 ? T.ROOF_RD : T.LEAF_D, { mark: "ross" });
+  p.panel(5.2, 1.1, () => { for (const x of [3.1, 7.3]) { p.group(); p.add(0, T.GLOW, oval(x, -6.4, 1.3, 1.2, 14), SOFT); line(p, 1, T.BARK_D, [[x, -4.8], [x, -6.2]], 0.16); p.add(2, T.LAVA, [[x - 0.22, -6.1], [x, -7.1], [x + 0.24, -6.1]]); p.add(3, T.LAVA_H, [[x - 0.1, -6.1], [x, -6.7], [x + 0.12, -6.1]]); }
+  p.group(); for (const [x, y] of [[4.4, -7.4], [5.9, -8.1], [6.3, -6.6], [4.8, -6], [5.4, -7]]) { p.add(0, T.WHITE, [[x, y - 0.22], [x + 0.08, y], [x, y + 0.2], [x - 0.08, y]]); } }, { front: true, z: 0, d: 1, near: 0.1 }); // Kristalle fangen das Licht
+  p.on(6, () => { for (const [x, c] of [[-0.8, T.LEAF_D], [2.6, T.BARK], [5.6, T.LEAF_D], [9.4, T.LEAF_M], [12.4, T.BARK]]) { p.group(); p.add(0, c, [[x - 0.32, -4.7], [x - 0.24, -5.6], [x + 0.24, -5.6], [x + 0.32, -4.7]]); p.add(1, T.STONE_L, oval(x, -5.85, 0.22, 0.28, 9)); line(p, 0, T.INK, [[x + 0.45, -4.7], [x + 0.5, -7.1]], 0.1); } }, 0.5);
+  p.panel(6, 1.5, () => { for (const x of [1, 4.2, 11]) shield(p, x, -3, 0.46, x > 5 ? T.ROOF_RD : T.LEAF_D, { mark: "ross" }); }, { front: true, z: 0, d: 1.5, near: 0.6 });
   spears(p, -1.2, 3.4, 0.55, 4); barrel(p, 1, 3.6, 0.6); barrel(p, 2, 3.8, 0.55); sack(p, 3, 3.9, 0.55); crate(p, 10.6, 3.4, 0.6); folk(p, -3.6, 5.8, 0.52, T.LEAF_D, { spear: 4.8, helm: T.STONE_L }); steed(p, 12.8, 4.8, 0.55, -1, T.BARK, { graze: true });
 }
 
@@ -109,10 +109,10 @@ function erech(p) {
 /** Dunharg: Gesichter an den Púkel-Männern, Lasttiere auf den Kehren, Rauch und Pferde auf dem Firienfeld. */
 function dunharrow(p) {
   filtered(p, OLD.Dunharrow.draw, (t) => (t === T.GRASS ? { tone: T.HILL_D } : undefined));
-  p.group(); const road = chaikin([[-11, 4], [11, 2.2], [-9, -0.2], [9, -2.4], [-6, -4.4], [5, -6.2], [0, -7.6]], 2, false); line(p, 0, T.ROCK_D, road.map(([x, y]) => [x, y + 0.22]), 1.15, 0.6); line(p, 1, T.SAND_D, road, 0.9, 0.45); // die Kehren, in den Fels gehauen
+  p.panel(0, 1.2, () => { p.group(); const road = chaikin([[-11, 4], [11, 2.2], [-9, -0.2], [9, -2.4], [-6, -4.4], [5, -6.2], [0, -7.6]], 2, false); line(p, 0, T.ROCK_D, road.map(([x, y]) => [x, y + 0.22]), 1.15, 0.6); line(p, 1, T.SAND_D, road, 0.9, 0.45); // die Kehren, in den Fels gehauen
   for (const [x, y] of [[11.6, 2], [-9.8, -0.6], [9.8, -3], [-6.8, -5]]) { p.group(); line(p, 0, T.INK, [[x - 0.28, y - 1.95], [x - 0.06, y - 1.9]], 0.11); line(p, 0, T.INK, [[x + 0.08, y - 1.9], [x + 0.3, y - 1.95]], 0.11); line(p, 0, T.INK, chaikin([[x - 0.55, y - 1], [x, y - 0.65], [x + 0.55, y - 1]], 1, false), 0.12); p.add(1, T.MOSS, blob(x - 0.4, y - 0.15, 0.35, 0.2, 8, p.rng, 0.3)); }
-  for (const [x, y, s] of [[-2.6, 0.9, -1], [2.6, -1.4, 1], [6.6, 2.5, -1]]) { steed(p, x, y, 0.62, s, T.BARK, {}); sack(p, x - s * 0.2, y - 1.75, 0.5); folk(p, x + s * 2.4, y + 0.1, 0.62, T.LEAF_D, { hood: T.THATCH }); }
-  smoke(p, -5, -9.6, 0.4); smoke(p, 6.4, -9.4, 0.4); for (const [x, s] of [[-10, 1], [10.8, -1]]) steed(p, x, -8.2, 0.5, s, T.STONE_L, { graze: true }); grass(p, 0, -7.4, 10, 0.4, 30, 0.5, [T.MOSS, T.LEAF_D, T.GRASS]);
+  for (const [x, y, s] of [[-2.6, 0.9, -1], [2.6, -1.4, 1], [6.6, 2.5, -1]]) { steed(p, x, y, 0.62, s, T.BARK, {}); sack(p, x - s * 0.2, y - 1.75, 0.5); folk(p, x + s * 2.4, y + 0.1, 0.62, T.LEAF_D, { hood: T.THATCH }); } }, { front: true, near: 0.7, d: 1.2, z: 0 });
+  p.on(7.4, () => { smoke(p, -5, -9.6, 0.4); smoke(p, 6.4, -9.4, 0.4); for (const [x, s] of [[-10, 1], [10.8, -1]]) steed(p, x, -8.2, 0.5, s, T.STONE_L, { graze: true }); p.south(() => grass(p, 0, -7.4, 10, 0.4, 30, 0.5, [T.MOSS, T.LEAF_D, T.GRASS])); });
 }
 
 /** Aldburg: Rossköpfe an den Giebeln, Ziehbrunnen, Webrahmen vor der Halle, Heu und Fohlen. */

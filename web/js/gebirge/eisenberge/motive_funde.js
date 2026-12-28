@@ -59,7 +59,7 @@ function kornwagen(p) {
 
 /** Pferch der Kampfwidder unter einem Felsdach. */
 function widder(p) {
-  p.group(); p.add(0, T.INK, chaikin([[-5.6, -1.2], [-4.6, -2.7], [-1.4, -3.4], [1.8, -2.8], [4.6, -3], [5.6, -1.2]], 1), DURCH);
+  p.south(() => { p.group(); p.add(0, T.INK, chaikin([[-5.6, -1.2], [-4.6, -2.7], [-1.4, -3.4], [1.8, -2.8], [4.6, -3], [5.6, -1.2]], 1), DURCH); }); // Schatten des Felsdachs, nur von vorn zu sehen
   boden(p, 0, 0.2, 7.4, 1.9);
   ziege(p, -3.4, -0.5, 1.75, 1, { widder: true, fell: T.STONE_L }); ziege(p, 1.4, -0.9, 1.7, -1, { widder: true, fell: T.WHITE_D }); ziege(p, 3.9, 0.5, 1.9, 1, { widder: true, fell: T.STONE, frisst: true }); ziege(p, -0.9, 0.9, 1.95, -1, { widder: true, fell: T.WHITE_D });
   p.group(); for (let i = 0; i < 8; i++) { const x = -7 + i * 2, y = 2 - Math.abs(i - 3.5) * 0.25; line(p, 1, T.BARK_D, [[x, y], [x + 0.08, y - 1.4]], 0.28, 0.22); if (i < 7) for (const k of [0.45, 1.05]) line(p, 0, T.BARK, [[x, y - k], [x + 2, 2 - Math.abs(i - 2.5) * 0.25 - k]], 0.2); }
@@ -87,7 +87,6 @@ function bergsee(p) {
   p.add(2, T.WATER, ufer); p.add(3, T.INK, ufer.map(([a, b]) => [a * 0.9, b * 0.82 - 0.12]), TIEF);
   p.add(4, T.INK, chaikin([[-5, -1.3], [-1.8, -2.2], [0.8, -1.9], [2.4, -2.3], [5, -1.2], [2.4, -0.7], [0.2, -1.1], [-2.4, -0.5]], 1), TIEF); // Spiegelung der Wände
   for (let i = 0; i < 6; i++) { const x = -2.8 + p.rng() * 5.6, y = -0.3 + p.rng() * 1.2; line(p, 5, T.WATER_L, [[x - 0.7, y], [x, y - 0.05], [x + 0.7, y]], 0.08, 0.03, DURCH); }
-  line(p, 2, T.WATER, chaikin([[2.4, 1.2], [3.6, 1.9], [5, 2], [6.2, 2.7]], 2, false), 0.9, 0.5); // Abfluss zum Bach
   for (const [x, y, w] of [[-5.8, 1, 1.3], [-4.9, 1.7, 0.8], [5.6, 0.7, 1.3], [1.8, 2, 0.8], [2, 0.3, 0.6], [-3.6, -1.7, 0.9], [3.4, -2, 0.9]]) { p.group(); stein(p, 0, x, y, w, w * 0.62); }
   ziege(p, -1, 2.8, 1.7, -1, { frisst: true, fell: T.STONE_L });
 }
@@ -130,10 +129,10 @@ export const FUNDE = [
   { id: id("koehler"), x: 4668, y: 818, stage: 3, scale: 0.6, up: 13, down: 3, half: 12, clear: true,
     name_de: "Köhlerplatz", name_en: "Charcoal Burners", text_de: "Die Öfen brauchen Kohle. Im Bergwald des Nordhangs schwelt ein Meiler, ringsum stehen nur noch Stümpfe.",
     text_en: "The furnaces need charcoal. In the wood on the northern slope a kiln smoulders among the stumps.", canon: "frei", source: "Frei ergänzt: Holzkohle für die Schmelzöfen", draw: koehler },
-  { id: id("bergsee"), x: 4829, y: 946, stage: 2, scale: 0.72, up: 3.4, down: 3.4, half: 7.6, clear: true,
+  { id: id("bergsee"), x: 4832, y: 945, stage: 2, scale: 0.72, up: 3.4, down: 3.4, half: 7.6, clear: true,
     name_de: "Eisenauge", name_en: "Iron Tarn", text_de: "Ein stiller See in einer Mulde des Hochkamms, mit rostrotem Rand. Ziegen kommen am Abend zum Trinken.",
     text_en: "A still tarn in a hollow of the high ridge, rimmed with rust. Goats come to drink at evening.", canon: "frei", source: "Frei ergänzt: Bergsee, passend zum Eisen der Berge", draw: bergsee },
-  { id: id("barren"), x: 4731, y: 928, stage: 6, scale: 0.55, up: 2.6, down: 0.6, half: 3.8, clear: true,
+  { id: id("barren"), x: 4693, y: 939, stage: 6, scale: 0.55, up: 2.6, down: 0.6, half: 3.8, clear: true,
     name_de: "Gestempelte Barren", name_en: "Stamped Ingots", text_de: "Roheisen, gewogen und gezeichnet, wartet auf die Träger. Der Winkel ist die Marke der Hütte.",
     text_en: "Raw iron, weighed and marked, waits for the bearers. The chevron is the furnace's stamp.", canon: "frei", source: "Frei ergänzt: Handel mit Eisen", draw: barren },
   { id: id("gepaeck"), x: 4467, y: 911, stage: 6, scale: 0.6, up: 3.2, down: 0.6, half: 2.6, clear: true,

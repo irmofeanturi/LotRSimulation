@@ -83,7 +83,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -465,8 +465,12 @@ def einbetten(h, betten, fest, gebirge):
         nah[jj, ii], wert[jj, ii] = d, za
     a = np.clip((nah - 1.6) / (NAH - 1.6), 0, 1)
     a = a * a * (3 - 2 * a)
+    nahe = (nah < 90).astype(np.float32)  # zwischen zwei Stufen des Bachs geht der Hang weich über, sonst endet er mit gerader Kante
+    glatt = weich(wert * nahe, 5) / np.maximum(weich(nahe, 5), 1e-3)
+    g = np.clip((nah - 2) / 4, 0, 1)
+    hang_ = wert * (1 - g) + glatt * g
     b = np.clip((nah - 4) / (R - 4), 0, 1)
-    ufer = np.maximum(h, (wert + 0.1 * np.minimum(nah, 4)) * (1 - b * b * (3 - 2 * b)))  # kein Bach läuft auf einem Damm, das Land läuft sanft aus
+    ufer = np.maximum(h, (hang_ + 0.1 * np.minimum(nah, 4)) * (1 - b * b * (3 - 2 * b)))  # kein Bach läuft auf einem Damm, das Land läuft sanft aus
     return np.where(nah < 90, wert * (1 - a) + ufer * a, h).astype(np.float32), np.where(nah < 1.7, wert, 0).astype(np.float32)
 
 

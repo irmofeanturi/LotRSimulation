@@ -327,7 +327,9 @@ const BED_DY = [45]; // Sandboden liegt unter allen Dünen der Nachbarschaft
 /** Diese Sorten darf ein Bereich in seinem Gebiet selbst zeichnen, siehe areas/README.md. */
 export const OWN_KINDS = SMALL.map(([k]) => k).filter((k) => /^(village|ruin|barrow|orc_camp|angmar_spire|elven_spire|detail_standing)/.test(k));
 /** Liegt als Ganzes am Boden und dreht sich genau mit der Karte. */
-const LEVEL = /^(field_patch|vineyard|dune|mordor_crack|mordor_pit|ice_floe)/;
+const LEVEL = /^(field_patch|vineyard|dune|ice_floe)/;
+/** Schräg gesehene Löcher im Boden: Was liegt, zeichnet hires_mordor.js mit p.flat, Kegel und Kran stehen. */
+const SUNK = /^mordor_(crack|pit)/;
 const spec = (sprite) => SMALL.find(([k]) => sprite.startsWith(k));
 
 export const isSmallSprite = (sprite) => Boolean(spec(sprite));
@@ -338,7 +340,7 @@ export function buildSmall(o, out) {
   let seed = hashXY(o.x, o.y, 0x51ed27); // Bits durchmischen, sonst ähneln sich Nachbarn
   seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d);
   seed = (seed ^ (seed >>> 13)) >>> 0;
-  const flat = LEVEL.test(o.sprite), paint = () => { const q = new Pen(seed); if (q.stage) q.stage.plan = /^(village|ruin|barrow|orc|angmar|elven|detail_standing)/.test(o.sprite) || draw === marsh || draw === marshFallen ? PLAN : 1; draw(q, seed % 97, o); bed = q.bed; return q; };
+  const flat = LEVEL.test(o.sprite), paint = () => { const q = new Pen(seed); if (q.stage) q.stage.plan = /^(village|ruin|barrow|orc|angmar|elven|detail_standing)/.test(o.sprite) || draw === marsh || draw === marshFallen || SUNK.test(o.sprite) ? PLAN : 1; draw(q, seed % 97, o); bed = q.bed; return q; };
   let bed = false;
   const items = flat ? lying(() => around(paint)) : around(paint);
   const under = draw === marsh || draw === marshFallen ? MARSH_LAYERS : bed ? BED_DY : [];

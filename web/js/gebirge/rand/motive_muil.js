@@ -1,10 +1,11 @@
 /** Emyn Muil, Erebor und Düsterwald: Motive an der Handlung. Zeichnungen, Lage und Texte stehen in motive.js. */
 import { TONE as T, blob, lerp } from "../../hires_art.js";
 import { line, oval, shape, waterfall } from "../../hires_kit.js";
-import { BLACK, GREY, SOFT, THIN, WARM, curve, feuer, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, steine, vogel, hang, schutt, wand } from "./motive_kit.js";
+import { BLACK, ganz, GREY, SOFT, THIN, WARM, curve, feuer, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, steine, vogel, hang, schutt, wand } from "./motive_kit.js";
 
 /** Gollum klettert kopfüber die Wand hinab, die Finger in den Rissen. */
-export function gollum(p) {
+export const gollum = ganz(gollumArt);
+function gollumArt(p) {
   p.group(); // Risse im Hang, in denen er sich hält
   for (const c of [[[-6, -16], [-5, -11], [-6, -6], [-4.4, -1]], [[1.4, -18], [0.4, -12], [2.2, -6], [1.2, -1]], [[5.6, -15], [4.8, -9], [6, -4]]]) line(p, 0, hang(p).d, c, 0.6, 0.14);
   const at = place(-1.2, -9.4, 1.12, 1, 0.16), skin = T.STONE_L, dark = T.STONE;
@@ -70,11 +71,13 @@ export function tragstelle(p) {
   p.group(); // Mauer der Könige
   for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) { const x = 0.4 + i * 2.7 + (r % 2) * 1.2, y = -4.6 - r * 1.7; if (r === 2 && i % 2) continue; shape(p, r, (i + r) % 3 ? T.STONE : T.STONE_L, [[x, y], [x + 0.1, y - 1.6], [x + 2.4, y - 1.7], [x + 2.5, y]], 0.16); }
   p.group(); p.add(0, T.MOSS, blob(7, -8.4, 2.4, 0.6, 10, p.rng, 0.3)); p.add(0, T.MOSS, blob(2, -5, 1.6, 0.5, 10, p.rng, 0.3));
+  p.card(0, 0, () => { // Träger und Boot gehören zusammen
   mensch(p, -7, 0, 0.95, 1, { pose: "walk", coat: T.HILL_D, dark: T.LEAF_D, cloak: T.STONE, hair: T.BARK_D });
   mensch(p, 6, -1.6, 0.95, 1, { pose: "walk", coat: T.ROOF_RD, cloak: T.STONE, hair: T.BARK });
   p.group(); // Boot kieloben auf den Schultern
   shape(p, 0, T.STONE_L, smooth([[-14.4, -7.8], [-11, -9.8], [-3, -11.8], [6, -12.8], [12, -12.4], [15.4, -10.8], [10, -9.8], [0, -8.4], [-9, -7.4]], 2), 0.24);
   p.add(2, T.STONE, smooth([[-14, -7.8], [-6, -8.8], [4, -10], [15, -10.8], [10, -9.8], [0, -8.4], [-9, -7.4]], 1)); for (const d of [0.9, 1.9]) line(p, 3, T.HATCH, curve([[-11, -8.6 - d * 0.5], [0, -9.6 - d], [12, -10.8 - d * 0.6]]), 0.2, 0.1);
+  });
   steine(p, -12, 2, 4, 5, 0.9); halme(p, 10, 0.8, 6, 1.2, 10, 1.7);
 }
 
@@ -93,7 +96,8 @@ export function orks(p) {
 }
 
 /** Der Ostwall fällt nach Rohan ab, hoch darüber kreist ein Adler. */
-export function adler(p) {
+export const adler = ganz(adlerArt);
+function adlerArt(p) {
   shade(p, 4, 0, 7, 1); // sein Schatten zieht über den Hang
   vogel(p, 0.5, -24, 10.5, 1, T.BARK_L, T.BARK);
   p.group(); const at = place(0.5, -24, 10.5); // Handschwingen, heller Kopf, gelber Schnabel
@@ -118,7 +122,8 @@ export function birken(p) {
 }
 
 /** Frodo und Sam kauern unter einem Überhang, die grauen Mäntel um sich gezogen. */
-export function ueberhang(p) {
+export const ueberhang = ganz(ueberhangArt);
+function ueberhangArt(p) {
   p.group(); p.add(0, T.MORD_D, smooth([[-10, 0.6], [-9.6, -8], [-5, -12.4], [6, -12], [10.6, -6], [10.4, 0.6]], 1)); // Höhlung
   p.add(1, T.MORD_M, smooth([[-9, 0.6], [-7.6, -5], [0, -8], [8, -5], [9.6, 0.6]], 1), THIN);
   mensch(p, -3.4, 0.6, 0.92, 1, { pose: "sit", coat: T.BARK_L, cloak: T.STONE, hood: T.STONE, legs: T.BARK });
@@ -131,7 +136,8 @@ export function ueberhang(p) {
 }
 
 /** Thorins Lager am Westhang: Seil und Winde ziehen Vorräte auf ein Felsband. */
-export function lager(p) {
+export const lager = ganz(lagerArt);
+function lagerArt(p) {
   p.group(); p.add(0, hang(p, WARM).d, smooth([[-1.8, -15], [7.6, -14.8], [6, -11.4], [1, -12.4]], 1), SOFT); shape(p, 1, hang(p, WARM).l, [[-1.6, -15.2], [-1, -16.4], [6.4, -16.8], [6.8, -14.6], [2, -13.6]], 0.2); // Felsband
   mensch(p, 2.6, -16.4, 0.62, -1, { pose: "bow", coat: T.ROOF_BD, dark: T.TOWER_M, hood: T.ROOF_B, beard: T.WHITE_D, stout: 1.45 });
   p.group(); line(p, 0, T.THATCH_D, [[0.8, -18.4], [-1.3, -16.2], [-1.6, -7.8]], 0.3, 0.26); shape(p, 1, T.THATCH, smooth([[-3.4, -4], [-3.2, -7], [-1.6, -7.9], [0.1, -7], [0.3, -4], [-1.6, -3.4]], 1), 0.18); line(p, 3, T.THATCH_D, [[-3.4, -5.6], [0.2, -5.6]], 0.3); // Ballen am Seil
@@ -146,18 +152,21 @@ export function dainzug(p) {
   ground(p, 0, 0.6, 22, 2.8, T.EARTH);
   for (let i = 0; i < 6; i++) {
     const x = 17 - i * 6.8, y = i % 2 ? 1 : -0.8, beard = [T.ROOF_R, T.BARK, T.GOLD_D, T.BARK_D, T.STONE_L, T.ROOF_RD][i];
+    p.card(x, y, () => {
     p.group(); shape(p, 0, T.BARK, smooth([[x + 0.9, y - 3.2], [x + 0.8, y - 7], [x + 2.6, y - 7.8], [x + 3.9, y - 6.4], [x + 3.8, y - 3.4]], 1), 0.16); // Rückenlast
     const { hand } = mensch(p, x, y, 0.78, -1, { pose: "walk", coat: T.STONE, dark: T.TOWER_M, legs: T.TOWER_M, helm: T.STONE_L, beard, stout: 1.6 });
     p.group();
     if (i % 3 === 0) { line(p, 0, T.BARK, [[hand[0] + 0.4, y - 0.6], [hand[0] - 0.4, y - 13]], 0.36); shape(p, 1, T.ROOF_BD, [[hand[0] - 0.4, y - 13], [hand[0] + 5, y - 12.6], [hand[0] + 4.4, y - 10.6], [hand[0] + 5, y - 9], [hand[0] - 0.3, y - 9.4]], 0.14); p.add(3, T.STONE_L, [[hand[0] + 1.4, y - 10.2], [hand[0] + 2.2, y - 12], [hand[0] + 3, y - 10.2]]); }
     else { line(p, 0, T.BARK, [[hand[0] - 0.6, y - 3], [hand[0] + 2.2, y - 11.4]], 0.4); shape(p, 1, T.STONE, [[hand[0] - 0.6, y - 11.8], [hand[0] + 2.4, y - 12.4], [hand[0] + 5, y - 10.6], [hand[0] + 2.2, y - 10.9], [hand[0] + 0.2, y - 10.6]], 0.16); } // Haue
     if (i % 2) { shape(p, 2, T.TOWER_M, oval(x + 0.6, y - 3.8, 1.6, 1.8, 14), 0.18); p.add(4, T.STONE_L, oval(x + 0.6, y - 3.8, 0.5, 0.55, 9)); }
+    });
   }
   steine(p, 0, 2.8, 19, 7, 0.7); halme(p, 0, 2.4, 20, 0.8, 14, 1.2, T.HILL_D);
 }
 
 /** Der verzauberte Fluss tritt schwarz aus dem Berg. */
-export function quelle(p) {
+export const quelle = ganz(quelleArt);
+function quelleArt(p) {
   schutt(p, 0, 0.6, 13, 6, BLACK);
   p.group(); p.add(0, T.INK, smooth([[-3.6, -3], [-3, -11], [-0.4, -14.6], [2.6, -11.6], [3.4, -3]], 1)); for (const q of [[[-3.6, -2], [-5, -7], [-3.6, -12], [-0.6, -15.6], [-0.4, -14], [-2.8, -11], [-3.4, -6]], [[3.2, -2], [3.6, -8], [2.6, -12], [-0.2, -15.4], [1.4, -16], [4.8, -11], [5, -5]]]) p.add(2, q[1][0] < 0 ? hang(p, BLACK).hi : hang(p, BLACK).d, smooth(q, 1), SOFT); p.add(1, T.MORD_D, smooth([[-2.8, -3], [-2.2, -10.4], [-0.2, -13.4], [2, -10.8], [2.6, -3]], 1)); // Spalt
   p.group(); shape(p, 0, T.TOWER_D, smooth([[-2.6, -4], [2.4, -4], [3, -1.4], [6.4, 0.2], [9.6, 2.6], [-8.8, 2.8], [-6, 0], [-3, -1.4]], 2), 0.2);
@@ -170,7 +179,8 @@ export function quelle(p) {
 }
 
 /** Orophers verlassene Halle: Säulen wie Bäume in den Hang gehauen, überwachsen. */
-export function halle(p) {
+export const halle = ganz(halleArt);
+function halleArt(p) {
   p.group(); shape(p, 0, T.MORD_D, smooth([[-9.4, 0.6], [-9.2, -8.4], [-6, -13.4], [0, -15.8], [6, -13.4], [9.2, -8.4], [9.4, 0.6]], 1), 0.3);
   p.add(2, T.MORD_M, [[-4, 0.6], [-3.6, -6.4], [0, -9.4], [3.6, -6.4], [4, 0.6]], THIN);
   for (const [x, broken] of [[-9.4, 0], [-3.7, 0], [3.7, 1], [9.4, 0]]) { // Baumsäulen, die sich oben verzweigen
@@ -185,7 +195,8 @@ export function halle(p) {
 }
 
 /** Schlucht voller Netze, darin ein eingesponnener Hirsch und wartende Beine. */
-export function netze(p) {
+export const netze = ganz(netzeArt);
+function netzeArt(p) {
   p.group(); p.add(0, T.MORD_D, smooth([[-8, 1], [-7.6, -10], [-3, -16], [4, -16], [8, -10], [8, 1]], 2), SOFT); // Schatten der Schlucht
   stamm(p, [[-10, 1, 2.6], [-9.2, -5, 1.9], [-10.4, -12, 1.4], [-8.8, -20, 0.5]], [[[-9.6, -9, 1.1], [-14, -12.4, 0.7], [-16, -13, 0.2]], [[-10, -13, 0.9], [-5, -17, 0.5], [-2, -17.6, 0.2]]], T.BARK_D, T.MORD_D);
   stamm(p, [[10.6, 1, 2.4], [9.8, -5, 1.8], [11, -13, 1.2], [9.8, -20.6, 0.4]], [[[10.4, -9, 1], [14, -12, 0.6], [16, -14.6, 0.2]], [[10.8, -14, 0.8], [6, -17.4, 0.5], [3, -17.8, 0.2]]], T.BARK_D, T.MORD_D);

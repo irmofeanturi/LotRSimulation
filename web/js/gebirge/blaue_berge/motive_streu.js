@@ -7,7 +7,6 @@ import { HALB, HAUCH, bloecke, windkiefer } from "./motive_teile.js";
 const NORD = [[2625, 800, 40, 130], [2632, 955, 42, 80]], SUED = [[2690, 1210, 40, 80], [2735, 1310, 45, 35]], WEST = [[2585, 850, 30, 170], [2605, 1030, 36, 26]], SUEDWEST = [[2645, 1275, 36, 50], [2700, 1130, 26, 26]];
 
 function schuttzunge(p) { // Steinschlag, bergab breiter und gröber
-  p.group(); p.add(0, T.STONE, chaikin([[-1, -4.6], [0.4, -4.4], [2.8, 0.2], [0.4, 1], [-2.6, 0.4]], 1), HAUCH);
   bloecke(p, -0.4, -2.6, 0.9, 1.6, 5, 0.4); bloecke(p, 0.2, 0, 2.8, 0.8, 8, 0.75);
 }
 function rippe(p) { // gebrochene Felsbank in der Farbe des Hangs, nur die Oberkante schaut heraus
@@ -21,7 +20,7 @@ function rippe(p) { // gebrochene Felsbank in der Farbe des Hangs, nur die Oberk
   }
 }
 function heide(p) { // flache Polster, verblüht an den Rändern
-  p.group(); p.add(0, T.MOSS, chaikin(blob(0, 0.1, 3, 0.8, 12, p.rng, 0.3), 1), HAUCH);
+  p.flat(() => { p.group(); p.add(0, T.MOSS, chaikin(blob(0, 0.1, 3, 0.8, 12, p.rng, 0.3), 1), HAUCH); }); p.group();
   for (let i = 0; i < 6; i++) {
     const x = -2.5 + p.rng() * 5, y = -0.3 + p.rng() * 0.9, w = 0.5 + p.rng() * 0.6;
     p.add(1, i % 3 ? T.HILL_D : T.LEAF_D, blob(x, y, w, w * 0.42, 9, p.rng, 0.3), HALB);
@@ -29,7 +28,7 @@ function heide(p) { // flache Polster, verblüht an den Rändern
   }
 }
 function wollgras(p) { // Moor im Kar
-  p.group(); p.add(0, T.WATER, chaikin(blob(0, 0.2, 2, 0.5, 10, p.rng, 0.2), 1), fx({ feather: 0.35, a: 0.7 }));
+  p.flat(() => { p.group(); p.add(0, T.WATER, chaikin(blob(0, 0.2, 2, 0.5, 10, p.rng, 0.2), 1), fx({ feather: 0.35, a: 0.7 })); }); p.group();
   for (let i = 0; i < 9; i++) { const x = -2.2 + p.rng() * 4.4, y = 0.1 + p.rng() * 0.6, h = 1.1 + p.rng() * 0.9; line(p, 1, T.HILL_D, [[x, y], [x + 0.25, y - h]], 0.13, 0.05); if (i % 2) p.add(2, T.WHITE, oval(x + 0.32, y - h - 0.05, 0.22, 0.17, 7)); }
 }
 function geroell(p) { // Kiesbank am Bach: vom Wasser gerundet und nach Größe sortiert, ein Büschel Gras dahinter

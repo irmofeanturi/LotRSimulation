@@ -21,8 +21,8 @@ function gandalfsMark(p) {
 
 /** Königskraut im Dickicht: lange Blätter um einen Strunk, eines gebrochen, daneben der Stiefelabdruck. */
 function athelas(p) {
-  ground(p, 0, 0.1, 3.8, 0.8, T.LEAF_D); foliage(p, 0, [[-2.6, -1, 1.3, 1.1], [2.9, -0.9, 1.1, 1]], [T.LEAF_D, T.PINE_D, T.LEAF_M, T.PINE_D], p.rng);
-  for (const [x, y, k] of [[-0.6, 0.1, 1], [1.1, 0.35, 0.8]]) { p.group(); for (const [a, h] of [[-1.5, 0.7], [-1, 1.5], [-0.5, 2.1], [-0.05, 2.4], [0.45, 2.2], [0.95, 1.6], [1.5, 0.8]]) { const tx = x + a * k, ty = y - h * k, mx = x + a * 0.45 * k, my = y - h * 0.62 * k; shape(p, 0, a > 0.2 ? T.LEAF_D : T.LEAF_M, chaikin([[x, y], [mx - 0.24 * k, my], [tx, ty], [mx + 0.24 * k, my + 0.08]], 1), 0.07); line(p, 2, T.LEAF_L, [[x, y - 0.1], [mx, my], [tx, ty]], 0.06, 0.02, THIN); } line(p, 3, T.LEAF_Y, [[x, y], [x + 0.1, y - 2.2 * k]], 0.08, 0.05); for (let i = 0; i < 6; i++) p.add(4, T.WHITE, oval(x + 0.1 + Math.cos(i) * 0.2, y - 2.3 * k + Math.sin(i * 1.6) * 0.2, 0.09, 0.08, 6)); }
+  p.flat(() => ground(p, 0, 0.1, 3.8, 0.8, T.LEAF_D)); for (const q of [[-2.6, -1, 1.3, 1.1], [2.9, -0.9, 1.1, 1]]) p.card(q[0], 0.1, () => foliage(p, 0, [q], [T.LEAF_D, T.PINE_D, T.LEAF_M, T.PINE_D], p.rng));
+  for (const [x, y, k] of [[-0.6, 0.1, 1], [1.1, 0.35, 0.8]]) p.card(x, y, () => { p.group(); for (const [a, h] of [[-1.5, 0.7], [-1, 1.5], [-0.5, 2.1], [-0.05, 2.4], [0.45, 2.2], [0.95, 1.6], [1.5, 0.8]]) { const tx = x + a * k, ty = y - h * k, mx = x + a * 0.45 * k, my = y - h * 0.62 * k; shape(p, 0, a > 0.2 ? T.LEAF_D : T.LEAF_M, chaikin([[x, y], [mx - 0.24 * k, my], [tx, ty], [mx + 0.24 * k, my + 0.08]], 1), 0.07); line(p, 2, T.LEAF_L, [[x, y - 0.1], [mx, my], [tx, ty]], 0.06, 0.02, THIN); } line(p, 3, T.LEAF_Y, [[x, y], [x + 0.1, y - 2.2 * k]], 0.08, 0.05); for (let i = 0; i < 6; i++) p.add(4, T.WHITE, oval(x + 0.1 + Math.cos(i) * 0.2, y - 2.3 * k + Math.sin(i * 1.6) * 0.2, 0.09, 0.08, 6)); });
   p.group(); shape(p, 0, T.LEAF_L, chaikin([[2.1, 0.8], [2.8, 0.5], [3.6, 0.6], [2.8, 0.86]], 1), 0.05); blades(p, -3.6, 3.6, 0.8, 18, 0.8);
 }
 

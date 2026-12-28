@@ -31,12 +31,25 @@ export const ZONES = [
   { shapes: [[4308, 1815, 56, 48]], land: { rock: ["MORD_M", "ASH", 0.4], shade: ["MORD_D", "MORD_M", 0.7], scree: ["MORD_D", "MORD_M", 0.7], vein: ["LAVA", "BARK_D", 0.72], veins: 0.14, ember: 0.22, facet: 1.00, rough: 0.65, grain: 0.95, strata: 0.3, relief: 0.36 } },
   // 6 Aschengebirge im Osten: ausgewaschen und heller, an der Nordseite dürres Gras der Steppe
   { shapes: [[4840, 1715, 170, 62]], land: { rock: ["ASH", "STONE", 0.45], shade: ["MORD_M", "ASH", 0.7], scree: ["ASH", "STONE", 0.45], grass: ["STONE", "SAND_D", 0.4], meadow: 0.08, strata: 0.45, facet: 0.60, relief: 0.51 } },
+  // Dorthin wird der Fels in kleinen Schritten heller
+  { shapes: [[4603, 1725, 14, 90]], land: { rock: ["ASH", "MORD_M", 0.24], shade: ["MORD_M", "MORD_D", 0.3], scree: ["ASH", "STONE", 0.23] } },
+  { shapes: [[4629, 1725, 14, 90]], land: { rock: ["ASH", "MORD_M", 0.12], shade: ["MORD_M", "MORD_D", 0.12], scree: ["ASH", "STONE", 0.27] } },
+  { shapes: [[4655, 1725, 14, 90]], land: { rock: ["ASH", "STONE", 0.04], shade: ["MORD_M", "ASH", 0.1], scree: ["ASH", "STONE", 0.31] } },
+  { shapes: [[4681, 1725, 14, 90]], land: { rock: ["ASH", "STONE", 0.16], shade: ["MORD_M", "ASH", 0.28], scree: ["ASH", "STONE", 0.35] } },
+  { shapes: [[4707, 1725, 14, 90]], land: { rock: ["ASH", "STONE", 0.28], shade: ["MORD_M", "ASH", 0.45], scree: ["ASH", "STONE", 0.39] } },
+  { shapes: [[4733, 1725, 14, 90]], land: { rock: ["ASH", "STONE", 0.37], shade: ["MORD_M", "ASH", 0.6], scree: ["ASH", "STONE", 0.43] } },
   // 7 Südketten um Nurn: dunkles Schiefergrau, trockene Hänge in stumpfem Oliv
   { shapes: [[4500, 2215, 190, 62]], land: { rock: ["ASH", "STONE", 0.3], shade: ["MORD_M", "ASH", 0.6], scree: ["ASH", "SAND_D", 0.4], grass: ["ASH", "HILL_D", 0.32], meadow: 0.14, strata: 0.4, facet: 0.95, relief: 0.56 } },
-  // Übergang von Schiefer zu Sandstein
-  { shapes: [[4708, 2196, 46, 62]], land: { rock: ["STONE", "BARK", 0.25], shade: ["MORD_M", "BARK", 0.25], scree: ["ASH", "SAND_D", 0.35], grass: ["ASH", "SAND_D", 0.35], meadow: 0.05 } },
   // 8 Ende gegen Khand: Sandstein in Bänken, die Farbe der Wüste kriecht herauf
   { shapes: [[4808, 2130, 84, 104], [4905, 2035, 125, 100]], land: { rock: ["STONE", "SAND_D", 0.26], shade: ["MORD_M", "BARK", 0.35], scree: ["STONE", "SAND_D", 0.2], strata: 0.32, facet: 0.80, rough: 0.61, grain: 0.95, meadow: 0, relief: 0.56 } },
+  // Vom Schiefer zum Sandstein in kleinen Schritten. Farben mischen sich zwischen Zonen nicht (index.js), eine einzige Grenze stünde als Kante im Fels
+  { shapes: [[4603, 2185, 14, 110]], land: { rock: ["ASH", "STONE", 0.45], shade: ["MORD_M", "ASH", 0.58], scree: ["ASH", "SAND_D", 0.42], grass: ["ASH", "HILL_D", 0.28], meadow: 0.12 } },
+  { shapes: [[4629, 2185, 14, 110]], land: { rock: ["ASH", "STONE", 0.62], shade: ["MORD_M", "ASH", 0.52], scree: ["ASH", "SAND_D", 0.46], grass: ["ASH", "SAND_D", 0.36], meadow: 0.102 } },
+  { shapes: [[4655, 2185, 14, 110]], land: { rock: ["ASH", "STONE", 0.8], shade: ["MORD_M", "ASH", 0.45], scree: ["ASH", "SAND_D", 0.5], grass: ["ASH", "SAND_D", 0.42], meadow: 0.084 } },
+  { shapes: [[4681, 2185, 14, 110]], land: { rock: ["ASH", "STONE", 0.95], shade: ["MORD_M", "BARK", 0.2], scree: ["STONE", "SAND_D", 0.08], grass: ["ASH", "SAND_D", 0.48], meadow: 0.066 } },
+  { shapes: [[4707, 2185, 14, 110]], land: { rock: ["STONE", "SAND_D", 0.07], shade: ["MORD_M", "BARK", 0.25], scree: ["STONE", "SAND_D", 0.12], grass: ["STONE", "SAND_D", 0.1], meadow: 0.048 } },
+  { shapes: [[4733, 2185, 14, 110]], land: { rock: ["STONE", "SAND_D", 0.14], shade: ["MORD_M", "BARK", 0.28], scree: ["STONE", "SAND_D", 0.15], grass: ["STONE", "SAND_D", 0.14], meadow: 0.03 } },
+  { shapes: [[4759, 2185, 14, 110]], land: { rock: ["STONE", "SAND_D", 0.2], shade: ["MORD_M", "BARK", 0.32], scree: ["STONE", "SAND_D", 0.18], grass: ["STONE", "SAND_D", 0.18], meadow: 0.012 } },
 ];
 
 /** Berge mit eigenem Namen. Der Schicksalsberg bleibt als Zeichnung stehen, sein Fuß ist Gelände (TERRAIN). */
@@ -53,10 +66,24 @@ export const TERRAIN = [
   { kind: "ruecken", at: [4277, 2000], h: 14 }, // Orkstollen
   // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
   { kind: "gestalt", at: [4500, 1720], r: [500, 210], form: "zahn", neig: 0.0, breit: 0.8 },
+  // Kamm des Aschengebirges: breite, ausgebrannte Einzelberge. Schlanke Zähne schließen sich gedreht zu einem Vorhang
+  { kind: "gestalt", at: [4570, 1735], r: [440, 72], form: "eis", neig: 0, breit: 1.2, tief: 0.8, hang: 1.45, zack: 0.24, grate: 5, rippen: 4, sattel: 0.18, klein: 0.5, zwilling: 0.3 },
+  // Hauptgipfel, dazwischen Lücken: So bleibt der Kamm von allen Seiten gegliedert
+  { kind: "spitze", at: [4293, 1735], r: 21, h: 16, e: 1.1 }, { kind: "spitze", at: [4350, 1744], r: 25, h: 20, e: 1.2 }, { kind: "spitze", at: [4428, 1757], r: 26, h: 21, e: 1.1 },
+  { kind: "spitze", at: [4527, 1759], r: 28, h: 23, e: 1.25 }, { kind: "spitze", at: [4605, 1762], r: 25, h: 19, e: 1.05 }, { kind: "spitze", at: [4673, 1743], r: 28, h: 22, e: 1.2 },
+  { kind: "spitze", at: [4740, 1738], r: 20, h: 14, e: 1 }, { kind: "spitze", at: [4824, 1713], r: 21, h: 14, e: 0.95 }, { kind: "spitze", at: [4898, 1695], r: 18, h: 12, e: 0.95 },
   { kind: "gestalt", at: [4235, 1980], r: [130, 430], form: "zahn", grate: 5, zack: 0.3 },
-  { kind: "gestalt", at: [4600, 2180], r: [400, 170], form: "zahn", breit: 0.9, max: 16 },
+  { kind: "gestalt", at: [4600, 2180], r: [400, 170], form: "zahn", breit: 1.0, tief: 0.72, hang: 1.8, zack: 0.3, sattel: 0.24, max: 16 },
+  // Schattengebirge: schroff, aber ebenso in einzelne Berge gegliedert
+  { kind: "gestalt", at: [4228, 1990], r: [70, 290], form: "eis", neig: 0.1, breit: 0.95, tief: 0.8, hang: 1.8, zack: 0.3, grate: 5, rippen: 4, sattel: 0.2, klein: 0.5, zwilling: 0.35 },
+  { kind: "spitze", at: [4215, 1877], r: 15, h: 15, e: 1.3 }, { kind: "spitze", at: [4213, 1932], r: 17, h: 17, e: 1.25 }, { kind: "spitze", at: [4218, 1980], r: 23, h: 21, e: 1.3 },
+  { kind: "spitze", at: [4231, 2028], r: 22, h: 19, e: 1.25 }, { kind: "spitze", at: [4240, 2076], r: 21, h: 18, e: 1.2 }, { kind: "spitze", at: [4247, 2122], r: 22, h: 19, e: 1.25 }, { kind: "spitze", at: [4268, 2168], r: 25, h: 21, e: 1.25 },
   // Die Wälle um Mordor sind höher als in den Kartendaten
   { kind: "hoch", at: [4235, 1980], r: [130, 430], k: 1.35 }, { kind: "hoch", at: [4308, 1808], r: [46, 40], k: 0.55 }, { kind: "hoch", at: [4560, 1690], r: [420, 100], k: 1.3 }, { kind: "hoch", at: [4560, 2200], r: [420, 130], k: 1.3 },
+  // Freier Grund im Graben und in Kankras Schlucht, damit Straße und Netze nicht an einer Wand hängen
+  { kind: "hoch", at: [4243, 1943], r: [8, 18], k: 0.34 }, { kind: "hoch", at: [4212, 1897], r: [9, 8], k: 0.2 },
+  // Tiefe Lücken zwischen den Hauptgipfeln des Aschengebirges
+  { kind: "hoch", at: [4322, 1742], r: [9, 34], k: 0.5 }, { kind: "hoch", at: [4390, 1748], r: [11, 34], k: 0.55 }, { kind: "hoch", at: [4480, 1756], r: [13, 38], k: 0.5 }, { kind: "hoch", at: [4567, 1758], r: [10, 38], k: 0.5 }, { kind: "hoch", at: [4638, 1756], r: [10, 40], k: 0.5 }, { kind: "hoch", at: [4710, 1744], r: [9, 34], k: 0.55 }, { kind: "hoch", at: [4780, 1732], r: [11, 32], k: 0.6 },
   // Eigenart: das Aschengebirge zerrissen und weit gegliedert, sein Osten müde und ausgewaschen
   { kind: "art", at: [4500, 1745], r: [270, 75], steil: 0.95, dicht: 1.3, rau: 2.8 }, { kind: "art", at: [4850, 1710], r: [130, 60], steil: 0.75, dicht: 1.1, rau: 2.2, tal: 1.2 }, { kind: "art", at: [4530, 1850], r: [170, 75], steil: 0.75, dicht: 1.2, rau: 2.6 },
   { kind: "art", at: [4232, 2010], r: [80, 160], steil: 1.1, dicht: 1.25, rau: 2.6 },
@@ -196,8 +223,8 @@ export const TERRAIN = [
   grat(4, [4292, 1730, 5], [4286, 1744, 6], [4274, 1753, 0]),
   grat(5, [4306, 1722, 3], [4328, 1727, 8], [4350, 1738, 11], [4366, 1752, 7], [4372, 1766, 3]),
   grat(4, [4350, 1738, 5], [4342, 1752, 6], [4344, 1764, 0]),
-  grat(6, [4372, 1736, 5], [4396, 1742, 9], [4424, 1754, 11], [4446, 1770, 7], [4456, 1788, 3], [4470, 1796, 0]),
-  grat(5, [4506, 1744, 6], [4486, 1752, 10], [4470, 1762, 8], [4464, 1771, 3], [4478, 1782, 0]),
+  grat(6, [4372, 1736, 5], [4396, 1742, 9], [4424, 1754, 11], [4446, 1770, 6], [4452, 1780, 0]),
+  grat(5, [4506, 1744, 6], [4486, 1752, 10], [4470, 1762, 8], [4464, 1771, 0]),
   grat(6, [4506, 1744, 6], [4526, 1756, 12], [4548, 1764, 8], [4558, 1780, 6], [4552, 1796, 0]),
   grat(4, [4526, 1756, 6], [4516, 1772, 7], [4504, 1784, 0]),
   grat(6, [4552, 1744, 4], [4582, 1746, 8], [4606, 1758, 12], [4622, 1776, 8], [4626, 1794, 5]),

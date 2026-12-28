@@ -1046,6 +1046,14 @@ function nowMs() {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+/** Leuchtfeuer auf dem Schirm: Auf der gedrehten Karte steht es weiter über dem Fuß seines Berges. */
+function beaconSpot(i) {
+  const { lngLat } = prepared.beaconPeaks[i], foot = mapRef.getBearing() && appState.hiresStats?.summits?.[i];
+  if (!foot) return projectLngLat(lngLat);
+  const unit = cssPxPerDataUnit(mapRef.getZoom()), [x, y] = lngLatToData(...lngLat), [fx, fy] = projectLngLat(dataToLngLat(...foot));
+  return [fx + (x - foot[0]) * unit, fy + (y - foot[1]) * unit];
+}
+
 function isLngLatInView(ll, padPx = 90) {
   if (!mapRef || !ll || viewW <= 0 || viewH <= 0) return false;
   const [sx, sy] = projectLngLat(ll);
@@ -1546,7 +1554,7 @@ function drawBeacons(kZoom, style, now) {
     const elapsed = chainElapsed(now);
     const seg = Math.floor(elapsed / step);
     if (seg < peaks.length - 1) {
-      const [x0, y0] = projectLngLat(peaks[seg].lngLat), [x1, y1] = projectLngLat(peaks[seg + 1].lngLat);
+      const [x0, y0] = beaconSpot(seg), [x1, y1] = beaconSpot(seg + 1);
       const head = (elapsed - seg * step) / step;
       ctx.fillStyle = ink.outer;
       for (let k = 0; k < 7; k++) {
@@ -1564,7 +1572,7 @@ function drawBeacons(kZoom, style, now) {
   for (let i = 0; i < peaks.length; i++) {
     const st = beaconStates[i] || 0;
     if (st <= 0.01) continue; // der Holzstoß gehört zur Bergzeichnung
-    const [sx, py] = projectLngLat(peaks[i].lngLat);
+    const [sx, py] = beaconSpot(i);
     if (sx < -60 || sx > viewW + 60 || py < -60 || py > viewH + 60) continue;
     const sy = py + 0.6 * u; // mitten im Holzstoß (buildBeaconPeak)
     const flare = Math.max(0, st - 1), ph = i * 1.93;

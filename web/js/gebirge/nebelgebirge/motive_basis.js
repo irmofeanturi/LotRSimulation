@@ -46,10 +46,13 @@ export function wall(p, x0, x1, top, base, o = {}) {
 
 /** Gumpe am Fuß eines Falls: kleines Becken mit Gischt, aus dem der Bach der Karte weiterläuft. */
 export function pool(p, x, y, r) {
+  p.flat(() => poolArt(p, x, y, r));
+}
+function poolArt(p, x, y, r) {
   p.group();
   p.add(0, rockOf(p)[2], blob(x, y, r * 1.35, r * 0.62, 14, p.rng, 0.14), SOFT);
   p.add(1, T.WATER, blob(x, y, r, r * 0.42, 14, p.rng, 0.08)); p.add(2, T.WATER_L, blob(x - r * 0.1, y - r * 0.05, r * 0.7, r * 0.24, 12, p.rng, 0.1), VEIL);
-  p.add(3, T.FOAM, blob(x, y - r * 0.18, r * 0.5, r * 0.17, 11, p.rng, 0.2), SOFT);
+  p.south(() => p.add(3, T.FOAM, blob(x, y - r * 0.18, r * 0.5, r * 0.17, 11, p.rng, 0.2), SOFT)); // Gischt nur dort, wo auch der Fall zu sehen ist
 }
 
 /** Wasser, das von Stufe zu Stufe fällt. pts: Lauf von oben nach unten, w0 und w1 die Breite. */
@@ -66,6 +69,9 @@ function fallArt(p, pts, w0, w1) {
   for (let i = 0; i < 5; i++) p.add(3, T.FOAM, blob(x + any(p, -0.8, 0.8) * w1, y + any(p, -0.15, 0.2), any(p, 0.15, 0.35) * w1 + 0.1, 0.13, 8, p.rng, 0.15), SOFT);
 }
 
+/** Bild an einer Felswand, die nach Süden schaut: Fall, Stiege, Höhlentor. Wer von der Seite oder von hinten kommt, sieht nur den Berg. */
+export const face = (p, y, f) => p.panel(0, y, f, { front: true });
+
 /** Lose Blöcke, eckig, mit dunkler rechter Seite. */
 export function blocks(p, x, y, rx, ry, n, tones = null, size = 0.5) {
   tones ??= rockOf(p);
@@ -81,6 +87,9 @@ const put = (x, y, k, s) => (pts) => pts.map(([a, b]) => [x + a * k * s, y + b *
 
 /** Gestalt, 10 Einheiten hoch mal k. o: cloak, pose "gehen" | "stehen" | "hocken", spear, staff, pack, hair (Ton) */
 export function folk(p, x, y, k, s, o = {}) {
+  p.card(x, y, () => folkArt(p, x, y, k, s, o));
+}
+function folkArt(p, x, y, k, s, o) {
   const at = put(x, y, k, s), low = o.pose === "hocken" ? 3 : 0, go = o.pose === "gehen" ? 1.1 : 0.35, coat = o.cloak ?? T.BARK;
   p.group();
   p.add(0, T.SHADOW, blob(x + 1.6 * k, y + 0.05, 2.6 * k, 0.5 * k, 9, p.rng, 0.05));
@@ -96,6 +105,9 @@ export function folk(p, x, y, k, s, o = {}) {
 
 /** Packpony, Widerrist 8 Einheiten mal k. load: Ton der Ladung */
 export function pony(p, x, y, k, s, coat = T.BARK, load = null) {
+  p.card(x, y, () => ponyArt(p, x, y, k, s, coat, load));
+}
+function ponyArt(p, x, y, k, s, coat, load) {
   const at = put(x, y, k, s);
   p.group();
   p.add(0, T.SHADOW, blob(x + 1.5 * k, y + 0.05, 6 * k, 0.7 * k, 10, p.rng, 0.05));
@@ -109,6 +121,9 @@ export function pony(p, x, y, k, s, coat = T.BARK, load = null) {
 
 /** Steinbock, Widerrist 7 Einheiten mal k, die Hörner im Bogen nach hinten. */
 export function ibex(p, x, y, k, s, o = {}) {
+  p.card(x, y, () => ibexArt(p, x, y, k, s, o));
+}
+function ibexArt(p, x, y, k, s, o) {
   const at = put(x, y, k, s), graze = o.graze ? 1 : 0, head = graze ? [[3.2, -7], [4.8, -5.6], [6.2, -3], [6.9, -1.6], [6, -1.4], [5, -3], [3.4, -4.6]] : [[2.6, -7.2], [4, -9.6], [4.9, -10.8], [6, -10.5], [7, -9.4], [6.6, -8.9], [5.4, -9], [4.6, -7], [3.6, -4.8]];
   p.group();
   p.add(0, T.SHADOW, blob(x + 1.2 * k, y + 0.03, 4.6 * k, 0.5 * k, 9, p.rng, 0.05));

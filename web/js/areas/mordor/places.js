@@ -9,7 +9,7 @@ import {
 import { HELL, KALK, LEHM, SCHWARZ, awning, block } from "./bau.js";
 import { around, body, facet, gableHouse, lathe, turret, upright, wallRun } from "../../hires_solids.js";
 import { ruts, southron, tube } from "./wesen.js";
-import { haradVillage, insTal, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
+import { haradVillage, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
 
 /** Fels der Hänge ringsum (ranges.js: stoneAt). Benannte Orte bekommen ihn nicht von selbst. */
 const HANG = { l: T.ASH, d: T.MORD_M, hi: T.STONE };
@@ -255,4 +255,4 @@ export const PLACES = {
 };
 
 /** Eigene Fassungen der namenlosen Orte im Bereich, siehe doerfer.js. */
-export const SMALL = { village_harad: insTal(haradVillage, 0.7), village_rhun: insTal(rhunVillage, 0.7), village_nurn: insTal(nurnVillage, 0.74), orc_camp: insTal(orcLager, 0.6) };
+export const SMALL = { village_harad: haradVillage, village_rhun: rhunVillage, village_nurn: nurnVillage, orc_camp: orcLager };

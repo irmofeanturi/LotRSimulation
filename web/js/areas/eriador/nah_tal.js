@@ -176,8 +176,10 @@ export function carnDum(p) {
 }
 /** Gram: drei Orkhöhlen im Hang, davor festgetretene Erde, Knochen und Schädelpfähle. */
 export function mountGram(p) {
+  p.panel(0, 0.9, () => { // Höhlenmünder im Hang: nur von vorn zu sehen
   hollow(p, [[-6.8, 0.6], [-6.5, -1], [-5.8, -1.8], [-5, -1.3], [-4.7, 0.6]]); hollow(p, [[-2, 0.8], [-1.8, -2], [-0.6, -3.6], [1, -3.2], [1.9, -1.4], [2, 0.8]]); hollow(p, [[4.4, 0.3], [4.6, -1.1], [5.3, -1.7], [6.2, -1], [6.4, 0.3]]);
   p.group(); p.add(0, T.GLOW, oval(0.3, -0.6, 1, 0.9, 12), HAZE); for (const x of [-1.6, 1.6]) line(p, 1, T.BARK_D, [[x, 0.9], [x * 0.86, -2.4]], 0.26, 0.2); line(p, 2, T.BARK_D, [[-1.9, -2.3], [1.8, -2.5]], 0.3, 0.24);
+  }, { front: true });
   ground(p, 0.2, 1.5, 6.4, 0.9, T.ASH); scree(p, 0.6, 1.7, 7.4, 2, 34); p.group(); for (const [x, y] of [[-1.6, 1.9], [2.8, 1.8], [3.7, 1.5]]) line(p, 0, T.WHITE_D, [[x - 0.4, y], [x + 0.4, y - 0.12]], 0.12, 0.09);
   p.group(); for (const [x, h] of [[-3.2, 2.6], [3.3, 2.9]]) { line(p, 0, T.BARK_D, [[x, 1.5], [x + 0.16, 1.5 - h]], 0.18, 0.1); p.add(1, T.WHITE_D, oval(x + 0.16, 1.3 - h, 0.24, 0.28, 9)); p.add(2, T.INK, oval(x + 0.08, 1.3 - h, 0.06, 0.08, 6)); } wisp(p, 0.4, -3.4, 4.6); blades(p, -7.6, 7.6, 2.4, 22, 0.7, [T.THATCH_D, T.ASH]);
 }
@@ -186,12 +188,14 @@ export function mountGram(p) {
 /** Tor der Zwergenhallen: glatt behauene Stirn im gewachsenen Hang, davor ein Absatz mit Stufen und der Schutt von damals. */
 export function dwarfGate(p) {
   const m = rockOf(p), f = fx({ foot: { y: 1.5, len: 1.1 } }), front = [[-5, 1.2], [-5.2, -3], [-4.6, -6.4], [-3.2, -8], [-0.6, -8.8], [2.6, -8.4], [4.4, -6.8], [5.2, -3.4], [5, 1.2]];
+  p.panel(0, 1.2, () => { // Nische im Berg: von hinten und von der Seite steht dort der Berg selbst
   p.group(); p.add(0, m.d, offset(chaikin(front, 1), 1.5), fx({ soft: true, a: 0.72 })); p.add(1, m.d, front, fx({ a: 0.55, feather: 0.8, foot: f.foot })); p.add(1, m.l, front.map(([x, y]) => [x * 0.9, y * 0.94]), fx({ a: 0.6, feather: 0.7, foot: f.foot })); p.add(2, m.d, [[2.2, -8.5], [4.4, -6.8], [5.2, -3.4], [5, 1.2], [3.6, 1.2], [3.4, -6]], fx({ a: 0.7, foot: f.foot })); p.add(2, m.hi, [[-5, -3], [-4.4, -6.2], [-3.2, -7.8], [-2.6, -7.4], [-3.6, -5.6], [-4.2, -1.4]], PALE); for (let i = 0; i < 26; i++) { const a = r(p, -2.9, -0.2), k = r(p, 0.86, 1.06), x = Math.cos(a) * 5 * k, y = -1.6 + Math.sin(a) * 6.8 * k; line(p, 3, i % 3 ? T.INK : m.hi, [[x, y], [x + r(p, -0.3, 0.5), y + r(p, 0.7, 1.7)]], 0.12, 0.03, PALE); }
   for (let i = 0; i < 16; i++) { const x = r(p, -4.8, 4.6), y = r(p, -7.4, 0.6); if (Math.abs(x) < 3.6 && y > -7) continue; line(p, 3, T.INK, [[x, y], [x + r(p, -0.3, 0.3), y + r(p, 0.6, 1.5)]], 0.09, 0.03, PALE); } // Meißelspuren am Rand
   p.group(); for (let i = 0; i < 4; i++) { const w = 3.3 - i * 0.5, h = 6.6 - i * 0.68, c = w * 0.34, q = [[-w, 1.2], [-w, -h + c], [-w + c, -h], [w - c, -h], [w, -h + c], [w, 1.2]]; p.add(i * 3, T.INK, offset(q, 0.06)); p.add(i * 3 + 1, [m.l, m.d, T.TOWER_M, T.TOWER_D][i], q); p.add(i * 3 + 2, m.d, [[w - 0.42, 1.2], [w - 0.42, -h + c], [w - c - 0.2, -h + 0.1], [w - c, -h], [w, -h + c], [w, 1.2]], PALE); }
   p.group(); for (const s of [-1, 1]) shape(p, 0, T.BARK_D, [[s * 1.75, 1.2], [s * 1.75, -3.6], [s * 1.1, -4.3], [s * 0.5, -4], [s * 0.6, 1.1]], 0.07); p.add(2, T.GLOW, oval(0, 0, 0.7, 1.4, 12), HAZE); // Flügel stehen einen Spalt offen
   line(p, 2, T.GOLD_D, Array.from({ length: 13 }, (_, i) => [-1.9 + i * 0.32, -6.24 + (i % 2) * 0.3]), 0.09, 0.09, THIN);
   p.group(); for (let i = 0; i < 4; i++) shape(p, i, i % 2 ? m.hi : m.l, [[-2.9 - i * 0.4, 0.9 + i * 0.34], [2.9 + i * 0.4, 0.9 + i * 0.34], [3 + i * 0.4, 1.26 + i * 0.34], [-3 - i * 0.4, 1.26 + i * 0.34]], 0.06);
+  }, { front: true });
   scree(p, -6.4, 0.8, 2.6, 1.8, 13); scree(p, 6.8, 0.6, 2.8, 2, 15); for (const [k, x, y, h] of [["tree_pine_1", -8.8, 1.2, 4.6], ["tree_pine_2", -10.4, 2, 3.6], ["tree_pine_1", 9.6, 1.4, 5]]) tree(p, k, x, y, h); person(p, 3.9, 2.2, 1.9, -1, T.ROOF_BD, { hood: true, legs: T.BARK }); blades(p, -11, -4.4, 2.4, 20, 0.8, GREEN); blades(p, 4.6, 11, 2.4, 20, 0.8, GREEN);
 }
 /** Wasserfall der Blauen Berge: fällt in drei Stufen durch die Kerbe am Talschluss und läuft als Bach weiter. */
@@ -203,8 +207,8 @@ export function blueFall(p) {
 }
 /** Stollen der Zwerge im hohen Norden: Loch im verschneiten Hang, geborstene Zimmerung, eine Spur im Schnee. */
 export function dwarfMine(p) {
-  hollow(p, [[-1.9, 0.9], [-1.8, -1.8], [-1, -2.7], [0.9, -2.7], [1.7, -1.8], [1.8, 0.9]]); const b = (q, w) => { line(p, 4, T.INK, q, w + 0.13, w + 0.1); line(p, 5, T.BARK, q, w, w * 0.9); line(p, 6, T.SNOW_S, q.map(([x, y]) => [x - 0.06, y - w * 0.3]), w * 0.3, w * 0.2, THIN); }; b([[-1.6, 1], [-1.4, -2.2]], 0.34); b([[1.5, 1], [1.4, -2.1]], 0.34); b([[-1.9, -2.2], [1.9, -2.4]], 0.38); b([[-0.7, 1], [0.6, -1.9]], 0.22);
-  p.group(); p.add(0, T.SNOW, chaikin([[-5.2, 1.6], [-3.4, 0.5], [-1.7, 0.6], [-0.4, 1.2], [1.4, 0.8], [3.2, 0.4], [5.4, 1.6], [2, 2.2], [-3, 2.2]], 2), fx({ soft: true, a: 0.95 })); for (const [x, y, w] of [[-3, -1.6, 1], [2.9, -2, 0.9], [0.2, -3.4, 1.5]]) p.add(1, T.SNOW, chaikin([[x - w, y + 0.14], [x - w * 0.4, y - 0.24], [x + w * 0.5, y - 0.2], [x + w, y + 0.12], [x, y + 0.24]], 1), THIN); for (let i = 0; i < 9; i++) p.add(2, T.ROCK_M, oval(0.1 + i * 0.34 + (i % 2) * 0.1, 1 + i * 0.13 + (i % 2) * 0.12, 0.13, 0.07, 7), THIN);
+  p.panel(0, 1, () => { hollow(p, [[-1.9, 0.9], [-1.8, -1.8], [-1, -2.7], [0.9, -2.7], [1.7, -1.8], [1.8, 0.9]]); const b = (q, w) => { line(p, 4, T.INK, q, w + 0.13, w + 0.1); line(p, 5, T.BARK, q, w, w * 0.9); line(p, 6, T.SNOW_S, q.map(([x, y]) => [x - 0.06, y - w * 0.3]), w * 0.3, w * 0.2, THIN); }; b([[-1.6, 1], [-1.4, -2.2]], 0.34); b([[1.5, 1], [1.4, -2.1]], 0.34); b([[-1.9, -2.2], [1.9, -2.4]], 0.38); b([[-0.7, 1], [0.6, -1.9]], 0.22); }, { front: true });
+  p.group(); p.add(0, T.SNOW, chaikin([[-5.2, 1.6], [-3.4, 0.5], [-1.7, 0.6], [-0.4, 1.2], [1.4, 0.8], [3.2, 0.4], [5.4, 1.6], [2, 2.2], [-3, 2.2]], 2), fx({ soft: true, a: 0.95 })); p.south(() => { for (const [x, y, w] of [[-3, -1.6, 1], [2.9, -2, 0.9], [0.2, -3.4, 1.5]]) p.add(1, T.SNOW, chaikin([[x - w, y + 0.14], [x - w * 0.4, y - 0.24], [x + w * 0.5, y - 0.2], [x + w, y + 0.12], [x, y + 0.24]], 1), THIN); }); for (let i = 0; i < 9; i++) p.add(2, T.ROCK_M, oval(0.1 + i * 0.34 + (i % 2) * 0.1, 1 + i * 0.13 + (i % 2) * 0.12, 0.13, 0.07, 7), THIN);
   scree(p, -3.6, 1.4, 1.8, 1, 8);
 }
 

@@ -7,7 +7,7 @@ import {
   rubble, path, fence, offset, boat, bridge, ROCK_OF,
 } from "../../hires_kit.js";
 import { buildMassif } from "../../hires_mountains.js";
-import { around, body, facet, gableHouse, lathe } from "../../hires_solids.js";
+import { around, body, facet, gableHouse, lathe, wallRun } from "../../hires_solids.js";
 import { bank, drowned, jetty, pavement, quay, shoreY } from "../../hires_harbour.js";
 import { TOWNS } from "./towns.js";
 import { courtTree, flame, healGarden } from "./draw_gondor.js";
@@ -220,12 +220,21 @@ function cityGondor(p, o) {
   }
 }
 
+/** Zeichnet f mit eigener Stauchung der Tiefe. Nur gedreht von Belang. */
+export function deeper(p, plan, f) {
+  const t = p.stage; if (!t) return f();
+  const was = t.plan; t.next(); t.plan = plan;
+  try { return f(); } finally { t.plan = was; t.next(); }
+}
+
 /** Dol Amroth: eine Seefeste aus verwittertem Stein auf dem Vorgebirge, flache Zinnendächer, der Seeturm über der Brandung. */
 function dolAmroth(p) {
   const slate = { l: T.STONE, d: T.ROCK_D };
   pond(p, -2, 4, 25, 6.4);
+  deeper(p, 0.5, () => { // am Ufer gilt sonst Tiefe 1: Von der Seite stünde die Burg auf einer Scheibe
   p.under(() => cliff(p, [[-19, 4], [-17.5, -3], [-12, -5], [-8, -10], [3, -11.5], [13, -9], [19, -5], [23, 3], [12, 5.6], [-4, 6]], 6));
-  p.on(9, () => {
+  p.on(9.2, () => {
+  p.more(() => wallRun(p, [[-13.6, -4], [-10, -11.6], [3, -13], [12, -11.4], [14.8, -4.4]], 4.4, MAT.stone, { size: 0.9 })); // die Ringmauer schließt sich nach hinten
   // Palas und Häuser hinter der Ringmauer, niedrig und grau gedeckt
   house(p, -2.5, -11, 9, 4.6, MAT.stone, slate, { rh: 2.2, win: 4, door: false });
   house(p, 6.6, -10, 5.4, 3.4, MAT.stone, slate, { rh: 1.6, win: 2, door: false, gable: true });
@@ -245,25 +254,28 @@ function dolAmroth(p) {
   p.group(); line(p, 0, T.BARK_D, [[1.6, -23.6], [1.6, -30]], 0.3);
   shape(p, 1, T.ROOF_BD, [[1.8, -29.8], [8, -29.2], [7.2, -27.6], [8.2, -26], [1.8, -25.6]], 0.12);
   line(p, 3, T.WHITE, chaikin([[3.2, -27], [4.6, -26.6], [5.6, -27.2], [5.3, -28.4], [6.1, -28.6]], 2, false), 0.42, 0.14);
-  p.add(3, T.WHITE, [[3.2, -27.1], [4.2, -28.4], [4.8, -26.9]]); }, 2);
+  p.add(3, T.WHITE, [[3.2, -27.1], [4.2, -28.4], [4.8, -26.9]]); }, 2); });
   // Landseite: der Fels läuft in Geröll und Wiese aus
   tufts(p, 16, 4.4, 8, 2.2); rubble(p, 15, 4.6, 6, 9, MAT.stone);
   nature(p, "bush_1", 20.6, 4.6, 3.4, 2.8); nature(p, "rock_1", 11.4, 6, 3, 2.4);
   // Kai unter der Klippe, vom Land her zugänglich, davor das Schwanenschiff
   bank(p, [[5.9, 5], [6.8, 8], [6.9, 10.6], [5.7, 13.6]], { side: -1, reeds: 0, stones: 8 });
   quay(p, [[-9, 5.4], [-3, 6], [2, 6.4], [6, 7.6]], { face: 1.8, back: [0, -1.5] });
-  const ship = (pts) => pts.map(([x, y]) => [x + 7.6, y + 5]);
-  p.card(-11.4, 14, () => { p.group();
-  shape(p, 0, T.WHITE, ship([[-24.6, 7], [-22.6, 9.6], [-16, 9.8], [-12.6, 7], [-13.8, 6.6], [-16, 7.8], [-22, 7.8]]), 0.16);
-  p.add(2, T.WHITE_D, ship([[-23.4, 8.6], [-22.6, 9.6], [-16, 9.8], [-14.6, 8.6]]));
-  const neck = chaikin(ship([[-23.4, 7.8], [-25.4, 6.4], [-25.6, 4], [-24.2, 2.8], [-22.9, 3.4]]), 2, false);
-  line(p, 3, T.INK, neck, 1.15, 0.6); line(p, 4, T.WHITE, neck, 0.85, 0.35);
-  line(p, 3, T.BARK_D, ship([[-19, 8], [-19, -0.6]]), 0.3); line(p, 3, T.BARK_D, ship([[-22.4, 0.4], [-15.6, 0.4]]), 0.26);
-  shape(p, 4, T.WHITE_D, ship([[-22.2, 0.6], [-15.8, 0.6], [-15.2, 3], [-16, 5.6], [-19, 6.2], [-22, 5.6], [-22.8, 3]]), 0.14);
-  p.add(6, T.ROOF_BD, ship([[-19.8, 2], [-18.2, 2], [-18.4, 4.6], [-19.6, 4.6]]));
-  line(p, 6, T.FOAM, ship([[-25, 9.9], [-19, 10.3], [-12.6, 9.7]]), 0.24, 0.1); });
+  p.card(-10.8, 14.6, () => { p.group(); // langer flacher Rumpf, der Bug ein schlanker Schwanenhals
+  line(p, 0, T.BARK_D, [[-9.8, 13.4], [-9.8, 5.4]], 0.3, 0.2);
+  shape(p, 1, T.WHITE_D, chaikin([[-12, 6.4], [-7.7, 6.4], [-7.2, 8.6], [-7.7, 11], [-9.8, 11.5], [-12, 11], [-12.4, 8.6]], 1), 0.13);
+  for (const x of [-10.9, -8.7]) line(p, 3, T.STONE, [[x, 6.6], [x - 0.15, 8.8], [x, 11]], 0.1);
+  line(p, 4, T.BARK_D, [[-12.5, 6.3], [-7.1, 6.3]], 0.26);
+  for (const x of [-14.6, -5.4]) line(p, 0, T.INK, [[-9.8, 5.6], [x, 13]], 0.07);
+  shape(p, 5, T.WHITE, chaikin([[-16.6, 12.2], [-15.6, 13.8], [-13, 14.7], [-8.4, 14.7], [-5.8, 13.7], [-3.8, 11.2], [-5.2, 12.1], [-8.4, 13], [-13, 13.1], [-15.4, 12.8]], 1), 0.15);
+  p.add(7, T.WHITE_D, [[-15.2, 13.8], [-13, 14.7], [-8.4, 14.7], [-6, 13.7], [-8.4, 14], [-13, 14.1]]);
+  line(p, 8, T.STONE, [[-15, 13.2], [-12.6, 13.6], [-8.4, 13.5], [-5.4, 12.6]], 0.1);
+  const neck = chaikin([[-15.4, 13.2], [-16.9, 12], [-16.8, 10.4], [-15.8, 9.2], [-15.9, 7.9], [-16.8, 7.6]], 2, false);
+  line(p, 5, T.INK, neck, 1.15, 0.62); line(p, 6, T.WHITE, neck, 0.88, 0.4);
+  shape(p, 9, T.WHITE, oval(-16.8, 7.8, 0.52, 0.38, 10), 0.1); p.add(11, T.GOLD_D, [[-17.2, 7.6], [-18, 8.3], [-17.1, 8.1]]);
+  line(p, 9, T.FOAM, [[-16.6, 14.7], [-10.6, 15.1], [-4.6, 14.6]], 0.22, 0.1); }, { slim: 0.6 });
   // Brandung nur dort, wo der Fels wirklich im Meer steht
-  p.group(); for (let i = 0; i < 15; i++) { const u = i / 14, x = -20.6 + u * 12; p.add(0, T.FOAM, blob(x, 4.2 + u * 1.6 + Math.sin(i * 1.7) * 0.5, 0.5 + p.rng() * 0.8, 0.22 + p.rng() * 0.22, 8, p.rng, 0.25)); }
+  p.south(() => p.group()); for (let i = 0; i < 15; i++) { const u = i / 14, x = -20.6 + u * 12; p.south(() => p.add(0, T.FOAM, blob(x, 4.2 + u * 1.6 + Math.sin(i * 1.7) * 0.5, 0.5 + p.rng() * 0.8, 0.22 + p.rng() * 0.22, 8, p.rng, 0.25))); }
 }
 
 /** Pelargir: alter Flusshafen. Kaimauern, Speicher mit dunklen Dächern, der kantige Turm der Númenórer und ein Wald von Masten. */
@@ -353,32 +365,35 @@ function helmsDeep(p) {
   // Die drei Gipfel über der Klamm macht das Gelände, siehe spitze in gebirge/<ordner>/gebirge.js
   p.stone = { l: T.ROCK_M, d: T.ROCK_D, hi: T.ROCK_L }; // eine Stufe dunkler als die Mauern, sonst verschwimmt beides
   // Sporne am Fuß der Gipfel: niedrig, ungleich, an ihnen enden Wall und Burg
-  cliff(p, [[-17.6, 3.6], [-17, -0.6], [-15.4, -3.2], [-14.2, -7.4], [-11.6, -9.6], [-9, -8], [-7.4, -3], [-8, 4]], -13);
-  cliff(p, [[21, 4.4], [19.6, 0.4], [17.8, -2.6], [16.6, -6.4], [14.4, -9.8], [12.2, -11.2], [10.4, -8.4], [9.4, -3], [10.4, 3.6]], 14.4);
-  p.group(); // die Klamm: ein Einschnitt, der sich nach hinten verengt
+  const spurs = [[[-17.6, 3.6], [-17, -0.6], [-15.4, -3.2], [-14.2, -7.4], [-11.6, -9.6], [-9, -8], [-7.4, -3], [-8, 4]], [[21, 4.4], [19.6, 0.4], [17.8, -2.6], [16.6, -6.4], [14.4, -9.8], [12.2, -11.2], [10.4, -8.4], [9.4, -3], [10.4, 3.6]]];
+  p.south(() => { cliff(p, spurs[0], -13); cliff(p, spurs[1], 14.4); });
+  p.more(() => cliff(p, [[10.6, 3.6], [11.4, -0.6], [13, -3.4], [15.4, -4.4], [18, -2.8], [20.4, 0], [22, 3.6]], 15)); // gedreht nur ein niedriger Fels, an dem der Wall endet
+  p.panel(4.2, 1, () => { p.group(); // die Klamm: ein Einschnitt, der sich nach hinten verengt
   p.add(0, p.stone?.d ?? T.ROCK_D, [[-3, 2], [-1.6, -5.4], [0.6, -9], [2.4, -13.4], [3.8, -15.4], [4.6, -12.6], [6.8, -9.4], [9.6, -6.4], [11.2, 2]], fx({ foot: { y: 2, len: 4 }, feather: 0.8 }));
   p.add(1, T.INK, [[0.2, -2], [1.2, -6.4], [2.2, -8], [2.7, -11.6], [3.8, -14.8], [4.2, -11.8], [5.6, -9], [6.4, -6], [9, -2]], fx({ a: 0.72, feather: 0.7 }));
   for (const s of [[[-2.4, 1], [-1.2, -5], [0.4, -8], [1.9, -11.8], [1.3, -8], [0.6, -5], [0.2, 1]], [[10.6, 1], [9, -6], [6.6, -9], [4.9, -12], [5.8, -8.4], [7.4, -5], [8.4, 1]]]) p.add(2, p.stone.l, s, fx({ foot: { y: 1, len: 3 } })); // Wände der Klamm
   for (const c of [[[-1.4, -4.6], [0.4, -7.6], [1.8, -11]], [[9.4, -5.6], [7.2, -8.4], [5.2, -11.2]], [[8.6, -2.6], [7.4, -5.4]]]) line(p, 2, T.HATCH, c, 0.3, 0.08);
   opening(p, 3, 5.2, -4.6, 3.4, 4.6, T.INK, false, T.ROCK_M);
-  caveGlint(p, 5.2, -4.6); // die Glitzernden Grotten
+  caveGlint(p, 5.2, -4.6); }, { front: true, z: 0, d: 1 }); // die Glitzernden Grotten
   tufts(p, 0, 3.6, 19, 4);
   // Klammwall
   wall(p, -2, 14, 1.4, 6, MAT.stone, { size: 0.9 });
   p.group(); opening(p, 0, 7.4, 1.4, 1.8, 1.7, T.WATER, false, T.ROCK_D);
   water(p, ribbon(chaikin([[7.4, 1.2], [8.4, 3], [5, 5], [6, 7.4]], 2, false), 1.4, 2), 6.6, 4.4, 1, 2, 0.15);
   // Hornburg auf ihrem Felsen
-  cliff(p, [[-14, 3.4], [-13, -1.6], [-11.6, -4.4], [-9, -5.4], [-3, -5], [-1, -2.2], [0.2, 3.2]], -5);
+  p.south(() => cliff(p, [[-14, 3.4], [-13, -1.6], [-11.6, -4.4], [-9, -5.4], [-3, -5], [-1, -2.2], [0.2, 3.2]], -5));
+  p.more(() => cliff(p, [[-17, 3.4], [-15.4, -2], [-13.2, -5], [-10, -6.2], [-3, -6], [0.4, -3], [2.4, 3.2]], -5)); // breit genug für alle Türme
+  p.on(7.4, () => {
   tower(p, -10.4, -4.4, 3, 6.8, MAT.stone, {});
   wall(p, -11.6, -1.8, -4, 4, MAT.stone, {});
   tower(p, -3, -4, 3.2, 7.4, MAT.stone, {});
   tower(p, -7, -6, 4.8, 13.4, MAT.stone, { win: 3, lit: true, flag: T.DOOR });
-  p.group(); opening(p, 0, -6.8, -4, 1.7, 2.6, T.BARK_D, false, T.INK);
+  p.panel(-6.8, -3.8, () => { p.group(); opening(p, 0, -6.8, -4, 1.7, 2.6, T.BARK_D, false, T.INK); }, { front: true, near: 0.6 }); }, 1);
   // Rampe
-  p.group();
+  p.panel(-4.6, 4.4, () => { p.group();
   shape(p, 0, T.STONE, [[-7.8, -4], [-5.8, -4], [-1.6, 4.6], [-4.6, 5.2]]);
   p.add(2, T.ROCK_D, [[-5.8, -4], [-1.6, 4.6], [-1.6, 5.4], [-6.2, -3.2]]);
-  for (let i = 1; i < 8; i++) p.add(3, T.HATCH, stroke(lerp(-7.8, -4.6, i / 8), lerp(-4, 5.2, i / 8), lerp(-5.8, -1.6, i / 8), lerp(-4, 4.6, i / 8), 0.1));
+  for (let i = 1; i < 8; i++) p.add(3, T.HATCH, stroke(lerp(-7.8, -4.6, i / 8), lerp(-4, 5.2, i / 8), lerp(-5.8, -1.6, i / 8), lerp(-4, 4.6, i / 8), 0.1)); }, { front: true, near: 0.7 });
 }
 
 function orthancArt(p) {
@@ -510,8 +525,9 @@ function amonHen(p) {
 function dunharrow(p) {
   // Terrasse über dem Hargtal: eine Felsstufe, darauf das Firienfeld. Die Berge dahinter macht das Gelände.
   hillStone(p, 3690, 1728);
-  p.card(0, 1, () => cliff(p, [[-24, 3.4], [-21, 0.6], [-18.4, -1.4], [-16.8, -5.4], [-13.6, -7.2], [-7, -7], [0, -7.6], [7, -7], [13.4, -7.4], [17, -5], [19.6, -2.2], [24, -0.4], [26, 3.4]], 4), { slim: 0.8 });
-  p.on(9.6, () => { p.flat(() => p.add(0, T.GRASS, chaikin([[-16.6, -6], [-12, -9.8], [-4, -12], [6, -12.2], [14, -10], [17.4, -5.4], [12.6, -6.8], [6, -6.4], [-1, -7], [-7, -6.4], [-13, -6.6]], 2), fx({ feather: 1.4 })));
+  p.under(() => cliff(p, [[-24, 3.4], [-21, 0.6], [-18.4, -1.4], [-16.8, -5.4], [-13.6, -7.2], [-7, -7], [0, -7.6], [7, -7], [13.4, -7.4], [17, -5], [19.6, -2.2], [24, -0.4], [26, 3.4]], 4));
+  p.more(() => p.on(6.5, () => p.flat(() => p.add(0, T.GRASS, blob(0, -7.6, 12.6, 2.7, 26, p.rng, 0.16), fx({ feather: 1 }))))); // das Firienfeld liegt oben auf der Stufe
+  p.on(7.4, () => { p.south(() => p.add(0, T.GRASS, chaikin([[-16.6, -6], [-12, -9.8], [-4, -12], [6, -12.2], [14, -10], [17.4, -5.4], [12.6, -6.8], [6, -6.4], [-1, -7], [-7, -6.4], [-13, -6.6]], 2), fx({ feather: 1.4 })));
   for (const [x, y, r] of [[-7, -8.4, 0], [-3.4, -8.8, 1], [0.4, -9, 0], [4.4, -8.6, 1], [8, -8.2, 0]]) house(p, x, y, 2, 0.5, MAT.white, r ? ROOF.green : MAT.white, { gable: true, rh: 1.8, win: 0, door: 0 }); }, 2);
   p.panel(0, 1, () => { path(p, [[-11, 4], [11, 2], [-9, -0.4], [9, -2.6], [-6, -4.6], [5, -6.4], [0, -8]], 1.2, 0.6);
   p.group(); for (const [x, y] of [[11.6, 2], [-9.8, -0.6], [9.8, -3], [-6.8, -5]]) { shape(p, 0, T.STONE, chaikin([[x - 0.7, y], [x - 0.6, y - 1.6], [x - 0.3, y - 2.5], [x + 0.3, y - 2.5], [x + 0.6, y - 1.6], [x + 0.7, y]], 1), 0.18); } }, { front: true, near: 0.5, d: 1, z: 0 });
@@ -522,11 +538,11 @@ function ghostGate(p) {
   const dim = (tone, ring, a) => p.add(1, tone, ring, fx({ soft: true, a }));
   p.stone = { l: T.ROCK_D, d: T.MORD_M, hi: T.ROCK_M };
   // Schlucht im Fuß des Berges: zwei niedrige Felsnasen, dahinter steigt das Gelände von selbst an
-  p.more(() => p.card(0, 0.6, () => cliff(p, [[-9, 3.4], [-7, -3], [-4.4, -8.6], [-1, -12.4], [2.4, -10.6], [5.6, -7.4], [7.6, -2], [9, 3.4]], 1.4))); // von hinten nur Berg
+  p.more(() => { for (const [x, y, w, h] of [[-9, 1.4, 11, 5.4], [8.4, 1, 10, 4.8], [-1, -3, 12, 6.4]]) cliff(p, [[x - w / 2, y], [x - w * 0.42, y - h * 0.5], [x - w * 0.2, y - h * 0.9], [x + w * 0.12, y - h], [x + w * 0.36, y - h * 0.62], [x + w / 2, y]], x + w * 0.1); }); // gedreht nur Felsblöcke am Fuß, der Berg ist Gelände
   p.south(() => { p.group(); p.add(0, T.HATCH, blob(0, -11.4, 11, 8.4, 26, p.rng, 0.14), fx({ feather: 4, a: 0.72 })); // dunkler Hang statt der hellen Lichtung um den Ort
   p.group(); p.add(0, T.INK, [[-5.8, 3], [-5, -5], [-3, -10.4], [-0.6, -14.6], [1.6, -11.4], [4.4, -6.4], [5.6, 3]], fx({ feather: 0.7 })); });
-  p.card(-11, 2, () => cliff(p, [[-19, 3.8], [-16.4, 0.4], [-13.4, -2.4], [-11, -6.6], [-7.8, -9.4], [-5.4, -13], [-3.4, -10.8], [-3, -6.4], [-4.4, -3], [-4.8, 3.2]], -8.6), { slim: 0.8 });
-  p.card(11, 2, () => cliff(p, [[20, 3.8], [16.6, 1], [14.4, -3], [10.6, -5.4], [8.2, -9.2], [5, -11.4], [2.8, -9.6], [2.8, -6], [4.4, -3], [4.8, 3.2]], 7), { slim: 0.8 });
+  p.south(() => cliff(p, [[-19, 3.8], [-16.4, 0.4], [-13.4, -2.4], [-11, -6.6], [-7.8, -9.4], [-5.4, -13], [-3.4, -10.8], [-3, -6.4], [-4.4, -3], [-4.8, 3.2]], -8.6));
+  p.south(() => cliff(p, [[20, 3.8], [16.6, 1], [14.4, -3], [10.6, -5.4], [8.2, -9.2], [5, -11.4], [2.8, -9.6], [2.8, -6], [4.4, -3], [4.8, 3.2]], 7));
   p.panel(0, 2.6, () => { p.group(); // Tor aus drei Blöcken, dahinter nur fahler Schein
   shape(p, 0, T.ROCK_D, [[-3.9, 2.4], [-3.5, -7.4], [-2, -7.4], [-2.2, 2.4]], 0.24); shape(p, 0, T.MORD_M, [[2.2, 2.4], [2, -7.4], [3.5, -7.4], [3.9, 2.4]], 0.24);
   shape(p, 2, T.ROCK_D, [[-4.5, -7], [-4.2, -9.4], [0.2, -10.2], [4.3, -9.2], [4.5, -7]], 0.24); p.add(4, T.ROCK_M, [[-4.1, -8.8], [0.2, -9.8], [4, -8.8], [0.2, -9.2]]);

@@ -2,7 +2,7 @@
 
 import { TONE as T, blob, chaikin, fx, lerp } from "../../hires_art.js";
 import { foliage } from "../../hires_fine.js";
-import { MAT, ROOF, TAU, fence, house, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
+import { MAT, ROOF, TAU, clip, fence, house, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { drum, fallenBlocks, mossy, oldColumn, oldWall } from "../../hires_masonry.js";
 import { HAZE, PALE, SOFT, THIN, any, barrel, blades, board, coil, fire, flying, ground, horse, person, perched, r, shade, stone, tool, wicker, wisp } from "./nah_kit.js";
 
@@ -51,8 +51,10 @@ export function fenHut(p) {
 }
 /** Schwanenschiff im Golf: ein graues Segel, der Bug nach Westen, eine feine Welle am Hals. */
 export function swanShip(p) {
-  p.group(); p.add(0, T.SHADOW, oval(0.6, 1.1, 10, 0.7, 18), THIN); pole(p, 1, [[0.6, -0.4], [0.4, -17]], 0.42, 0.24, T.STONE_L); pole(p, 1, [[-5, -14.6], [5.6, -14.9]], 0.26, 0.22, T.STONE_L);
-  const sail = chaikin([[-5, -14.4], [5.6, -14.7], [5.4, -10], [6.2, -4.2], [1, -3.2], [-5.4, -3.9], [-6.2, -9]], 1); shape(p, 3, T.WHITE, sail, 0.11); p.add(5, T.WHITE_D, chaikin([[1.6, -14.6], [5.6, -14.7], [5.4, -10], [6.2, -4.2], [2, -3.3], [2.6, -9]], 1), THIN); for (const x of [-3.2, -0.6, 2]) line(p, 6, T.STONE_L, [[x, -14.4], [x - 0.6, -9], [x, -3.7]], 0.1, 0.05, THIN); for (const q of [[[0.4, -17], [-8.6, -4]], [[0.4, -17], [9, -3.6]]]) line(p, 0, T.STONE, q, 0.07);
+  p.group(); p.add(0, T.SHADOW, oval(0.6, 1.1, 10, 0.7, 18), THIN); pole(p, 1, [[0.6, -0.4], [0.4, -17]], 0.42, 0.24, T.STONE_L); pole(p, 1, [[-2.9, -14.7], [3.7, -15]], 0.26, 0.2, T.STONE_L);
+  // oben schmal, unten breit und nach vorn gebaucht: So liest man auch von Weitem ein Segel und keinen Kasten
+  const sail = chaikin([[-2.7, -14.5], [3.5, -14.8], [3.9, -11], [5.9, -4.6], [2, -5.4], [-1.6, -5], [-5.8, -3.6], [-5.2, -8.4], [-3.6, -11.6]], 2); shape(p, 3, T.WHITE_D, sail, 0.12); p.add(5, T.STONE_L, clip(sail, 2.6, -15.4, 3, -2), fx({ a: 0.75 }));
+  for (const [a, m, b] of [[-1.4, -2.8, -3.6], [0.3, -0.4, -0.7], [1.9, 2, 2.3]]) line(p, 6, T.STONE, [[a, -14.5], [m, -9.6], [b, -5]], 0.12, 0.06, THIN); line(p, 6, T.WHITE, chaikin([[-3, -13.2], [-4.4, -9.4], [-5, -5]], 1, false), 0.5, 0.2, THIN); for (const q of [[[0.4, -17], [-8.6, -4]], [[0.4, -17], [9, -3.6]]]) line(p, 0, T.STONE, q, 0.07);
   swanHull(p, 1, true); for (const x of [-3, 3.4]) person(p, x, -0.9, 3, -1, x < 0 ? T.STONE_L : T.ROOF_B, { hood: true }); foam(p, -10.4, 10, 1.4, 20, 0.18); foam(p, -11, -7, 0.8, 7, 0.2);
 }
 /** Haus eines Elbenschmieds in Eregion: Giebelwand mit leerem Fenster, davor die kalte Esse unter Stechpalmen. */
@@ -140,15 +142,16 @@ export function writingArbour(p) {
 }
 /** Helling an den Anfurten: ein Rumpf auf dem Schlitten, die Planken erst zur Hälfte geschlossen, zwei Elben bei der Arbeit. */
 export function slipway(p) {
-  ground(p, 0, 1.2, 10.4, 1.6, T.SAND_D); p.group(); for (const y of [1.5, 2]) pole(p, 0, [[-11, y + 0.3], [9.6, y - 0.2]], 0.3, 0.3); for (let i = 0; i < 9; i++) pole(p, 0, [[-9.6 + i * 2.2, 2.4], [-9.2 + i * 2.2, 1.2]], 0.24, 0.24, T.BARK_D); for (const x of [-5, -1, 3, 6]) { pole(p, 3, [[x - 0.7, 1.7], [x - 0.2, -0.6]], 0.26, 0.2); pole(p, 3, [[x + 0.7, 1.7], [x + 0.2, -0.6]], 0.26, 0.2); }
+  ground(p, 0, 1.2, 10.4, 1.6, T.SAND_D); p.flat(() => { for (const y of [1.5, 2]) pole(p, 0, [[-11, y + 0.3], [9.6, y - 0.2]], 0.3, 0.3); for (let i = 0; i < 9; i++) pole(p, 0, [[-9.6 + i * 2.2, 2.4], [-9.2 + i * 2.2, 1.2]], 0.24, 0.24, T.BARK_D); });
+  p.card(0, 1.7, () => { p.group(); for (const x of [-5, -1, 3, 6]) { pole(p, 3, [[x - 0.7, 1.7], [x - 0.2, -0.6]], 0.26, 0.2); pole(p, 3, [[x + 0.7, 1.7], [x + 0.2, -0.6]], 0.26, 0.2); }
   p.group(); for (let i = 0; i < 12; i++) { const x = -6.8 + i * 1.3, u = x / 9, b = -0.4 - 2.6 * u ** 4; pole(p, 0, chaikin([[x, b], [x * 1.05 - 0.2, b - 2], [x * 1.09, -4.6 - Math.abs(u) * 1.1]], 1, false), 0.26, 0.16, T.SAND); } p.group(); const row = (v) => chaikin([[-8.6, -3.8 - v * 0.7], [-6.4, -1.6 - v], [-2.6, -0.5 - v], [3, -0.5 - v], [6.8, -1.6 - v], [8.8, -3.8 - v * 0.7]], 2, false); for (let k = 0; k < 4; k++) { const q = row(k * 0.66), cut = k === 3 ? q.slice(0, Math.ceil(q.length * 0.55)) : q; line(p, k, T.INK, cut, 0.74); line(p, k + 1, k % 2 ? T.WHITE_D : T.WHITE, cut, 0.6); }
-  const neck = chaikin([[-8.2, -3.2], [-9.8, -5.2], [-10, -7.8], [-9, -9.6], [-7.5, -9.8], [-6.7, -9], [-7.9, -8.8], [-8.6, -7.8], [-8.5, -5.6], [-7.2, -3.2]], 2); shape(p, 6, T.WHITE, neck, 0.1); p.add(8, T.STONE_L, chaikin([[-8.4, -4], [-9.3, -5.4], [-9.4, -7.6], [-8.8, -7.4], [-8.7, -5.4]], 1), THIN); p.add(8, T.INK, oval(-7.8, -9.4, 0.12, 0.12, 6)); shape(p, 6, T.WHITE_D, chaikin([[8.2, -3.4], [9.4, -5.4], [10.4, -7], [10, -4.8], [9, -3]], 1), 0.08);
+  const neck = chaikin([[-8.2, -3.2], [-9.8, -5.2], [-10, -7.8], [-9, -9.6], [-7.5, -9.8], [-6.7, -9], [-7.9, -8.8], [-8.6, -7.8], [-8.5, -5.6], [-7.2, -3.2]], 2); shape(p, 6, T.WHITE, neck, 0.1); p.add(8, T.STONE_L, chaikin([[-8.4, -4], [-9.3, -5.4], [-9.4, -7.6], [-8.8, -7.4], [-8.7, -5.4]], 1), THIN); p.add(8, T.INK, oval(-7.8, -9.4, 0.12, 0.12, 6)); shape(p, 6, T.WHITE_D, chaikin([[8.2, -3.4], [9.4, -5.4], [10.4, -7], [10, -4.8], [9, -3]], 1), 0.08); }, { slim: 0.6 });
   board(p, 7.2, 10.6, 2.6, 1.2); person(p, 1.6, 2.4, 5.6, -1, T.ROOF_B, { hair: T.STONE_L }); person(p, -3.2, 2.5, 5.6, 1, T.STONE_L, { pose: "bend", hair: T.TOWER_D }); coil(p, -7.6, 2.8, 1.5); p.group(); for (let i = 0; i < 16; i++) p.add(0, any(p, [T.SAND, T.WHITE_D]), oval(r(p, -4, 9), r(p, 2.2, 3), 0.22, 0.07, 6)); blades(p, -11, -8.4, 2.9, 10, 1, DRY);
 }
 /** Straße der Elben und Zwerge: ein gebogenes Pflasterband, das im Gras verschwindet, am Rand ein beschrifteter Pfeiler. */
 export function pavedRoad(p) {
-  ground(p, 0, 0.2, 8.4, 1.8, T.MOSS); const P = chaikin([[-8.4, 1.7], [-4, 1.2], [0, 0.1], [3.8, -0.7], [8.2, -1.1]], 2, false), n = P.length - 1; p.group();
-  for (let i = 0; i < 17; i++) { const u = i / 17 * n, k = Math.floor(u), x = lerp(P[k][0], P[k + 1][0], u - k), y = lerp(P[k][1], P[k + 1][1], u - k), w = 0.92 - i * 0.012, edge = Math.min(i, 16 - i) / 5; for (let j = 0; j < 3; j++) { if (p.rng() > 0.55 + edge * 0.45) continue; const a = x + j * 0.24 + r(p, -0.05, 0.05), b = y - 0.8 + j * 0.56 + r(p, -0.05, 0.05); shape(p, 0, any(p, [T.STONE, T.STONE_L, T.STONE_L, T.WHITE_D]), chaikin([[a, b], [a + w, b - 0.1], [a + w + 0.12, b + 0.42], [a + 0.12, b + 0.5]], 1), 0.06, fx({ a: 0.6 + Math.min(0.4, edge * 0.3) })); } }
+  ground(p, 0, 0.2, 8.4, 1.8, T.MOSS); const P = chaikin([[-8.4, 1.7], [-4, 1.2], [0, 0.1], [3.8, -0.7], [8.2, -1.1]], 2, false), n = P.length - 1;
+  p.flat(() => { for (let i = 0; i < 17; i++) { const u = i / 17 * n, k = Math.floor(u), x = lerp(P[k][0], P[k + 1][0], u - k), y = lerp(P[k][1], P[k + 1][1], u - k), w = 0.92 - i * 0.012, edge = Math.min(i, 16 - i) / 5; for (let j = 0; j < 3; j++) { if (p.rng() > 0.55 + edge * 0.45) continue; const a = x + j * 0.24 + r(p, -0.05, 0.05), b = y - 0.8 + j * 0.56 + r(p, -0.05, 0.05); shape(p, 0, any(p, [T.STONE, T.STONE_L, T.STONE_L, T.WHITE_D]), chaikin([[a, b], [a + w, b - 0.1], [a + w + 0.12, b + 0.42], [a + 0.12, b + 0.5]], 1), 0.06, fx({ a: 0.6 + Math.min(0.4, edge * 0.3) })); } } });
   for (let i = 0; i < 9; i++) { const x = r(p, -7, 7), y = 0.4 - x * 0.18; blades(p, x - 0.4, x + 0.4, y + r(p, -0.4, 0.7), 4, 0.6, DRY); } oldColumn(p, -3.4, -0.6, 0.8, 3.6, ELF); p.group(); for (let i = 0; i < 3; i++) line(p, 0, T.INK, [[-3.6, -3.2 + i * 0.7], [-3.3, -3.4 + i * 0.7], [-3.1, -3 + i * 0.7]], 0.07, 0.04); drum(p, 4.6, 1.2, 0.5, 1.4, 1, ELF); fallenBlocks(p, 1.8, 1.6, 1.6, 4, ELF); blades(p, -8.6, 8.6, 2.1, 36, 1, DRY);
 }
 /** Winterhof der Dúnedain: Langhaus mit Grasdach und Holzstoß, Pferch, Rauch. Nichts deutet auf Könige. */

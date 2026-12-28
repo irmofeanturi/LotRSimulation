@@ -1,10 +1,11 @@
 /** Rhûn, Orocarni, Süden, Westrand und Norden: Motive der fernen Gebirge. Lage und Texte stehen in motive.js. */
 import { TONE as T, blob, lerp } from "../../hires_art.js";
 import { column, line, oval, rect, shape, tower, waterfall } from "../../hires_kit.js";
-import { BLACK, RED, SANDY, SOFT, THIN, VEIL, WARM, curve, feuer, gleam, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, stein, steine, tier, vogel, hang, schutt, versetzt, wand } from "./motive_kit.js";
+import { BLACK, ganz, RED, SANDY, SOFT, THIN, VEIL, WARM, curve, feuer, gleam, ground, halme, limb, mensch, place, polster, rauch, shade, smooth, stamm, stein, steine, tier, vogel, hang, schutt, versetzt, wand } from "./motive_kit.js";
 
 /** Felsbilder der frühen Menschen: Boote mit Rudern, Hirsche, Hände in Ocker. */
-export function felsboote(p) {
+export const felsboote = ganz(felsbooteArt);
+function felsbooteArt(p) {
   p.group(); p.add(0, hang(p, WARM).hi, smooth([[-13, -2.6], [-12.4, -10], [-8.6, -14.4], [0, -14.2], [7.4, -15], [10.6, -9], [10.8, -2.8], [0, -2]], 2), THIN); // glatte Fläche
   const boot = (x, y, k, n) => {
     p.group(); p.add(0, T.ROOF_RD, place(x, y, k)([[-5, -1.4], [-3.8, 0], [3.6, 0], [5.4, -1.9], [4.4, -1], [3.4, -0.7], [-3.4, -0.7], [-4.2, -0.9]]));
@@ -18,7 +19,8 @@ export function felsboote(p) {
 }
 
 /** Gerippe eines Kaltdrachen, halb im Firn. */
-export function kaltdrache(p) {
+export const kaltdrache = ganz(kaltdracheArt);
+function kaltdracheArt(p) {
   ground(p, 0, 0.6, 27, 5, T.SNOW); ground(p, 4, 2, 22, 2.6, T.SNOW_S, true);
   const bone = T.STONE_L, dark = T.STONE, spine = curve([[-25, 0.6], [-20, -2.4], [-14, -4.6], [-7, -7.6], [0, -8.6], [6, -7.4], [10.5, -6.6], [14, -8.4], [17, -9.4]], 2);
   p.group(); // Rippen der fernen Seite
@@ -42,8 +44,9 @@ export function kaltdrache(p) {
 }
 
 /** Wasser fällt aus den roten Höhen in einen stillen Weiher, in dem sich Sterne spiegeln. */
-export function cuivienen(p) {
-  waterfall(p, 0.2, -11, -1.2, 1.9);
+export const cuivienen = ganz(cuivienenArt);
+function cuivienenArt(p) {
+  p.south(() => waterfall(p, 0.2, -11, -1.2, 1.9)); // die Wand liegt nur im Blick nach Norden dahinter, sonst stünde er wie ein Springbrunnen da
   p.group(); shape(p, 0, T.WATER, smooth([[-16, 0.4], [-9, -1.8], [0, -2], [9, -1.7], [16, 0.2], [13, 3], [2, 4.2], [-11, 3.4]], 2), 0.22); p.add(2, T.ROOF_BD, smooth([[-12, 0.8], [-3, -0.4], [8, -0.2], [13, 1], [7, 2.8], [-6, 2.8]], 2), THIN);
   for (let i = 0; i < 13; i++) { const x = -11.6 + p.rng() * 23, y = 0.2 + p.rng() * 2.4, r = i % 4 ? 0.16 : 0.32; p.add(3, T.WHITE, [[x - r * 2, y], [x, y - r * 0.5], [x + r * 2, y], [x, y + r * 0.5]]); p.add(3, T.WHITE, [[x, y - r * 1.6], [x + r * 0.5, y], [x, y + r * 1.6], [x - r * 0.5, y]]); } // Sterne im Wasser
   p.group(); for (let i = 0; i < 18; i++) { const l = i % 2, x = l ? 13 + p.rng() * 4 : -16.6 + p.rng() * 5, y = 1.4 + p.rng() * 1.8, h = 3 + p.rng() * 2.4; line(p, 0, T.LEAF_D, [[x, y], [x + 0.2, y - h * 0.6], [x + 0.9, y - h]], 0.24, 0.08); if (i % 3 === 0) shape(p, 1, T.BARK, limb([[x + 0.2, y - h * 0.9, 0.5], [x + 0.3, y - h * 0.62, 0.5]]), 0.06); }
@@ -62,7 +65,8 @@ export function hildorien(p) {
 }
 
 /** Verborgener Unterschlupf der Avari: geflochtenes Dach in den Kiefern, Sterne auf dem Tuch. */
-export function avari(p) {
+export const avari = ganz(avariArt);
+function avariArt(p) {
   shade(p, 0, 0.8, 15, 2.2); steine(p, 9, -1.4, 5, 4, 1.8, RED);
   stamm(p, [[-9, 0.8, 2.4], [-8.4, -6, 1.8], [-9.6, -13, 1.3], [-8.2, -20, 0.7]], [[[-8.8, -10, 1], [-13, -13, 0.6], [-14.6, -15.6, 0.3]], [[-9.2, -13, 1], [-4.4, -15.6, 0.6], [-1.6, -17.6, 0.3]]], T.ROOF_RD, T.BARK_D);
   stamm(p, [[9.6, 0.6, 2.2], [9.2, -6, 1.6], [10.2, -12.6, 1.1], [9.4, -18, 0.6]], [[[9.6, -10, 0.9], [5.4, -13, 0.5], [3.4, -14.6, 0.3]], [[10, -12, 0.8], [13.6, -14.4, 0.4]]], T.ROOF_RD, T.BARK_D);
@@ -90,7 +94,8 @@ export function steinfuss(p) {
 }
 
 /** Schmiede der Eisenfäuste: Esse in der roten Wand, Schmied am Amboss, Schlackehalde. */
-export function schmiede(p) {
+export const schmiede = ganz(schmiedeArt);
+function schmiedeArt(p) {
   p.group(); const fels = hang(p, RED); shape(p, 0, fels.l, [[-11, 0.8], [-11, -11], [-8, -14.6], [6, -14.6], [9, -11], [9, 0.8]], 0.24); p.add(2, T.MORD_D, [[-9, 0.8], [-9, -10], [-6.8, -12.6], [4.8, -12.6], [7, -10], [7, 0.8]]); // Tor
   for (let i = 0; i < 6; i++) line(p, 3, T.INK, [[-10.9, -1.4 - i * 1.7], [-9.1, -1.4 - i * 1.7]], 0.2); for (let i = 0; i < 6; i++) line(p, 3, T.INK, [[7.1, -1.4 - i * 1.7], [8.9, -1.4 - i * 1.7]], 0.2);
   p.add(1, fels.d, [[7, 0.8], [7, -10], [4.8, -12.6], [6, -14.6], [9, -11], [9, 0.8]]); shape(p, 3, fels.hi, [[-2.6, -12.8], [-2.4, -16.2], [0.4, -16.2], [0.6, -12.8]], 0.18); for (let i = 0; i < 4; i++) shape(p, 5, T.TOWER_M, [[-2 + i * 0.52, -15.2], [-1.54 + i * 0.52, -15.2], [-1.54 + i * 0.52, -14.2], [-2 + i * 0.52, -14.2]], 0.08); shape(p, 5, T.TOWER_M, [[-2, -14.2], [0.1, -14.2], [-0.2, -13.2], [-1.7, -13.2]], 0.08); // Faust als Schlussstein
@@ -101,7 +106,8 @@ export function schmiede(p) {
 }
 
 /** Gesprengtes Tor im Eis: ein Rest von Utumno. */
-export function utumno(p) {
+export const utumno = ganz(utumnoArt);
+function utumnoArt(p) {
   ground(p, 0, 0.6, 21, 4, T.SNOW);
   p.group(); shape(p, 0, T.TOWER_D, [[-8.6, 0.8], [-9, -10], [-6, -17], [-0.6, -20.4], [5.4, -16.6], [8.4, -10], [8, 0.8]], 0.3); p.add(2, T.INK, [[-6.8, 0.8], [-7, -9.6], [-4.4, -15.2], [-0.6, -17.6], [3.8, -15], [6.4, -9.6], [6.2, 0.8]]);
   for (const [x, y, s] of [[-8, -11.6, -1], [-5.4, -16.8, -1], [4.8, -16.4, 1], [7.6, -11.4, 1], [-0.6, -19.4, 0]]) shape(p, 3, T.MORD_M, [[x - 0.8, y + 0.8], [x + s * 2.2 - 0.1, y - 3], [x + 0.8, y + 0.6]], 0.16); // Eiserne Dornen
@@ -148,7 +154,8 @@ export function feuerturm(p) {
 }
 
 /** Felsgräber in Harad: Fassaden mit Säulen, hoch in die rote Wand gehauen. */
-export function felsgraeber(p) {
+export const felsgraeber = ganz(felsgraeberArt);
+function felsgraeberArt(p) {
   const s = hang(p, SANDY);
   const grab = (x, y, w, h, n) => {
     p.group(); p.add(0, s.d, [[x - w / 2 - 0.8, y + 0.4], [x - w / 2 - 0.5, y - h - 1.4], [x + w / 2 + 1.3, y - h - 1.4], [x + w / 2 + 1.3, y + 0.4]]); shape(p, 1, s.l, [[x - w / 2, y], [x - w / 2, y - h], [x + w / 2, y - h], [x + w / 2, y]], 0.18); shape(p, 1, s.l, [[x - w / 2 - 0.5, y - h], [x, y - h - w * 0.3], [x + w / 2 + 0.5, y - h]], 0.18); p.add(3, T.ROOF_RD, oval(x, y - h - w * 0.09, w * 0.07, w * 0.07, 10));
@@ -183,8 +190,10 @@ export function passwacht(p) {
   p.group(); shape(p, 0, T.SAND, [[-4.4, 0.6], [-3.8, -7.4], [8.8, -7.8], [9.4, 0.6]], 0.2); p.add(2, T.SAND_D, [[-4, -1.6], [-3.8, -7.4], [8.8, -7.8], [9, -6.6], [-3.2, -6]], THIN); p.add(3, T.MORD_D, smooth([[0.4, 0.6], [0.6, -3.6], [2.4, -5.4], [4.2, -3.6], [4.4, 0.6]], 1)); for (let i = 0; i < 9; i++) shape(p, 3, T.SAND, [[-3.8 + i * 1.4, -7.4], [-3.3 + i * 1.4, -9], [-2.8 + i * 1.4, -7.5]], 0.12); // Zackenmauer
   tower(q, -7.8, -10.8, 6, 9.4, { l: T.SAND, d: T.SAND_D }, { taper: 0.72, roof: null, win: 2 }); q.group(); for (let i = 0; i < 4; i++) shape(q, 0, i > 1 ? T.SAND_D : T.SAND, [[-10 + i * 1.2, -20], [-9.4 + i * 1.2, -21.8], [-8.8 + i * 1.2, -20]], 0.14); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) line(q, 1, T.BARK_D, [[-7.8 + s * 2.1, -13 - i * 2.2], [-7.8 + s * 3.3, -13.1 - i * 2.2]], 0.4); // Balkenköpfe
   line(q, 0, T.BARK_D, [[-7.8, -20.6], [-7.8, -27]], 0.32); shape(q, 1, T.ROOF_R, [[-7.7, -27], [-2.6, -25.8], [-7.7, -23.8]], 0.14); q.add(3, T.GOLD, oval(-6.4, -25.6, 0.6, 0.6, 10)); // Wimpel mit Sonnenscheibe
+  p.card(10.6, 1.6, () => { // Reiter
   tier(p, 10.6, 1.6, 0.76, 1, { fell: T.BARK, dark: T.BARK_D, legs: 4.2, neck: [2, -3], tail: [[-3.9, -5.6], [-5, -4.6], [-5, -1.6]], horn: (at, kx, ky, k) => shape(p, 0, T.BARK_D, at([[kx - 0.7, ky - 0.6], [kx - 1.7, ky + 0.8], [2.4, -6.2], [2.9, -6.6]]), 0.1) });
   const { hand } = mensch(p, 10.2, -1.1, 0.72, 1, { pose: { hip: [0, -4.6], fv: [1.2, -0.8], fh: [0.4, -0.8], hv: [1.9, -5.4] }, coat: T.ROOF_RD, cloak: T.MORD_M, helm: T.GOLD_D, skin: T.BARK_L, legs: T.BARK_D }); p.group(); line(p, 0, T.BARK, [[hand[0] - 0.8, hand[1] + 5], [hand[0] + 1.4, hand[1] - 11]], 0.3); shape(p, 1, T.STONE_L, [[hand[0] + 1, hand[1] - 10.8], [hand[0] + 1.8, hand[1] - 13.4], [hand[0] + 1.9, hand[1] - 10.8]], 0.12);
+  });
   schutt(p, -2, 1.6, 15, 8, WARM); halme(p, 0, 2.2, 14, 0.6, 8, 1.2, T.HILL_D);
 }
 
@@ -192,11 +201,16 @@ export function passwacht(p) {
 export function karawane(p) {
   ground(p, 0, 0.6, 22, 2.6, T.EARTH);
   const yak = (x, y, k, tuch) => {
+    p.card(x, y, () => {
     tier(p, x, y, k, -1, { fell: T.BARK_D, dark: T.MORD_D, bulk: 1.25, legs: 2.6, shaggy: true, neck: [1.9, 0.6], tail: [[-3.9, -5], [-4.9, -3.8], [-4.7, -1.4]], horn: (at, kx, ky, q) => { for (const d of [0, 0.7]) shape(p, 0, T.WHITE_D, at(limb([[kx - 0.5 + d, ky - 0.5, 0.5], [kx - 0.2 + d, ky - 2.2, 0.36], [kx + 0.9 + d, ky - 2.8, 0.1]])), 0.12 * q); } });
     const at = place(x, y, k, -1); p.group(); shape(p, 0, tuch, at([[-2.6, -6.2], [1.6, -6.3], [2, -3], [-3, -2.8]]), 0.16); for (let i = 0; i < 6; i++) line(p, 2, T.GOLD, at([[-2.7 + i * 0.9, -3.4], [-2.4 + i * 0.9, -2.9]]), 0.2); shape(p, 2, T.THATCH, at(smooth([[-2.8, -6], [-2.9, -8], [-1.2, -8.8], [0.8, -8.6], [1.8, -7.6], [1.6, -6]], 1)), 0.16); shape(p, 2, T.ROOF_BD, at(smooth([[-2, -8.4], [-1.8, -9.7], [0.8, -9.8], [1.2, -8.4]], 1)), 0.14); for (const a of [-1.8, 0.6]) line(p, 4, T.BARK_D, at([[a, -9.6], [a - 0.1, -6]]), 0.2);
+    });
   };
   yak(15, -0.6, 1, T.ROOF_RD); yak(2.4, 0.2, 1.06, T.ROOF_BD); yak(-11, 0.8, 1, T.ROOF_RD);
-  const { hand } = mensch(p, -19, 1.2, 0.84, -1, { pose: "walk", coat: T.ROOF_R, dark: T.ROOF_RD, cloak: T.THATCH_D, helm: T.BARK, skin: T.BARK_L, robe: true }); p.group(); line(p, 0, T.BARK, [[hand[0] - 0.4, 1.2], [hand[0] - 0.2, -10.4]], 0.32); line(p, 0, T.THATCH_D, curve([[-18.6, -3], [-17.6, -1.8], [-16.6, -3.4]]), 0.2); mensch(p, 8.8, 1.6, 0.7, -1, { pose: "walk", coat: T.THATCH_D, helm: T.ROOF_RD, skin: T.BARK_L, robe: true });
+  mensch(p, 8.8, 1.6, 0.7, -1, { pose: "walk", coat: T.THATCH_D, helm: T.ROOF_RD, skin: T.BARK_L, robe: true });
+  p.card(-19, 1.2, () => {
+  const { hand } = mensch(p, -19, 1.2, 0.84, -1, { pose: "walk", coat: T.ROOF_R, dark: T.ROOF_RD, cloak: T.THATCH_D, helm: T.BARK, skin: T.BARK_L, robe: true }); p.group(); line(p, 0, T.BARK, [[hand[0] - 0.4, 1.2], [hand[0] - 0.2, -10.4]], 0.32); line(p, 0, T.THATCH_D, curve([[-18.6, -3], [-17.6, -1.8], [-16.6, -3.4]]), 0.2);
+  });
   steine(p, 0, 2, 20, 9, 0.8, RED);
 }
 
@@ -216,12 +230,15 @@ function nebelfallArt(p) {
 const VEIL2 = SOFT;
 
 /** Kraniche rasten an einem Bergsee. */
-export function kraniche(p) {
+export const kraniche = ganz(kranicheArt);
+function kranicheArt(p) {
   p.group(); shape(p, 0, T.WATER, smooth([[-17, 0.4], [-9, -2.4], [2, -3], [12, -2], [17, 0.6], [9, 3], [-8, 3]], 2), 0.18); for (let i = 0; i < 9; i++) { const x = -12 + i * 2.9, y = -1.2 + (i % 3) * 1.2; line(p, 2, T.WATER_L, [[x - 1.2, y], [x + 1.2, y - 0.14]], 0.22, 0.06); }
   const kranich = (x, y, k, s, kopf) => {
+    p.card(x, y, () => {
     const at = place(x, y, k, s); p.group(); line(p, 0, T.INK, at([[-0.4, -5.6], [-0.2, -2.8], [-0.5, 0]]), 0.3 * k); line(p, 0, T.INK, at([[0.4, -5.6], [0.9, -3], [0.5, 0]]), 0.3 * k);
     shape(p, 1, T.STONE_L, at(smooth([[-3.8, -5.2], [-2.4, -7.4], [0.4, -8.2], [2, -7.4], [1.6, -6], [-0.4, -5.2]], 2)), 0.16); shape(p, 1, T.TOWER_M, at(smooth([[-1.6, -6.2], [-3.4, -6.4], [-5, -4.6], [-4.4, -3.4], [-2.8, -4.4]], 1)), 0.12); line(p, 3, T.STONE, at([[-2.4, -6.2], [0.6, -6.6]]), 0.24, 0.08);
     const n = kopf ? [[1.4, -7.2, 1.1], [2.6, -9.6, 0.7], [2, -12, 0.6], [2.6, -13.6, 0.8]] : [[1.4, -7, 1.1], [3.4, -6.2, 0.7], [4.2, -3.6, 0.55], [4.6, -1.6, 0.75]], e = n[3]; shape(p, 3, T.STONE_L, at(limb(n)), 0.14); p.add(5, T.INK, at(limb([[n[2][0], n[2][1], 0.5], [(n[2][0] + e[0]) / 2, (n[2][1] + e[1]) / 2, 0.6]]))); p.add(5, T.ROOF_R, at(oval(e[0], e[1] - 0.2, 0.36, 0.26, 8))); shape(p, 5, T.BARK_L, at(kopf ? [[e[0] + 0.3, e[1] - 0.2], [e[0] + 2.4, e[1] + 0.3], [e[0] + 0.3, e[1] + 0.3]] : [[e[0] - 0.2, e[1] + 0.3], [e[0] + 0.4, e[1] + 2], [e[0] + 0.4, e[1] + 0.1]]), 0.08);
+    });
   };
   kranich(-9.4, 0.4, 1, 1, true); kranich(-1.6, -0.6, 0.9, -1, false); kranich(5.6, 1, 1.06, 1, true); kranich(12.4, -0.2, 0.86, -1, true);
   p.group(); for (const [x, y] of [[-13, 1.6], [15, 1.2], [1.6, 2.6]]) for (let i = 0; i < 6; i++) { const a = x - 1.6 + i * 0.6, h = 3 + p.rng() * 2.6; line(p, 0, T.LEAF_D, [[a, y], [a + 0.2, y - h * 0.6], [a + 0.9, y - h]], 0.24, 0.07); }
@@ -229,7 +246,8 @@ export function kraniche(p) {
 }
 
 /** Hängebrücke aus Tauen über eine tiefe Kluft im Bergurwald. */
-export function haengebruecke(p) {
+export const haengebruecke = ganz(haengebrueckeArt);
+function haengebrueckeArt(p) {
   schutt(p, -12, 0.6, 5, 4); schutt(p, 12, -0.4, 5, 4);
   p = versetzt(p, 0, 14.4); // die Taue spannen sich von Ufer zu Ufer über den Bach
   const y = (t, up) => -14.8 - up + Math.sin(t * Math.PI) * (4.6 + up * 0.18) - t * 1.4, at = (t) => lerp(-11, 11, t);
@@ -241,7 +259,8 @@ export function haengebruecke(p) {
 }
 
 /** Kormorane trocknen ihre Flügel auf Klippen am Binnenmeer. */
-export function kormorane(p) {
+export const kormorane = ganz(kormoraneArt);
+function kormoraneArt(p) {
   wand(p, [[-14, 1.4], [-13, -5], [-9, -11], [-5, -10], [-3, -4], [0, -7], [4, -14], [8, -13], [11, -5], [14, 1.4]], 6, WARM, 0.5);
   p.group(); for (const [x, y, w] of [[-7, -10.8, 1.6], [5.6, -14, 1.6], [0, -7, 1]]) for (let i = 0; i < 4; i++) line(p, 0, T.WHITE, [[x - w + i * w * 0.6, y + 0.4], [x - w + i * w * 0.6 + 0.2, y + 2 + p.rng() * 3]], 0.44, 0.1);
   const vog = (x, y, k, s, offen) => {
@@ -258,7 +277,9 @@ export function steinboecke(p) {
   const boden = p; p = versetzt(p, 0, 7);
   const horn = (r) => (at, kx, ky, k) => { for (const d of [0, 0.7]) { const q = [[kx - 0.3 + d, ky - 0.5, 0.95], [kx - 0.9 + d, ky - 3.2 * r, 0.8], [kx - 2.8 + d, ky - 4.6 * r, 0.55], [kx - 4.4 + d, ky - 3.8 * r, 0.14]]; shape(p, 0, T.BARK_L, at(limb(q)), 0.14 * k); for (let i = 1; i < 6; i++) { const t = i / 6, a = lerp(q[0][0], q[2][0], t * t), b = lerp(q[0][1], q[2][1], Math.sqrt(t)); line(p, 2, T.BARK_D, at([[a - 0.5, b], [a + 0.4, b - 0.3]]), 0.18 * k); } } };
   const o = (r) => ({ fell: T.BARK, dark: T.BARK_D, legs: 2.9, neck: [1.8, -2], horn: horn(r), tail: [[-3.9, -5], [-4.7, -5.6]] });
+  p.card(-3.4, -7, () => { // die Kämpfenden gehören zusammen
   tier(p, -9.4, -7, 0.86, 1, { ...o(1), neck: [2.2, -1], step: 1.1 }); tier(p, 2.6, -7, 0.86, -1, { ...o(1), neck: [2.2, -1], step: 1.1 });
+  });
   tier(p, 12.4, -13, 0.72, -1, { ...o(0.5), fell: T.BARK_L, dark: T.BARK }); p.group(); for (let i = 0; i < 5; i++) line(p, 0, T.WHITE_D, [[-3.4 + (p.rng() - 0.5) * 1.4, -13 + (p.rng() - 0.5)], [-3.4 + (i - 2) * 1, -15.4 - p.rng()]], 0.2, 0.05);
   schutt(boden, 0, 1.2, 16, 9, RED); halme(boden, -8, 1.8, 8, 0.7, 9, 1.3, T.HILL_D);
 }

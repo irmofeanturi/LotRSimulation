@@ -30,7 +30,7 @@ export const ZONES = [
   // Graue Berge, Nordhang zur Forodwaith: Eis und blanker Frost
   { shapes: [[4070, 678, 110, 26], [3880, 712, 100, 22], [4330, 662, 170, 20]], land: { snow: 0.42, meadow: 0, forest: 0, rough: 0.8, facet: 0.5, scree: ["SNOW_S", "STONE", 0.5] } },
   // Kämme um die Dürre Heide: von Drachen verbrannt
-  { shapes: [[4350, 768, 140, 46], [4330, 700, 170, 15]], land: { snow: 0.94, meadow: 0, forest: 0, grain: 1.45, rough: 1, relief: 0.75, strata: 0.1, rock: ["ASH", "SAND_D", 0.35], shade: ["MORD_M", "ROCK_D", 0.3], scree: ["ASH", "EARTH", 0.45], veins: 0.5, vein: ["MORD_D", "MORD_M", 0.5] } },
+  { shapes: [[4350, 768, 140, 46], [4330, 700, 170, 15]], land: { snow: 1, meadow: 0, forest: 0, grain: 1.45, rough: 1, relief: 0.75, strata: 0.1, rock: ["ASH", "SAND_D", 0.35], shade: ["MORD_M", "ROCK_D", 0.3], scree: ["ASH", "EARTH", 0.45], veins: 0.5, vein: ["MORD_D", "MORD_M", 0.5] } },
 ];
 
 /** Berge mit eigenem Namen. Gundabad steht ganz als Gelände da, siehe TERRAIN. */
@@ -50,8 +50,9 @@ export const TERRAIN = [
   { kind: "ruecken", at: [3603, 869], h: 11 }, // Trollhöhle
   { kind: "ruecken", at: [4190, 758], h: 13 }, // grauer Stollen
   { kind: "ruecken", at: [4126, 757], h: 13 }, // Zwergenhalle
-  { kind: "ruecken", at: [4306, 762], h: 14 }, // Drachenbau
+  { kind: "ruecken", at: [4306, 762], h: 14 }, // Rückwand über dem Drachenbau
   { kind: "ruecken", at: [3889, 750], h: 13 }, // Quellfall
+  { kind: "ruecken", at: [4244, 768], h: 10 }, // geschmolzener Hort
   // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
   { kind: "gestalt", at: [3560, 760], r: [260, 190], form: "zahn", neig: 0.45 },
   { kind: "gestalt", at: [3726, 772], r: [70, 60], form: "horn" },
@@ -98,9 +99,6 @@ export const TERRAIN = [
 
   // Ettenöden: Gram-Berg als höchster Rücken, Riegel über den Quellen von Weißquell und Hoarwell
   { kind: "grat", pts: [[3527, 806, 4], [3546, 818, 5], [3564, 822, 4]], w: 12 },
-  { kind: "grat", pts: [[3524, 868, 3], [3517, 884, 3]], w: 5 }, // Talschluss 3525/892
-  { kind: "grat", pts: [[3517, 884, 3], [3517.9, 892.1, 1.9]], w: 2.8 },
-  { kind: "grat", pts: [[3517.7, 890.3, 2.1], [3519, 902, 0.5]], w: 1.4 },
 
   // Graue Berge, Westen: kurze Ketten zwischen den Quellbächen
   { kind: "grat", pts: [[3783, 746, 5], [3790, 730, 4]], w: 8 },
@@ -198,6 +196,23 @@ export const TERRAIN = [
   { kind: "grat", pts: [[4416, 752, 3], [4432, 744, 4], [4446, 734, 3], [4464, 728, 3]], w: 6 },
   { kind: "grat", pts: [[4464, 728, 3], [4473, 729.8, 1.9]], w: 3.3 },
   { kind: "grat", pts: [[4471, 729.4, 2.1], [4484, 732, 0.5]], w: 1.7 },
+
+  // Freie Stellen, zuletzt, damit kein Grat sie wieder füllt
+  { kind: "frei", at: [3366, 610], r: [38, 24] }, // versprengter Fels im Schneewald
+  { kind: "frei", at: [3438, 621], r: [15, 13] }, // Kessel des Turms: nach Norden offen
+  { kind: "frei", at: [3395, 658], r: [16, 13] }, // Kessel des Bachs: nach Westen offen
+  // Diese Bäche liegen am Fuß der Berge im Talboden. Höher gelegt, bräche ihr Bett als Platte mit gerader Kante ab
+  { kind: "frei", at: [3501, 848], r: [13, 16] },
+  { kind: "frei", at: [3521, 900], r: [10, 12] },
+  { kind: "frei", at: [4271, 709], r: [9, 8] },
+  { kind: "frei", at: [4441, 764], r: [11, 10] },
+  { kind: "frei", at: [4411, 746], r: [9, 8] },
+  { kind: "frei", at: [3776, 752], r: [10, 10] },
+  { kind: "frei", at: [3803, 737], r: [9, 10] },
+  { kind: "frei", at: [3874, 809], r: [10, 10] },
+  { kind: "frei", at: [3902, 719], r: [9, 8] },
+  { kind: "frei", at: [3544, 873], r: [10, 9] },
+  { kind: "frei", at: [4306, 777], r: [14, 11] }, // Talgrund hinter dem Drachenbau
 ];
 
 /** Gestalten der Berge, siehe hires_mountains.js. */

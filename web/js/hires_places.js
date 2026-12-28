@@ -10,7 +10,7 @@
 import { dataToLngLat } from "./proj.js";
 import { placeFx, hashXY, TONE } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
-import { around, layDown, PLAN, sight } from "./hires_space.js";
+import { around, layDown, middleOf, PLAN, sight } from "./hires_space.js";
 import { stoneBridge, ford, namedVillage } from "./hires_small.js";
 import { smallTown, smallHarbor, smallRuin, darkFort } from "./hires_commons.js";
 import { AREA_PLACES } from "./areas/index.js";
@@ -88,10 +88,10 @@ export function placeBox(props, x, y) {
 }
 
 /** Zeichnet einen Ort in lokalen Koordinaten: Liste aus { sk, tone, polys }. */
-export function drawPlace(props, x, y) {
+export function drawPlace(props, x, y, how = around) {
   let seed = hashXY(x, y, 0x2f6e2b1);
   if (props.sprite.startsWith("icon_")) seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) >>> 0; // sonst gleichen sich Nachbardörfer
-  return around(() => {
+  return how(() => {
   const pen = new Pen(seed);
   pen.range = rangeNear(x, y)?.style ?? null;
   pen.shore = shoreOf(props.name_en);
@@ -107,7 +107,7 @@ export function drawPlace(props, x, y) {
 export function placeAxis(props, x, y) {
   const was = sight.dir;
   sight.dir = [0, 1];
-  try { return groundDy(props.sprite) + (drawPlace(props, x, y).axis ?? 0) * specOf(props).scale; } finally { sight.dir = was; }
+  try { return groundDy(props.sprite) + drawPlace(props, x, y, middleOf) * specOf(props).scale; } finally { sight.dir = was; }
 }
 
 /** Zeichnet einen Ort in Daten-Pixeln nach out.raw(). Orte liegen über Bergen und Wäldern. */

@@ -7,6 +7,7 @@ Während der Arbeit führen, nicht am Ende. (Tatsächlich ist dieses Protokoll e
 | Modell und Werkzeug | von | bis | Anteil |
 |---|---|---|---|
 | Claude Opus 5.6 (Claude Code) | 2026-12-26 | 2026-12-27 | Runde 1: Schritte A bis D, Prüfung, Protokoll. Runde 2: Verbesserungen, neue Motive, Quellenprüfung. Runde 3: Ebenen, Küsten und Flüsse. Gebirgsrunde (Runde 2 Berge, Täler, Flüsse): Orte im neuen Gelände |
+| Claude Opus 5.6 (Claude Code) | 2026-12-28 | 2026-12-28 | Runde 3: Funde der Durchsicht geprüft und behoben |
 
 ## Befunde aus Schritt A
 
@@ -331,3 +332,44 @@ Von jetzt 65 eigenen Entdeckungen sind 23 `frei`. Das sind zwei mehr, als die Re
 - Geröll und Treibholz fallen kaum auf, die meisten Bachufer wirken weiter leer.
 - Die Felsschultern am Schwarzen Tor sind glatter als der Hang dahinter.
 - Trockene Flussbetten gibt es nur an einer Stelle.
+
+# Runde 3: Durchsicht (2026-12-28)
+
+Grundlage: `bereiche/A-261228-Durchsicht Runde 3.md`. Keine neuen Entdeckungen, keine benannten Orte verschoben.
+
+| Fund | Ergebnis |
+|---|---|
+| 1. Gruben in Gorgoroth hochkant beim Blick nach Osten | bestätigt, **nicht im Bereich lösbar** (siehe unten) |
+| 2. Gruben, Krater, Lager gleichmäßig verstreut | **Lager behoben:** 10 von 31 weggelassen, Rest in Gruppen, neuer kleiner Grundriss „Posten“. Gruben und Krater: Export, nicht im Bereich lösbar |
+| 3. Zwei gleiche Ringlager bei 4215–4230, 1770–1790 | behoben: Es waren 4254,1808 und 4255,1795, nur das erste bleibt |
+| 4. Gruben im Grünen östlich von Mordor | bestätigt bei 4871,1946 auf der roten Straße, nicht im Bereich lösbar. Bei 4905,1970 ist im neuen Stand keine mehr |
+| 5. Gleiche Dörfer in Rhûn und um Umbar | behoben: Tabelle `grundriss.js`. Paare mit gleichem Grundriss unter 110 Datenpixeln: Harad 33 auf 1, Rhûn 4 auf 0, Nurn 6 auf 2 (dort gibt es nur drei Grundrisse) |
+
+Selbst gefunden und behoben, alles Fehler beim Drehen:
+
+- Rillen, Tritte und Wagenspuren standen hochkant und nahmen Figuren und Wagen mit (`ruts`, `prints` in `wesen.js`). Betraf Lager, Dörfer, Kornzug, Marschkolonne.
+- Zelte und Essen der Orks wurden gedreht zu Felsblöcken, Palisadenringe kippten.
+- 18 Orte sprangen beim Drehen um bis zu 30 Pixel (`insTal`). Entfernt, das Rücken ins Tal macht jetzt `settleValleys` in `hires_worker.js`.
+- Wasserlöcher, Gräben, Beete, Bodenspalten und liegende Fundstücke liegen jetzt flach: Stern, totes Gesicht, Pfand, Fußspur, Oryx, Talherde, Schöpfwerk, Salzufer, freie Äcker, Terrassen, Isenmünde, Filz, abgelegte Sachen.
+- Boote, Flöße, Schmieden, Säule von Umbar, Fässer, Belagerungsturm, Zisterne, Orkmarke, Dornen, Karren des Tributzugs und Schlachtfeldhügel stehen, statt zu dünnen Platten zu kippen. Sie zeigen aus jeder Richtung dieselbe, höchstens gespiegelte Seite.
+- Die Abbruchkante ist nur von vorn eine Wand, sonst sieht man Geröll und Risse.
+
+## Ursachen im Gemeinsamen
+
+- `web/js/hires_small.js:330` und `:341`: `LEVEL` enthält `mordor_crack` und `mordor_pit`. Beide sind schräg gezeichnet, werden aber wie eine Draufsicht gedreht. Versuch: aus `LEVEL` nehmen, mit `PLAN` und `q.flat()` zeichnen. Damit liegen Krater, Gruben und Risse in allen vier Richtungen richtig (bei 11× und 20× angesehen, danach zurückgenommen). Aschekegel, Schlacke, Stollen (`shaft`) und der Kran der Grube (`crane`) in `hires_mordor.js` müssten dabei stehen bleiben, etwa mit `p.card`.
+- `tools/karte_zeichnen.py`, etwa Zeile 1285 bis 1308: Gruben und Risse werden gleichmäßig über eine Maske verteilt. Von dort kommen das Raster und die Gruben im Grünen.
+
+## Geprüft und nicht geprüft (Runde 3)
+
+- `tests/karte_fest.py`: 0 Fehler. Schaukasten: 0 Fehler, 7 Hinweise; Sichtbarkeit auf der Karte geprüft.
+- `tools/pakete.py pruefen nah-mordor` ist auf diesem Stand nicht aussagekräftig: 171 Meldungen „fremde Datei“, weil es gegen einen alten Stand vergleicht. Gegen `1de8863` sind nur Dateien in `areas/mordor/` und dieses Protokoll geändert.
+- `tools/pruefen.py`: 5 von 6. Durchgefallen ist der Zeittest der Pygame-Version bei ausgelastetem Rechner (Last um 55 bis 78), dort wurde nichts geändert.
+- Browser-Konsole: nur `AbortError` von abgebrochenen Ladevorgängen beim schnellen Springen. Ein Vergleich mit dem Stand davor fehlt.
+- Angesehen: alle 96 eigenen Funde aus vier Richtungen auf dem Prüfbogen. Auf der Karte Mordor bei 3×, 8× und 16×, Umbar bei 8× und 16×, Rhûn, Nurn und der Ostrand bei 8×, jeweils in vier Richtungen. Papier und Nacht für Mordor und Umbar.
+- **Nicht geprüft:** die Fläche lückenlos in allen Stufen und Richtungen. Harad, Khand und das östliche Rhûn nur in Stichproben. Nicht jedes Dorf einzeln.
+
+## Noch nicht gut (Runde 3)
+
+- Die Gruben und Risse in Mordor stehen weiter hochkant, bis die Änderung im Gemeinsamen kommt.
+- Flugtier und Mûmak rücken beim Blick nach Osten und Westen aus der Mitte.
+- Die Fässer (`faesser`, 4872,1282) sind laut Schaukasten zur Hälfte von den Weinflößen verdeckt. In Runde 2 fehlte dieser Hinweis. Ob er am neuen Stand oder an dieser Runde liegt, ist nicht geklärt. Nicht verschoben, weil Lagen in dieser Runde fest bleiben.

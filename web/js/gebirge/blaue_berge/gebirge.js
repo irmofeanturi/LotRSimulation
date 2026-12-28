@@ -51,6 +51,8 @@ export const TERRAIN = [
   // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
   { kind: "gestalt", at: [2610, 760], r: [230, 300], form: "alt" },
   { kind: "gestalt", at: [2650, 1190], r: [240, 260], form: "alt", breit: 1.45 },
+  { kind: "gestalt", at: [2608, 1050], r: [14, 12], form: "wand" }, // Bruchkante am Golf: das Gelände selbst ist die Wand
+  { kind: "ruecken", at: [2608, 1057], h: 12 },
   // ---- Eigenart: alt, breit und ruhig. Der Norden ist vom Frost zerrissen, der Südkamm aus Granit steiler
   { kind: "art", at: [2640, 900], r: [150, 330], steil: 0.82, dicht: 0.72, rau: 1.25, tal: 1.15 },
   { kind: "art", at: [2715, 610], r: [150, 60], steil: 1.05, dicht: 0.9, rau: 1.5, tal: 1.2 },
@@ -129,6 +131,7 @@ export const TERRAIN = [
   { kind: "kar", at: [2598, 784], r: 8, h: 5 },   // Stiller Bergsee, aus ihm kommt der Bach bei 2597/797
   { kind: "kar", at: [2706, 624], r: 11, h: 6 },  // Letzter Gletscher
   { kind: "kar", at: [2668, 1247], r: 8, h: 3 },
+  { kind: "frei", at: [2692, 1026], r: [15, 34] }, // Bach östlich von Nogrod: höher gelegt, brach sein Bett als Platte mit glatter Kante ab
   { kind: "frei", at: [2744, 918], r: [30, 26] }, // einzelner Buckel am Lhûn, gehört nicht zur Kette
 ];
 

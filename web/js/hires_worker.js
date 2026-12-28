@@ -102,6 +102,9 @@ let brook = () => false; // oder ein Bach?
 let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
 let settled = [1, 0];    // Blickrichtung, für die Wasser und Klickflächen zuletzt gelegt wurden
 let streams = null;      // Wasserläufe für eine Blickrichtung
+let frameOf = null;      // (Orte) => Kästen ihrer Zeichnungen, wie sie aus der Blickrichtung aussehen
+let lateLabels = null;
+let towns = [], southFrames = {}, turnedFrames = null; // turnedFrames: { dir, frames } der letzten Drehung
 let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
 let sources = [];        // Quellen
 let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
@@ -205,22 +208,31 @@ async function init(origin, peaks, names) {
     drain(objects);
   }
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
-  for (const [x, y] of peaks) objects.push({ x, y, sprite: "icon_beacon_peak", tier: 0, draw: buildHero });
+  const summits = peaks.map(([x, y]) => summitUnder(x, y));
+  peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
   const [vx, vy] = MOUNT_DOOM_CRATER;
   objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildLandmark, volcano: true, foot: DOOM_FOOT[1] });
   objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildLandmark, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
-  const frames = placeFrames(places);
+  frameOf = (list) => {
+  const frames = placeFrames(list);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
+  return frames;
+  };
+  const frames = frameOf(places);
+  towns = places;
+  southFrames = frames;
   // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
   const pivots = { Caradhras: [23, -10] };
   for (const [name, [x, y]] of Object.entries(FEET)) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, y - c.y]; }
-  for (const { props, x, y, ground } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) + placeAxis(props, x, y) - c.y]; }
+  for (const q of places) q.axis = placeAxis(q.props, q.x, q.y);
+  for (const { props, x, y, ground, axis } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) + axis - c.y]; }
+  for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
-  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + placeAxis(q.props, q.x, q.y); return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
-  postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots });
+  postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
@@ -247,7 +259,7 @@ async function init(origin, peaks, names) {
     for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
     postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(springs, facing))) });
   }
-  if (ground && names.labels) postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
+  if (ground && names.labels) lateLabels = () => postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
   for (const o of objects) {
     // Bäume bleiben grün: die stehen nicht in Mordor, sondern am Rand in Ithilien
     if (/^(hill|bush|grass|rock)/.test(o.sprite)) {
@@ -409,9 +421,36 @@ function face(bearing, turning) {
   }
 }
 
+/** Ein Leuchtfeuer steht im Bild auf einem Gipfel. Der Berg darunter liegt weiter südlich auf der Karte: Um diesen Punkt dreht es sich. */
+function summitUnder(x, y) {
+  let best = [x, y], most = 0;
+  if (rockHeight) for (let dx = -8; dx <= 8; dx += 2) for (let h = 3; h <= 30; h++) {
+    const off = Math.abs(lift(x + dx, y + h) - h), score = h - 1.5 * Math.abs(dx) - 2 * off;
+    if (off < 2.5 && score > most) { most = score; best = [x + dx, y + h]; }
+  }
+  return best;
+}
+
+/** Namen stehen an der Seite, die man jetzt sieht: Kästen der sichtbaren Orte aus der Blickrichtung, in kleinen Portionen. */
+async function faceNames(box, id) {
+  if (!frameOf || (facing[1] === 0 && !turnedFrames)) return;
+  if (facing[1] === 0 && facing[0] === 1) { turnedFrames = null; postMessage({ type: "frames", frames: southFrames }); return; }
+  if (turnedFrames?.dir !== facing) turnedFrames = { dir: facing, frames: {}, seen: new Set() };
+  const now = turnedFrames, todo = towns.filter((q) => !now.seen.has(q) && q.x > box[0] && q.y > box[1] && q.x < box[2] && q.y < box[3]);
+  for (let i = 0; i < todo.length; i += 4) {
+    await pause();
+    if (id !== latest || now !== turnedFrames || now.dir !== facing) return;
+    const part = todo.slice(i, i + 4), names = new Set(part.map((q) => q.props.name_de));
+    for (const [name, frame] of Object.entries(frameOf(part))) if (names.has(name)) now.frames[name] = frame;
+    part.forEach((q) => now.seen.add(q));
+  }
+  if (todo.length) postMessage({ type: "frames", frames: { ...southFrames, ...now.frames } });
+}
+
 /** Fuß eines Objekts auf der Karte: [x, y, Höhe]. Wege liegen flach und haben keinen. */
 function footOf(o) {
   if (o.sprite === "weg") return null;
+  if (o.base) return [...o.base, 0];
   const at = o.ground ?? o.d?.ground;
   if (at !== undefined) return [o.x, at, lift(o.x, at)];
   return [o.x, o.foot ?? o.y + (o.draw ? 0 : footDy(o.sprite, o.h ?? 0)), 0];
@@ -574,13 +613,22 @@ function clouded(features) {
 }
 
 const TREE_LINE = 0.42; // darüber wächst kein Baum
+/** Am Ostufer des Núrnen-Meers und am Rand der Lithlad ist der Boden grün, dort gräbt niemand. */
+const NO_PITS = [[4610, 1870, 4702, 1962], [4836, 1905, 4902, 1972]];
+/** Gruben und Risse brauchen ebenen Boden: Reicht ein Hang in ihren Umkreis, läge das Loch im Fels. */
+function diggable({ x, y }) {
+  if (NO_PITS.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1)) return false;
+  let steep = 0;
+  for (let dx = -12; dx <= 12; dx += 4) for (let dy = -10; dy <= 10; dy += 5) if (lift(x + dx, y + dy) > 0.6) steep++;
+  return steep < 9; // von 35
+}
 /** Auf den Hängen: kein Wald über der Baumgrenze, keine Hügel, Felder und Sümpfe im Fels. */
 function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
     const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o)) || (/^hill/.test(o.sprite) && amidRock(o))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
-    const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
+    const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06) || (/^mordor_(pit|crack)/.test(o.sprite) && !diggable(o));
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }
   objects.length = n;
@@ -748,7 +796,7 @@ function forgetParts() {
 const COVER_REACH = 260; // so weit reichen die größten Berge (Daten-Pixel)
 
 /** Wie viel ist von jeder Entdeckung zu sehen, wenn ganz hineingezoomt ist? */
-function cover() {
+function cover(part = 0, parts = 1) { // parts: auf mehrere Prozesse aufgeteilt
   const near = (d) => {
     const out = [];
     for (let cx = Math.floor((d.x - COVER_REACH) / CELL); cx <= Math.floor((d.x + COVER_REACH) / CELL); cx++) {
@@ -765,9 +813,10 @@ function cover() {
   };
   const mountains = [...grid.values()].flat().filter((o) => /^mtn_/.test(o.sprite));
   const rows = [];
+  let n = 0;
   for (const cell of grid.values()) {
     for (const o of cell) {
-      if (o.sprite !== "entdeckung") continue;
+      if (o.sprite !== "entdeckung" || n++ % parts !== part) continue;
       const { seen, by } = visibility(o, near(o), eachPart);
       const mountain = rockHeight && [-8, 0, 8].some((dx) => [-8, 0, 8].some((dy) => rockHeight(Math.round(o.x + dx), Math.round(o.y + dy)) > 0)) ? 0 : mountains.reduce((m, q) => Math.min(m, Math.hypot(q.x - o.x, q.y - o.y)), Infinity);
       rows.push({ id: o.d.id, mountain, seen, by: by && (by.d?.id ?? by.props?.name_de ?? by.sprite), place: by?.props?.name_en });
@@ -968,6 +1017,7 @@ onmessage = async ({ data }) => {
     if (data.type === "face") turnedTo = data;
     if (data.type === "stamps") wantedEighth = data.eighth ?? 0;
     await ready;
+    if (data.type === "init" && lateLabels) { await pause(); await pause(); lateLabels(); lateLabels = null; } // erst das Bild, dann die beste Seite für jeden Namen
     if (data.type === "build") {
       for (const box of [data.quick, data.box]) {
         if (!box) continue;
@@ -976,10 +1026,11 @@ onmessage = async ({ data }) => {
         catchUp();
         build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
       }
+      if (data.id === latest && data.k > 2.5) await faceNames(data.box, data.id);
     }
     if (data.type === "face") { await pause(); if (turnedTo === data) catchUp(); }
     if (data.type === "stamps") await stamps(data.style, data.eighth);
-    if (data.type === "cover") cover();
+    if (data.type === "cover") cover(data.part, data.parts);
   } catch (err) {
     postMessage({ type: "error", message: String(err?.message || err) });
   }

@@ -30,28 +30,32 @@ export const ZONES = [
   { shapes: [[3860, 1772, 56, 22], [3930, 1784, 52, 24], [4000, 1804, 48, 26], [4056, 1832, 36, 22]],
     land: { rock: ["ROCK_M", "ROCK_L", 0.45], shade: ["ROCK_D", "ROCK_M", 0.4], grass: ["HILL_M", "HILL_L", 0.4], snow: 1, meadow: 0.42, forest: 0.72, facet: 0.55 } },
   // Halifirien: Eichen und Birken bis an die Kuppe
-  { shapes: [[3847, 1780, 22, 18]], land: { grass: ["HILL_M", "GRASS", 0.4], wood: ["LEAF_D", "LEAF_M", 0.45], meadow: 0.95, forest: 1, facet: 0.2, rough: 0.5 } },
+  { shapes: [[3847, 1780, 22, 18]], land: { snow: 1, grass: ["HILL_M", "GRASS", 0.4], wood: ["LEAF_D", "LEAF_M", 0.45], meadow: 0.95, forest: 1, facet: 0.2, rough: 0.5 } },
   // Calenhad: rund und oben von Rasen bedeckt
-  { shapes: [[3884, 1788, 17, 16]], land: { grass: ["GRASS_L", "HILL_L", 0.4], meadow: 1, forest: 0.1, facet: 0, rough: 0.35 } },
+  { shapes: [[3884, 1788, 17, 16]], land: { snow: 1, grass: ["GRASS_L", "HILL_L", 0.4], meadow: 1, forest: 0.1, facet: 0, rough: 0.35 } },
   // Min-Rimmon: eine Gruppe von Felszacken
-  { shapes: [[3914, 1797, 19, 17]], land: { rock: ["ROCK_L", "STONE", 0.5], shade: ["ROCK_D", "ROCK_M", 0.2], meadow: 0.14, forest: 0.25, facet: 1, rough: 1.4 } },
+  { shapes: [[3914, 1797, 19, 17]], land: { snow: 1, rock: ["ROCK_L", "STONE", 0.5], shade: ["ROCK_D", "ROCK_M", 0.2], meadow: 0.14, forest: 0.25, facet: 1, rough: 1.4 } },
   // Erelas: baumloser grüner Hang
-  { shapes: [[3964, 1806, 20, 18]], land: { grass: ["HILL_L", "GRASS", 0.5], meadow: 0.95, forest: 0, facet: 0.1, rough: 0.45 } },
+  { shapes: [[3964, 1806, 20, 18]], land: { snow: 1, grass: ["HILL_L", "GRASS", 0.5], meadow: 0.95, forest: 0, facet: 0.1, rough: 0.45 } },
   // Nardol: rostiger Fels, vom Steinbruch gezeichnet
-  { shapes: [[4007, 1812, 19, 17]], land: { rock: ["ROCK_L", "EARTH", 0.32], shade: ["ROCK_D", "BARK", 0.3], meadow: 0.26, forest: 0.5, facet: 0.9, rough: 1.1 } },
+  { shapes: [[4007, 1812, 19, 17]], land: { snow: 1, rock: ["ROCK_L", "EARTH", 0.32], shade: ["ROCK_D", "BARK", 0.3], meadow: 0.26, forest: 0.5, facet: 0.9, rough: 1.1 } },
   // Eilenach: ragt schmal aus dem Drúadan-Wald
-  { shapes: [[4040, 1834, 19, 17]], land: { grass: ["HILL_D", "PINE_M", 0.4], wood: ["PINE_D", "MIRK_M", 0.4], meadow: 0.55, forest: 1, facet: 0.9, rough: 1 } },
+  { shapes: [[4040, 1834, 19, 17]], land: { snow: 1, grass: ["HILL_D", "PINE_M", 0.4], wood: ["PINE_D", "MIRK_M", 0.4], meadow: 0.55, forest: 1, facet: 0.9, rough: 1 } },
   // Amon Dîn, der stille Berg: kahl, steinig, dürres Gras
-  { shapes: [[4072, 1856, 16, 14]], land: { rock: ["STONE", "THATCH", 0.2], shade: ["ROCK_D", "ROCK_M", 0.5], grass: ["THATCH", "HILL_M", 0.5], meadow: 0.5, forest: 0, facet: 0.5 } },
+  { shapes: [[4072, 1856, 16, 14]], land: { snow: 1, rock: ["STONE", "THATCH", 0.2], shade: ["ROCK_D", "ROCK_M", 0.5], grass: ["THATCH", "HILL_M", 0.5], meadow: 0.5, forest: 0, facet: 0.5 } },
   // Steinkarrental: der vergessene Weg der Druedain liegt in Wiesen und Kiefern, nicht im Schnee
   { shapes: [[4036, 1842, 34, 15]],
     land: { grass: ["HILL_M", "GRASS_L", 0.35], wood: ["PINE_M", "PINE_D", 0.3], snow: 1, meadow: 0.6, forest: 0.7, rough: 0.5, facet: 0.3 } },
   // Mindolluin: der blaue Berg über der Weißen Stadt mit Schnee auf dem Haupt
   { shapes: [[4080, 1882, 32, 20]],
     land: { rock: ["ROCK_L", "ROOF_B", 0.14], shade: ["ROCK_D", "ROOF_BD", 0.3], snow: 0.8, meadow: 0.24, facet: 1 } },
-  // Dwimorberg: das dunkle Herz, schwarzer Fels, auf dem kein Schnee bleibt
-  { shapes: [[3699, 1755, 32, 20], [3673, 1746, 14, 12]],
-    land: { rock: ["ROCK_D", "MORD_M", 0.3], shade: ["MORD_M", "ROCK_D", 0.4], grass: ["HILL_D", "MOSS", 0.3], wood: ["MIRK_D", "PINE_D", 0.5], scree: ["ROCK_D", "ROCK_M", 0.5], snow: 1, meadow: 0.2, forest: 0.9, facet: 1, rough: 1.3 } },
+  // Dwimorberg: das dunkle Herz, schwarzer Fels, auf dem kein Schnee bleibt. Farben mischen sich zwischen Zonen nicht, darum drei Stufen nach innen
+  { shapes: [[3699, 1754, 58, 38]],
+    land: { rock: ["ROCK_L", "ROCK_M", 0.45], shade: ["ROCK_M", "ROCK_D", 0.55], snow: 0.78 } },
+  { shapes: [[3699, 1755, 43, 28], [3676, 1748, 22, 18]],
+    land: { rock: ["ROCK_L", "MORD_M", 0.45], shade: ["ROCK_D", "MORD_M", 0.3], grass: ["HILL_M", "HILL_D", 0.6], scree: ["ROCK_M", "ROCK_D", 0.4], snow: 0.88, meadow: 0.22, forest: 0.7, facet: 0.9, rough: 1.1 } },
+  { shapes: [[3699, 1756, 27, 17], [3675, 1747, 12, 11]],
+    land: { rock: ["ROCK_L", "MORD_M", 0.68], shade: ["ROCK_D", "MORD_M", 0.6], grass: ["HILL_D", "MOSS", 0.3], wood: ["MIRK_D", "PINE_D", 0.5], scree: ["ROCK_D", "ROCK_M", 0.5], snow: 1, meadow: 0.2, forest: 0.9, facet: 1, rough: 1.3 } },
 ];
 
 /** Berge mit eigenem Namen. */
@@ -69,6 +73,8 @@ export const TERRAIN = [
   { kind: "ruecken", at: [3602, 1808], h: 14 }, // Quelle des Morthond
   // Gestalt der einzelnen Berge, siehe STIL in tools/web_export/berge.py
   { kind: "gestalt", at: [3700, 1800], r: [520, 220], form: "alp" },
+  // Pinnath Gelin und Anfalas: runde grüne Rücken
+  { kind: "gestalt", at: [3400, 1945], r: [130, 72], form: "huegel" }, { kind: "gestalt", at: [3240, 2020], r: [62, 90], form: "huegel" },
   // Benannte Gipfel mit fester Höhe, zuerst der Hauptberg, dann seine Schultern
   { kind: "spitze", at: [4080, 1880], r: 26, h: 21, e: 1.05 }, { kind: "spitze", at: [4055, 1873], r: 12, h: 14 }, // Mindolluin: breite Schultern über Minas Tirith
   { kind: "spitze", at: [3635, 1751], r: 17, h: 22, e: 1.2 }, // Starkhorn: spitzes Horn am Ende des Hargtals
@@ -97,6 +103,20 @@ export const TERRAIN = [
   { kind: "hoch", at: [4041, 1932], r: [20, 34], k: 0.5 }, { kind: "hoch", at: [4005, 1918], r: [18, 28], k: 0.6 }, { kind: "hoch", at: [3932, 1932], r: [30, 26], k: 0.62 },
   { kind: "hoch", at: [3850, 1925], r: [34, 28], k: 0.7 }, { kind: "hoch", at: [3528, 1808], r: [20, 26], k: 0.7 }, { kind: "hoch", at: [3580, 1822], r: [22, 24], k: 0.65 },
   { kind: "hoch", at: [3622, 1795], r: [18, 16], k: 0.7 }, { kind: "hoch", at: [3676, 1900], r: [26, 24], k: 0.7 },
+  // Pinnath Gelin: niedrig, sonst liegen die Bachbetten hoch und brechen als grüne Platten mit gerader Kante ab
+  { kind: "hoch", at: [3405, 1945], r: [125, 66], k: 0.4 }, { kind: "hoch", at: [3240, 2030], r: [55, 80], k: 0.5 },
+  // Um jedes Leuchtfeuer bleibt es niedrig, sonst steht der Holzstoß am Hang eines fremden Bergs statt auf dem Gipfel
+  { kind: "hoch", at: [3847, 1778], r: [20, 17], k: 0.3 },
+  { kind: "hoch", at: [3884, 1785], r: [20, 17], k: 0.3 },
+  { kind: "hoch", at: [3914, 1794], r: [20, 17], k: 0.3 },
+  { kind: "hoch", at: [3964, 1804], r: [20, 17], k: 0.3 },
+  { kind: "hoch", at: [4007, 1810], r: [17, 17], k: 0.3 },
+  { kind: "hoch", at: [4040, 1833], r: [17, 17], k: 0.3 },
+  { kind: "hoch", at: [4072, 1854], r: [17, 17], k: 0.3 },
+  // Westarm: läuft nach Westen aus, Gipfel und Sättel ungleich hoch. An den Bächen Sättel, sonst bricht der Kamm dort senkrecht ab
+  { kind: "hoch", at: [3452, 1772], r: [62, 58], k: 0.78 }, { kind: "hoch", at: [3385, 1775], r: [62, 58], k: 0.66 }, { kind: "hoch", at: [3300, 1778], r: [76, 58], k: 0.56 }, { kind: "hoch", at: [3238, 1780], r: [38, 50], k: 0.45 },
+  { kind: "hoch", at: [3425, 1764], r: [13, 40], k: 0.52 }, { kind: "hoch", at: [3364, 1776], r: [14, 40], k: 0.42 }, { kind: "hoch", at: [3322, 1778], r: [14, 40], k: 0.44 },
+  { kind: "hoch", at: [3449, 1764], r: [11, 13], k: 0.9 }, { kind: "hoch", at: [3393, 1766], r: [13, 13], k: 0.8 }, { kind: "hoch", at: [3297, 1774], r: [12, 11], k: 0.62 },
   // Hauptkamm: eine Linie von der Lücke hinter Andrast bis über Minas Tirith, mit Knick am Dach des Gebirges
   { kind: "grat", w: 15, pts: [[3238, 1776, 5.6], [3266, 1766, 11.2], [3300, 1776, 12.6], [3338, 1772, 11.2], [3372, 1778, 14], [3408, 1764, 15.4], [3448, 1766, 12.6], [3488, 1757, 16.8], [3520, 1744, 18.2]] },
   { kind: "grat", w: 15, pts: [[3520, 1744, 18.2], [3547, 1729, 21], [3575, 1739, 18.2], [3602, 1741, 19.6], [3626, 1753, 18.2], [3650, 1756, 12.6]] },
@@ -131,14 +151,13 @@ export const TERRAIN = [
   { kind: "grat", w: 9, pts: [[4030, 1856, 12], [4036, 1874, 11], [4029, 1890, 7.8], [4038, 1908, 5], [4036, 1924, 2], [4043, 1936, 0.6]] },
   { kind: "grat", w: 6, pts: [[4036, 1874, 8], [4047, 1884, 5], [4049, 1895, 1.6]] },
   { kind: "grat", w: 7, pts: [[4076, 1870, 13.2], [4080, 1886, 8.4], [4082, 1899, 3.6]] },
-  // Leuchtfeuer-Berge: Vorberge, die mit einem Rücken am Hauptkamm hängen
-  { kind: "gipfel", at: [3847, 1778], r: 24, h: 13 }, { kind: "grat", w: 8, pts: [[3847, 1778, 9], [3843, 1789, 8], [3852, 1801, 9]] },
-  { kind: "gipfel", at: [3884, 1785], r: 20, h: 11 }, { kind: "grat", w: 7, pts: [[3884, 1785, 8], [3888, 1796, 7], [3882, 1808, 9]] },
-  { kind: "gipfel", at: [3914, 1794], r: 22, h: 13 }, { kind: "grat", w: 7, pts: [[3924, 1776, 3], [3914, 1794, 9], [3908, 1813, 9]] },
-  { kind: "gipfel", at: [3964, 1804], r: 21, h: 11 }, { kind: "grat", w: 8, pts: [[3954, 1790, 4], [3964, 1804, 8], [3962, 1823, 9]] },
-  { kind: "gipfel", at: [4007, 1810], r: 21, h: 12 }, { kind: "grat", w: 7, pts: [[4022, 1804, 3], [4007, 1810, 8], [3996, 1812, 4]] },
-  { kind: "gipfel", at: [4040, 1831], r: 18, h: 13 }, { kind: "grat", w: 7, pts: [[4020, 1828, 4], [4040, 1830, 8], [4054, 1828, 6], [4064, 1834, 2]] },
-  { kind: "gipfel", at: [4071, 1845], r: 14, h: 10 },
+  // Leuchtfeuer: Rücken zum Hauptkamm. Den Berg selbst setzt export_gebirge.py unter den Holzstoß
+  { kind: "grat", w: 8, pts: [[3847, 1778, 9], [3843, 1789, 8], [3852, 1801, 9]] },
+  { kind: "grat", w: 7, pts: [[3884, 1785, 8], [3888, 1796, 7], [3882, 1808, 9]] },
+  { kind: "grat", w: 7, pts: [[3924, 1776, 3], [3914, 1794, 9], [3908, 1813, 9]] },
+  { kind: "grat", w: 8, pts: [[3954, 1790, 4], [3964, 1804, 8], [3962, 1823, 9]] },
+  { kind: "grat", w: 7, pts: [[4022, 1804, 3], [4007, 1810, 8], [3996, 1812, 4]] },
+  { kind: "grat", w: 7, pts: [[4020, 1828, 4], [4040, 1830, 8], [4054, 1828, 6], [4064, 1834, 2]] },
   // Täler
   { kind: "tal", w: 6, pts: [[3904, 1801, 5], [3899, 1789, 6], [3899, 1776, 4], [3902, 1764, 2]] }, // zwischen Calenhad und Min-Rimmon nach Norden offen
   { kind: "tal", w: 6, pts: [[3654, 1742, 6], [3654, 1733, 8], [3664, 1720, 7], [3666, 1704, 6], [3668, 1690, 2]] }, // Hargtal

@@ -37,6 +37,7 @@ export function trockenbett(p) {
 /** Terrassen am Talrand: drei Stufen mit Trockenmauern, ein Graben führt das Bachwasser herein. */
 export function terrassen(p) {
   soil(p, 0, 0, 13, 4.6, T.EARTH);
+  p.flat(() => {
   [[-10.6, 9, -4.2, T.LEAF_M], [-12, 10.6, -1.4, T.THATCH], [-10.4, 12.4, 1.6, T.LEAF_D]].forEach(([a, b, y, t], n) => {
     p.group(); p.add(0, t, chaikin([[a + 1.4, y - 2.2], [(a + b) / 2, y - 2.6], [b - 1.2, y - 2], [b, y - 0.3], [(a + b) / 2, y + 0.3], [a, y - 0.2]], 2), HALB);
     for (let i = 0; i < 20; i++) { const u = (i + 0.5) / 20, x = lerp(a + 1, b - 1, u); for (const q of [-1.6, -0.8]) line(p, 1, n === 1 ? T.THATCH_D : T.LEAF_D, [[x + r(p, -0.2, 0.2), y + q], [x + r(p, -0.1, 0.4), y + q - r(p, 0.5, 0.9)]], 0.2, 0.06); }
@@ -44,7 +45,10 @@ export function terrassen(p) {
     shape(p, 3, T.STONE, [...Array.from({ length: 9 }, (_, i) => rand(i / 8)), ...Array.from({ length: 9 }, (_, i) => { const [x, z] = rand(1 - i / 8); return [x, z + 0.9]; })], 0.1); // Mauer
     for (let i = 0; i < 15; i++) { const [x, z] = rand((i + 0.6) / 16); line(p, 5, i % 3 ? T.ROCK_D : T.STONE_L, [[x, z + 0.15 + (i % 2) * 0.3], [x + 0.7, z + 0.2 + (i % 2) * 0.3]], 0.12); }
   });
+  });
+  p.flat(() => {
   p.group(); line(p, 0, T.WATER, chaikin([[-13.4, -5], [-11.4, -3.6], [-11.8, -1], [-12.6, 0.8], [-10.8, 2.8], [-2, 3.4]], 2, false), 0.5, 0.2); line(p, 1, T.WATER_L, chaikin([[-13.2, -5], [-11.3, -3.6], [-11.7, -1]], 2, false), 0.16, 0.06);
+  });
   southron(p, -4.6, -1.9, 0.25, 1, { pose: "reach", robe: T.EARTH, scarf: T.WHITE_D }); southron(p, 5, 1.4, 0.25, -1, { robe: T.ROOF_BD, scarf: T.THATCH }); ox(p, 9.6, 4.6, 0.25, -1, { pose: "graze", horns: "draft", coat: T.BARK_L, dark: T.BARK });
 }
 

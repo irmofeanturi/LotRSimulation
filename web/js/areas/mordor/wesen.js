@@ -49,7 +49,8 @@ const along = (pts, step) => { // Punkte mit Richtung in gleichem Abstand
   return out;
 };
 /** Doppelte Radrille: So sieht aus, was nach Mordor rollt. */
-export function ruts(p, pts, gap, w, tone = T.BARK_D) {
+export function ruts(p, pts, gap, w, tone) { p.flat(() => rutsArt(p, pts, gap, w, tone)); }
+function rutsArt(p, pts, gap, w, tone = T.BARK_D) {
   p.group();
   const c = chaikin(pts, 2, false), fade = (i) => Math.min(1, (0.6 + Math.min(i, c.length - 1 - i)) / 4); // läuft an beiden Enden aus
   for (const d of [-gap / 2, gap / 2]) for (let i = 0; i < c.length - 1; i++) {
@@ -58,7 +59,8 @@ export function ruts(p, pts, gap, w, tone = T.BARK_D) {
   }
 }
 /** Einzelne Fährte aus Tritten, links und rechts versetzt. */
-export function prints(p, pts, step, size, tone = T.BARK_D) {
+export function prints(p, pts, step, size, tone) { p.flat(() => printsArt(p, pts, step, size, tone)); }
+function printsArt(p, pts, step, size, tone = T.BARK_D) {
   p.group();
   along(chaikin(pts, 2, false), step).forEach(([x, y, dx, dy], i) => {
     const o = (i % 2 ? 1 : -1) * size * 0.75;
