@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.23.0 (2026-12-28) Minas Tirith als echter 3D-Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Nach der Probe mit Barad-dûr soll Minas Tirith als Nächstes ein echter Körper werden.
+- **Warum:** Die gezeichnete Stadt war ein Kegel ohne Verbindung zum Berg und sah aus jeder Richtung fast gleich aus.
+- **Änderung:**
+  - Minas Tirith ist neu modelliert (`solid_city.js`), nach der Beschreibung im Buch: sieben Ringe, das Große Tor im Osten, die Tore darüber abwechselnd rechts und links, der Felskiel mit den Durchgängen, die Zitadelle mit Weißem Turm, Halle, Hof und Baum, der Garten der Heiler. Im Westen verbindet eine Schulter mit den Grabstätten die Stadt mit dem Mindolluin.
+  - Nachts leuchten die Fenster (neuer Stoff im Baukasten, dazu Dach, Außenmauer, Grün und Häuser).
+  - Weiter weg zeigt die Karte eine ruhigere Fassung ohne Zinnen und einzelne Häuser, sonst flimmert die Stadt.
+  - Mehrere Körper können jetzt zugleich Schatten werfen, bis zu acht im Bild (`solid_layer.js`).
+  - Neue Liste der Orte mit Körper (`solid_sites.js`): Danach richten sich Name, Klickfläche, Entdeckungen und Wege. Die Große Weststraße und die Küstenstraße enden am Großen Tor statt mitten in der Stadt.
+  - Der Weiße Baum und der Garten der Heiler lassen sich an ihrem neuen Platz anklicken.
+- **Entfernt oder reduziert:** Die gezeichnete Stadt erscheint nur noch in der Übersicht und wenn das Gelände fehlt. Banner, Wäscheleinen, Läden und Wachen der alten Nahzeichnung fehlen am Körper.
+- **Geprüft:** Aus acht Richtungen im Stil Papier angesehen, Farbe und Nacht aus zwei, dazu mehrere Zoomstufen, die Belagerung und Barad-dûr. Mit dem älteren Gelände und ganz ohne Gelände geladen. Drehen um 90° an der Stadt, je zweimal gemessen: rund 25,5 ms je Bild mit Körper, 22 bis 24,6 ms ohne. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` und alle 16 Schaukästen laufen durch. Nicht geprüft: Safari, iPhone, iPad, Filmmodus.
+- **Offen:** Harlond und Osgiliath daneben sind weiter Zeichnungen, die Dächer des Harlond verdecken von Süden das Tor. Der Ortspunkt der Reisewege liegt am alten Platz und damit auf den Dächern. Schäden nach der Belagerung zeigt die Stadt nicht.
+
 ## v3.22.0 (2026-12-28) Probe: Barad-dûr als echter 3D-Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

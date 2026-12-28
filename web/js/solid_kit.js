@@ -6,7 +6,7 @@
  * Eine Ecke hat 12 Zahlen: Ort (3), Richtung der Fläche (3), Lage auf der Fläche 0 bis 1 (2), Breite und Höhe (2), Stoff, Kanten.
  */
 
-export const STUFF = Object.freeze({ STONE: 0, ROCK: 1, FIRE: 2, DARK: 3, EYE: 4 });
+export const STUFF = Object.freeze({ STONE: 0, ROCK: 1, FIRE: 2, DARK: 3, EYE: 4, ROOF: 5, WALL: 6, GREEN: 7, WINDOW: 8 });
 /** Kanten mit Tusche: SIDES senkrecht, ENDS waagrecht. */
 export const EDGE = Object.freeze({ NONE: 0, SIDES: 1, ENDS: 2, ALL: 3 });
 export const STRIDE = 12;
@@ -23,12 +23,13 @@ export class Solid {
   quad(a, b, c, d, stuff = STUFF.STONE, edge = EDGE.SIDES) {
     let n = cross(minus(c, a), minus(d, b));
     const len = size(n);
-    if (len < 1e-6) return;
+    if (len < 1e-6) return this;
     n = n.map((v) => v / len);
     const low = size(minus(b, a)), top = size(minus(c, d)), tall = size(minus(lerp3(d, c, 0.5), lerp3(a, b, 0.5)));
     const put = (p, s, t, w) => this.data.push(...p, ...n, s, t, w, tall, stuff, edge);
     put(a, 0, 0, low); put(b, 1, 0, low); put(c, 1, 1, top);
     put(a, 0, 0, low); put(c, 1, 1, top); put(d, 0, 1, top);
+    return this;
   }
 
   /** Mantel über Ringe gleicher Eckenzahl, von unten nach oben. each bekommt je Fläche { k, i, at(u, v, raus) }. */
@@ -76,6 +77,18 @@ export class Solid {
     return out;
   }
 }
+
+/** Quader oder Haus: Mitte (cx, cy) am Boden z, Breite quer zu angle, Tiefe entlang angle, Höhe. roof: Höhe des Firsts, along: First quer zur Tiefe. */
+Solid.prototype.box = function ([cx, cy, z], angle, wide, deep, high, { stuff, roof = 0, tiles = STUFF.ROOF, along = true, edge = EDGE.SIDES } = {}) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)], at = (u, v, h) => [cx + c * v - s * u, cy + s * v + c * u, z + h], [w, d] = [wide / 2, deep / 2];
+  const foot = [[-w, -d], [w, -d], [w, d], [-w, d]], low = foot.map(([u, v]) => at(u, v, 0)), top = foot.map(([u, v]) => at(u, v, high));
+  this.loft([low, top], { stuff, edge });
+  if (!roof) return this.cap(top, stuff);
+  const [p, q] = along ? [at(-w, 0, high + roof), at(w, 0, high + roof)] : [at(0, -d, high + roof), at(0, d, high + roof)], [a, b, e, f] = top;
+  if (along) { this.quad(a, b, q, p, tiles, EDGE.ALL).quad(e, f, p, q, tiles, EDGE.ALL).quad(b, e, lerp3(q, e, 0.01), q, stuff, EDGE.NONE).quad(f, a, lerp3(p, a, 0.01), p, stuff, EDGE.NONE); }
+  else { this.quad(b, e, q, p, tiles, EDGE.ALL).quad(f, a, p, q, tiles, EDGE.ALL).quad(a, b, lerp3(p, b, 0.01), p, stuff, EDGE.NONE).quad(e, f, lerp3(q, f, 0.01), q, stuff, EDGE.NONE); }
+  return this;
+};
 
 /** Vieleck mit n Ecken um (cx, cy). flute: jede zweite Ecke liegt um diesen Anteil weiter innen. */
 export const ring = (n, r, z, { cx = 0, cy = 0, rot = 0, flute = 0 } = {}) => Array.from({ length: n }, (_, i) => {

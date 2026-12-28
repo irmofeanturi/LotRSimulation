@@ -22,6 +22,7 @@ import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFr
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
+import { SITES, leadToGate } from "./solid_sites.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
 import { clearedBy, detailBox, detailHits, detailObjects, inDays, loadGround, scatterObjects, STAGE_ZOOM } from "./hires_details.js";
@@ -217,7 +218,9 @@ async function init(origin, peaks, names) {
     const top = sight.hills && SUMMITS[q.props.name_en];
     if (top) Object.assign(q, { x: top[0], ground: top[1], y: top[1] - lift(...top) - PLACE_FOOT, moved: true });
   }
-  places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
+  // Orte mit echtem Körper zeichnet solid_layer.js
+  const bodyOf = (q) => (rockHeight ? SITES[q.props.name_en] : undefined);
+  places.sort((a, b) => a.y - b.y).forEach((q, rank) => bodyOf(q) || objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   const summits = peaks.map(([x, y]) => summitUnder(x, y));
   peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
   const [vx, vy] = MOUNT_DOOM_CRATER;
@@ -228,6 +231,7 @@ async function init(origin, peaks, names) {
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-15, -20, 15, 21, 0]; // Name unter den Fuß des Bergs
   if (rockHeight) frames["Barad-dûr"] = [-12, -20, 12, 12, 0]; // Name unter den Felssockel des Körpers
+  if (rockHeight) for (const { props } of list) if (SITES[props.name_en]) frames[props.name_de] = SITES[props.name_en].frame;
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -4, 0, 5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   return frames;
@@ -238,8 +242,8 @@ async function init(origin, peaks, names) {
   // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
   const pivots = { Caradhras: [23, -10] };
   for (const [name, [x, y]] of Object.entries(FEET)) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, y - c.y]; }
-  for (const q of places) q.axis = placeAxis(q.props, q.x, q.y);
-  for (const { props, x, y, ground, axis } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground === undefined ? y : ground - PLACE_FOOT) + axis - c.y]; }
+  for (const q of places) q.axis = bodyOf(q) ? bodyOf(q).at[1] - q.y : placeAxis(q.props, q.x, q.y);
+  for (const q of places) { const { props, y, ground, axis } = q, x = bodyOf(q)?.at[0] ?? q.x, name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground === undefined ? y : ground - PLACE_FOOT) + axis - c.y]; }
   for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
   const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
@@ -249,6 +253,7 @@ async function init(origin, peaks, names) {
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
   const ways = readRoads(roads.features);
+  if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
     const taken = occupied(objects, places), strewn = scatterObjects(SCATTER, ground, taken, occupied(objects.filter((o) => !/tree/.test(o.sprite)), places));
@@ -537,7 +542,9 @@ function placeFinds(list, features) {
     out[i] = standing(d.x, d.y, 26, side(d), free) ?? standing(d.x, d.y, 26, side(d));
     taken.push(box(d, ...out[i]));
   }
+  const built = Object.assign({}, ...Object.values(SITES).map((s) => s.finds));
   return list.map((d, i) => {
+    if (built[d.id]) { const { x, ground, high } = built[d.id]; return { ...d, x, y: ground - high, ground }; } // steckt in einem Körper
     const [x, y] = out[i], h = lift(x, y);
     return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
   });

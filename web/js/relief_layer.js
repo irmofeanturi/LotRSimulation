@@ -471,7 +471,7 @@ export function initReliefLayer(map) {
       this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir", "u_solid"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet", "u_cast", "u_castMap"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet", "u_casts", "u_castN", "u_castMap"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -605,8 +605,8 @@ export function initReliefLayer(map) {
       const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + PEAK + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       if (!seen.length) return;
-      const solids = this.solids.seen(box, dir);
-      for (const o of solids) this.solids.shadow(gl, o); // vor dem Zwischenbild, braucht ein eigenes Ziel
+      const solids = this.solids.seen(box, dir, map.getZoom());
+      this.solids.shadows(gl, solids);
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
       gl.viewport(0, 0, b.w, b.h);
@@ -640,17 +640,14 @@ export function initReliefLayer(map) {
       gl.bindTexture(gl.TEXTURE_2D, this.painted(gl));
       gl.uniform1i(this.u.u_paint, 3);
       gl.uniform3f(this.u.u_sheet, ...(data.volcano ? DOOM_SHEET : [-9, -9, 1]));
-      gl.activeTexture(gl.TEXTURE4);
-      gl.bindTexture(gl.TEXTURE_2D, solids[0]?.map ?? this.noise);
-      gl.uniform1i(this.u.u_castMap, 4);
-      gl.uniform3f(this.u.u_cast, ...(solids[0]?.cast ?? [0, 0, 0]));
+      this.solids.bindCasts(gl, this.u, solids);
       gl[solids.length ? "enable" : "disable"](gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       gl.bindVertexArray(null);
-      for (const o of solids) this.solids.draw(gl, o, { box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
+      for (const o of solids) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
       gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0, ready: true });
