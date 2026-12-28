@@ -1,6 +1,7 @@
 /**
  * Barad-dûr und der Schicksalsberg als Körper (hires_heroes.js): Ist die Karte gedreht, stehen beide fest an ihrem Platz
- * und zeigen eine andere Seite. Den Schicksalsberg trägt sonst das Gelände, siehe hires_doom.js.
+ * und zeigen eine andere Seite. Beide sind nur zu sehen, wenn das Gelände
+ * fehlt. Sonst ist der Schicksalsberg ein Berg darin (hires_doom.js) und Barad-dûr ein echter Körper (solid_tower.js).
  */
 
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE as T, blob, buildEye, buildHero, fx, lerp, mulberry32, ribbon } from "./hires_art.js";

@@ -15,6 +15,8 @@ import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { landAt } from "./gebirge/index.js";
 import { DOOM_AXIS, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
+import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
+import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
 
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette";
 const TILE = 256, PAD = 4, SIDE = TILE + 2 * PAD, COLS = DATA_W / TILE, ROWS = DATA_H / TILE; // Kacheln des Höhenmodells
@@ -82,6 +84,7 @@ uniform float u_n;
 out vec2 v_pos;
 ${HEIGHT.replace("IO", "out")}
 ${CRAG}
+${DEPTH_GLSL}
 void main() {
   vec2 q = vec2(gl_VertexID % (int(u_n) + 1), gl_VertexID / (int(u_n) + 1)) / u_n;
   v_tile = vec3(floor(a_block.xy / ${TILE}.0) * ${TILE}.0, a_block.z);
@@ -93,7 +96,7 @@ void main() {
     h += crag(v_pos, g, h, 2).z;
   }
   vec2 c = (sheet(v_pos) - vec2(0.0, h) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(sheet(v_pos).y, u_box, ${PEAK}.0), 1.0);
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -106,6 +109,7 @@ ${DIR_GLSL}
 ${NOISE_TEX}
 ${HEIGHT.replace("IO", "in")}
 ${CRAG}
+${CAST_GLSL}
 uniform sampler2DArray u_land;
 uniform float u_night;
 uniform float u_paper;
@@ -277,6 +281,7 @@ void main() {
     turf = mix(turf, u_ink, crest * 0.72);
     o_col = mix(o_col, vec4(turf, 1.0) * max(body * 0.86, crest * 0.8), knoll);
   }
+  o_col.rgb = mix(o_col.rgb, u_ink * o_col.a, castAt(vec3(v_pos, h)) * 0.42); // Schatten eines Körpers, siehe solid_layer.js
   float at = clamp((flat_.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(h / 32.0, 0.0, 1.0), 1.0);
 }`;
@@ -301,16 +306,25 @@ uniform vec3 u_ink;
 uniform vec3 u_mist;
 uniform float u_px;
 uniform float u_line;
-uniform float u_cover;
+uniform float u_cover; // 1: alles, was davor steht, 2: nur Körper
+uniform float u_solid; // 1: Im Bild steht ein Körper aus solid_layer.js
 uniform vec2 u_side; // linker Rand, Breite in Daten-Pixeln
 uniform sampler2D u_beds;
 ${DIR_GLSL}
 ${NOISE_TEX}
 ${GROUND_AT}
+bool solidAt(ivec2 p) { float a = texelFetch(u_geo, clamp(p, ivec2(0), textureSize(u_geo, 0) - 1), 0).a; return a > 0.7 && a < 0.9; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 c = texelFetch(u_image, p, 0);
   vec2 me = groundAt(p);
+  bool solid = u_solid > 0.5 && solidAt(p);
+  if (u_solid > 0.5) { // Kanten der Körper glätten
+    vec4 sum = c * 2.0; float near = solid ? 1.0 : 0.0;
+    for (int i = 0; i < 4; i++) { ivec2 q = p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0); sum += texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0); near += solidAt(q) ? 1.0 : 0.0; }
+    if (near > 0.5) c = mix(c, sum / 6.0, 0.6);
+    if (u_cover > 1.5 && near < 0.5) discard;
+  }
   float fold = 2.5 + 2.0 / u_px, ink = 0.0, mist = 0.0;
   if (me.y > 0.0) {
     int w = int(max(1.0, floor(u_line + 0.5)));
@@ -330,7 +344,9 @@ void main() {
   vec2 sun = sheet(vec2(-1.0, -0.45)) * u_px;
   for (int k = 1; k <= 8; k++) {
     float d = float(k) * 1.5;
-    vec2 q = groundAt(p + ivec2(int(d * sun.x), int(-d * sun.y)));
+    ivec2 to = p + ivec2(int(d * sun.x), int(-d * sun.y));
+    if (solid || u_solid > 0.5 && solidAt(to)) continue; // Körper werfen ihren eigenen Schatten
+    vec2 q = groundAt(to);
     thrown = max(thrown, smoothstep(0.0, 3.0, q.y - me.y - d * 1.05) * smoothstep(11.0, 5.0, abs(q.x - here)) * (1.0 - float(k) / 12.0));
   }
   thrown *= smoothstep(0.6, 1.5, u_px) * 0.42;
@@ -338,7 +354,7 @@ void main() {
   float press = 0.55 + 0.6 * noise(gl_FragCoord.xy / 34.0);
   c.rgb = mix(c.rgb, u_mist * c.a, mist * mist * 0.42);
   c.rgb = mix(c.rgb, u_ink * c.a, clamp(ink * press, 0.0, 1.0) * 0.86 * smoothstep(0.7, 1.6, u_px));
-  if (u_cover > 0.5) { // zweiter Durchgang über Wasser und Wegen: nur Fels, der davor steht, Bäche im Bett bleiben frei
+  if (u_cover > 0.5 && u_cover < 1.5 && !solid) { // zweiter Durchgang über Wasser und Wegen: nur Fels, der davor steht, Bäche im Bett bleiben frei
     vec2 at = unsheet(vec2(u_side.x + gl_FragCoord.x / float(textureSize(u_geo, 0).x) * u_side.y, me.x));
     c *= smoothstep(0.4, 1.6, me.y) * (1.0 - smoothstep(0.15, 0.5, texture(u_beds, at / vec2(${DATA_W}.0, ${DATA_H}.0)).r));
   }
@@ -427,10 +443,13 @@ export function initReliefLayer(map) {
     ctx.stroke();
     bedSheet = c;
   }).catch((err) => console.warn("[relief_layer] Bachbetten fehlen:", err.message));
-  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; hideDrawnDoom(); map.triggerRepaint(); setTimeout(drawBeds, 3000); })
+  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; hideDrawn(); map.triggerRepaint(); setTimeout(drawBeds, 3000); })
     .catch((err) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", err.message));
-  /** Der gezeichnete Schicksalsberg der Übersicht weicht dem im Gelände. */
-  const hideDrawnDoom = () => { if (data?.volcano && map.getLayer("hires-volcano")) map.setLayoutProperty("hires-volcano", "visibility", "none"); };
+  /** Der gezeichnete Schicksalsberg und der gezeichnete Turm der Übersicht weichen denen im Gelände. */
+  const hideDrawn = () => {
+    if (data?.volcano && map.getLayer("hires-volcano")) map.setLayoutProperty("hires-volcano", "visibility", "none");
+    if (data && map.getLayer(BARAD_DUR_LAYER_ID)) map.setPaintProperty(BARAD_DUR_LAYER_ID, "fill-opacity", 0); // bleibt Klickfläche
+  };
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
@@ -449,10 +468,10 @@ export function initReliefLayer(map) {
       };
       this.prog = program(VS, FS);
       this.sheet = program(SHEET_VS, SHEET_FS);
-      this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
+      this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir", "u_solid"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet", "u_cast", "u_castMap"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -462,6 +481,7 @@ export function initReliefLayer(map) {
       gl.vertexAttribDivisor(0, 1);
       gl.bindVertexArray(null);
       this.noise = noiseTexture(gl);
+      this.solids = new SolidPainter(gl, program, PEAK);
       this.lands = {}; this.meshes = {};
     },
     onRemove(_map, gl) {
@@ -471,11 +491,12 @@ export function initReliefLayer(map) {
       this.bedMap = this.none = this.paint = null;
       for (const t of [this.noise, this.height, ...Object.values(this.lands)]) gl.deleteTexture(t);
       gl.deleteProgram(this.sheet); gl.deleteVertexArray(this.empty);
+      this.solids.remove(gl);
       this.drop(gl);
       this.height = null;
     },
     drop(gl) {
-      if (this.buffer) { gl.deleteFramebuffer(this.buffer.fb); gl.deleteTexture(this.buffer.image); gl.deleteTexture(this.buffer.geo); }
+      if (this.buffer) { gl.deleteFramebuffer(this.buffer.fb); gl.deleteTexture(this.buffer.image); gl.deleteTexture(this.buffer.geo); gl.deleteRenderbuffer(this.buffer.depth); }
       this.buffer = terrain.geo = terrain.image = null;
       terrain.ready = false;
     },
@@ -530,10 +551,14 @@ export function initReliefLayer(map) {
         for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
         return t;
       };
-      const b = this.buffer = { w, h, image: make(), geo: make(), fb: gl.createFramebuffer() };
+      const b = this.buffer = { w, h, image: make(), geo: make(), depth: gl.createRenderbuffer(), fb: gl.createFramebuffer() };
+      gl.bindRenderbuffer(gl.RENDERBUFFER, b.depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, b.image, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, b.geo, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, b.depth);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
       Object.assign(terrain, { geo: b.geo, image: b.image });
       return b;
@@ -580,13 +605,16 @@ export function initReliefLayer(map) {
       const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + PEAK + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       if (!seen.length) return;
+      const solids = this.solids.seen(box, dir);
+      for (const o of solids) this.solids.shadow(gl, o); // vor dem Zwischenbild, braucht ein eigenes Ziel
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
       gl.viewport(0, 0, b.w, b.h);
       gl.disable(gl.SCISSOR_TEST);
       gl.colorMask(true, true, true, true);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.depthMask(true); gl.clearDepth(1); gl.depthRange(0, 1); gl.depthFunc(gl.LEQUAL);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const n = s > 5 && !matchMedia("(pointer: coarse)").matches ? 176 : s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
@@ -612,15 +640,22 @@ export function initReliefLayer(map) {
       gl.bindTexture(gl.TEXTURE_2D, this.painted(gl));
       gl.uniform1i(this.u.u_paint, 3);
       gl.uniform3f(this.u.u_sheet, ...(data.volcano ? DOOM_SHEET : [-9, -9, 1]));
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, solids[0]?.map ?? this.noise);
+      gl.uniform1i(this.u.u_castMap, 4);
+      gl.uniform3f(this.u.u_cast, ...(solids[0]?.cast ?? [0, 0, 0]));
+      gl[solids.length ? "enable" : "disable"](gl.DEPTH_TEST);
+      gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       gl.bindVertexArray(null);
+      for (const o of solids) this.solids.draw(gl, o, { box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
+      gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, ready: true });
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0, ready: true });
     },
-    render(gl) { this.draw(gl, false); },
+    render(gl) { this.draw(gl, 0); },
     draw(gl, cover) {
       if (!terrain.ready) return;
       const pal = paletteRow(appState.style, 0), rgb = (t) => rgbOf(pal[t]).map((v) => v / 255);
@@ -632,7 +667,8 @@ export function initReliefLayer(map) {
         gl.uniform1i(this.su[name], i);
       });
       gl.uniform4f(this.su.u_span, ...terrain.span, 0, 0);
-      gl.uniform1f(this.su.u_cover, cover ? 1 : 0);
+      gl.uniform1f(this.su.u_cover, Number(cover));
+      gl.uniform1f(this.su.u_solid, terrain.solid ? 1 : 0);
       gl.uniform2f(this.su.u_side, ...terrain.left);
       gl.uniform2f(this.su.u_dir, ...terrain.dir);
       gl.uniform3fv(this.su.u_ink, rgb(TONE.INK));
@@ -647,11 +683,11 @@ export function initReliefLayer(map) {
     },
   };
   /** Von Süden hält das Gelände Flüsse und Wege frei. Aus anderen Richtungen stehen Berge davor, sie kommen noch einmal darüber. */
-  const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999) layer.draw(gl, true); } };
+  const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999) layer.draw(gl, 1); else if (terrain.solid) layer.draw(gl, 2); } };
   map.on("style.load", () => {
     for (const id of [LAYER_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (map.getLayer(FRONT_BEFORE)) map.addLayer(front, FRONT_BEFORE);
-    hideDrawnDoom();
+    hideDrawn();
   });
 }

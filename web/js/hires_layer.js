@@ -58,6 +58,7 @@ flat out float v_mat;
 out vec4 v_col;
 out vec3 v_pos; // Kartenpunkt, Abstand über dem Fuß
 flat out float v_ink;
+out float v_lie; // Lage am Boden, auch ohne Drehung
 void main() {
   v_col = texelFetch(u_pal, ivec2(int(a_tone.x), int(a_row)), 0) * u_alpha[int(a_tone.y)] * a_tone.z / 255.0;
   v_pos = vec3(a_pos + u_origin, a_tone.w / 40.0);
@@ -77,6 +78,7 @@ void main() {
   v_ground = a_kind > 1.5 || turned ? sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y : -1e5;
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
   if (turned && stands) v_ground += max(now.y, a_pos.y - up.y + now.y - then.y) * step(0.5, a_squash) + max(0.0, a_pos.y - up.y) * step(a_squash, 0.5) + 1.5;
+  v_lie = sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y;
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
     float low = a_pos.y - up.y - then.y;
     if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
@@ -91,6 +93,7 @@ in vec3 v_pos;
 flat in float v_ink;
 flat in float v_mat;
 flat in float v_ground;
+in float v_lie;
 flat in float v_wall;
 uniform sampler2D u_image;
 uniform float u_terrain;
@@ -128,6 +131,10 @@ void main() {
     if (u_terrain > 0.5 && v_ground > -9e4) { vec2 g = groundAt(ivec2(gl_FragCoord.xy * u_shade)); if (g.x - v_ground > 3.0 && g.y > 0.6) discard; }
     o_col = vec4(min(1.0, v_col.a * 1.2) * foot);
     return;
+  }
+  if (u_terrain > 0.5) { // ein Körper aus solid_layer.js verdeckt alles dahinter, auch Wege
+    vec4 t = texelFetch(u_geo, clamp(ivec2(gl_FragCoord.xy), ivec2(0), textureSize(u_geo, 0) - 1), 0);
+    if (t.a > 0.7 && t.a < 0.9 && groundAt(ivec2(gl_FragCoord.xy)).x - v_lie > 0.4) discard;
   }
   vec4 rock = vec4(0.0);
   if (u_terrain > 0.5 && v_ground > -9e4) { // Der Berg davor verdeckt, der Boden darunter färbt ab

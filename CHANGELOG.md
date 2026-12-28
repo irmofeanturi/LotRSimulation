@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.22.0 (2026-12-28) Probe: Barad-dûr als echter 3D-Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Barad-dûr als Probe zum echten 3D-Körper machen, bevor weitere Bauten folgen.
+- **Warum:** Gebäude waren räumlich aufgebaute Zeichnungen. Sie teilten sich mit den Bergen weder Tiefe noch Licht und wirkten deshalb aufgesetzt.
+- **Änderung:**
+  - Neuer Baukasten für Körper (`solid_kit.js`) und ein Zeichner, der sie ins Bild des Geländes setzt (`solid_layer.js`). Gelände und Körper haben einen gemeinsamen Tiefenpuffer und verdecken sich Bildpunkt für Bildpunkt.
+  - Barad-dûr ist neu modelliert (`solid_tower.js`, rund 5.600 Dreiecke): Felssockel, Ringmauer mit zwölf Türmen, Kernburg mit Strebepfeilern, Schaft in drei Geschossen, sechs Nebentürme, Hörnerkrone mit Auge. Höhe und Platz sind unverändert.
+  - Der Schatten des Turms wird aus Sicht der Sonne gerechnet und fällt auf Boden, Fels und den Turm selbst. Der Schein des Auges liegt auf den Hörnern.
+  - Das Tor schaut nach Südsüdwesten, dort kommt die Straße an. Wege hinter einem Körper sind verdeckt, auch beim Blick nach Norden (`hires_layer.js`).
+  - Der Name steht unter dem Sockel.
+- **Entfernt oder reduziert:** Der gezeichnete Turm erscheint nur noch, wenn das Gelände fehlt.
+- **Geprüft:** Aus acht Richtungen im Stil Papier angesehen, in Farbe und Nacht aus zwei, dazu Übersicht, Saurons Blick und der Zustand nach dem Fall. Drehen um 90° am Turm, je zweimal gemessen: 24,4 ms je Bild mit Körper, 23,8 ms ohne. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `leistung` laufen durch. Der erste Versuch zeigte gar keine Berge, weil ein Name im Shader reserviert war, das ist behoben. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, Karte ganz ohne Gelände.
+- **Offen:** Nur Barad-dûr ist ein Körper. Das geflügelte Untier daneben und alle anderen Orte sind weiter Zeichnungen. Der Schatten auf dem Gelände gilt bisher für einen Körper je Bild, für mehrere Orte zugleich muss das erweitert werden. Die Flammen des Auges bewegen sich nur, wenn sich das Bild ohnehin ändert. Beim Fall verschwindet der Turm ohne Einsturz.
+
 ## v3.21.0 (2026-12-28) Schicksalsberg, Wetterspitze und Hügel sind Teil des Geländes
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
