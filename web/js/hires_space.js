@@ -32,11 +32,13 @@ export function southward(f) {
 
 export const PLAN = 0.46;  // übliche Stauchung der Tiefe im Grundriss einer Zeichnung, am Ufer gilt 1
 export const DEPTH = 0.42; // so stark ist die Tiefe eines Baukörpers in der Schrägansicht gestaucht
+/** Felsen als Körper, trägt hires_rock.js hier ein. */
+export const crag = {};
 const LYING = new Set([T.EARTH, T.WATER, T.WATER_L, T.FOAM, T.RIVER, T.RIVER_BANK, T.SHADOW, T.GRASS, T.GRASS_L, T.SAND, T.SAND_D]);
 const BIRD = new Set([T.INK, T.TOWER_D, T.TOWER_M, T.BARK_D, T.WHITE, T.WHITE_D]);
-const LOOSE = new Set([T.SHADOW, T.GLOW, T.MIST, T.SMOKE]);
+export const LOOSE = new Set([T.SHADOW, T.GLOW, T.MIST, T.SMOKE]);
 
-const boxOf = (items, skip) => {
+export const boxOf = (items, skip) => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const { tone, ring, f } of items) {
     if (skip && (LOOSE.has(tone) || f?.soft)) continue;
@@ -189,7 +191,9 @@ export class Stage {
       if (knoll && !above) { done.push({ ...q, ...this.onMound(knoll, knoll.box, fx0, b.y1), near: 0.02, ...shapeOf(w, h, this.town), items: firm, box: b, loose: true }); continue; }
       const last = this.holder(done, b, q, fx0);
       if (last) { // sitzt auf oder an einem anderen Teil: Fenster, Dach, Kopf, Fahne
-        if (last.kind === "solid") { const { d, z } = last; done.push({ ...q, kind: "panel", x: (b.x0 + b.x1) / 2, d: d + 0.02, z: Math.max(z, 0), items: firm, front: true, on: last }); }
+        if (last.kind === "solid") { const { d, z } = last, m = (last.box.x0 + last.box.x1) / 2;
+          if ((b.y1 < last.box.y0 + 1.6 || (b.y0 < last.box.y0 - 1.5 && b.y1 < last.box.y0 + 0.5 * (last.box.y1 - last.box.y0))) && Math.abs(fx0 - m) < 1.2) { done.push({ ...q, kind: "card", x: m, d, z: d - b.y1, near: 0.3, items: firm, box: b }); continue; } // Fahne oder Feuer obenauf
+          done.push({ ...q, kind: "panel", x: (b.x0 + b.x1) / 2, d: d + 0.02, z: Math.max(z, 0), items: firm, front: true, on: last }); }
         else join(last, firm, b);
         continue;
       }
@@ -198,10 +202,11 @@ export class Stage {
       if (isMound(one, b)) Object.assign(at, { x: (b.x0 + b.x1) / 2, d: this.mid0(b) + q.z });
       done.push({ ...q, ...at, ...(one.mound ? { kind: "card" } : shapeOf(w, h, this.town)), items: firm, box: b, loose: true });
     }
+    for (let i = done.length - 1; i >= 0 && !this.rocky; i--) if (crag.is?.(done[i])) done.splice(i, 1, ...crag.body(this, done[i], done)); // große Felsen werden Körper
     this.done = done;
     const out = [];
     done.forEach((q, i) => {
-      const lies = q.kind === "flat" || q.kind === "under" || q.low;
+      const lies = q.kind === "flat" || q.kind === "under" || q.low || q.deep;
       const v = lies ? -1e6 : this.at(q, q.x, q.d)[1] + (q.near ?? 0) + (q.lift ?? 0);
       out.push([lies ? 0 : 1, v, i, q]);
     });
@@ -258,22 +263,25 @@ export class Stage {
   emit(q, sk0, out) {
     const { c, s } = this, plain = q.kind === "flat" && q.plan === 1 && !q.z && !q.mount;
     let place, put, dy = 0;
+    // Jeder Eckpunkt trägt seinen Platz im Grundriss (nach Osten, nach Süden, neben `at`). Damit dreht der Shader ihn auf der
+    // Karte weiter, statt das ganze Bild mit der Kamera zu drehen. squash staucht die Tiefe, mid ist die Drehachse.
+    const own = q.plan < 1, mid = own ? this.mid : 0, X = own ? q.x : 0, D = own ? (q.d - mid) / q.plan : 0;
     if (plain) { place = { flat: true }; put = (p) => p; }
     else if (q.kind === "flat") {
-      const o = this.at(q, 0, 0);
-      place = { at: [0, 0], from: o };
-      put = ([x, y]) => { const g = this.spot(q, x, y), v = this.at(q, g.x, g.d); return [v[0], v[1] - g.z]; };
+      place = { at: [0, 0], from: [0, 0], squash: q.plan, mid };
+      put = ([x, y]) => { const g = this.spot(q, x, y), v = this.at(q, g.x, g.d); return [v[0], v[1] - g.z, g.x, (g.d - mid) / q.plan]; };
     } else {
       const v = this.at(q, q.x, q.d), sink = q.sink ?? 0, foot = back(this.dir, v[0], v[1]);
-      place = { at: foot, from: v };
-      if (q.kind === "solid") put = (p) => p;
+      place = own ? { at: [0, 0], from: [0, 0], foot, squash: q.plan, mid, base: [X, D] } : { at: foot, from: v, foot, squash: q.squash ?? DEPTH, mid: 0, base: [0, 0] };
+      place.solid = q.kind === "solid" && !q.both;
+      if (q.kind === "solid") { fixAll(q.items); put = ([x, y, a = 0, b = 0]) => [x, y, X + a, D + b]; }
       else {
         const side = c < 0 && q.mirror !== false ? -1 : 1;
         if (q.kind === "panel") {
           if (q.front && c < 0.12) return sk0;
           const thin = q.loose ? 0.3 : 0.1, k = Math.abs(c) < thin ? (c < 0 ? -thin : thin) : c;
-          put = ([x, y]) => [v[0] + (x - q.x) * k, v[1] + sink + (y - q.d) - (x - q.x) * s * Math.min(DEPTH, q.plan)];
-        } else { const slim = q.slim ? Math.hypot(c, q.slim * s) : 1; put = ([x, y]) => [v[0] + (x - q.x) * side * slim, v[1] + sink + (y - q.d)]; }
+          put = ([x, y]) => [v[0] + (x - q.x) * k, v[1] + sink + (y - q.d) - (x - q.x) * s * (own ? q.plan : DEPTH), X + x - q.x, D];
+        } else { const slim = q.slim ? Math.hypot(c, q.slim * s) : 1; put = ([x, y]) => [v[0] + (x - q.x) * side * slim, v[1] + sink + (y - q.d), X, D]; }
         dy = v[1] + sink - q.d;
       }
     }
@@ -332,6 +340,30 @@ function footX(items, b) {
   return a < z ? (a + z) / 2 : (b.x0 + b.x1) / 2;
 }
 
+/**
+ * Striche und Muster auf einer Wand kennen nur ihre Stelle im Bild. Sie liegen auf der Fläche, die zuletzt gezeichnet wurde:
+ * Aus deren Ecken folgt für jeden Bildpunkt der Platz im Grundriss.
+ */
+function fixAll(items) {
+  let wall = null;
+  const loose = [];
+  for (const i of items) {
+    if (i.ring.every((q) => q.length > 3)) { wall = planeOf(i.ring) ?? wall; continue; }
+    if (wall) i.ring = i.ring.map((q) => (q.length > 3 ? q : [q[0], q[1], ...wall(q)])); else loose.push(i);
+  }
+  if (wall) for (const i of loose) i.ring = i.ring.map((q) => (q.length > 3 ? q : [q[0], q[1], ...wall(q)]));
+}
+function planeOf(ring) {
+  const a = ring[0], b = ring.reduce((m, q) => (Math.hypot(q[0] - a[0], q[1] - a[1]) > Math.hypot(m[0] - a[0], m[1] - a[1]) ? q : m), a);
+  const cross = (q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]), c = ring.reduce((m, q) => (Math.abs(cross(q)) > Math.abs(cross(m)) ? q : m), a), area = cross(c);
+  if (Math.abs(area) < 0.05) return null; // von der Kante gesehen
+  const range = [2, 3].map((k) => [Math.min(...ring.map((q) => q[k])) - 0.3, Math.max(...ring.map((q) => q[k])) + 0.3]);
+  return (q) => {
+    const v = cross(q) / area, u = ((q[0] - a[0]) * (c[1] - a[1]) - (q[1] - a[1]) * (c[0] - a[0])) / area;
+    return [2, 3].map((k, n) => Math.max(range[n][0], Math.min(range[n][1], a[k] + u * (b[k] - a[k]) + v * (c[k] - a[k]))));
+  };
+}
+
 /** Stift-Methoden für den Raum. Von Süden zeichnen sie einfach. */
 const TOOLS = {
   on(z, f, lift = 0) { const t = this.stage; if (!t) return f(); const [was, up] = [t.z, t.lift]; t.next(); t.z = was + z; t.lift = up + lift; try { return f(); } finally { t.z = was; t.lift = up; t.next(); } },
@@ -359,9 +391,11 @@ const TOOLS = {
     const t = this.stage;
     if (t && !t.open && !t.mute) {
       t.into("solid", { ...t.locate(0, 0), low: true }, () => {
-        const q = t.open, o = ring.map(([x, y]) => { const g = t.spot(q, x, y), v = t.at(q, g.x, g.d); return [v[0], v[1] - g.z]; });
-        for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length]; this.add(0, edge, [a, b, [b[0], b[1] + h], [a[0], a[1] + h]]); }
-        this.add(0, edge, o.map(([x, y]) => [x, y + h]));
+        const q = t.open, o = ring.map(([x, y]) => { const g = t.spot(q, x, y), v = t.at(q, g.x, g.d); return [v[0], v[1] - g.z, g.x, g.d / q.plan]; });
+        q.squash = q.plan;
+        q.both = true; // auch von hinten zu sehen
+        for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length]; this.add(0, edge, [a, b, [b[0], b[1] + h, b[2], b[3]], [a[0], a[1] + h, a[2], a[3]]]); }
+        this.add(0, edge, o.map(([x, y, ...g]) => [x, y + h, ...g]));
       });
     } else this.add(0, edge, ring.map(([x, y]) => [x, y + h]));
     this.flat(() => this.add(1, top, ring));
@@ -394,7 +428,7 @@ export function around(paint) {
 /** Gibt die Flächen eines Stifts in Daten-Pixeln weiter. Der Ort liegt bei (x, y), eine Einheit ist scale Daten-Pixel. */
 export function layDown(items, out, sk0, x, y, scale, placeFx) {
   for (const { sk, tone, polys, fx: f, place } of items) {
-    const at = place?.at && { origin: [x, y], at: [x + place.at[0] * scale, y + place.at[1] * scale], move: [(place.at[0] - place.from[0]) * scale, (place.at[1] - place.from[1]) * scale] };
-    out.raw(sk0(sk), tone, polys.map((ring) => ring.map(([a, b]) => [x + a * scale, y + b * scale])), placeFx(f, y, scale), place && (at || place));
+    const at = place?.at && { origin: [x, y], at: [x + place.at[0] * scale, y + place.at[1] * scale], move: [(place.at[0] - place.from[0]) * scale, (place.at[1] - place.from[1]) * scale], foot: place.foot && [x + place.foot[0] * scale, y + place.foot[1] * scale], squash: place.squash, solid: place.solid, mid: place.mid * scale, base: place.base?.map((v) => v * scale) };
+    out.raw(sk0(sk), tone, polys.map((ring) => ring.map((q) => (q.length > 3 ? [x + q[0] * scale, y + q[1] * scale, q[2] * scale, q[3] * scale] : [x + q[0] * scale, y + q[1] * scale]))), placeFx(f, y, scale), place && (at || place));
   }
 }

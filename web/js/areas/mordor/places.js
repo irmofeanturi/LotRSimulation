@@ -7,7 +7,7 @@ import {
   pond, cliff, nature, either
 } from "../../hires_kit.js";
 import { HELL, KALK, LEHM, SCHWARZ, awning, block } from "./bau.js";
-import { wallRun } from "../../hires_solids.js";
+import { around, body, facet, gableHouse, lathe, turret, upright, wallRun } from "../../hires_solids.js";
 import { ruts, southron, tube } from "./wesen.js";
 import { haradVillage, insTal, nurnVillage, orcLager, rhunVillage } from "./doerfer.js";
 
@@ -115,12 +115,53 @@ function cirithUngol(p) {
 }
 
 const RUST = fx({ a: 0.55 }), FIRE = [0.5, 0.35].map((a) => fx({ soft: true, a }));
+function toothArt(p, at) {
+    p.group();
+    shape(p, 0, T.TOWER_M, at([[-4.1, 3.4], [-3, -4], [-2.6, -11], [2.6, -11], [3, -4], [4.1, 3.4]]), 0.32); p.add(2, T.TOWER_D, at([[0.8, 3.4], [0.6, -11], [2.6, -11], [3, -4], [4.1, 3.4]])); p.add(3, T.ROCK_D, at([[-3.7, 3], [-2.75, -4], [-2.4, -10.6], [-0.9, -10.6], [-1, -4], [-1.6, 3]])); line(p, 4, T.STONE, at([[-3.75, 3], [-2.8, -4], [-2.45, -10.6]]), 0.26, 0.2);
+    for (const y of [-7.6, -3.6]) line(p, 4, T.INK, at([[-2.9, y], [2.9, y]]), 0.16);
+    for (const [a, y] of [[-0.7, -8.6], [-0.9, -4.8], [-1.1, -0.6], [1.6, -6.4], [1.9, -1.8]]) { p.add(4, T.INK, at(rect(a - 0.26, y - 1.2, a + 0.26, y + 0.8))); if (a < 0) p.add(5, y < -8 ? T.WINDOW : T.LAVA, at(rect(a - 0.1, y - 0.5, a + 0.1, y + 0.6))); }
+    shape(p, 6, T.TOWER_M, at([[-3.5, -10.6], [-3.7, -12.6], [3.7, -12.6], [3.5, -10.6]]), 0.24); p.add(8, T.TOWER_D, at([[0.8, -10.6], [0.8, -12.6], [3.7, -12.6], [3.5, -10.6]]));
+    for (const [a, h, b] of [[-3, 4.6, -1], [-1.1, 3, -0.3], [1, 3.2, 0.3], [2.9, 5, 1]]) { shape(p, 8, a > 0 ? T.TOWER_M : T.ROCK_D, at([[a - 0.7, -12.5], [a + 0.7, -12.5], [a + b * 0.7 + 0.2, -12.5 - h * 0.6], [a + b * 0.2, -12.5 - h]]), 0.22); line(p, 10, T.STONE, at([[a - 0.6, -12.6], [a - 0.2 + b * 0.2, -12.5 - h * 0.6], [a + b * 0.2, -12.3 - h]]), 0.2, 0.05); }
+    line(p, 10, T.STONE, at([[-3.6, -12.5], [3.6, -12.5]]), 0.24);
+    // Wachfeuer: Schein liegt auf Zinnen, Kranz und oberem Schaft
+    p.group(); p.add(0, T.LAVA, at(oval(0, -11.4, 3, 2.2, 14)), FIRE[1]); p.add(0, T.LAVA, at(oval(0, -13, 2.4, 1.8, 12)), FIRE[0]); for (const a of [-2.4, 2.2]) line(p, 1, T.LAVA_H, at([[a, -13], [a * 1.06, -14.6]]), 0.22, 0.05);
+    p.add(2, T.LAVA, at([[-1.1, -12.5], [-1, -14], [-0.5, -13.5], [-0.1, -15.8], [0.4, -14.2], [0.9, -14.6], [1.1, -12.5]])); p.add(3, T.LAVA_H, at([[-0.55, -12.5], [-0.3, -13.6], [0.1, -14.4], [0.35, -13.4], [0.6, -12.5]]));
+}
+/** Zahn Mordors als Körper: geböschter Schaft, Kranz mit gekrümmten Hörnern, darüber das Wachfeuer. */
+function toothBody(p, x) {
+  const cd = -2.4;
+  body(p, x, 3.4, (b) => {
+    const piece = p.stage.open, tone = ([u, v]) => { const d = u * -0.72 + v * 0.34; return d > 0.5 ? T.ROCK_D : d > 0.02 ? T.TOWER_M : T.TOWER_D; };
+    lathe(p, b, 0, [around(3.9, 0, cd), around(2.9, 7.4, cd), around(2.5, 14, cd)], tone, { ink: 0.3, foot: 2, each: ({ at, k, i }) => {
+      line(p, 3, T.INK, [at(0, k ? 0.05 : 0.95), at(1, k ? 0.05 : 0.95)], 0.16);
+      if (i % 2) for (const h of k ? [0.32, 0.7] : [0.4]) { const slit = (w, z0, z1) => [[-w, z0], [-w, z1], [w, z1], [w, z0]].map(([u, v]) => at(0.5 + u / 2.2, h + v / 7)); p.add(4, T.INK, slit(0.26, 0, 2)); p.add(5, k && i % 4 === 1 ? T.WINDOW : T.LAVA, slit(0.1, 0.2, 1.4)); }
+    } });
+    lathe(p, b, 6, [around(2.6, 13.8, cd), around(3.5, 15.2, cd), around(3.5, 16, cd)], tone, { ink: 0.24 });
+    shape(p, 8, T.TOWER_D, around(3.5, 0, cd).pts.map((q) => b.at(...q, 16)), 0.2);
+    const horns = Array.from({ length: 8 }, (_, i) => { const w = ((i + 0.5) / 8) * Math.PI * 2; return { w, h: i % 2 ? 4.8 : 3.1, y: b.at(Math.cos(w), Math.sin(w))[1] }; }).sort((u, v) => u.y - v.y);
+    const half = b.at(0, 0)[1];
+    const horn = ({ w, h }, l) => { const [c, s] = [Math.cos(w), Math.sin(w)], at = (r, side, z) => b.at(c * r - s * side, cd + s * r + c * side, z), m = tone([c, s]); shape(p, l, m, [at(3.4, -0.7, 15.9), at(3.7, -0.35, 16 + h * 0.6), at(3.2, 0, 16 + h), at(3.7, 0.35, 16 + h * 0.6), at(3.4, 0.7, 15.9)], 0.2); line(p, l + 2, T.STONE, [at(3.5, -0.5, 16), at(3.7, -0.2, 16 + h * 0.6), at(3.2, 0, 15.8 + h)], 0.18, 0.05); };
+    horns.filter((q) => q.y < half).forEach((q) => horn(q, 9));
+    upright(b, piece, cd, 16, () => {
+      p.add(12, T.LAVA, oval(0, 1, 3, 2.2, 14), FIRE[1]); p.add(12, T.LAVA, oval(0, -0.6, 2.4, 1.8, 12), FIRE[0]);
+      p.add(13, T.LAVA, [[-1.1, 0], [-1, -1.6], [-0.5, -1.1], [-0.1, -3.4], [0.4, -1.8], [0.9, -2.2], [1.1, 0]]); p.add(14, T.LAVA_H, [[-0.55, 0], [-0.3, -1.2], [0.1, -2], [0.35, -1], [0.6, 0]]);
+    });
+    horns.filter((q) => q.y >= half).forEach((q) => horn(q, 15));
+  }, { half: 3.8, up: 20 });
+}
+
 function blackGate(p) {
   // Die Mauer endet im Fels: zwei Schultern, die in die Hänge der Kette auslaufen
   p.card(-20, 2.2, () => schulter(p, [[-31, 3.4], [-28, 0.4], [-24.6, -2.2], [-21.8, -6.6], [-18.6, -8.4], [-15.6, -12.6], [-12.4, -11.4], [-10, -6], [-10, 3.4]], -18), { slim: 0.55 });
   p.card(20, 2.2, () => schulter(p, [[10, 3.4], [10, -6], [12.8, -12], [15.4, -11.2], [18, -13.2], [21, -8], [24.4, -5.4], [27.4, -1], [32, 3.4]], 16.6), { slim: 0.55 });
   soil(p, 0, 3, 20, 4, T.MORD_M);
   // Wall aus zwei Lagen: unten geböschter Fels, darüber Quader
+  p.more(() => gableHouse(p, 0, 2.2, 24.6, 9.8, { l: T.TOWER_M, d: T.TOWER_D }, { l: T.ROCK_D, d: T.TOWER_D }, { rh: 0, cren: true, dep: 5, win: 0, door: false, courses: true })); // der Wall hat Tiefe und eine Rückseite
+  p.more(() => body(p, 0, 2.2, (b) => { // Torflügel nach Mordor hin
+    const at = (pts, d) => pts.map(([u, v]) => [u, d, v]), N = [0, -1, 0], ash = { l: T.ASH, d: T.ASH };
+    facet(p, b, 0, at([[-7, 0], [-7, 8.4], [-5.4, 9.6], [5.4, 9.6], [7, 8.4], [7, 0]], -5.1), N, { l: T.ROCK_D, d: T.ROCK_D }, 0.3);
+    for (const s of [-1, 1]) { facet(p, b, 2, at([[s * 0.15, 0], [s * 0.15, 8.8], [s * 4.8, 8.8], [s * 6, 7.8], [s * 6, 0]], -5.2), N, ash, 0.2); for (const z of [2, 4.4, 6.8]) facet(p, b, 4, at([[s * 0.4, z], [s * 0.4, z + 0.6], [s * 5.8, z + 0.6], [s * 5.8, z]], -5.3), N, { l: T.TOWER_M, d: T.TOWER_M }, 0.14); }
+  }, { near: 0.6, half: 7, up: 10 }));
   p.panel(0, 2.4, () => { p.group();
   shape(p, 0, T.TOWER_M, [[-13, 2.4], [-12, -7.6], [12, -7.6], [13, 2.4]], 0.32); p.add(2, T.MORD_D, [[-13, 2.4], [-12.6, -1.4], [-8, -0.6], [8, -0.6], [12.6, -1.4], [13, 2.4]]);
   for (let i = 0; i < 26; i++) { const x = -11.6 + p.rng() * 23, y = -7 + p.rng() * 6; line(p, 3, T.HATCH, [[x, y], [x + 0.7 + p.rng(), y]], 0.12); }
@@ -145,16 +186,7 @@ function blackGate(p) {
   // Zähne Mordors: Die Türme waren einst Wachtürme Gondors, darauf sitzt der Umbau
   for (const s of [-1, 1]) {
     const x = s * 11.6, at = (pts) => pts.map(([a, b]) => [x + a, b]);
-    p.group();
-    shape(p, 0, T.TOWER_M, at([[-4.1, 3.4], [-3, -4], [-2.6, -11], [2.6, -11], [3, -4], [4.1, 3.4]]), 0.32); p.add(2, T.TOWER_D, at([[0.8, 3.4], [0.6, -11], [2.6, -11], [3, -4], [4.1, 3.4]])); p.add(3, T.ROCK_D, at([[-3.7, 3], [-2.75, -4], [-2.4, -10.6], [-0.9, -10.6], [-1, -4], [-1.6, 3]])); line(p, 4, T.STONE, at([[-3.75, 3], [-2.8, -4], [-2.45, -10.6]]), 0.26, 0.2);
-    for (const y of [-7.6, -3.6]) line(p, 4, T.INK, at([[-2.9, y], [2.9, y]]), 0.16);
-    for (const [a, y] of [[-0.7, -8.6], [-0.9, -4.8], [-1.1, -0.6], [1.6, -6.4], [1.9, -1.8]]) { p.add(4, T.INK, at(rect(a - 0.26, y - 1.2, a + 0.26, y + 0.8))); if (a < 0) p.add(5, y < -8 ? T.WINDOW : T.LAVA, at(rect(a - 0.1, y - 0.5, a + 0.1, y + 0.6))); }
-    shape(p, 6, T.TOWER_M, at([[-3.5, -10.6], [-3.7, -12.6], [3.7, -12.6], [3.5, -10.6]]), 0.24); p.add(8, T.TOWER_D, at([[0.8, -10.6], [0.8, -12.6], [3.7, -12.6], [3.5, -10.6]]));
-    for (const [a, h, b] of [[-3, 4.6, -1], [-1.1, 3, -0.3], [1, 3.2, 0.3], [2.9, 5, 1]]) { shape(p, 8, a > 0 ? T.TOWER_M : T.ROCK_D, at([[a - 0.7, -12.5], [a + 0.7, -12.5], [a + b * 0.7 + 0.2, -12.5 - h * 0.6], [a + b * 0.2, -12.5 - h]]), 0.22); line(p, 10, T.STONE, at([[a - 0.6, -12.6], [a - 0.2 + b * 0.2, -12.5 - h * 0.6], [a + b * 0.2, -12.3 - h]]), 0.2, 0.05); }
-    line(p, 10, T.STONE, at([[-3.6, -12.5], [3.6, -12.5]]), 0.24);
-    // Wachfeuer: Schein liegt auf Zinnen, Kranz und oberem Schaft
-    p.group(); p.add(0, T.LAVA, at(oval(0, -11.4, 3, 2.2, 14)), FIRE[1]); p.add(0, T.LAVA, at(oval(0, -13, 2.4, 1.8, 12)), FIRE[0]); for (const a of [-2.4, 2.2]) line(p, 1, T.LAVA_H, at([[a, -13], [a * 1.06, -14.6]]), 0.22, 0.05);
-    p.add(2, T.LAVA, at([[-1.1, -12.5], [-1, -14], [-0.5, -13.5], [-0.1, -15.8], [0.4, -14.2], [0.9, -14.6], [1.1, -12.5]])); p.add(3, T.LAVA_H, at([[-0.55, -12.5], [-0.3, -13.6], [0.1, -14.4], [0.35, -13.4], [0.6, -12.5]]));
+    either(p, () => toothArt(p, at), () => toothBody(p, x));
   }
   p.group(); for (const s of [-1, 1]) shape(p, 0, T.ROOF_RD, [[s * 9 - 0.8, -7], [s * 9 + 0.8, -7], [s * 9 + 0.7, -3], [s * 9 + 0.3, -3.8], [s * 9 - 0.1, -2.6], [s * 9 - 0.8, -3.6]], 0.14); // zerschlissene Tücher
   // Heerhaufen vor dem Tor, in der Mitte bleibt der Weg frei
@@ -165,6 +197,9 @@ function blackGate(p) {
 
 /** Rundturm der Númenórer, oben ausgebrochen. */
 function oldTower(p, x, y, w, h, m, crown) {
+  either(p, () => oldTowerArt(p, x, y, w, h, m, crown), () => { turret(p, x, y, w * 1.1, h, m, { roof: null, taper: 0.9, win: 3 }); p.stage.pieces.at(-1).crown?.(m, 0.8); });
+}
+function oldTowerArt(p, x, y, w, h, m, crown) {
   p.group();
   shape(p, 0, m.l, [[x - w * 0.58, y], [x - w / 2, y - h], ...crown.map(([a, b]) => [x + a * w, y - h - b]), [x + w / 2, y - h], [x + w * 0.58, y]], 0.24);
   p.add(2, m.d, [[x + w * 0.12, y], [x + w * 0.1, y - h], [x + w / 2, y - h], [x + w * 0.58, y]]);

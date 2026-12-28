@@ -8,7 +8,8 @@
 import { TONE as T, fx, itemKey, mulberry32, blob, chaikin, stroke, ribbon, lerp, drawObject } from "./hires_art.js";
 import { buildMassif } from "./hires_mountains.js";
 import { newStage, spatial } from "./hires_space.js";
-import { archBridge, gableHouse, ruinRun, wallRun } from "./hires_solids.js";
+import "./hires_rock.js";
+import { archBridge, gableHouse, ruinRun, turret, wallRun } from "./hires_solids.js";
 
 export const TAU = Math.PI * 2;
 
@@ -67,6 +68,7 @@ export function offset(ring, d) {
     const n2 = [(s * (q[1] - c[1])) / l2, (-s * (q[0] - c[0])) / l2];
     const k = Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1]);
     out.push([c[0] + ((n1[0] + n2[0]) * d) / k, c[1] + ((n1[1] + n2[1]) * d) / k]);
+    if (c.length > 3) out.at(-1).push(c[2], c[3]);
   }
   return out;
 }
@@ -152,6 +154,8 @@ export function flag(p, l, x, y, h, tone, dir = 1) {
 }
 
 export function merlons(p, l, m, x0, x1, y, size = 0.8) {
+  const under = p.spinning && !p.stage.open && p.stage.pieces.findLast((k) => k.items.length && k.kind !== "flat");
+  if (under?.crown) return under.crown(m, size);
   const n = Math.max(2, Math.round((x1 - x0) / (size * 1.9)));
   const step = (x1 - x0 - size) / (n - 1);
   for (let i = 0; i < n; i++) {
@@ -195,7 +199,8 @@ function domeRoofArt(p, x, y, w, h, roof) {
  * Turm mit Grundlinie y. o: taper, roof ("cren" | {l,d} mit roofH/dome | null), win (Reihen), lit, flag, door
  */
 export function tower(p, x, y, w, h, m, o = {}) {
-  p.card(x, y, () => towerArt(p, x, y, w, h, m, p.stage && p.stage.c < 0.3 ? { ...o, door: false } : o));
+  const art = () => towerArt(p, x, y, w, h, m, p.stage && p.stage.c < 0.3 ? { ...o, door: false } : o);
+  if (w < 1.3 || p.stage?.open) p.card(x, y, art); else either(p, art, () => turret(p, x, y, w, h, m, o)); // dünne Türmchen bleiben ein Bild
 }
 function towerArt(p, x, y, w, h, m, o = {}) {
   const tw = w * (o.taper ?? 0.88), t = y - h;
@@ -421,7 +426,7 @@ function waterfallArt(p, x, y0, y1, w) {
 /** Felsmasse aus grobem Umriss, gezeichnet wie die Berge ringsum: gebrochener Grat, Klüfte, helle Platten. split = x-Lage der Lichtkante. */
 export function cliff(p, outline, split, m = p.stone ?? ROCK_OF[p.range?.tones] ?? ROCK_OF.rock) {
   const low = Math.max(...outline.map((q) => q[1])), xs = outline.map((q) => q[0]);
-  p.card((Math.min(...xs) + Math.max(...xs)) / 2, low, () => cliffArt(p, outline, split, m));
+  p.card((Math.min(...xs) + Math.max(...xs)) / 2, low, () => cliffArt(p, outline, split, m), { rock: true });
 }
 function cliffArt(p, outline, split, m) {
   p.group();

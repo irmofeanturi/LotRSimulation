@@ -2,7 +2,8 @@
 
 import { TONE as T, blob, chaikin, lerp } from "../../hires_art.js";
 import { foliage } from "../../hires_fine.js";
-import { house, line, merlons, oval, path, rect, shape, smoke, soil, tower, tufts, MAT, ROOF } from "../../hires_kit.js";
+import { either, house, line, merlons, oval, path, rect, shape, smoke, soil, tower, tufts, MAT, ROOF } from "../../hires_kit.js";
+import { gableHouse } from "../../hires_solids.js";
 import { folk, mound, oldStone, simbelmyne, steed } from "./figures.js";
 
 /** Langhaus der Mark, schräg gesehen: hohes Strohdach, Bohlenwand, gekreuzte Giebelhölzer. */
@@ -42,7 +43,10 @@ function rohanVillage(p, v) {
 }
 
 /** Steinhaus Gondors: flaches Dach mit Brüstung, Rundbogentür, schmale Fenster. */
-export function stoneHouse(p, x, y, w, h, [face, shade, cap] = [T.WHITE, T.WHITE_D, T.STONE_L]) {
+export function stoneHouse(p, x, y, w, h, tones = [T.WHITE, T.WHITE_D, T.STONE_L]) {
+  either(p, () => stoneHouseArt(p, x, y, w, h, tones), () => gableHouse(p, x, y, w, h, { l: tones[0], d: tones[1] }, { l: tones[2], d: tones[1] }, { rh: 0, cren: true, dep: w * 0.85 }));
+}
+function stoneHouseArt(p, x, y, w, h, [face, shade, cap]) {
   p.group();
   shape(p, 0, face, rect(x - w / 2, y - h, x + w / 2, y), 0.14);
   p.add(2, shade, rect(x + w * 0.18, y - h, x + w / 2, y));

@@ -2,12 +2,12 @@
 
 import { TONE as T, fx, blob, chaikin, stroke, ribbon, lerp } from "../../hires_art.js";
 import {
-  TAU, rect, oval, mirror, shape, line, MAT, ROOF, archRing, opening, flag, domeRing, tower, wall,
+  TAU, either, rect, oval, mirror, shape, line, MAT, ROOF, archRing, opening, flag, domeRing, tower, wall,
   ringWall, house, smoke, tufts, soil, water, pond, waterfall, cliff, clip, crag, nature, column, ruinWall, merlons,
   rubble, path, fence, offset, boat, bridge, ROCK_OF,
 } from "../../hires_kit.js";
 import { buildMassif } from "../../hires_mountains.js";
-import { body, facet } from "../../hires_solids.js";
+import { around, body, facet, gableHouse, lathe } from "../../hires_solids.js";
 import { bank, drowned, jetty, pavement, quay, shoreY } from "../../hires_harbour.js";
 import { TOWNS } from "./towns.js";
 import { courtTree, flame, healGarden } from "./draw_gondor.js";
@@ -124,6 +124,42 @@ function osgiliath(p) {
 
 /** Ein König der Argonath, verwittert: beide heben, wie im Buch, die linke Hand und halten rechts die Axt. */
 function gondorKing(p, x) {
+  p.card(x, -2.8, () => gondorKingArt(p, x), { still: true, near: 0.4 });
+}
+/** Der König von der Seite, das Gesicht nach rechts: Mantel im Rücken, Bart und Axt vorn, der Arm ausgestreckt. */
+function gondorKingSide(p, x, dir, west) {
+  const at = (pts) => pts.map(([dx, y]) => [x + dx * dir, y]), hell = west ? T.STONE_L : T.STONE, dunkel = west ? T.STONE : T.ROCK_M;
+  shape(p, 0, dunkel, at([[-0.9, -20.8], [-2.4, -18.4], [-2.8, -11], [-3.6, -2.8], [1.4, -2.8], [0.8, -12], [0.6, -20.4]]), 0.24);
+  shape(p, 2, hell, at([[-0.6, -20.6], [-1.1, -14], [-0.9, -8], [-1.2, -2.8], [2.7, -2.8], [2, -10], [1.7, -14.4], [1.9, -18.6], [0.9, -20.8]]), 0.2);
+  for (const [a, b] of [[-0.3, -0.5], [0.5, 0.7], [1.2, 1.8]]) line(p, 4, T.HATCH, at([[a, -13], [(a + b) / 2, -8], [b, -3.2]]), 0.2, 0.07);
+  shape(p, 4, dunkel, at([[-1.1, -14.4], [1.75, -14.4], [1.8, -13.5], [-1.05, -13.5]]), 0.12);
+  line(p, 5, T.BARK_D, at([[2.6, -4.4], [2.4, -19]]), 0.42, 0.36);
+  shape(p, 6, T.ROCK_M, at([[2.1, -19.4], [3.3, -20], [3.5, -18.2], [3.1, -16.8], [2.2, -17.6]]), 0.18);
+  shape(p, 7, hell, at([[-0.4, -19.8], [-0.7, -17], [0.6, -14.2], [2.4, -13], [2.9, -13.8], [1.4, -15.6], [1, -19.4]]), 0.2);
+  shape(p, 9, hell, at([[0.6, -19.8], [2.2, -18.8], [4, -18.9], [4.6, -21.4], [5.4, -21.2], [5, -17.8], [2.2, -17.2], [0.4, -17.8]]), 0.2);
+  shape(p, 11, hell, at([[4.6, -21.4], [4.6, -23.8], [5.2, -23.9], [5.5, -22.4], [5.4, -21.2]]), 0.16);
+  shape(p, 13, hell, at([[-1.1, -23.6], [-0.9, -21.2], [0.2, -20.8], [1, -21.6], [1.2, -22.2], [1.5, -22.4], [1.15, -23.4]]), 0.16);
+  shape(p, 15, hell, at([[0.1, -21.9], [1.1, -21.9], [1.7, -19.4], [1.5, -17.4], [0.8, -19.2]]), 0.14);
+  shape(p, 17, dunkel, at([[-1.4, -23.1], [-1.3, -24.8], [-0.6, -25.6], [0.6, -25.6], [1.2, -24.8], [1.35, -23.3]]), 0.18);
+  shape(p, 19, hell, at([[-1.3, -24.4], [-1.5, -26.6], [-0.7, -25.5], [0, -27.4], [0.6, -25.6], [1.05, -25.9], [1.3, -25.2], [1.3, -24.4]]), 0.14);
+}
+/** Der König von hinten: nur der Mantel mit schweren Falten, die Arme und die Krone. Links und rechts sind getauscht, das macht der Raum. */
+function gondorKingBack(p, x) {
+  const at = (pts) => pts.map(([dx, y]) => [x + dx, y]);
+  line(p, 0, T.BARK_D, at([[-3.9, -4.4], [-3.5, -19.2]]), 0.42, 0.36);
+  shape(p, 1, T.ROCK_M, at([[-3.5, -19.6], [-5.6, -20.4], [-6, -18.4], [-5.4, -16.8], [-3.5, -17.8]]), 0.18);
+  shape(p, 2, T.STONE, at([[2, -20], [3.4, -18.4], [4.6, -16.4], [5.6, -17.2], [5.3, -21.6], [4.2, -21.4], [4.2, -18.6], [3, -20.2]]), 0.2);
+  shape(p, 3, T.STONE, at([[4.2, -21.4], [4, -22.6], [4.4, -23.9], [5.4, -23.9], [5.6, -22.4], [5.3, -21.6]]), 0.16);
+  shape(p, 5, T.STONE, at([[-1.6, -20.8], [-3.2, -18.6], [-3.5, -11], [-4.2, -2.8], [4.2, -2.8], [3.4, -11], [3.1, -18.8], [1.6, -20.8]]), 0.24);
+  p.add(7, T.ROCK_M, at([[-1.6, -20.8], [-3.2, -18.6], [-3.5, -11], [-4.2, -2.8], [-1.4, -2.8], [-1.2, -11], [-0.7, -20.6]]));
+  for (const [a, b] of [[-2, -2.9], [-1, -1.4], [0.1, 0.2], [1.2, 1.6], [2.2, 3]]) line(p, 8, T.HATCH, at([[a * 0.7, -19], [a, -11], [b, -3.2]]), 0.26, 0.1);
+  shape(p, 9, T.STONE, at([[-1.15, -23.6], [-1.3, -21], [-0.9, -20.2], [0.9, -20.2], [1.3, -21], [1.15, -23.6]]), 0.16);
+  shape(p, 11, T.STONE, at([[-1.35, -23.1], [-1.25, -24.8], [-0.6, -25.6], [0.6, -25.6], [1.25, -24.8], [1.35, -23.1]]), 0.18);
+  shape(p, 13, T.STONE_L, at([[-1.3, -24.4], [-1.5, -26.6], [-0.7, -25.5], [0, -27.4], [0.6, -25.6], [1.05, -25.9], [1.3, -25.2], [1.3, -24.4]]), 0.14);
+}
+function gondorKingArt(p, x) {
+  const { c, s } = p.stage ?? { c: 1, s: 0 };
+  if (c < 0.6) { p.group(); return c > -0.6 ? gondorKingSide(p, x, c < 0 === s < 0 ? 1 : -1, s > 0) : gondorKingBack(p, x); }
   const at = (pts) => pts.map(([dx, y]) => [x + dx, y]);
   p.group(); // Mantel, hinter den Schultern bis zum Sockel
   shape(p, 0, T.STONE, at([[-1.8, -20.8], [-3.2, -18.6], [-3.5, -11], [-4.2, -2.8], [4.2, -2.8], [3.4, -11], [3.1, -18.8], [1.8, -20.8]]), 0.24);
@@ -156,15 +192,17 @@ function gondorKing(p, x) {
 }
 
 function argonath(p) {
-  cliff(p, [[-20, 4], [-19, -9], [-15, -12], [-9, -10], [-6, -4], [-5, 4]], -11);
-  cliff(p, [[20, 4], [19, -10], [14, -12], [9, -10], [6, -4], [5, 4]], 13);
+  p.card(-13, 0, () => cliff(p, [[-20, 4], [-19, -9], [-15, -12], [-9, -10], [-6, -4], [-5, 4]], -11), { rock: true, near: -3 }); // die Schlucht liegt hinter den Königen
+  p.card(13, 0, () => cliff(p, [[20, 4], [19, -10], [14, -12], [9, -10], [6, -4], [5, 4]], 13), { rock: true, near: -3 });
   water(p, chaikin([[-3.6, -11], [3.6, -11], [5.6, -3], [8, 6], [-8, 6], [-5.6, -3]], 2), 0, -1, 4.4, 6);
   for (const s of [-1, 1]) {
     const at = (pts) => mirror(pts, s);
+    either(p, () => {
     p.group(); // Sockel, aus dem Fels der Schlucht gehauen
     shape(p, 0, T.STONE, at([[5.2, 4], [5.6, 0.4], [6.4, 0], [6.6, -2.8], [14.6, -2.8], [14.9, 0], [15.4, 0.4], [15.8, 4]]));
     p.add(2, T.ROCK_D, at([[5.2, 4], [5.6, 0.4], [6.4, 0], [6.6, -2.8], [8, -2.8], [8, 4]]));
     for (const y of [-1.4, 0.4, 2.2]) p.add(3, T.HATCH, at([[5.8, y], [15.2, y], [15.2, y + 0.12], [5.8, y + 0.12]]));
+    }, () => gableHouse(p, s * 10.4, 4, 10, 6.8, { l: T.STONE, d: T.ROCK_D }, { l: T.STONE, d: T.ROCK_D }, { rh: 0, dep: 7, win: 0, door: false, courses: true }));
     gondorKing(p, s * 10.4);
   }
   boat(p, 0.4, 3.4, 0.42);
@@ -343,6 +381,43 @@ function helmsDeep(p) {
   for (let i = 1; i < 8; i++) p.add(3, T.HATCH, stroke(lerp(-7.8, -4.6, i / 8), lerp(-4, 5.2, i / 8), lerp(-5.8, -1.6, i / 8), lerp(-4, 4.6, i / 8), 0.1));
 }
 
+function orthancArt(p) {
+  p.group();
+  const by = 0.6;
+  shape(p, 0, T.TOWER_M, [[-3.6, by], [-2.7, by - 4], [-2.4, by - 19], [-3, by - 21.4], [3, by - 21.4], [2.4, by - 19], [2.7, by - 4], [3.6, by]], 0.35);
+  p.add(2, T.TOWER_D, [[0.7, by], [0.6, by - 21.4], [3, by - 21.4], [2.4, by - 19], [2.7, by - 4], [3.6, by]]);
+  for (const x of [-1.5, 0.2, 1.7]) line(p, 3, T.INK, [[x * 1.4, by], [x, by - 5], [x * 0.9, by - 20.8]], 0.28, 0.14);
+  p.add(3, T.ASH, [[-3.2, by - 0.4], [-2.4, by - 5], [-2.1, by - 18.6], [-1.8, by - 18.6], [-2, by - 5], [-2.6, by - 0.4]]);
+  for (const [x, dx] of [[-2.5, -1], [-0.9, -0.3], [0.9, 0.3], [2.5, 1]]) shape(p, 4, x < 0 ? T.TOWER_M : T.TOWER_D, [[x - 0.6, by - 21.2], [x + 0.6, by - 21.2], [x + dx * 1.1, by - 26.4 + Math.abs(dx)]], 0.25);
+  for (const [x, y] of [[-1.1, 7], [1, 10], [-1, 13], [1, 16], [-0.7, 18.6]]) opening(p, 6, x, by - y, 0.42, 1.2, T.WINDOW, true);
+  opening(p, 6, 0, by - 2.6, 1.1, 2, T.INK, true, T.ASH);
+  for (let i = 0; i < 7; i++) p.add(6, i % 2 ? T.ASH : T.TOWER_D, rect(-0.6 - i * 0.16, by - 2.6 + i * 0.46, 0.6 + i * 0.16, by - 2.1 + i * 0.46));
+}
+/** Orthanc als Körper: vier Pfeiler mit Rinnen dazwischen, Tor und Treppe nach Süden, über jedem Pfeiler ein Horn. */
+function orthancBody(p) {
+  const cd = -1.6, ring = (r, z) => { const g = around(r, z, cd, 16); return { z, pts: g.pts.map(([x, d], i) => { const k = [0.8, 1.16, 1.16, 0.8][i % 4]; return [x * k, cd + (d - cd) * k]; }) }; };
+  body(p, 0, 0.6, (b) => {
+    const tone = ([x, d]) => { const v = x * -0.72 + d * 0.34; return v > 0.5 ? T.ASH : v > 0.02 ? T.TOWER_M : T.TOWER_D; };
+    const groove = new Map([[T.ASH, T.TOWER_M], [T.TOWER_M, T.TOWER_D], [T.TOWER_D, T.INK]]);
+    lathe(p, b, 0, [ring(3.3, 0), ring(2.5, 4), ring(2.2, 19), ring(2.75, 21.4)], tone, { ink: 0.3, rough: true, each: ({ at, k, i, m }) => {
+      if (i % 4 === 3) p.add(3, groove.get(tone(m)), [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], fx({ a: 0.7 })); // Rinne zwischen den Pfeilern
+      if (k === 1 && i % 4 === 1) for (const h of i % 8 === 1 ? [0.2, 0.55, 0.88] : [0.38, 0.72]) p.add(4, T.WINDOW, [[-0.2, 0], [-0.2, 0.9], [0, 1.2], [0.2, 0.9], [0.2, 0]].map(([u, v]) => at(0.5 + u / 1.2, h + v / 15)));
+    } });
+    shape(p, 5, T.TOWER_D, ring(2.75, 0).pts.map((q) => b.at(...q, 21.4)), 0.2);
+    const horns = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([x, d]) => ({ x: x * 1.9, d: cd + d * 1.9, n: [x, d] })).sort((u, v) => b.at(u.x, u.d)[1] - b.at(v.x, v.d)[1]);
+    horns.forEach(({ x, d, n }, i) => { // Kante nach außen, zwei Flächen
+      const foot = [[x - 0.75, d - 0.75], [x + 0.75, d - 0.75], [x + 0.75, d + 0.75], [x - 0.75, d + 0.75]], tip = [x + n[0] * 0.75, d + n[1] * 0.75, 26.6];
+      lathe(p, b, 6 + i * 2, [{ z: 21.2, pts: foot }, { z: 26.6, pts: foot.map(() => [tip[0], tip[1]]) }], tone, { ink: 0.2 });
+    });
+    if (b.sees([0, 1])) { // Tor und Treppe
+      const y = cd + 3;
+      shape(p, 16, T.ASH, [[-0.8, 2.4], [-0.8, 4.2], [0, 5.1], [0.8, 4.2], [0.8, 2.4]].map(([u, v]) => b.at(u, y - v * 0.1, v)), 0.14);
+      p.add(18, T.INK, [[-0.5, 2.4], [-0.5, 4], [0, 4.7], [0.5, 4], [0.5, 2.4]].map(([u, v]) => b.at(u, y - v * 0.1, v)));
+      for (let i = 0; i < 6; i++) { const w = 0.7 + i * 0.12, z = 2.4 - i * 0.45, d = y - 0.2 + i * 0.35; p.add(18 + i, i % 2 ? T.ASH : T.TOWER_D, [b.at(-w, d, z), b.at(w, d, z), b.at(w, d + 0.35, z - 0.45), b.at(-w, d + 0.35, z - 0.45)]); }
+    }
+  }, { half: 3.6, up: 26 });
+}
+
 function isengard(p) {
   soil(p, 0, 0, 20, 8, T.EARTH);
   // hintere Ringhälfte
@@ -361,16 +436,7 @@ function isengard(p) {
     if (i % 3 === 1) { shape(p, 3, T.BARK, [[x - 1.8, y], [x - 0.2, y - 2.8], [x + 0.2, y - 2.8], [x - 1.4, y]], 0.12); shape(p, 3, T.BARK, [[x + 1.8, y], [x + 0.2, y - 2.8], [x - 0.2, y - 2.8], [x + 1.4, y]], 0.12); p.add(5, T.INK, rect(x - 0.05, y - 2.6, x + 0.05, y - 0.2)); }
   });
   // Orthanc: vier verschmolzene Pfeiler mit Hörnern
-  p.group();
-  const by = 0.6;
-  shape(p, 0, T.TOWER_M, [[-3.6, by], [-2.7, by - 4], [-2.4, by - 19], [-3, by - 21.4], [3, by - 21.4], [2.4, by - 19], [2.7, by - 4], [3.6, by]], 0.35);
-  p.add(2, T.TOWER_D, [[0.7, by], [0.6, by - 21.4], [3, by - 21.4], [2.4, by - 19], [2.7, by - 4], [3.6, by]]);
-  for (const x of [-1.5, 0.2, 1.7]) line(p, 3, T.INK, [[x * 1.4, by], [x, by - 5], [x * 0.9, by - 20.8]], 0.28, 0.14);
-  p.add(3, T.ASH, [[-3.2, by - 0.4], [-2.4, by - 5], [-2.1, by - 18.6], [-1.8, by - 18.6], [-2, by - 5], [-2.6, by - 0.4]]);
-  for (const [x, dx] of [[-2.5, -1], [-0.9, -0.3], [0.9, 0.3], [2.5, 1]]) shape(p, 4, x < 0 ? T.TOWER_M : T.TOWER_D, [[x - 0.6, by - 21.2], [x + 0.6, by - 21.2], [x + dx * 1.1, by - 26.4 + Math.abs(dx)]], 0.25);
-  for (const [x, y] of [[-1.1, 7], [1, 10], [-1, 13], [1, 16], [-0.7, 18.6]]) opening(p, 6, x, by - y, 0.42, 1.2, T.WINDOW, true);
-  opening(p, 6, 0, by - 2.6, 1.1, 2, T.INK, true, T.ASH);
-  for (let i = 0; i < 7; i++) p.add(6, i % 2 ? T.ASH : T.TOWER_D, rect(-0.6 - i * 0.16, by - 2.6 + i * 0.46, 0.6 + i * 0.16, by - 2.1 + i * 0.46));
+  either(p, () => orthancArt(p), () => orthancBody(p));
   // vordere Ringhälfte mit Tor
   ringWall(p, 0, 0, 18.8, 6.8, 2.8, MAT.grey, { cren: false, n: 30 });
   for (const s of [-1, 1]) tower(p, s * 2.4, 7.4, 2.2, 5, MAT.grey, {});

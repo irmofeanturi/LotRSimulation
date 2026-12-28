@@ -40,7 +40,7 @@ import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
-import { sight } from "./hires_space.js";
+import { DEPTH, PLAN, sight } from "./hires_space.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -91,7 +91,8 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 /** Schatten, Nebel und Glut haben nie einen harten Rand. */
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
-const VERTEX_BYTES = 20; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, frei
+const SQUASH = [DEPTH, PLAN, 1]; // Stauchungen der Tiefe, der Shader kennt sie als 1 bis 3
+const VERTEX_BYTES = 24; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, Stauchung und Drehachse, Platz im Grundriss neben dem Fuß (2 x 16 Bit)
 const GROUND_PAD = 64; // Der Fuß darf so weit außerhalb des Kastens liegen, siehe step in build()
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
@@ -804,7 +805,7 @@ function collectParts(o) { // in Mordor wird aus Lehm Asche, sonst leuchtet er a
   const placed = parts.find((p) => p.place?.at)?.place;
   if (placed) for (const p of parts) { // aus der Ansicht an den Platz im Grundriss, der Shader dreht von dort aus
     p.place ??= { at: placed.origin, move: [0, 0] };
-    if (p.place.at) { const [mx, my] = p.place.move; p.ring = p.ring.map(([x, y]) => [x + mx, y + my]); if (p.f?.foot) p.f = { ...p.f, foot: { ...p.f.foot, y: p.f.foot.y + my } }; }
+    if (p.place.at) { const [mx, my] = p.place.move; const base = p.place.base; p.ring = p.ring.map(([x, y, a = base?.[0] ?? 0, b = base?.[1] ?? 0]) => [x + mx, y + my, a, b]); if (p.f?.foot) p.f = { ...p.f, foot: { ...p.f.foot, y: p.f.foot.y + my } }; }
   }
   return parts;
 }
@@ -840,18 +841,20 @@ function faceOn(p, o, dir) {
 /** Weicher Rand: core ist die volle Fläche, zum gleich langen Ring edge läuft die Farbe aus. */
 function rimOf(ring, f, shadow) {
   if (f.soft && shadow) { // am dunkelsten am Fuß, sonst schwebt, was ihn wirft
-    const [cx, cy] = contactOf(ring), at = (k) => ring.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+    const [cx, cy] = contactOf(ring), at = (k) => ring.map(([x, y, ...fixed]) => [cx + (x - cx) * k, cy + (y - cy) * k, ...fixed]);
     return { core: at(0.5), edge: at(1.12) };
   }
   if (f.soft) {
     let cx = 0, cy = 0;
     for (const [x, y] of ring) { cx += x / ring.length; cy += y / ring.length; }
-    const at = (k) => ring.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+    const at = (k) => ring.map(([x, y, ...fixed]) => [cx + (x - cx) * k, cy + (y - cy) * k, ...fixed]);
     return { core: at(0.35), edge: at(1.2) };
   }
   const edge = offset(ring, f.feather);
   return edge.length === ring.length ? { core: ring, edge } : null;
 }
+
+const fixed = (v, k) => (v === undefined ? 0 : Math.max(-32767, Math.min(32767, Math.round(v * k * 200))));
 
 /** Zeichnet alle Objekte im Kasten: verts = je Ecke x, y (Float32, ab Kasten-Ecke) und
  * Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile (Bytes). */
@@ -884,7 +887,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
     const q = p.place; // eigener Platz eines Bauteils, sonst steht es am Fuß des ganzen Objekts
-    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3]];
+    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3] + (q.solid ? 3 : 0), SQUASH.indexOf(q.squash) + 1 + 4 * Math.max(0, Math.min(63, Math.round((q.mid ?? 0) * k * 2) + 32))];
     parts.push([sk, p, ox, oy, k, late, row, own]);
   };
   const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
@@ -906,22 +909,27 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   parts.sort((a, b) => a[0] - b[0]);
 
   const buf = new ArrayBuffer(nV * VERTEX_BYTES);
-  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf);
+  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf), i16 = new Int16Array(buf);
   const index = new Uint32Array(nI);
   let v = 0, n = 0;
   for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row, ground] of parts) {
     const first = v, m = ring.length, a = Math.round((f?.a ?? 1) * 255), foot = f?.foot;
     const vertex = (q, alpha) => {
       const x = q[0], y = q[1], b = v * VERTEX_BYTES;
-      f32[v * 5] = ox + x * k - x0; f32[v * 5 + 1] = oy + y * k - y0;
+      f32[v * 6] = ox + x * k - x0; f32[v * 6 + 1] = oy + y * k - y0;
       u8[b + 8] = tone; u8[b + 9] = late; u8[b + 10] = alpha;
       u8[b + 11] = foot ? Math.max(0, Math.min(254, ((foot.y - y) / foot.len) * FOOT_STEPS)) : 255;
       u8[b + 12] = row;
-      u8[b + 13] = ground[2]; u16[v * 10 + 7] = ground[1]; u16[v * 10 + 8] = ground[0]; u8[b + 18] = ground[3];
+      u8[b + 13] = ground[2]; u16[v * 12 + 7] = ground[1]; u16[v * 12 + 8] = ground[0]; u8[b + 18] = ground[3];
+      u8[b + 19] = ground[4] ?? 0; i16[v * 12 + 10] = fixed(q[2], k); i16[v * 12 + 11] = fixed(q[3], k);
       v++;
     };
     for (const q of rim ? rim.core : ring) vertex(q, a);
-    for (let i = 0; i < tris.length; i++) index[n++] = first + tris[i];
+    const src = rim ? rim.core : ring;
+    for (let i = 0; i < tris.length; i += 3) { // einheitlicher Umlauf: Kehrt er sich beim Drehen um, sieht man die Wand von hinten
+      const [a, b, c] = [src[tris[i]], src[tris[i + 1]], src[tris[i + 2]]], turnedBack = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+      index[n++] = first + tris[i]; index[n++] = first + tris[i + (turnedBack ? 2 : 1)]; index[n++] = first + tris[i + (turnedBack ? 1 : 2)];
+    }
     if (!rim) continue;
     for (const q of rim.edge) vertex(q, 0);
     for (let i = 0; i < m; i++) {

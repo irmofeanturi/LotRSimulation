@@ -40,11 +40,15 @@ uniform vec4 u_view; // Verschiebung und Maßstab in Bildschirm-Koordinaten
 layout(location=2) in float a_row;
 layout(location=3) in vec2 a_ground; // Fuß auf der Karte: y, x in Schritten von u_step
 layout(location=4) in float a_lift;
-layout(location=5) in float a_kind;  // 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden, 3 liegt flach am Hang
+layout(location=5) in float a_art;   // 4 und 5 wie 1 und 2, aber eine Wand, die man nur von außen sieht. 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden, 3 liegt flach am Hang
+layout(location=6) in float a_squash; // 0 dreht sich als Ganzes zum Betrachter, sonst Stauchung der Tiefe und Drehachse
+layout(location=7) in vec2 a_plan;    // Platz im Grundriss neben dem Fuß, nach Osten und Süden
+uniform vec2 u_baked;                 // Blickrichtung, für die gezeichnet wurde
 uniform float u_step;
 uniform float u_cast; // 1: Schlagschatten statt der Zeichnung
 ${DIR_GLSL}
 flat out float v_ground;
+flat out float v_wall;
 uniform sampler2D u_pal; // Spalte: Ton, Zeile: Gegend und Abstufung
 uniform float u_alpha[${3 + STAGE_ZOOM.length}]; // Symbole, Kleinteile, Bodenbewuchs, dann Entdeckungen je Stufe
 uniform vec2 u_origin;
@@ -60,16 +64,21 @@ void main() {
   float mat = u_mat[int(a_tone.x)];
   v_mat = mod(mat, 100.0);
   if (abs(a_tone.x - 25.0) < 0.5) v_col *= 0.6; // der gezeichnete Schatten am Fuß, den Rest wirft die Sonne
-  float lift = a_lift / 8.0;
+  float lift = a_lift / 8.0, a_kind = a_art > 3.5 ? a_art - 3.0 : a_art;
+  v_wall = a_art > 3.5 ? 1.0 : 0.0;
   vec2 foot = a_ground.yx * u_step - 64.0, at = a_kind > 2.5 ? sheet(a_pos + vec2(0.0, lift)) - vec2(0.0, lift) : sheet(a_pos);
   bool turned = u_dir.x < 0.99999, stands = a_kind > 0.5 && a_kind < 2.5;
-  if (stands) at = turned ? sheet(foot) - vec2(0.0, a_lift / 8.0) + a_pos - vec2(foot.x, foot.y - a_lift / 8.0) : a_pos; // steht immer aufrecht
+  // Die Karte steht fest, nur der Blick wandert: Seit dem Zeichnen ist jeder Punkt auf seinem Kreis ein Stück weitergerückt
+  vec2 plan = a_plan / 200.0, up = foot - vec2(0.0, lift);
+  float code = mod(a_squash, 4.0), squash = code < 0.5 ? 0.0 : code < 1.5 ? 0.42 : code < 2.5 ? 0.46 : 1.0, axis = code < 0.5 ? 0.0 : floor(a_squash / 4.0) * 0.5 - 16.0;
+  vec2 now = sheet(plan) * vec2(1.0, squash), then = vec2(dot(plan, u_baked), plan.y * u_baked.x - plan.x * u_baked.y) * vec2(1.0, squash);
+  if (stands) at = turned ? sheet(foot) - vec2(0.0, lift) + a_pos - up + now - then : a_pos; // steht immer aufrecht
   v_ground = a_kind > 1.5 || turned ? sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y : -1e5;
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
-  if (turned && stands) v_ground += max(0.0, a_pos.y - foot.y + a_lift / 8.0) + 1.5;
+  if (turned && stands) v_ground += max(now.y + axis, a_pos.y - up.y + now.y - then.y) * step(0.5, code) + max(0.0, a_pos.y - up.y) * step(code, 0.5) + 1.5;
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
-    float low = a_pos.y - foot.y + lift;
-    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x, max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
+    float low = a_pos.y - up.y - then.y - axis;
+    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + axis + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
     else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
   }
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
@@ -81,6 +90,7 @@ in vec3 v_pos;
 flat in float v_ink;
 flat in float v_mat;
 flat in float v_ground;
+flat in float v_wall;
 uniform sampler2D u_image;
 uniform float u_terrain;
 uniform float u_shade; // über 0: Schattenbild, um diesen Faktor kleiner als die Karte
@@ -111,6 +121,7 @@ vec3 fine(vec3 c, vec2 p, float spot, float speck) {
 }
 void main() {
   float foot = smoothstep(0.0, 1.0, v_pos.z);
+  if (v_wall > 0.5 && !gl_FrontFacing && u_shade == 0.0) discard; // die Wand hat sich beim Drehen weggedreht
   if (u_shade > 0.0) {
     if (v_col.a < 0.3) discard;
     if (u_terrain > 0.5 && v_ground > -9e4) { vec2 g = groundAt(ivec2(gl_FragCoord.xy * u_shade)); if (g.x - v_ground > 3.0 && g.y > 0.6) discard; }
@@ -296,17 +307,21 @@ function meshBuffers(gl) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 20, 8);
+  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 24, 8);
   gl.enableVertexAttribArray(2);
-  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 20, 12);
+  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 24, 12);
   gl.enableVertexAttribArray(3);
-  gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, false, 20, 14);
+  gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, false, 24, 14);
   gl.enableVertexAttribArray(4);
-  gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 20, 13);
+  gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 24, 13);
   gl.enableVertexAttribArray(5);
-  gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 20, 18);
+  gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 24, 18);
+  gl.enableVertexAttribArray(6);
+  gl.vertexAttribPointer(6, 1, gl.UNSIGNED_BYTE, false, 24, 19);
+  gl.enableVertexAttribArray(7);
+  gl.vertexAttribPointer(7, 2, gl.SHORT, false, 24, 20);
   gl.bindVertexArray(null);
   return {
     vao,
@@ -470,7 +485,7 @@ export function initHiresLayer(map) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
       this.shade = shadeImage(gl);
-      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain", "u_step", "u_cast", "u_shade"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain", "u_step", "u_cast", "u_shade", "u_baked"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
@@ -532,6 +547,7 @@ export function initHiresLayer(map) {
       const o = map.project(dataToLngLat(shown.box[0], shown.box[1]));
       gl.uniform4f(this.u.u_view, (2 * o.x) / w - 1, 1 - (2 * o.y) / h, (2 * s) / w, (-2 * s) / h);
       gl.uniform2f(this.u.u_dir, ...dirOf(map.getBearing()));
+      gl.uniform2f(this.u.u_baked, ...shown.facing.split(",").map(Number));
       gl.uniform2f(this.u.u_origin, shown.box[0], shown.box[1]);
       this.palette ??= paletteTexture(gl, appState.style);
       gl.activeTexture(gl.TEXTURE0);
@@ -684,7 +700,8 @@ export function initHiresLayer(map) {
   map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
   map.on("rotate", () => { // schon beim Drehen nachziehen, sobald der Hintergrund-Prozess frei ist
     const off = Math.abs(((map.getBearing() - facing + 540) % 360 + 360) % 360 - 180);
-    if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
+    if ((off > 12 || (off > 0.5 && Math.abs(facing) < 0.05)) && // von Norden aus sofort: Dort ist nur die Vorderseite gezeichnet
+      map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
   });
   map.on("rotate", useStamps);
   map.on("zoomend", useStamps);

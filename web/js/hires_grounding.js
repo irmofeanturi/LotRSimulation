@@ -45,7 +45,7 @@ function feetOf(parts) {
 
 /** Zusätzliche Flächen [Ebene, Ton, Umriss, Art, Platz auf der Karte] für ein Objekt. wet(x, y): dort ist Wasser. */
 export function groundingOf(o, parts, wet) {
-  const feet = feetOf(parts).filter(({ a, b, y, place }) => (place ? !wet(...place.at) : !wet((a + b) / 2, y) && !wet((a + b) / 2, y + 2)));
+  const feet = feetOf(parts).filter(({ a, b, y, place }) => (place ? !wet(...(place.foot ?? place.at)) : !wet((a + b) / 2, y) && !wet((a + b) / 2, y + 2)));
   if (!feet.length) return [];
   const out = [], rng = mulberry32(hashXY(o.x, o.y, 0x6b1d)), barren = barrenAt(o), base = parts[0].sk;
   const soil = barren === "dark" ? T.ASH : barren ? T.SAND_D : T.EARTH, green = barren === "dark" ? T.MORD_D : barren ? T.SAND_D : T.HILL_D;

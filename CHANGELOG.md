@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.17.0 (2026-12-28) Die Karte steht fest, nur der Blick dreht sich
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Orte sollen sich nicht mehr mit der Kamera mitdrehen, sondern fest in der Karte stehen und von jeder Seite anders aussehen.
+- **Warum:** Zwischen zwei Neuzeichnungen drehte sich jedes Bauwerk als ganzes Bild mit. Türme, Felsen und Standbilder zeigten jedem Betrachter dieselbe Vorderseite.
+- **Änderung:**
+  - Jeder Eckpunkt einer Wand, eines Dachs oder einer Mauer kennt seinen Platz im Grundriss. Die Grafikkarte rückt ihn beim Drehen auf der Karte weiter (`hires_space.js`, `hires_worker.js`, `hires_layer.js`).
+  - Türme sind achteckige Körper mit Fenstern, Zinnen und Dach an fester Stelle (`turret` und `lathe` in `hires_solids.js`).
+  - Große Felsen bekommen aus ihrem gezeichneten Umriss einen Körper mit Rippen und Rinnen (neu: `hires_rock.js`).
+  - Eigene Seiten und Rückseiten: Argonath, Orthanc, Schwarzes Tor mit beiden Türmen, Carach Angren, Durthang, Umbar, steinerne Häuser in Gondor.
+- **Geprüft:** Eingefroren um 15 Grad weitergedreht und mit dem frisch gezeichneten Bild verglichen: am Beispiel Dol Amroth deckungsgleich. Blick nach Norden: 728 von 729 Zeichnungen unverändert, nur Durthang hat eine andere Reihenfolge der Ebenen. Alle Orte und Funde in acht Richtungen ohne Absturz. Rauchtest, Befunde, Daten, Bilder, feste Karte und Leistung der Pygame-Karte bestanden. Alle 16 Schaukästen mit 0 Fehlern. Handygröße und Übersicht gedreht angesehen. Halbe Drehung in 4 Sekunden bei 2,5-, 7- und 16-fach: längste Pause 37 ms. Alle 80 Orte im Prüfbogen angesehen, von den Funden drei von 15 Seiten. Nicht geprüft: echtes iPhone und iPad, Safari.
+- **Offen:** Bäume, Tiere, Gestalten, Schiffe, runde Hügel, Barad-dûr und der Schicksalsberg sind weiter Bilder, die sich dem Betrachter zuwenden. Auch die Tore von Moria und die Goblinhöhle zeigen von hinten nur Fels.
+
 ## v3.16.0 (2026-12-28) Drehen ohne Stocken, Ruinen und Übersicht aus jeder Richtung
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

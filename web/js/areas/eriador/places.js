@@ -195,9 +195,11 @@ function harbourGround(p, ring) {
 /** Terrassenmauer im Bogen, darüber eine helle Brüstung. */
 function terrace(p, pts) {
   const c = chaikin(mith(pts), 2, false);
+  p.flat(() => {
   p.group();
   p.add(0, T.HILL_D, [...c, ...c.map(([x, y]) => [x + 0.8, y + 1.6]).reverse()], fx({ a: 0.4, feather: 0.7 }));
   line(p, 1, T.INK, c, 0.66, 0.2); line(p, 2, T.STONE, c, 0.52, 0.1); line(p, 3, T.WHITE, c.map(([x, y]) => [x, y - 0.2]), 0.2, 0.06);
+  });
 }
 
 function greyHavens(p) {

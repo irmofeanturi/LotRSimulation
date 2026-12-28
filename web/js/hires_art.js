@@ -227,8 +227,9 @@ export function ribbon(path, wStart, wEnd) {
     const l = Math.hypot(dx, dy) || 1;
     const nx = -dy / l, ny = dx / l;
     const w = lerp(wStart, wEnd, n === 1 ? 0 : i / (n - 1)) * 0.5;
-    left.push([path[i][0] + nx * w, path[i][1] + ny * w]);
-    right.push([path[i][0] - nx * w, path[i][1] - ny * w]);
+    const fixed = path[i].length > 3 ? path[i].slice(2) : []; // Platz im Grundriss, siehe hires_space.js
+    left.push([path[i][0] + nx * w, path[i][1] + ny * w, ...fixed]);
+    right.push([path[i][0] - nx * w, path[i][1] - ny * w, ...fixed]);
   }
   return left.concat(right.reverse());
 }
