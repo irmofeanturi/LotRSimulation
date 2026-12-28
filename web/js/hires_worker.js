@@ -556,7 +556,7 @@ function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
-    const symbol = !o.draw && !o.f?.properties.name_de && (/^(hill|desert_mesa)/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o))); // Hügel sind Gelände, siehe huegel() in export_gebirge.py
+    const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
     const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }

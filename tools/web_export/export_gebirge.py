@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Formt die Gebirge der Web-Karte: aus Höhenmodell und TERRAIN in web/js/gebirge/*/gebirge.js wird, wo Berge stehen und
 wie hoch sie sind. berge.py baut dort einzelne Berge, je Gebirge in eigener Gestalt: im Kern dicht
-und durch Grate verbunden, außen einzeln. Danach schneidet Wasser Rinnen und Seitengrate ein. Auch die Hügel der Ebene stehen hier.
+und durch Grate verbunden, außen einzeln. Danach schneidet Wasser Rinnen und Seitengrate ein. Auch die Tafelberge der Wüste stehen hier.
 
 Flüsse, Wege und Orte der Karte bleiben frei: Kein Berg verdeckt sie.
 
@@ -180,15 +180,13 @@ def spitzen(terrain):
 
 
 def huegel():
-    """Hügel und Tafelberge der Ebene [(x, y, Größe, Stil)]: die Symbole der Karte und EXTRA_HILLS aus hires_worker.js."""
+    """Tafelberge der Wüste [(x, y, Größe, Stil)] aus den Symbolen der Karte. Runde Hügel der Ebene zeichnet hires_art.js: Als Gelände sähen sie in der Schrägsicht wie Flecken aus."""
     aus = []
     for f in json.load(open(os.path.join(VEC, "symbols.geojson"), encoding="utf-8"))["features"]:
         p = f["properties"]
-        if not p.get("name_de") and p["sprite"].startswith(("hill", "desert_mesa")):
-            aus.append((*lnglat_to_data(*f["geometry"]["coordinates"]), p["scale"], "tafel" if p["sprite"].startswith("desert") else "huegel"))
-    s = open(os.path.join(REPO, "web/js/hires_worker.js"), encoding="utf-8").read()
-    s = re.search(r"const EXTRA_HILLS = \[(.*?)\n\];", s, re.S).group(1)
-    return aus + [(float(x), float(y), float(k), "huegel") for x, y, k in re.findall(r"\[([\d.]+), ([\d.]+), ([\d.]+)\]", s)]
+        if not p.get("name_de") and p["sprite"].startswith("desert_mesa"):
+            aus.append((*lnglat_to_data(*f["geometry"]["coordinates"]), p["scale"], "tafel"))
+    return aus
 
 
 def baeche():

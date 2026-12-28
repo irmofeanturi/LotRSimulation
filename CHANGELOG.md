@@ -41,6 +41,16 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.18.2 (2026-12-28) Hügel der Ebene wieder gezeichnet
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die ganze Karte auf Unstimmigkeiten und Fehler durchsehen und beheben lassen.
+- **Warum:** Einzelne Hügel (Hügelgräberhöhen, Trollhöhen, Rohan, Braune Lande) standen als Gelände auf der Karte. In der Schrägsicht sahen sie wie abgerissene Stoffstücke aus. In Rohan und den Braunen Landen trugen sie dazu den schwarzen Fels Mordors, weil dessen Farbe zu weit reicht.
+- **Änderung:** Runde Hügel zeichnet wieder `buildHill` (`hires_art.js`), sie drehen sich zum Betrachter und passen zu Grabhügeln und Bree. `export_gebirge.py` setzt nur noch die Tafelberge der Wüste als Gelände, `gebirge.bin` muss neu gerechnet werden.
+- **Verworfen:** runde Kuppen als Gelände, flach (nur Flecken) und steil (eiförmig).
+- **Geprüft:** Hügelgräberhöhen von Norden und Süden, Trollhöhen, Rohan, Braune Lande und Pinnath Gelin von Norden in Farbe. Rauchtest, Befunde, Daten, Bilder und Karte bestanden. Nicht geprüft: Papier, Nacht, Bildrate, Safari und echte Geräte.
+- **Offen:** Weitere Funde der Durchsicht gehen an die Bereiche.
+
 ## v3.18.1 (2026-12-28) Die Berge stehen beim Drehen still
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

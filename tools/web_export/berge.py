@@ -239,7 +239,7 @@ def bauen(ziel, frei, kern, stil_an, fest_gipfel, huegel, d, x0, y0, form, saat=
     """Höhenfeld aus einzelnen Bergen auf dem Raster mit einem Daten-Pixel. ziel und frei liegen auf d Daten-Pixeln."""
     rng = np.random.default_rng(saat)
     liste = setzen(ziel, frei, kern, stil_an, [(x - x0, y - y0, r, h, e) for x, y, r, h, e in fest_gipfel], d, rng)
-    for x, y, k, art in huegel:  # einzelne Hügel der Ebene, nicht zwischen den Bergen
+    for x, y, k, art in huegel:  # einzelne Tafelberge der Wüste, nicht zwischen den Bergen
         j, i = min(int(y / d), frei.shape[0] - 1), min(int(x / d), frei.shape[1] - 1)
         hoch = min((6.5 if art == "tafel" else 4.6) * k, float(frei[j, i]))
         if hoch > 2 and ziel[j, i] < 1.5:
