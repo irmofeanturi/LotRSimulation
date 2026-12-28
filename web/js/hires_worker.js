@@ -18,7 +18,7 @@ import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, buildHero, buildObject, ha
 import { loadRegions, paletteRow, regionOf, rowAt } from "./regions.js";
 import { offset } from "./hires_kit.js";
 import { triangulate } from "./triangulate.js";
-import { buildPlace, isPlace, placeAxis, placeBox, placeExtents, placeFrames, placeHits } from "./hires_places.js";
+import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFrames, placeHits } from "./hires_places.js";
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
@@ -40,7 +40,7 @@ import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
-import { back, dirOf, turn as turnTo } from "./view_dir.js";
+import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { sight } from "./hires_space.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
@@ -100,6 +100,7 @@ const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zur
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
 let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
+sight.dir = drawnFrom(facing);
 let settled = [1, 0];    // Blickrichtung, für die Wasser und Klickflächen zuletzt gelegt wurden
 let streams = null;      // Wasserläufe für eine Blickrichtung
 let frameOf = null;      // (Orte) => Kästen ihrer Zeichnungen, wie sie aus der Blickrichtung aussehen
@@ -159,7 +160,7 @@ async function init(origin, peaks, names) {
   const gone = new Set();
   files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature));
   const all = files.flatMap((gj) => gj.features);
-  const details = rockHeight ? placeFinds(DETAILS, all) : DETAILS;
+  const nestled = nestle(DETAILS, all), details = rockHeight ? placeFinds(nestled, all) : nestled;
   const crowds = crowding(all);
   const settled = movedPlaces(all); // Orte, die ans Ufer gerückt sind
   for (const f of all) {
@@ -217,7 +218,7 @@ async function init(origin, peaks, names) {
   const frames = placeFrames(list);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
-  for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
+  for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -4, 0, 5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   return frames;
   };
   const frames = frameOf(places);
@@ -402,7 +403,8 @@ const fallObject = (f) => ({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", 
 function face(bearing, turning) {
   const dir = dirOf(bearing), same = dir[0] === facing[0] && dir[1] === facing[1];
   if (!same) {
-    facing = sight.dir = dir;
+    facing = dir;
+    sight.dir = drawnFrom(dir);
     forgetDrawn();
   }
   const off = dir[0] * settled[0] + dir[1] * settled[1];
@@ -422,7 +424,9 @@ function face(bearing, turning) {
 }
 
 /** Ein Leuchtfeuer steht im Bild auf einem Gipfel. Der Berg darunter liegt weiter südlich auf der Karte: Um diesen Punkt dreht es sich. */
+const BEACON_FOOT = 15;
 function summitUnder(x, y) {
+  if (rockHeight && lift(x, y + BEACON_FOOT) > 8) return [x, y + BEACON_FOOT]; // eigener Berg aus dem Gelände, siehe leuchtberge in export_gebirge.py
   let best = [x, y], most = 0;
   if (rockHeight) for (let dx = -8; dx <= 8; dx += 2) for (let h = 3; h <= 30; h++) {
     const off = Math.abs(lift(x + dx, y + h) - h), score = h - 1.5 * Math.abs(dx) - 2 * off;
@@ -874,7 +878,7 @@ async function stamps(style, eighth = 0) {
   if (eighth !== wantedEighth) return; // inzwischen weitergedreht
   const collect = (o) => {
     const was = sight.dir;
-    sight.dir = dir;
+    sight.dir = drawnFrom(dir);
     try { return eighth ? collectParts(o).map((p) => faceOn(p, o, dir)) : collectParts(o); } finally { sight.dir = was; }
   };
   const chosen = eighth ? looks.filter((o) => lookName(o, eighth) !== o.lookId) : looks;

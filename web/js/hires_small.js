@@ -340,7 +340,7 @@ export function buildSmall(o, out) {
   let seed = hashXY(o.x, o.y, 0x51ed27); // Bits durchmischen, sonst ähneln sich Nachbarn
   seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d);
   seed = (seed ^ (seed >>> 13)) >>> 0;
-  const flat = LEVEL.test(o.sprite), paint = () => { const q = new Pen(seed); if (q.stage) q.stage.plan = /^(village|ruin|barrow|orc|angmar|elven|detail_standing)/.test(o.sprite) || draw === marsh || draw === marshFallen || SUNK.test(o.sprite) ? PLAN : 1; draw(q, seed % 97, o); bed = q.bed; return q; };
+  const flat = LEVEL.test(o.sprite), paint = () => { const q = new Pen(seed); if (q.stage) q.stage.plan = /^detail_standing/.test(o.sprite) || draw === marsh || draw === marshFallen || SUNK.test(o.sprite) ? PLAN : 1; draw(q, seed % 97, o); bed = q.bed; return q; };
   let bed = false;
   const items = flat ? lying(() => around(paint)) : around(paint);
   const under = draw === marsh || draw === marshFallen ? MARSH_LAYERS : bed ? BED_DY : [];

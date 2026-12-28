@@ -51,7 +51,7 @@ VOLL = 22000.0      # so viele Höheneinheiten über dem Talboden ist ein höchs
 KLASSE = {"huegel": 8, "gebirge": 9, "vulkan": 11}
 TALBODEN = 40       # Umkreis in Daten-Pixeln, in dem der Talboden gesucht wird
 HUB = 13.0          # so viele Daten-Pixel ragt der höchste Gipfel nach oben
-FEUER = (12.5, 17)  # Höhe und halbe Breite eines Leuchtfeuer-Bergs, sein Gipfel liegt genau unter dem Holzstoß
+FEUER = (12.5, 19)  # Höhe und halbe Breite eines Leuchtfeuer-Bergs, sein Gipfel liegt genau unter dem Holzstoß
 
 
 def weich(a, sigma):
@@ -177,6 +177,27 @@ def spitzen(terrain):
     eigene = [(*t["at"], t["r"], t["h"], t.get("e", 1.15)) for t in terrain if t["kind"] == "spitze"]
     eigene += [(t["at"][0], t["at"][1] - 0.6 * t["h"], t["h"] * 1.2, t["h"], 1.05) for t in terrain if t["kind"] == "ruecken"]
     return eigene + [(p["pos_1x"][0], p["pos_1x"][1] + 2.5 + h, r, h, 1.15) for p in welt["atmosphere"]["beacons"]["peaks"]]
+
+
+def leuchtberge(h, fest):
+    """Unter jedem Leuchtfeuer steht ein eigener Berg in voller Höhe, sonst schwebt der Holzstoß über der Ebene. Abtrag und
+    Sichtgrenze nehmen den Vorbergen sonst die Hälfte. Wege und Wasser am Fuß bleiben frei."""
+    welt = json.load(open(os.path.join(VEC, "world_data.json"), encoding="utf-8"))
+    hoch, r = FEUER
+    platz = np.clip(1 - weich(np.asarray(Image.fromarray((((fest == 1) | (fest == 2)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255, 1.6) * 1.6, 0, 1)
+    for n, p in enumerate(welt["atmosphere"]["beacons"]["peaks"]):
+        x, y = p["pos_1x"][0], p["pos_1x"][1] + 2.5 + hoch
+        R = int(r * 1.5)
+        s = (slice(int(y) - R, int(y) + R + 1), slice(int(x) - R, int(x) + R + 1))
+        jj, ii = np.ogrid[s[0], s[1]]
+        dx, dy = ii - x, (jj - y) * 1.15
+        a, q = np.arctan2(dy, dx), np.hypot(dx, dy) / r
+        grat = 0.5 + 0.5 * np.cos(a * (4 + n % 2) + n * 1.7 + 1.6 * q)  # vier, fünf Rücken laufen in die Vorberge aus
+        q = q * (1.28 - 0.42 * grat * np.clip(q * 3, 0, 1))
+        berg = hoch * np.clip(1 - q, 0, 1) ** 1.18 + 0.5 * (1 - np.clip(q, 0, 1)) * np.cos(a * 11 + n) * np.clip(q * 4, 0, 1)
+        frei = np.where(q < 0.3, 1, platz[s])
+        h[s] = np.maximum(np.where(q < 0.45, np.minimum(h[s], berg), h[s]), berg * frei)
+    return h
 
 
 def huegel():
@@ -603,6 +624,7 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
+    h = leuchtberge(h, fest)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 

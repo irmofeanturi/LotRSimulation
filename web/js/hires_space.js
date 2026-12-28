@@ -57,6 +57,8 @@ function isMound(k, b) {
   look(k);
   return Boolean(k.mound);
 }
+/** Tiefe eines runden Hügels im Verhältnis zur Breite, aus der Zeichnung geschätzt: Etwa die Hälfte der gezeichneten Höhe ist Boden. */
+const moundDeep = (b) => Math.max(0.3, Math.min(0.8, (b.y1 - b.y0) / (b.x1 - b.x0)));
 /** Teich oder See: Die größte Fläche ist Wasser. */
 const isLake = (k, b) => { look(k); return k.lake && b.x1 - b.x0 > 1.6 * (b.y1 - b.y0); };
 function look(k) {
@@ -91,10 +93,10 @@ export class Stage {
   }
   /** Stelle auf einer runden Kuppe: Aus der Höhe im Bild wird Höhe und Tiefe am Südhang. */
   dome(mount, x, y) {
-    const { x: hx, y: hy, r, h } = mount, u = (x - hx) / r, rest = Math.max(0, 1 - u * u);
+    const { x: hx, y: hy, r, h, deep = this.plan } = mount, u = (x - hx) / r, rest = Math.max(0, 1 - u * u);
     const top = (w) => { const t = Math.max(0, 1 - u * u - w * w); return h * t * (2 - t); }; // Kuppe, die flach ausläuft
     let a = 0, b = Math.sqrt(rest);
-    const at = (w) => w * r * this.plan - top(w) + hy;
+    const at = (w) => w * r * deep - top(w) + hy;
     if (y >= at(b)) return { x, d: y, z: 0 };
     for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (at(m) < y) a = m; else b = m; }
     const z = top(b);
@@ -124,6 +126,11 @@ export class Stage {
     return k.settled.at;
   }
   onMound(k, b, x, y) {
+    if (this.plan === 1) { // maßstäblich ist der Hügel eine Ellipse, von der Seite nur so breit, wie er tief ist
+      const m = (b.x0 + b.x1) / 2, r = (b.x1 - b.x0) / 2, rd = r * moundDeep(b), base = (k.d ?? this.mid0(b) + k.z) - k.z, h = Math.max(1, base - b.y0), at = this.dome({ x: m, y: base, r, h, deep: rd / r }, x, y);
+      const dx = x - m, dd = at.d - base, u = (dx * this.c + dd * this.s) / Math.hypot(r * this.c, rd * this.s), t = Math.max(0, 1 - u * u), low = dd * this.c - dx * this.s;
+      return { x, d: at.d + k.z, z: at.d + k.z - y, sink: (k.sink ?? 0) + Math.max(0, -h * t * (2 - t) - low + (at.d - y)) + Math.max(0, dx * this.s - dd * this.c) / r * h * 0.5 };
+    }
     const base = (k.d ?? this.mid0(b) + k.z) - k.z, at = this.dome({ x: (b.x0 + b.x1) / 2, y: base, r: (b.x1 - b.x0) / 2, h: Math.max(1, base - b.y0) }, x, y);
     // Was hinter der Kuppe steht, verschwindet hinter ihrem Rand und schwebt nicht darüber
     const mx = (b.x0 + b.x1) / 2, r = (b.x1 - b.x0) / 2, dx = x - mx, q = (at.d - base) / this.plan, u = (dx * this.c + q * this.s) / r, t = Math.max(0, 1 - u * u);
@@ -131,7 +138,7 @@ export class Stage {
     return { x, d: at.d + k.z, z: at.d + k.z - y, sink: (k.sink ?? 0) + Math.max(0, rim - foot) + Math.max(0, dx * this.s - q * this.c) / r * (base - b.y0) * 0.5 };
   }
   /** Mitte eines Hügels am Boden: Sein gezeichneter Rand liegt davor. */
-  mid0(b) { return b.y1 - Math.min((b.y1 - b.y0) * 0.35, ((b.x1 - b.x0) / 4) * this.plan); }
+  mid0(b) { return this.plan === 1 ? b.y1 - ((b.x1 - b.x0) / 2) * moundDeep(b) : b.y1 - Math.min((b.y1 - b.y0) * 0.35, ((b.x1 - b.x0) / 4) * this.plan); }
   frame(k) {
     if (k.kind === "solid") return k.box;
     if (k.size !== k.items.length) { k.size = k.items.length; k.edge = boxOf(k.items, true); }
@@ -200,7 +207,7 @@ export class Stage {
       const at = this.spot(q, fx0, b.y1), one = { items: firm, kind: "auto" };
       if (w < 3 && h < 1.8 && w > h && b.y1 < -8 && firm.every((i) => BIRD.has(i.tone))) Object.assign(at, { d: this.mid, z: this.mid - b.y1 }); // Vögel kreisen über der Mitte
       if (isMound(one, b)) Object.assign(at, { x: (b.x0 + b.x1) / 2, d: this.mid0(b) + q.z });
-      done.push({ ...q, ...at, ...(one.mound ? { kind: "card" } : shapeOf(w, h, this.town)), items: firm, box: b, loose: true });
+      done.push({ ...q, ...at, ...(one.mound ? { kind: "card", slim: this.plan === 1 ? moundDeep(b) : undefined } : shapeOf(w, h, this.town)), items: firm, box: b, loose: true });
     }
     for (let i = done.length - 1; i >= 0 && !this.rocky; i--) if (crag.is?.(done[i])) done.splice(i, 1, ...crag.body(this, done[i], done)); // große Felsen werden Körper
     this.done = done;

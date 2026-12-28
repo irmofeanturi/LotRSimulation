@@ -7,10 +7,10 @@
  * Licht kommt von links oben. Eine Einheit entspricht `scale` Daten-Pixeln.
  */
 
-import { dataToLngLat } from "./proj.js";
+import { dataToLngLat, lngLatToData } from "./proj.js";
 import { placeFx, hashXY, TONE } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
-import { around, layDown, middleOf, PLAN, sight } from "./hires_space.js";
+import { around, layDown, middleOf, sight } from "./hires_space.js";
 import { stoneBridge, ford, namedVillage } from "./hires_small.js";
 import { smallTown, smallHarbor, smallRuin, darkFort } from "./hires_commons.js";
 import { AREA_PLACES } from "./areas/index.js";
@@ -27,7 +27,42 @@ const STANDARD = {
   icon_ford_mark: { draw: (p, v, props) => (/bridge/i.test(props.name_en) ? stoneBridge(p, 0, 22, 4, 3) : ford(p)), scale: 0.6, up: 8, down: 6 },
 };
 
-function specOf({ sprite, name_en }) {
+/**
+ * Größe im Verhältnis zum Gebirge: Die höchsten Berge ragen etwa 25 Daten-Pixel auf, keine Stadt überragt sie. Der Faktor
+ * verkleinert die Zeichnung samt den Entdeckungen darin (nestle). Was genau in ein Flussbett passt, bleibt, wie es ist.
+ */
+const SIZE = {
+  landmark_minas_tirith: 0.52, landmark_edoras: 0.66, landmark_helms_deep: 0.62, landmark_isengard: 0.68, landmark_dol_amroth: 0.7, landmark_pelargir: 0.75,
+  landmark_argonath: 0.75, landmark_ghost_pass: 0.8, closeup_entmoot: 0.8, landmark_hobbiton: 0.66, landmark_bree: 0.7, landmark_rivendell: 0.68,
+  landmark_weathertop: 0.75, landmark_annuminas: 0.85, landmark_fornost: 0.85, landmark_carn_dum: 0.75, landmark_grey_havens: 0.75, landmark_elostirion: 0.8,
+  landmark_lothlorien: 0.75, landmark_dol_guldur: 0.7, landmark_elvenking_halls: 0.8, landmark_dwarven_gate: 0.8, landmark_minas_morgul: 0.7,
+  landmark_cirith_ungol: 0.8, landmark_umbar: 0.75, Framsburg: 0.7,
+};
+/** Kreisrunde Anlagen: Ihr Ring ist schräg gesehen gezeichnet und bleibt aus jeder Richtung derselbe Kreis. Tiefe zu Breite des Rings. */
+const ROUND = { landmark_isengard: 0.36, closeup_entmoot: 0.38, landmark_weathertop: 0.36, "Amon Hen": 0.36, landmark_atlas_town: 0.34 };
+const sized = new Map();
+function specOf(props) {
+  const spec = drawnOf(props), key = Object.hasOwn(SIZE, props.sprite) ? props.sprite : props.name_en;
+  if (!spec || !Object.hasOwn(SIZE, key)) return spec;
+  if (!sized.has(spec)) sized.set(spec, { ...spec, scale: spec.scale * SIZE[key], size: SIZE[key] });
+  return sized.get(spec);
+}
+
+/** Entdeckungen in einem verkleinerten Ort rücken mit, sonst stünden sie davor in der Wiese. */
+export function nestle(details, features) {
+  const towns = features.filter((f) => isPlace(f.properties) && specOf(f.properties).size).map((f) => {
+    const [x, y] = lngLatToData(...f.geometry.coordinates), [dx, dy] = shoreShift(f.properties.name_en), { size, scale, up, down, half = 18 } = specOf(f.properties), k = scale / size;
+    return { x: x + dx, y: y + dy + groundDy(f.properties.sprite), size, w: half * k, up: up * k, down: down * k };
+  });
+  return details.map((d) => {
+    const t = towns.find((q) => Math.abs(d.x - q.x) < q.w && d.y > q.y - q.up && d.y < q.y + q.down);
+    if (!t) return d;
+    const to = (v, m) => m + (v - m) * t.size;
+    return { ...d, x: to(d.x, t.x), y: to(d.y, t.y), ...(d.ground === undefined ? {} : { ground: to(d.ground, t.y) }), scale: (d.scale ?? 1) * t.size };
+  });
+}
+
+function drawnOf({ sprite, name_en }) {
   if (Object.hasOwn(STANDARD, sprite)) return Object.hasOwn(AREA_PLACES, name_en) ? AREA_PLACES[name_en] : STANDARD[sprite];
   if (sprite === "icon_beacon_peak") return name_en === "Ravenhill" ? AREA_PLACES.Ravenhill : null; // die Leuchtfeuer zeichnet hires_art.js
   return Object.hasOwn(AREA_PLACES, sprite) ? AREA_PLACES[sprite] : null;
@@ -95,7 +130,7 @@ export function drawPlace(props, x, y, how = around) {
   const pen = new Pen(seed);
   pen.range = rangeNear(x, y)?.style ?? null;
   pen.shore = shoreOf(props.name_en);
-  if (pen.stage) pen.stage.plan = specOf(props).plan ?? (pen.shore ? 1 : PLAN);
+  if (pen.stage) pen.stage.plan = specOf(props).plan ?? ROUND[props.sprite] ?? ROUND[props.name_en] ?? 1; // maßstäblich: Dreht sich die Karte, bleibt jedes Haus auf seinem Fleck
   if (pen.stage) pen.stage.town = true;
   if (pen.stage) pen.stage.rocky = Boolean(specOf(props).rocky);
   specOf(props).draw(pen, seed % 97, props);

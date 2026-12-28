@@ -1577,7 +1577,7 @@ function drawBeacons(kZoom, style, now) {
     const sy = py + 0.6 * u; // mitten im Holzstoß (buildBeaconPeak)
     const flare = Math.max(0, st - 1), ph = i * 1.93;
     const breath = 1 + 0.07 * Math.sin(now * 1.3 + ph) + 0.04 * Math.sin(now * 2.6 + ph * 1.7);
-    const size = u * Math.min(1, st) * (1 + flare * 0.5);
+    const size = u * Math.min(1, st) * (1 + flare * 0.5) * 0.74; // passend zum Holzstoß
 
     // Feuerschein auf den Hängen: flach, ohne hellen Kern
     ctx.save();

@@ -477,7 +477,11 @@ function buildBaradDur(sink, rng) {
 /** (px, py) ist der Gipfel mit dem Feuer. Zwei Rücken binden den Berg an das Gebirge, keiner reicht bis ans Feuer. */
 function buildBeaconPeak(acc, px, py, rng) {
   const s = rng() < 0.5 ? -1 : 1, any = (a, b) => a + rng() * (b - a); // den Berg darunter macht das Gelände, siehe spitze in gebirge/<ordner>/gebirge.js
-  const at = (pts) => pts.map(([x, y]) => [px + x * s, py + y]), W = 0.66; // W: Breite des Stoßes
+  const K = 0.62, at = (pts) => pts.map(([x, y]) => [px + x * s * K, py + 2.2 + (y - 2.2) * K]), W = 0.66; // K: Größe, W: Breite des Stoßes
+  for (const [x, y, r] of [[-2.6, 2.3, 0.75], [2.5, 2.2, 0.8], [-1.5, 2.9, 0.7], [1.5, 2.9, 0.75], [0, 3.1, 0.8]]) { // Steinkranz auf dem Gipfel, darin steht der Stoß
+    const ring = at(blob(x, y, r, r * 0.62, 9, rng, 0.2));
+    acc.add(30, TONE.INK, ring); acc.add(31, TONE.ROCK_M, ring.map(([a, b]) => [px + (a - px) * 0.94, b - 0.07]));
+  }
   // Holzstoß: geschichtete Scheite, längs und quer im Wechsel, daran gelehnte Stangen und Reisig
   const log = (sub, a, b, w, tone = TONE.BARK) => {
     const path = at([[a[0] * W, a[1]], [b[0] * W, b[1]]]);

@@ -8,6 +8,8 @@ import { cssPxPerDataUnit, lngLatToData } from "./proj.js";
 
 /** Kosinus und Sinus der Drehung. Rechts auf dem Schirm ist (c, s) in Daten-Pixeln, unten ist (-s, c). */
 export const dirOf = (bearing) => { const a = (bearing * Math.PI) / 180; return Math.abs(bearing) < 0.01 ? [1, 0] : [Math.cos(a), Math.sin(a)]; };
+/** Zeichnungen sind in jeder Richtung räumlich gebaut, auch nach Norden. [1, 0] heißt für hires_space.js: das flache Bild. */
+export const drawnFrom = (dir) => (dir[1] === 0 && dir[0] === 1 ? [1, 1e-9] : dir);
 /** Daten-Pixel in die gedrehte Ansicht (rechts, unten) und zurück. */
 export const turn = ([c, s], x, y) => [x * c + y * s, y * c - x * s];
 export const back = ([c, s], u, v) => [u * c - v * s, v * c + u * s];

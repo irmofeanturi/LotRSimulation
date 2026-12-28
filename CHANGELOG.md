@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.20.0 (2026-12-28) Orte fest in der Karte, Leuchtfeuer auf eigenen Bergen, Städte im Verhältnis
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Gezeichnetes soll in der Karte sitzen, nicht daraufgesetzt wirken. Vorbild ist Cair Andros, dort stimmen die Ansichten, nur in der ersten Vierteldrehung dreht sich die Insel mit. Orte wie Minas Tirith kleiner, passend zu den Gebirgen. Die Leuchtfeuer sitzen falsch.
+- **Warum:** Genau nach Norden zeigte die Karte ein flaches Bild, das sich mit der Kamera drehte, bis die räumliche Fassung fertig war. Bei allen Orten außer denen am Ufer war die Tiefe gestaucht, sie glitten beim Drehen über den Boden, Edoras zerfiel. Abtrag und Sichtgrenze nahmen den Bergen der Leuchtfeuer bis zu ihrer ganzen Höhe.
+- **Änderung:**
+  - Orte und Entdeckungen sind in jeder Richtung räumlich gebaut, auch nach Norden (`drawnFrom` in `view_dir.js`).
+  - Orte, Dörfer und Entdeckungen liegen maßstäblich im Grundriss wie Cair Andros. Kreisrunde Anlagen wie Isengart bleiben aus jeder Richtung rund (`ROUND` in `hires_places.js`).
+  - Runde Hügel sind von der Seite so breit, wie sie tief sind, und liegen nicht mehr über der Straße (`moundDeep` in `hires_space.js`).
+  - 26 Orte sind kleiner, Minas Tirith etwa halb so groß. Keine Stadt überragt mehr die Gipfel. Entdeckungen in diesen Orten rücken mit (`SIZE` und `nestle` in `hires_places.js`). Die Plätze der Orte sind unverändert.
+  - Jedes der sieben Leuchtfeuer hat einen eigenen Berg mit vier oder fünf Rücken, sein Gipfel liegt genau unter dem Feuer (`leuchtberge` in `export_gebirge.py`). Holzstoß und Flamme sind kleiner, der Stoß steht in einem Steinkranz.
+  - Minas Tirith: Die Häuser stehen hinter den Mauern, die sieben Ringe sind wieder klar zu sehen.
+- **Entfernt oder reduziert:** Die eigene Ansicht nur für Süden wird in der Karte nicht mehr gezeigt, der Schaukasten nutzt sie weiter.
+- **Geprüft:** Gelände neu gerechnet, Berge der Leuchtfeuer nachgemessen (alle sieben etwa 12 Daten-Pixel hoch). `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `leistung` laufen durch. `karte_fest` schlug zuerst fehl, weil Dol Amroth verschoben war, das ist zurückgenommen. Angesehen: gut 20 Orte und alle Leuchtfeuer, meist von zwei Seiten, die Feuer brennend; Minas Tirith und Umgebung auch in Papier und Nacht. Drehen um 90° im Browser: im Mittel 20 ms je Bild, längstes 33 ms, einmal gemessen. Schaukästen: alle 16 ohne Fehler, 649 Entdeckungen auf Verdeckung geprüft. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, jedes Motiv einzeln.
+- **Offen:** Sieben Entdeckungen liegen fast ganz hinter ihrem Ort: Ponyschild in Bree, Mühlenrad und Gartentor in Hobbingen, Ratsrund in Bruchtal, Nest am Trollohr, Stufen am Carrock, Grotten in Helms Klamm. Barad-dûr und der Schicksalsberg sind in der Größe unverändert. Dol Amroth steht nach dem Verkleinern weiter im Wasser. Das Westtor von Moria ist von Südwesten kaum zu sehen. Glatte Felskörper und Schnee nahe der Schneegrenze wie in v3.19.0.
+
 ## v3.19.0 (2026-12-28) Runde 3: elf Gebiete zusammengeführt, gemeinsame Drehfehler behoben
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), elf Sessions für die Gebiete und eine für das Gemeinsame

@@ -7,7 +7,7 @@
 import { dataToLngLat } from "./proj.js";
 import { TONE, hashXY, placeFx } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
-import { around, layDown, lying, PLAN } from "./hires_space.js";
+import { around, layDown, lying } from "./hires_space.js";
 import { stoneAt } from "./ranges.js";
 import { shoreOf } from "./shore.js";
 
@@ -30,7 +30,7 @@ export function drawDetail(d, seed, v = seed % 97) {
   pen.shore = shoreOf(d.id);
   const stone = stoneAt(d.x, d.ground ?? d.y);
   if (stone) pen.stone = { l: TONE[stone.l], d: TONE[stone.d], hi: TONE[stone.hi] };
-  if (pen.stage) pen.stage.plan = d.plan ?? (pen.shore ? 1 : PLAN);
+  if (pen.stage) pen.stage.plan = d.plan ?? 1;
   d.draw(pen, v);
   return pen;
   });

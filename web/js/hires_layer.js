@@ -709,8 +709,7 @@ export function initHiresLayer(map) {
   map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
   map.on("rotate", () => { // schon beim Drehen nachziehen, sobald der Hintergrund-Prozess frei ist
     const off = Math.abs(((map.getBearing() - facing + 540) % 360 + 360) % 360 - 180);
-    if ((off > 12 || (off > 0.5 && Math.abs(facing) < 0.05)) && // von Norden aus sofort: Dort ist nur die Vorderseite gezeichnet
-      map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
+    if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
   });
   map.on("rotate", useStamps);
   map.on("zoomend", useStamps);

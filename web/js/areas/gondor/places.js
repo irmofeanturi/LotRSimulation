@@ -45,11 +45,11 @@ function minasTirith(p) {
     }
     // Dächer hinter der Mauer, zur nächsten Stufe hin
     const n = Math.round(rx * 0.95);
-    p.more(() => p.on(h * 0.55, () => { for (let k = 0; k < n; k++) { const a = Math.PI * (1.07 + (0.86 * (k + 0.5)) / n); house(p, -Math.cos(a) * rx * 0.9, y + Math.sin(a) * ry * 0.9 - h * 0.55, 1.5, 1.6, MAT.white, k % 3 ? MAT.stone : ROOF.blue, { rh: 0.7, win: 1, door: false, gable: k % 2 > 0 }); } }));
+    p.more(() => p.on(h * 0.55, () => { for (let k = 0; k < n; k++) { const a = Math.PI * (1.07 + (0.86 * (k + 0.5)) / n); house(p, -Math.cos(a) * rx * 0.86, y + Math.sin(a) * ry * 0.76 - h * 0.55, 1.5, 1.6, MAT.white, k % 3 ? MAT.stone : ROOF.blue, { rh: 0.7, win: 1, door: false, gable: k % 2 > 0 }); } }));
     p.on(h * 0.55, () => { for (let k = 0; k < n; k++) {
       const a = Math.PI * (0.07 + (0.86 * (k + 0.5)) / n);
       if (Math.abs(Math.cos(a)) * rx < 1.8) continue;
-      const hx = -Math.cos(a) * rx * 0.93, hy = y + Math.sin(a) * ry - h * 0.55;
+      const hx = -Math.cos(a) * rx * 0.86, hy = y + Math.sin(a) * ry * 0.72 - h * 0.55; // hinter der Mauer, nur die Dächer schauen darüber
       if (p.rng() < 0.14) tower(p, hx, hy, 0.95, 2.6 + p.rng(), MAT.white, { roof: ROOF.blue, roofH: 1.2, win: 1 });
       else house(p, hx, hy, 1.2 + p.rng() * 0.6, 1.3 + p.rng() * 0.6, MAT.white, p.rng() < 0.3 ? ROOF.blue : MAT.stone, { rh: 0.7, win: 1, door: false, gable: p.rng() < 0.4, lit: p.rng() < 0.6 });
     } });
