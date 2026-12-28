@@ -4,7 +4,7 @@
  * im Schatten, egal wohin man schaut.
  */
 
-import { TONE as T, lerp, mulberry32 } from "./hires_art.js";
+import { TONE as T, fx, lerp, mulberry32 } from "./hires_art.js";
 import { INK, archRing, line, offset, oval, shape } from "./hires_kit.js";
 import { DEPTH } from "./hires_space.js";
 
@@ -159,8 +159,9 @@ export function wallRun(p, pts, h, m, o = {}) {
       const L = a[0] <= c[0] ? [a, c] : [c, a], at = (u, z) => [lerp(L[0][0], L[1][0], u), lerp(L[0][1], L[1][1], u) - z];
       const cols = Math.max(1, Math.round(len / 1.3)), turn = a[0] > c[0], crown = Array.from({ length: cols + 1 }, (_, k) => (o.crown ? o.crown(turn ? 1 - k / cols : k / cols) : o.ruin ? h * (0.42 + p.rng() * 0.58) : h));
       const top = crown.map((z, k) => at(k / cols, z));
+      const first = L[0][1] > L[1][1] + 1e-6 || (Math.abs(L[0][1] - L[1][1]) <= 1e-6 && off[0] < 0), end = first ? L[0] : L[1], ez = first ? crown[0] : crown.at(-1); // Stirnseite, die uns nähere
+      if (o.ruin || o.crown) { brokenWall(p, { at, len, off, end, first, bright, turn, ax, bx }, h, m, o); return; }
       shape(p, 0, m.l, [...top, ...top.map(([x, y]) => [x + off[0], y + off[1]]).reverse()], INK * 0.7);
-      const end = off[0] < 0 ? L[0] : L[1], ez = off[0] < 0 ? crown[0] : crown.at(-1); // Stirnseite
       if (Math.abs(off[0]) > 0.15 && (o.ends !== false || i === 0 || i === n - 1)) shape(p, 0, m.d, [[end[0], end[1] - ez], [end[0] + off[0], end[1] + off[1] - ez], [end[0] + off[0], end[1] + off[1]], end], INK * 0.7);
       shape(p, 2, bright ? m.l : m.d, [...top, L[1], L[0]], INK * 0.85);
       if (bright) p.add(4, m.d, [at(0, h * 0.24), at(1, h * 0.24), L[1], L[0]]);
@@ -213,9 +214,38 @@ export function stakes(p, a, b, h, gap) {
   }
 }
 
-/** Ruine eines Raums: die Mauer der Zeichnung und an beiden Enden ein niedriger Rest der Querwand nach hinten. */
+/** Mauerrest aus einzelnen Quadern: abgetreppte Bruchkante, Mauerkrone und die Stirnseite, an der man die Dicke sieht. */
+function brokenWall(p, { at, len, off, end, first, bright, turn, ax, bx }, h, m, o) {
+  const course = o.course ?? 0.62, cols = Math.max(1, Math.round(len / 1.15)), dark = m.dd ?? T.ROCK_D, mid = m.m ?? m.l;
+  const tones = bright ? [m.l, m.l, mid, mid, m.d] : [m.d, m.d, m.d, m.l, dark];
+  const rough = (u) => (o.crown ? o.crown(turn ? 1 - u : u) : h * (0.42 + p.rng() * 0.58));
+  const rows = Array.from({ length: cols }, (_, k) => Math.max(1, Math.round(rough((k + 0.5) / cols) / course + (p.rng() - 0.5) * 0.9)));
+  const steps = rows.flatMap((n, k) => [at(k / cols, n * course), at((k + 1) / cols, n * course)]), foot = fx({ foot: { y: Math.max(at(0, 0)[1], at(1, 0)[1]) + 0.1, len: 0.6 } });
+  const back = ([x, y]) => [x + off[0], y + off[1]];
+  shape(p, 0, dark, [...steps, at(1, 0), at(0, 0)], INK * 0.55);
+  rows.forEach((n, k) => { const a = at(k / cols, n * course), b = at((k + 1) / cols, n * course); shape(p, 1, k % 3 ? mid : m.l, [a, b, back(b), back(a)], INK * 0.35); }); // Krone
+  const top = first ? rows[0] : rows.at(-1);
+  if (Math.hypot(...off) > 0.15 && Math.abs(off[0]) > 0.12) for (let r = 0; r < top; r++) { // Stirnseite
+    const e = back(end), y0 = r * course + 0.04, y1 = (r + 1) * course;
+    shape(p, 2, r % 3 === 1 ? dark : m.d, [[end[0], end[1] - y1], [e[0], e[1] - y1], [e[0], e[1] - y0], [end[0], end[1] - y0]], INK * 0.3);
+  }
+  const n = o.arches ?? 0, gates = o.holes ?? Array.from({ length: n }, (_, i) => [lerp(ax, bx, (i + 0.5) / n), Math.min(1.8, (len / n) * 0.5), h * 0.42]);
+  const holes = gates.map(([hx, w, z]) => { const u = (hx - ax) / (bx - ax || 1); return [turn ? 1 - u : u, w, z]; });
+  const isOpen = (u, z) => holes.some(([hu, w, hz]) => { const d = Math.abs(u - hu) * len / (w / 2 + 0.2), t = z / (hz + 0.2); return t < 1 && d < (t < 0.55 ? 1 : 1 - (t - 0.55) / 0.5); });
+  for (let r = 0; r < Math.max(...rows); r++) for (let k = 0; k <= cols; k++) {
+    const u0 = Math.max(0, (k - (r % 2) * 0.5) / cols), u1 = Math.min(1, (k + 1 - (r % 2) * 0.5) / cols), u = (u0 + u1) / 2;
+    if (u1 - u0 < 0.15 / cols || r >= rows[Math.min(cols - 1, Math.floor(u * cols))] || isOpen(u, (r + 0.5) * course)) continue;
+    const g = Math.min(0.07 / len, (u1 - u0) * 0.2), z0 = r * course + 0.05, z1 = (r + 1) * course - 0.03;
+    p.add(3, tones[Math.floor(p.rng() * tones.length)], [at(u0 + g, z1), at(u1 - g, z1), at(u1 - g, z0), at(u0 + g, z0)], foot);
+  }
+  for (const [hu, w, z] of holes) p.add(4, T.INK, archRing(0, 0, w, z, !o.round).map(([x, y]) => at(Math.min(1, Math.max(0, hu + x / len)), -y)));
+  for (let i = 0; i < len * 0.5; i++) { const u = p.rng(), [x, y] = at(u, 0), s = 0.35 + p.rng() * 0.4; p.add(5, p.rng() < 0.4 ? T.MOSS : tones[0], [[x - s, y + 0.2], [x - s * 0.7, y - s * 0.7], [x + s * 0.5, y - s * 0.8], [x + s, y + 0.15]]); } // Brocken und Moos am Fuß
+}
+
+/** Ruine eines Raums: die Mauer der Zeichnung und an den Enden ein Rest der Querwand, nach hinten abgebrochen. */
 export function ruinRun(p, x0, x1, y, h, m, o = {}) {
-  const plan = p.stage.plan, back = Math.min(4.5, (x1 - x0) * 0.5) * plan, low = { ruin: true, thick: 1, cren: false };
-  if (x1 - x0 > 3) { wallRun(p, [[x0 + 0.5, y - back], [x0 + 0.5, y - 0.1]], h * 0.62, m, low); wallRun(p, [[x1 - 0.5, y - back * 0.6], [x1 - 0.5, y - 0.1]], h * 0.48, m, low); }
-  wallRun(p, [[x0, y], [x1, y]], h, m, { thick: 1.1, ...o });
+  const plan = p.stage.plan, back = Math.min(4.5, (x1 - x0) * 0.5) * plan, falls = (k) => ({ thick: 0.9, course: o.course, crown: (u) => h * k * (0.25 + 0.75 * u) });
+  if (x1 - x0 > 3) wallRun(p, [[x0 + 0.5, y - back], [x0 + 0.5, y - 0.1]], h, m, falls(0.7));
+  if (x1 - x0 > 5) wallRun(p, [[x1 - 0.5, y - back * 0.6], [x1 - 0.5, y - 0.1]], h, m, falls(0.5));
+  wallRun(p, [[x0, y], [x1, y]], h, m, { thick: 1, ...o });
 }

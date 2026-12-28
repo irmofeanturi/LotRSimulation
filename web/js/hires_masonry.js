@@ -22,7 +22,7 @@ const heightAt = (crown, u) => {
  */
 export function oldWall(p, x0, x1, y, crown, o = {}) {
   let blocks;
-  either(p, () => { blocks = oldWallArt(p, x0, x1, y, crown, o); }, () => ruinRun(p, x0, x1, y, Math.max(...crown.map((q) => q[1])), o.m ?? OLD, { crown: (u) => heightAt(crown, u), holes: o.arches, round: o.round, thick: 0.9 }));
+  either(p, () => { blocks = oldWallArt(p, x0, x1, y, crown, o); }, () => ruinRun(p, x0, x1, y, Math.max(...crown.map((q) => q[1])), o.m ?? OLD, { crown: (u) => heightAt(crown, u), holes: o.arches, round: o.round, course: o.course, thick: 0.9 }));
   return blocks;
 }
 function oldWallArt(p, x0, x1, y, crown, o = {}) {

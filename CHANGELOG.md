@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.16.0 (2026-12-28) Drehen ohne Stocken, Ruinen und Übersicht aus jeder Richtung
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die offenen Punkte aus v3.15.0 nachbessern.
+- **Warum:** Beim Drehen stand das Bild immer wieder für rund eine Viertelsekunde. Die kleinen Bilder der Übersicht zeigten immer die Südseite. Ruinen sahen von der Seite wie glatte Platten aus.
+- **Änderung:**
+  - `blob_protocol.js`: MapLibre holte neu berechnete Bäche über den Haupt-Prozess und las dort mehrere Megabyte ein. Das erledigen jetzt seine Hintergrund-Prozesse.
+  - Während des Drehens entsteht nur ein knapper Ausschnitt, Bauten blenden auf ihre neue Seite über (`hires_layer.js`). Das Wasser wird mitten im Drehen nur alle 60 Grad neu gelegt.
+  - Die Übersicht unter 3,3-fach hat eigene Bilder für acht Blickrichtungen. Sie entstehen erst, wenn man sich dreht (`hires_worker.js`).
+  - Ruinenmauern bestehen aus Quadern mit abgetreppter Bruchkante, sichtbarer Dicke und Resten der Querwände (`hires_solids.js`).
+  - Osgiliath: Kaimauern liegen am Ufer, die Kuppel der Sterne ist aus jeder Richtung da. Ebenso die Kuppelhalle in Annúminas, der Boden von Umbar und der Mûmak in Ithilien.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, feste Karte und Leistung der Pygame-Karte bestanden. Alle 16 Schaukästen mit 0 Fehlern. Alle Orte und Funde in acht Richtungen ohne Absturz gezeichnet. Halbe Drehung in 4 Sekunden bei 7-fach: längste Pause vorher 300 ms, danach 31 bis 47 ms, bei langsamer Drehung einmal 91 ms. Alle drei Stile gedreht in der Übersicht, dazu Handygröße und Filmmodus. In Handygröße gab es einmal eine Pause von 182 ms. Alle 80 Orte und ein Teil der Funde im Prüfbogen angesehen. Nicht geprüft: echtes iPhone und iPad, Safari, die Karte ohne `gebirge.bin`.
+- **Offen:** Zwischen zwei Schritten drehen sich Bauten noch mit der Kamera mit.
+
 ## v3.15.0 (2026-12-28) Orte und Funde zeigen echte Seitenansichten
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

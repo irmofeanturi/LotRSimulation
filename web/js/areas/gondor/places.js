@@ -87,7 +87,7 @@ function osgiliath(p) {
   pavement(p, [[-19, -9], [-7, -11], [-6.6, 11], [-18, 9]]); pavement(p, [[4.6, -11], [17, -8], [18, 9], [5, 12]]);
   tufts(p, -13, 1, 7, 6); tufts(p, 12, 1, 7, 6);
   // Alte Kaimauern an beiden Ufern des Anduin, stellenweise in den Strom gebrochen
-  for (const [edge, s] of [[OSGILIATH_WEST, -1], [OSGILIATH_EAST, 1]]) {
+  for (const [edge, s] of [[OSGILIATH_WEST, -1], [OSGILIATH_EAST, 1]]) p.flat(() => {
     p.group();
     for (let i = 1; i < edge.length; i++) {
       const [ax, ay] = edge[i - 1], [bx, by] = edge[i];
@@ -96,11 +96,12 @@ function osgiliath(p) {
       line(p, 2, T.TOWER_D, [[ax - s * 0.2, ay], [bx - s * 0.2, by]], 0.45, 0.45); line(p, 3, T.FOAM, [[ax - s * 0.65, ay + 0.2], [bx - s * 0.65, by - 0.3]], 0.16, 0.1);
       for (let k = 0.25; k < 1; k += 0.25) line(p, 3, T.STONE, [[ax + (bx - ax) * k, ay + (by - ay) * k], [ax + (bx - ax) * k + s * 1.5, ay + (by - ay) * k]], 0.1, 0.08);
     }
-  }
+  });
   // Ruinen der alten Hauptstadt, vom Ufer landeinwärts gestaffelt
   ruinWall(p, -19, -10.4, -5, 5, MAT.stone, { arches: 3, pointed: true });
   ruinWall(p, 7.6, 16.6, -5, 5, MAT.stone, { arches: 3, pointed: true, fall: true });
   // Kuppel der Sterne, aufgebrochen
+  p.card(-13.5, -3.6, () => {
   p.group();
   const d = domeRing(-13.5, -6.5, 4.4, 5, 16);
   shape(p, 0, T.WHITE, [...d.slice(0, 8), [-13.2, -9.4], [-12.2, -9.9], [-11.6, -8.2], [-10.4, -8.6], [-9.4, -6.5]], 0.3);
@@ -108,6 +109,7 @@ function osgiliath(p) {
   for (const f of [-16.3, -15, -13.7]) line(p, 3, T.HATCH, [[f, -6.6], [f + 0.8, -9.2], [-13.4, -11]], 0.12);
   wall(p, -18.3, -8.8, -3.6, 3, MAT.white, { cren: false });
   p.group(); for (let i = 0; i < 4; i++) opening(p, 0, -16.8 + i * 2.2, -3.7, 1, 2.1, T.INK, false, T.WHITE_D);
+  });
   // Die große Brücke setzt auf den Kaimauern auf, die Mitte liegt im Strom
   bridge(p, -8.2, 6, -0.4, 3.6, 5, MAT.stone, { rise: 0.9, gap: [0.35, 0.65] });
   for (const [x, y] of [[-3, 4.4], [-0.6, 5.4], [1.6, 4.2]]) { p.group(); shape(p, 0, T.STONE, [[x - 0.8, y], [x - 0.5, y - 1], [x + 0.4, y - 0.7], [x + 0.9, y + 0.1]], 0.14); drowned(p, x, y + 0.1, 0.8); }

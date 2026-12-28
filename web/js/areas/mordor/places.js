@@ -186,7 +186,7 @@ function shipyard(p, x, y) {
 }
 function umbar(p) {
   p.group(); const rise = fx({ foot: { y: 2.6, len: 5 }, a: 0.85 });
-  p.add(0, T.SAND_D, chaikin([[-20, 2.6], [-14, -2.4], [-7, -6], [2, -8], [10, -7], [16, -3], [21, 2.6]], 2), rise);
+  p.flat(() => p.add(0, T.SAND_D, chaikin([[-20, 2.6], [-14, -2.4], [-7, -6], [2, -8], [10, -7], [16, -3], [21, 2.6]], 2), rise));
   // Zitadelle der Númenórer: schwarzer Stein mit hellen Lagen, der große Turm seit alters gebrochen
   oldTower(p, -7.6, -5, 3.2, 8.4, HELL, [[-0.3, 1], [-0.12, -0.4], [0.1, 0.5], [0.3, -0.7]]);
   block(p, 6.6, -6, 8, 6.4, SCHWARZ, { batter: 0.05, d: 5, door: false, beams: false });

@@ -149,16 +149,16 @@ function shrink(src, w, h, fine) {
 
 /**
  * Malt alle Vertreter. collect(o) liefert die Flächen eines Objekts, palette(o) seine Farbtafel.
- * pause() wird zwischendurch aufgerufen, damit eine Anfrage für die Nahansicht nicht warten muss.
+ * name(o) ist der Name des Bildes. pause() wird zwischendurch aufgerufen, damit eine Anfrage für die Nahansicht nicht warten muss.
  */
-export async function paintLooks(looks, collect, palette, pause) {
+export async function paintLooks(looks, collect, palette, pause, name) {
   const images = [];
   let since = performance.now();
   for (const o of looks) {
     if (performance.now() - since > SLICE) { await pause(); since = performance.now(); }
     const parts = collect(o);
     for (const [suffix, ratio] of Object.entries(RATIOS)) {
-      images.push({ id: o.lookId + suffix, pixelRatio: ratio, ...paint(parts, o.x, o.y, ratio, palette(o)) });
+      images.push({ id: name(o) + suffix, pixelRatio: ratio, ...paint(parts, o.x, o.y, ratio, palette(o)) });
     }
   }
   return images;

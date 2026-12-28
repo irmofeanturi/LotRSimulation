@@ -30,6 +30,7 @@ const PRELOAD_ZOOM = 1;    // vor dem Einblenden rechnen
 const MORE_ZOOM = [6.5, 7.1]; // Einzelbäume, Hügel und Felder zwischen den Objekten der Übersicht
 const LATE_ZOOM = [7.1, 7.7]; // Steine, Büsche und Gras kommen zuletzt dazu
 const CAST = { papier: 0.3, farbe: 0.42, nacht: 0.5 }; // Kraft der Schlagschatten
+const TURN_FADE = 260;     // Millisekunden, in denen Bauten nach einer Drehung auf ihre neue Seite überblenden
 const UPLOAD_BYTES = 2.5e6; // je Bild, solange der alte Ausschnitt noch alles Sichtbare zeigt
 
 const VS = `#version 300 es
@@ -393,7 +394,7 @@ export function initHiresLayer(map) {
   let placesUrl = null;
   let waterUrls = {};
   let dayEdges = [];
-  const stampSets = {};  // Stil -> { url, images }, Bilder für die Übersicht
+  const stampSets = {};  // Stil und Blickrichtung -> { url, images }, Bilder für die Übersicht
   const stats = { objects: 0, places: 0, features: 0, triangles: 0, ms: 0, looks: 0, placeExtents: null, placeFrames: null, labelSpots: null, error: null, refresh };
 
   /** Zählt, wie viele Tagesgrenzen von Entdeckungen vorbei sind. Ändert sich die Zahl, wird neu gezeichnet. */
@@ -430,13 +431,21 @@ export function initHiresLayer(map) {
     for (const [id, fc, feet] of heroes) map.getSource(id)?.setData(b ? standUp(fc, look, feet) : fc);
   }
 
-  function faceTo() {
+  /** Neue Blickrichtung an den Hintergrund-Prozess. Mitten im Drehen reicht ein knapper Ausschnitt, der ist schneller fertig. */
+  function faceTo(turning = false) {
     const b = Math.round(map.getBearing() * 10) / 10;
-    if (b === facing) return;
+    if (b === facing && (turning || !hasty)) return;
     facing = b;
+    hasty = turning;
     standHeroes();
-    worker.postMessage({ type: "face", bearing: b });
+    worker.postMessage({ type: "face", bearing: b, turning });
     refresh();
+  }
+  let hasty = false; // der letzte Ausschnitt war nur der knappe
+  /** Quadrat um die Bildmitte, das in jeder Drehung alles Sichtbare enthält. */
+  function turnBox() {
+    const c = map.getContainer(), r = (Math.hypot(c.clientWidth, c.clientHeight) / 2 / cssPxPerDataUnit(Math.max(map.getZoom(), HIRES_MIN_ZOOM))) * 1.03, [x, y] = lngLatToData(...map.getCenter().toArray());
+    return [x - r, y - r, x + r, y + r];
   }
 
   function refresh() {
@@ -445,10 +454,10 @@ export function initHiresLayer(map) {
     const r = requested;
     const day = Number(appState.day ?? 0), tower = day < BARAD_DUR_FALL_DAY;
     const phase = dayPhase(day);
-    if (r && r.tower === tower && r.phase === phase && r.facing === facing) {
-      if (inside(viewBox(EDGE), r.box) && zoom - r.zoom < 0.9) return; // näher dran kommen feinere Striche dazu
+    if (r && r.tower === tower && r.phase === phase && r.facing === facing && r.hasty === hasty) {
+      if (inside(viewBox(hasty ? 0 : EDGE), r.box) && zoom - r.zoom < 0.9) return; // näher dran kommen feinere Striche dazu
     }
-    requested = { box: viewBox(PAD), zoom, tower, phase, facing };
+    requested = { box: hasty ? turnBox() : viewBox(PAD), zoom, tower, phase, facing, hasty };
     const quick = mesh && inside(viewBox(0), mesh.box) ? null : viewBox(QUICK_PAD);
     worker.postMessage({ type: "build", budget: BUDGET, id: ++requestId, quick, box: requested.box, zoom, tower, day, k: mapZoomToKarteZoom(zoom, map.getContainer().clientWidth) });
   }
@@ -467,6 +476,7 @@ export function initHiresLayer(map) {
       this.noise = noiseTexture(gl);
       this.materials = materials();
       this.loading = null; // { mesh, done } im hinteren Puffer
+      this.leaving = 0;    // seit wann der alte Ausschnitt nach einer Drehung ausblendet
       this.palette = null;
     },
     onRemove(_map, gl) {
@@ -490,8 +500,19 @@ export function initHiresLayer(map) {
     },
     render(gl) {
       if (this.hidden() || !this.front.mesh) return;
-      const alpha = ramp(map.getZoom(), HIRES_MIN_ZOOM, HIRES_FULL_ZOOM);
-      if (alpha < 1) this.fade.begin(); else this.fade.drop();
+      const alpha = ramp(map.getZoom(), HIRES_MIN_ZOOM, HIRES_FULL_ZOOM), t = this.leaving ? (performance.now() - this.leaving) / TURN_FADE : 1;
+      if (this.leaving && t < 1 && alpha === 1) { // erst kommt die neue Seite dazu, dann geht die alte: Dazwischen scheint nichts durch
+        this.shade.put(CAST[appState.style] ?? 0.4);
+        for (const [buffers, a] of [[this.back, Math.min(1, 2 - 2 * t)], [this.front, Math.min(1, 2 * t)]]) {
+          this.fade.begin();
+          this.paint(gl, false, buffers);
+          this.fade.end(a);
+        }
+        map.triggerRepaint();
+        return;
+      }
+      if (this.leaving) { this.leaving = 0; this.back.mesh = null; map.triggerRepaint(); }
+      if (alpha < 1) this.fade.begin(); else if (!map.isRotating()) this.fade.drop();
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST);
       gl.disable(gl.CULL_FACE);
@@ -501,10 +522,10 @@ export function initHiresLayer(map) {
       this.paint(gl, false);
       if (alpha < 1) this.fade.end(alpha);
     },
-    paint(gl, cast) {
-      const zoom = map.getZoom(), shown = this.front.mesh;
+    paint(gl, cast, buffers = this.front) {
+      const zoom = map.getZoom(), shown = buffers.mesh;
       gl.useProgram(this.prog);
-      gl.bindVertexArray(this.front.vao);
+      gl.bindVertexArray(buffers.vao);
       const c = map.getCanvas(); // nicht der Rahmen: map.project() rechnet mit der Größe der Leinwand
       const w = c.clientWidth, h = c.clientHeight;
       const s = cssPxPerDataUnit(zoom);
@@ -541,7 +562,7 @@ export function initHiresLayer(map) {
     },
     /** Bringt den neuesten Ausschnitt in den hinteren Puffer und tauscht, sobald alles da ist. */
     upload() {
-      if (this.front.mesh === mesh) return;
+      if (this.front.mesh === mesh || this.leaving) return; // beim Überblenden wird der hintere Puffer noch gezeichnet
       const old = this.front.mesh;
       const covered = old && old.tower === mesh.tower && old.phase === mesh.phase && inside(viewBox(0), old.box);
       if (this.loading?.mesh !== mesh) {
@@ -553,7 +574,8 @@ export function initHiresLayer(map) {
       if (job.done >= job.mesh.verts.byteLength + job.mesh.index.byteLength) {
         this.back.mesh = job.mesh;
         [this.front, this.back] = [this.back, this.front];
-        this.back.mesh = null; // gibt den alten Ausschnitt frei
+        if (old && old.facing !== job.mesh.facing && map.getZoom() >= HIRES_FULL_ZOOM) this.leaving = performance.now();
+        else this.back.mesh = null; // gibt den alten Ausschnitt frei
         this.loading = null;
       }
       if (this.front.mesh !== mesh) map.triggerRepaint();
@@ -561,20 +583,30 @@ export function initHiresLayer(map) {
   };
 
   /** Übersicht auf die gebackenen Bilder umstellen. Bis dahin zeigt sie die Bilder aus dem Export. */
-  function useStamps(style) {
-    if (appState.style !== style) return;
-    const set = stampSets[style];
-    if (!set) { worker.postMessage({ type: "stamps", style }); return; }
-    if (!map.getSource("symbols")) return;
-    addImages(map, set.images);
+  function useStamps() {
+    const { style } = appState, eighth = eighthNow(), key = `${style}@${eighth}`, set = stampSets[key];
+    if (shown === key || !map.getSource("symbols")) return;
+    const base = stampSets[`${style}@0`]; // Bäume und Berge sehen von überall gleich aus, ihre Bilder stecken nur hier
+    if (!base || !set) return askStamps(style, base ? eighth : 0);
+    addImages(map, eighth ? [...base.images, ...set.images] : set.images);
     map.getSource("symbols").setData(set.url);
+    shown = key;
     stats.looks = set.images.length;
+  }
+  let shown = null, asked = null; // Stil und Richtung, die zu sehen sind oder gerade entstehen
+  const eighthNow = () => (map.getZoom() < HIRES_FULL_ZOOM + 0.2 ? ((Math.round(map.getBearing() / 45) % 8) + 8) % 8 : Number(shown?.split("@")[1] ?? 0)); // ganz nah sieht man die Bilder nicht
+  function askStamps(style, eighth) {
+    const key = `${style}@${eighth}`;
+    if (asked === key) return;
+    asked = key;
+    worker.postMessage({ type: "stamps", style, eighth });
   }
 
   const joinWater = () => { for (const [id, url] of Object.entries(waterUrls)) map.getSource(id)?.setData(url); };
 
   function attach() {
-    useStamps(appState.style);
+    shown = null; // der neue Stil bringt seine eigenen Daten und keine Bilder mit
+    useStamps();
     if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (placesUrl) map.getSource("hires-landmarks")?.setData(placesUrl);
@@ -609,15 +641,16 @@ export function initHiresLayer(map) {
     } else if (data.type === "built") {
       // Auch ein schon überholter Ausschnitt zeigt beim Schieben mehr als der alte
       if (mesh && data.id < mesh.id) return;
-      mesh = { id: data.id, step: data.step, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
+      mesh = { id: data.id, facing: data.facing, step: data.step, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
       stats.features = data.features;
       stats.triangles = mesh.index.length / 3;
       stats.ms = data.ms;
       map.triggerRepaint();
     } else if (data.type === "stamps") {
-      stampSets[data.style] = data;
+      stampSets[`${data.style}@${data.eighth}`] = data;
       stats.stampMs = data.ms;
-      useStamps(data.style);
+      if (asked === `${data.style}@${data.eighth}`) asked = null;
+      useStamps();
     } else if (data.type === "error") {
       stats.error = data.message;
       requested = null;
@@ -651,10 +684,12 @@ export function initHiresLayer(map) {
   map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
   map.on("rotate", () => { // schon beim Drehen nachziehen, sobald der Hintergrund-Prozess frei ist
     const off = Math.abs(((map.getBearing() - facing + 540) % 360 + 360) % 360 - 180);
-    if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo();
+    if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
   });
-  map.on("rotateend", faceTo);
-  map.on("moveend", faceTo);
+  map.on("rotate", useStamps);
+  map.on("zoomend", useStamps);
+  map.on("rotateend", () => faceTo());
+  map.on("moveend", () => faceTo());
   map.on("move", refresh);
   map.on("moveend", refresh);
   map.on("resize", refresh);

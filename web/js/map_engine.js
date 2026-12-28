@@ -829,6 +829,7 @@ export function initMapEngine() {
 
   initMapCursor();
   window.maplibregl.setWorkerCount?.(3); // Küsten, Grenzen und Symbole nebeneinander statt nacheinander zerlegen
+  window.maplibregl.importScriptInWorkers?.(new URL("./blob_protocol.js", import.meta.url).href)?.catch?.((err) => console.warn("[LotRMap] blob_protocol.js nicht geladen, Drehen ruckelt:", err.message));
   const map = new window.maplibregl.Map({
     container: "map-container",
     style: buildMapStyle(initialStyleName, worldRef),

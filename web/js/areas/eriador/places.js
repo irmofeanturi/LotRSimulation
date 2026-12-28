@@ -368,9 +368,9 @@ function annuminas(p) {
   tower(p, 17, -4.4, 3.2, 7.6, MAT.stone, { roof: null, door: true });
   quay(p, shore.slice(2, -2), { face: 0, back: [1.3, 1.5], gaps: [[-15, -12.6], [-3.6, -1.8]] });
   // Kuppelhalle der Könige
-  p.group(); const X = 7, d = domeRing(X, -4.4, 5.4, 5.4, 16), at = (pts) => pts.map(([x, y]) => [x + X, y + 2.6]);
+  const X = 7; p.card(X, -0.8, () => { p.group(); const d = domeRing(X, -4.4, 5.4, 5.4, 16), at = (pts) => pts.map(([x, y]) => [x + X, y + 2.6]);
   shape(p, 0, T.WHITE, [...d.slice(0, 10), ...at([[2, -10.4], [3.4, -9.8], [3.6, -8], [5.4, -7]])], 0.3); p.add(2, T.WHITE_D, [d[8], d[9], ...at([[2, -10.4], [3.4, -9.8], [3.6, -8], [5.4, -7], [1, -7]])]);
-  wall(p, X - 5.6, X + 5.6, -0.8, 3.8, MAT.white, { cren: false }); p.group(); for (let i = 0; i < 5; i++) opening(p, 0, X - 4.4 + i * 2.2, -0.9, 1.2, 2.8, T.INK, true, T.WHITE_D);
+  wall(p, X - 5.6, X + 5.6, -0.8, 3.8, MAT.white, { cren: false }); p.group(); for (let i = 0; i < 5; i++) opening(p, 0, X - 4.4 + i * 2.2, -0.9, 1.2, 2.8, T.INK, true, T.WHITE_D); });
   p.group(); for (let i = 0; i < 3; i++) shape(p, i, i % 2 ? T.STONE_L : T.WHITE_D, rect(X - 5.8 - i * 0.7, -0.8 + i * 0.7, X + 5.8 + i * 0.7, -0.1 + i * 0.7), 0.12); // Stufen
   tower(p, -4.6, 5, 3, 7, MAT.stone, { roof: null, door: true });
   ruinWall(p, -14.6, -7.4, 5.4, 3.6, MAT.stone, { arches: 3, fall: true, ivy: true }); ruinWall(p, 13.6, 18.4, 4, 3, MAT.stone, { ivy: true, fall: true });

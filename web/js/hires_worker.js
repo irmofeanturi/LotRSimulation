@@ -40,7 +40,7 @@ import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
-import { sight, southward } from "./hires_space.js";
+import { sight } from "./hires_space.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -98,6 +98,7 @@ const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zur
 let wet = () => false;  // liegt hier Wasser?
 let brook = () => false; // oder ein Bach?
 let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
+let settled = [1, 0];    // Blickrichtung, für die Wasser und Klickflächen zuletzt gelegt wurden
 let streams = null;      // Wasserläufe für eine Blickrichtung
 let spots = [];          // Orte, vor denen in dieser Richtung ein Berg stünde, siehe opened
 let towns = [];          // alle Orte: x, y, halbe Breite, Unterkante der Zeichnung
@@ -109,7 +110,7 @@ let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let looks = [];         // Vertreter für die Übersichts-Bilder
-let overviewUrl = null; // Symbol-Daten, die auf diese Bilder zeigen
+let overviewUrl = () => null; // (Achtel) => Symbol-Daten, die auf diese Bilder zeigen
 const cellKey = (cx, cy) => cx * 4096 + cy;
 
 async function getJSON(url) {
@@ -272,10 +273,16 @@ async function init(origin, peaks, names) {
   looks = chooseLooks(objects.filter((o) => o.f && inOverview.has(o.f)), lookGroup);
   shareLooks(objects);
   const drawn = new Map(objects.filter((o) => o.look && o.f).map((o) => [o.f, o]));
-  overviewUrl = toBlobUrl(overview.map((f) => {
-    const o = drawn.get(f);
-    return o ? { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties: { ...f.properties, sprite: o.look.lookId, scale: o.scale / o.look.scale, sort_key: o.sort } } : f;
-  }));
+  const urls = [];
+  overviewUrl = (eighth) => (urls[eighth] ??= toBlobUrl(overview.map((f) => {
+    const o = drawn.get(f), dir = dirOf(eighth * 45);
+    if (!o) return f;
+    const properties = { ...f.properties, sprite: lookName(o.look, eighth), scale: o.scale / o.look.scale, sort_key: o.sort };
+    if (!eighth) return { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties };
+    const foot = o.ground ?? o.y, [dx, dy] = back(dir, 0, o.y - foot); // steht am Fuß und ragt zum oberen Bildrand
+    properties.sort_key = Math.round((o.rank === undefined ? o.sort - foot : 80000) + turnTo(dir, o.x, foot)[1]);
+    return { ...f, geometry: { type: "Point", coordinates: dataToLngLat(o.x + dx, foot + dy) }, properties };
+  })));
   postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
   if (water) {
     const sea = await getJSON(`${origin}/data/coastline.geojson`).catch(() => null);
@@ -396,15 +403,18 @@ function behindMountains([c, s]) {
 }
 
 /** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben, Wasserfälle entstehen, wo das Wasser jetzt auf uns zuläuft. */
-function face(bearing) {
-  const dir = dirOf(bearing);
-  if (dir[0] === facing[0] && dir[1] === facing[1]) return;
-  facing = sight.dir = dir;
-  forgetDrawn();
+function face(bearing, turning) {
+  const dir = dirOf(bearing), same = dir[0] === facing[0] && dir[1] === facing[1];
+  if (!same) {
+    facing = sight.dir = dir;
+    forgetDrawn();
+    if (streams && rockHeight) postMessage({ type: "open", spots: (spots = behindMountains(dir)) });
+  }
+  const off = dir[0] * settled[0] + dir[1] * settled[1];
+  if (off > 0.999999 || (turning && off > 0.5)) return; // das Wasser neu zu legen dauert, mitten im Drehen nur alle 60 Grad
+  settled = dir;
   if (clicks) postMessage({ type: "hits", url: clicks(dir) });
   if (!streams || !rockHeight) return;
-  spots = behindMountains(dir);
-  postMessage({ type: "open", spots });
   streams(dir);
   postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir, sunk))) });
   for (const [k, cell] of grid) if (cell.some((o) => o.draw === buildFall)) grid.set(k, cell.filter((o) => o.draw !== buildFall));
@@ -801,10 +811,30 @@ function collectParts(o) { // in Mordor wird aus Lehm Asche, sonst leuchtet er a
 
 const pause = () => new Promise((r) => setTimeout(r));
 
-async function stamps(style) {
-  const t0 = performance.now();
-  const images = await paintLooks(looks, (o) => southward(() => collectParts(o)), (o) => paletteRow(style, o.row), pause);
-  postMessage({ type: "stamps", style, url: overviewUrl, images, ms: Math.round(performance.now() - t0) }, images.map((im) => im.data.buffer));
+/** Nur Bauten sehen von jeder Seite anders aus, Bäume und Berge behalten ihr Bild. */
+const lookName = (o, eighth) => (eighth && (o.draw || o.small || isBuilt(o)) ? `${o.lookId}@${eighth}` : o.lookId);
+
+/** Bilder der Übersicht für eine Blickrichtung in Achteln (0 = nach Norden). */
+async function stamps(style, eighth = 0) {
+  const t0 = performance.now(), dir = dirOf(eighth * 45);
+  if (eighth !== wantedEighth) return; // inzwischen weitergedreht
+  const collect = (o) => {
+    const was = sight.dir;
+    sight.dir = dir;
+    try { return eighth ? collectParts(o).map((p) => faceOn(p, o, dir)) : collectParts(o); } finally { sight.dir = was; }
+  };
+  const chosen = eighth ? looks.filter((o) => lookName(o, eighth) !== o.lookId) : looks;
+  const images = await paintLooks(chosen, collect, (o) => paletteRow(style, o.row), pause, (o) => lookName(o, eighth));
+  postMessage({ type: "stamps", style, eighth, url: overviewUrl(eighth), images, ms: Math.round(performance.now() - t0) }, images.map((im) => im.data.buffer));
+}
+
+/** Fläche, wie sie auf dem Bildschirm steht. Sonst rückt und dreht erst der Shader sie dorthin. */
+function faceOn(p, o, dir) {
+  const q = p.place;
+  if (!q) return p;
+  if (q.flat) return { ...p, ring: p.ring.map(([x, y]) => { const [u, v] = turnTo(dir, x - o.x, y - o.y); return [o.x + u, o.y + v]; }) };
+  const [mx, my] = q.move;
+  return { ...p, ring: p.ring.map(([x, y]) => [x - mx, y - my]), f: p.f?.foot ? { ...p.f, foot: { ...p.f.foot, y: p.f.foot.y - my } } : p.f };
 }
 
 /** Weicher Rand: core ist die volle Fläche, zum gleich langen Ring edge läuft die Farbe aus. */
@@ -902,7 +932,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   }
   const used = index.slice(0, n);
   postMessage({
-    type: "built", step, id, tower, day, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
+    type: "built", facing: facing.join(), step, id, tower, day, box: [x0, y0, x1, y1], verts: buf, index: used.buffer, features: parts.length,
     ms: Math.round(performance.now() - t0),
   }, [buf, used.buffer]);
   forgetParts();
@@ -910,10 +940,12 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
 
 let ready = null;
 let latest = 0;
+let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht
 onmessage = async ({ data }) => {
   try {
     if (data.type === "init") ready = init(data.origin, data.peaks || [], { labels: data.labels, cities: data.cities });
     if (data.type === "build") latest = data.id;
+    if (data.type === "stamps") wantedEighth = data.eighth ?? 0;
     await ready;
     if (data.type === "build") {
       for (const box of [data.quick, data.box]) {
@@ -922,8 +954,8 @@ onmessage = async ({ data }) => {
         if (data.id === latest) build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
       }
     }
-    if (data.type === "face") face(data.bearing);
-    if (data.type === "stamps") await stamps(data.style);
+    if (data.type === "face") face(data.bearing, data.turning);
+    if (data.type === "stamps") await stamps(data.style, data.eighth);
     if (data.type === "cover") cover();
   } catch (err) {
     postMessage({ type: "error", message: String(err?.message || err) });
