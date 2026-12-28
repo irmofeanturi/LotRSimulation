@@ -44,6 +44,7 @@ layout(location=4) in float a_lift;
 layout(location=5) in float a_art;   // 4 und 5 wie 1 und 2, aber eine Wand, die man nur von außen sieht. 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden, 3 liegt flach am Hang
 layout(location=6) in float a_squash; // 0 dreht sich als Ganzes zum Betrachter, sonst Stauchung der Tiefe in Zweihundertsteln
 layout(location=7) in vec2 a_plan;    // Platz im Grundriss neben dem Fuß, nach Osten und Süden
+layout(location=8) in vec2 a_slope;   // Neigung des Hangs nach Osten und Süden, in Vierzigsteln
 uniform vec2 u_baked;                 // Blickrichtung, für die gezeichnet wurde
 uniform float u_step;
 uniform float u_cast; // 1: Schlagschatten statt der Zeichnung
@@ -58,6 +59,8 @@ flat out float v_mat;
 out vec4 v_col;
 out vec3 v_pos; // Kartenpunkt, Abstand über dem Fuß
 flat out float v_ink;
+flat out float v_lit; // Licht des Hangs: 0 eben, darunter Schatten, darüber Sonne
+out float v_high; // Höhe über dem Hang
 out float v_lie; // Lage am Boden, auch ohne Drehung
 void main() {
   v_col = texelFetch(u_pal, ivec2(int(a_tone.x), int(a_row)), 0) * u_alpha[int(a_tone.y)] * a_tone.z / 255.0;
@@ -79,9 +82,20 @@ void main() {
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
   if (turned && stands) v_ground += max(now.y, a_pos.y - up.y + now.y - then.y) * step(0.5, a_squash) + max(0.0, a_pos.y - up.y) * step(a_squash, 0.5) + 1.5;
   v_lie = sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y;
+  // Am Hang folgt der Fuß der Schräge: Was unten ist, rückt mit dem Boden, Türme und Stämme bleiben gerade
+  vec2 rise = clamp(vec2(dot(a_slope, u_dir), dot(a_slope, vec2(-u_dir.y, u_dir.x))) / 40.0, -0.8, 0.8), base = sheet(foot) - vec2(0.0, lift);
+  v_lit = dot(normalize(vec3(-a_slope / 40.0, 1.0)), normalize(vec3(-0.80, 0.20, 0.56))) - 0.555;
+  v_high = 9.0;
+  if (a_kind > 1.5) {
+    vec2 d = at - base;
+    if (stands) {
+      v_high = now.y - d.y;
+      at.y -= clamp(rise.x, -0.4, 0.4) * clamp(d.x, -7.0, 7.0) * smoothstep(1.8, 0.1, v_high) + rise.y * clamp(-v_high, 0.0, 5.0);
+    } else { v_high = 0.4; at.y -= rise.x * clamp(d.x, -9.0, 9.0) + rise.y * clamp(d.y, -7.0, 7.0); }
+  }
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
     float low = a_pos.y - up.y - then.y;
-    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
+    if (stands && mat > 99.0) { at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2)); if (a_kind > 1.5) at.y -= dot(rise, clamp(at - base, -9.0, 9.0)); }
     else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
   }
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
@@ -94,6 +108,8 @@ flat in float v_ink;
 flat in float v_mat;
 flat in float v_ground;
 in float v_lie;
+flat in float v_lit;
+in float v_high;
 flat in float v_wall;
 uniform sampler2D u_image;
 uniform float u_terrain;
@@ -151,7 +167,9 @@ void main() {
   float spot = noise(v_pos.xy * 0.16) - 0.5, speck = noise(v_pos.xy * 0.7) - 0.5; // Pigment
   vec3 c = v_col.rgb * (1.0 + 0.20 * spot + 0.12 * speck);
   if (v_mat > 0.5) c = fine(c, v_pos.xy, spot, speck);
-  c = mix(c, rock.rgb * v_col.a, rock.a * (0.16 + 0.5 * smoothstep(1.6, 0.0, v_pos.z)));
+  if (rock.a > 0.0) c *= mix(vec3(1.0), vec3(0.60, 0.57, 0.62), smoothstep(0.04, 0.5, -v_lit) * 0.7) * (1.0 + 0.10 * smoothstep(0.05, 0.35, v_lit)); // Licht wie auf dem Hang
+  float touch = max(smoothstep(1.6, 0.0, v_pos.z), 0.8 * smoothstep(0.6 + 0.6 * spot, 0.0, v_high)); // am Boden nimmt alles seine Farbe an
+  c = mix(c, rock.rgb * v_col.a, rock.a * (0.16 + 0.5 * touch));
   o_col = min(vec4(c, v_col.a), v_col.aaaa) * foot;
 }`;
 
@@ -315,21 +333,23 @@ function meshBuffers(gl) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 28, 0);
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 24, 8);
+  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, false, 28, 8);
   gl.enableVertexAttribArray(2);
-  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 24, 12);
+  gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 28, 12);
   gl.enableVertexAttribArray(3);
-  gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, false, 24, 14);
+  gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, false, 28, 14);
   gl.enableVertexAttribArray(4);
-  gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 24, 13);
+  gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 28, 13);
   gl.enableVertexAttribArray(5);
-  gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 24, 18);
+  gl.vertexAttribPointer(5, 1, gl.UNSIGNED_BYTE, false, 28, 18);
   gl.enableVertexAttribArray(6);
-  gl.vertexAttribPointer(6, 1, gl.UNSIGNED_BYTE, false, 24, 19);
+  gl.vertexAttribPointer(6, 1, gl.UNSIGNED_BYTE, false, 28, 19);
   gl.enableVertexAttribArray(7);
-  gl.vertexAttribPointer(7, 2, gl.SHORT, false, 24, 20);
+  gl.vertexAttribPointer(7, 2, gl.SHORT, false, 28, 20);
+  gl.enableVertexAttribArray(8);
+  gl.vertexAttribPointer(8, 2, gl.BYTE, false, 28, 24);
   gl.bindVertexArray(null);
   return {
     vao,

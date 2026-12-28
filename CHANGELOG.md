@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.24.0 (2026-12-28) Details stehen fest am Hang
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Elemente liegen auf der Karte, in den Bergen merkt man das am meisten. Zuerst die Details in den Bergen fest mit dem Hang verbinden.
+- **Warum:** Jedes Element stand auf einer waagrechten Linie, hatte festes Licht und war neben einem Gipfel oft so groß wie der Berg.
+- **Änderung:**
+  - Jedes Element kennt jetzt die Neigung seines Hangs (`hires_worker.js`, vier Bytes je Ecke mehr). Daraus rechnet die Grafikkarte in jeder Blickrichtung (`hires_layer.js`):
+    - Der Fuß folgt der Schräge, Mauern und Stämme bleiben gerade. In der gedrehten Ansicht steht jedes Bauteil so hoch wie der Boden unter ihm. Auch der Schlagschatten legt sich auf den Hang.
+    - Auf der Schattenseite werden Elemente dunkler, auf der Sonnenseite heller, nach derselben Sonne wie der Fels.
+    - Unten nehmen sie die Farbe des Bodens an, auf dem sie stehen.
+  - Neben Bergen sind Entdeckungen und große Bäume bis zu 38 % kleiner, je nach Höhe des Felsens im Umkreis. In der Ebene bleibt alles gleich. Was an Wasser hängt (Quellen, Fälle, Seen, Brücken), behält seine Größe.
+- **Entfernt oder reduziert:** Nichts.
+- **Geprüft:** Rund 20 Stellen in den Gebirgen angesehen, in Papier, Farbe und Nacht, von Norden und gedreht. Drehen um 90° einmal gemessen: 24,0 ms je Bild bei Minas Tirith, 28,5 ms im Nebelgebirge, einzelne Bilder bis 58 ms. Für das Nebelgebirge fehlt ein Vergleich mit vorher. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` und alle 16 Schaukästen laufen durch. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, und nicht jede der 649 Entdeckungen einzeln.
+- **Offen:** Der Schatten von Barad-dûr und Minas Tirith fällt nicht auf gezeichnete Elemente. Benannte Orte im Gebirge sind noch nicht an die Schräge angelegt.
+
 ## v3.23.0 (2026-12-28) Minas Tirith als echter 3D-Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

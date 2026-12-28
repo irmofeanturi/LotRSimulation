@@ -98,7 +98,7 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 /** Schatten, Nebel und Glut haben nie einen harten Rand. */
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
-const VERTEX_BYTES = 24; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, Stauchung und Drehachse, Platz im Grundriss neben dem Fuß (2 x 16 Bit)
+const VERTEX_BYTES = 28; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, Stauchung und Drehachse, Platz im Grundriss neben dem Fuß (2 x 16 Bit)
 const GROUND_PAD = 64; // Der Fuß darf so weit außerhalb des Kastens liegen, siehe step in build()
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
 const FOOT_STEPS = 40; // Stufen je Auslauf-Länge, der Shader rechnet damit zurück
@@ -522,11 +522,26 @@ function place(x0, y0, reach, side, strict, free) {
   return null;
 }
 
+const BIG_TREE = /^(tree_|dead_tree|detail_tall_pine|detail_gnarled)/;
+/** Entdeckungen, die an einem Gewässer hängen, behalten ihre Größe: Sonst passen Becken und Bach nicht mehr zusammen. */
+const AT_WATER = /quelle|fall|see|bach|bruecke|furt|steg|gletscher|teich|hafen|boot|treibgut|insel/;
+const BUILT_IN = new Map(Object.values(SITES).flatMap((s) => Object.entries(s.finds))); // stecken in einem Körper
+/** Maßstab neben Bergen: Je höher der Fels im Umkreis, desto kleiner steht etwas davor. 1 in der Ebene. */
+function besideRock(x, y) {
+  let top = lift(x, y);
+  for (const r of [7, 14]) for (let i = 0; i < 8; i++) top = Math.max(top, lift(x + Math.cos(i * Math.PI / 4) * r, y + Math.sin(i * Math.PI / 4) * r));
+  const t = Math.max(0, Math.min(1, (top - 2) / 8));
+  return 1 - 0.38 * t * t * (3 - 2 * t);
+}
+/** Neigung des Hangs nach Osten und Süden, in Vierzigsteln für ein Byte. */
+const slopeAt = (x, y) => (lift(x, y) < 0.3 ? [0, 0] : [lift(x + 3, y) - lift(x - 3, y), lift(x, y + 3) - lift(x, y - 3)].map((d) => Math.max(-127, Math.min(127, Math.round((d / 6) * 40)))));
+
 /**
  * Entdeckungen stehen am Berg, nicht auf ihm: Jede rückt an die nächste Stelle, an der man wirklich stehen kann. Was
  * bleiben darf, bleibt. Wer ausweicht, setzt sich nicht auf einen Ort oder eine andere Entdeckung.
  */
-function placeFinds(list, features) {
+function placeFinds(finds, features) {
+  const list = finds.map((d) => { const k = AT_WATER.test(d.id) || BUILT_IN.has(d.id) ? 1 : besideRock(d.x, d.ground ?? d.y); return k < 0.98 ? { ...d, scale: (d.scale ?? 1) * k } : d; });
   const taken = [], out = [];
   const box = (d, x, y) => { const k = d.scale ?? 1, w = (d.half ?? 4) * k; return [x - w, y - lift(x, y) - (d.up ?? 6) * k, x + w, y - lift(x, y) + (d.down ?? 1) * k]; };
   const area = (b) => (b[2] - b[0]) * (b[3] - b[1]);
@@ -542,9 +557,8 @@ function placeFinds(list, features) {
     out[i] = standing(d.x, d.y, 26, side(d), free) ?? standing(d.x, d.y, 26, side(d));
     taken.push(box(d, ...out[i]));
   }
-  const built = Object.assign({}, ...Object.values(SITES).map((s) => s.finds));
   return list.map((d, i) => {
-    if (built[d.id]) { const { x, ground, high } = built[d.id]; return { ...d, x, y: ground - high, ground }; } // steckt in einem Körper
+    if (BUILT_IN.has(d.id)) { const { x, ground, high } = BUILT_IN.get(d.id); return { ...d, x, y: ground - high, ground }; } // steckt in einem Körper
     const [x, y] = out[i], h = lift(x, y);
     return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
   });
@@ -566,6 +580,10 @@ function liftObjects(objects, gone, details) {
   }
   const blocks = (o) => (finds.get(near(o.x, o.y)) ?? []).some(([x0, y0, x1, y1]) => o.x + o.w * 0.35 > x0 && o.x - o.w * 0.35 < x1 && o.y + o.h * 0.5 > y1 && o.y - o.h * 0.5 < y1 && o.y + o.h * 0.5 > y0);
   for (const o of objects) {
+    if (BIG_TREE.test(o.sprite) && !o.draw && o.h > 4.5 && !o.f?.properties.name_de) { // Neben einem Gipfel wäre ein Baum in Kartengröße ein Riese
+      const foot = o.y + footDy(o.sprite, o.h), k = besideRock(o.x, foot);
+      if (k < 0.98) { o.scale *= k; o.w *= k; o.h *= k; o.y = foot - footDy(o.sprite, o.h); o.moved = true; }
+    }
     const fixed = o.draw && o.sprite !== "streu", dy = o.draw ? 0 : footDy(o.sprite, o.h ?? 0) * 0.8;
     if (!fixed && !o.big) {
       const tree = /tree|pine|oak|mallorn/.test(o.sprite), named = o.f?.properties.name_de;
@@ -963,8 +981,13 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
     const q = p.place; // eigener Platz eines Bauteils, sonst steht es am Fuß des ganzen Objekts
-    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3] + (q.solid ? 3 : 0), Math.max(1, Math.round(q.squash * 200))];
-    parts.push([sk, p, ox, oy, k, late, row, own]);
+    const own = !q ? ground : q.flat ? [ground[0], ground[1], ground[2], ground[2] ? 3 : 0, 0, ground[5], ground[6]] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3] + (q.solid ? 3 : 0), Math.max(1, Math.round(q.squash * 200)), ground[5], ground[6]];
+    let rise = 0; // Am Hang steht jedes Bauteil so hoch wie der Boden unter ihm
+    if (q && !q.flat && ground[3] === 2 && (ground[5] || ground[6])) {
+      rise = Math.max(-5, Math.min(5, (ground[5] * (own[0] - ground[0]) + ground[6] * (own[1] - ground[1])) * step / 40));
+      own[2] = Math.max(0, Math.min(255, Math.round(own[2] + rise * 8)));
+    }
+    parts.push([sk, p, ox, oy - rise, k, late, row, own]);
   };
   const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
   const collect = () => { for (const o of list) {
@@ -972,7 +995,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const plant = /^(tree_|bush)/.test(o.sprite), foot = footOf(o);
     // Fuß: x, y, Höhe, Art (0 flach, 1 steht vor allem, 2 kann hinter einem Berg stehen)
     const low = foot?.[2];
-    const ground = foot ? [clamp16(foot[0] - x0), clamp16(foot[1] - y0), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
+    const ground = foot ? [clamp16(foot[0] - x0), clamp16(foot[1] - y0), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2, 0, ...((o.ground ?? o.d?.ground) === undefined ? [0, 0] : (o.slope ??= slopeAt(foot[0], foot[1])))] : [0, 0, 0, 0];
     // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
     const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
     eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground));
@@ -985,19 +1008,19 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   parts.sort((a, b) => a[0] - b[0]);
 
   const buf = new ArrayBuffer(nV * VERTEX_BYTES);
-  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf), i16 = new Int16Array(buf);
+  const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf), i16 = new Int16Array(buf), i8 = new Int8Array(buf);
   const index = new Uint32Array(nI);
   let v = 0, n = 0;
   for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row, ground] of parts) {
     const first = v, m = ring.length, a = Math.round((f?.a ?? 1) * 255), foot = f?.foot;
     const vertex = (q, alpha) => {
       const x = q[0], y = q[1], b = v * VERTEX_BYTES;
-      f32[v * 6] = ox + x * k - x0; f32[v * 6 + 1] = oy + y * k - y0;
+      f32[v * 7] = ox + x * k - x0; f32[v * 7 + 1] = oy + y * k - y0;
       u8[b + 8] = tone; u8[b + 9] = late; u8[b + 10] = alpha;
       u8[b + 11] = foot ? Math.max(0, Math.min(254, ((foot.y - y) / foot.len) * FOOT_STEPS)) : 255;
       u8[b + 12] = row;
-      u8[b + 13] = ground[2]; u16[v * 12 + 7] = ground[1]; u16[v * 12 + 8] = ground[0]; u8[b + 18] = ground[3];
-      u8[b + 19] = ground[4] ?? 0; i16[v * 12 + 10] = fixed(q[2], k); i16[v * 12 + 11] = fixed(q[3], k);
+      u8[b + 13] = ground[2]; u16[v * 14 + 7] = ground[1]; u16[v * 14 + 8] = ground[0]; u8[b + 18] = ground[3];
+      u8[b + 19] = ground[4] ?? 0; i16[v * 14 + 10] = fixed(q[2], k); i16[v * 14 + 11] = fixed(q[3], k); i8[b + 24] = ground[5] ?? 0; i8[b + 25] = ground[6] ?? 0;
       v++;
     };
     for (const q of rim ? rim.core : ring) vertex(q, a);
