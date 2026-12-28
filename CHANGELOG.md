@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.26.0 (2026-12-28) Osgiliath und der Harlond als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Orte sollen fest in der Karte stehen statt aufgeklebt zu wirken und sich beim Drehen von allen Seiten zeigen. Nach Minas Tirith sind Osgiliath und der Harlond dran.
+- **Warum:** Beide liegen direkt neben dem Körper von Minas Tirith und waren noch Zeichnungen. Osgiliaths Kaimauern standen als lose Streifen im Fluss, die Hallen des Harlond verdeckten das Große Tor.
+- **Änderung:**
+  - Osgiliath (`solid_ruins.js`): Häuserblöcke ohne Dach mit offenen Türen und Fenstern, Säulengänge, abgebrochene Türme, die aufgerissene Kuppel der Sterne, eine große Halle. Die Brücke steht auf Bögen und ist in der Mitte gebrochen, ihre Trümmer liegen im Strom.
+  - Harlond (`solid_harbour.js`): Kai, drei Lagerhallen, Haus des Hafenmeisters, Wachturm mit Feuer, Kran mit Laufrad, zwei Stege, Schiffe und Boote. Er liegt etwas weiter flussabwärts, das Große Tor ist frei.
+  - Beide Kais folgen der Uferlinie der Karte. Kaimauer, Steine, Büsche und Schiffe sind Bausteine für weitere Uferorte.
+  - Die Straße endet zu beiden Seiten an der Bruchkante der Brücke. Der Wall der Rammas setzt aus, wo er unter der Straße oder über den Kai lief.
+  - Tuschekanten erscheinen auch bei feinem Mauerwerk schon aus mittlerer Entfernung (`solid_layer.js`).
+- **Entfernt oder reduziert:** In Osgiliath große Bäume, eine übergroße Turmruine und Meilensteine im Umkreis. Von den alten Zeichnungen fehlen auf den Körpern: Wachen, Träger, Karren, Lagerfeuer, Pfeile und Möwen.
+- **Geprüft:** 4x bis 23x, mindestens sechs Blickrichtungen je Ort, Papier, Farbe, Nacht und die Belagerung angesehen. Beide Orte lassen sich an mehreren Stellen anklicken. Tempo über den beiden Orten: Drehen 25 ms, Zoomfahrt 21 ms je Bild, ähnlich wie bei v3.25.0 (andere Messstrecke). `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` und alle 16 Schaukästen laufen durch. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, Karte ohne Geländedaten.
+- **Offen:** Reiserouten laufen als gestrichelte Linie über die Körper und über die gebrochene Brücke. Während der Belagerung verdeckt das Morgul-Heer Osgiliath und den Harlond. Einzelne alte Ruinen östlich der Stadt sind noch Zeichnungen und größer als die neuen Häuser. Unter 4x sind beide Orte sehr klein.
+
 ## v3.25.0 (2026-12-28) Wahrzeichen in der Ferne, wahrer Maßstab in der Nähe
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

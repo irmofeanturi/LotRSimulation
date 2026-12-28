@@ -6,6 +6,7 @@
  */
 
 import { lngLatToData } from "./proj.js";
+import { besideSite } from "./solid_sites.js";
 import { blob, fx, hashXY, mulberry32, ribbon, TONE as T } from "./hires_art.js";
 
 const CHUNK = 26;      // so viele Stützpunkte hat ein Zeichenstück
@@ -109,7 +110,7 @@ function buildRoad(o, out) {
     if (r < 0.16 && !dark) for (const t of [-0.16, 0, 0.17]) add(8, t ? T.GRASS : T.LEAF_D, [[x + t - 0.05, y], [x + t * 2.1, y - 0.5 - rng() * 0.25], [x + t + 0.05, y]]);
     else if (r < 0.27) { const q = 0.13 + rng() * 0.15; add(8, T.INK, blob(x, y, q * 1.35, q, 6, rng, 0.14)); add(9, dark ? T.ROCK_D : T.STONE, blob(x - 0.02, y - 0.03, q * 1.1, q * 0.75, 6, rng, 0.14)); }
   }
-  if (paved && hashXY(from, way.n, 0x51) % 3 === 0) {
+  if (paved && hashXY(from, way.n, 0x51) % 3 === 0 && !besideSite(...pts[(from + to) >> 1])) {
     const [x, y] = at((from + to) >> 1, -half * 2 - 0.5), h = 1.25;
     add(10, T.SHADOW, blob(x + 0.35, y + 0.03, 0.65, 0.18, 8, rng, 0.05));
     add(11, T.INK, [[x - 0.33, y + 0.06], [x - 0.31, y - h], [x, y - h - 0.26], [x + 0.31, y - h], [x + 0.33, y + 0.06]]);

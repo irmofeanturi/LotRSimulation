@@ -13,6 +13,8 @@ import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
 import { buildCity } from "./solid_city.js";
+import { buildHarlond } from "./solid_harbour.js";
+import { buildOsgiliath } from "./solid_ruins.js";
 import { SITES } from "./solid_sites.js";
 import { buildTower } from "./solid_tower.js";
 
@@ -22,6 +24,10 @@ const SOLIDS = [
     tint: { papier: [0.66, 0.60, 0.57], farbe: [0.60, 0.57, 0.60], nacht: [0.60, 0.57, 0.60] } }, // schwarzer Stein, dunkler als der Fels ringsum
   { name: "Minas Tirith", ...SITES["Minas Tirith"], make: buildCity, plainBelow: 7, reach: 9, west: 3, high: 14,
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["LEAF_L", "LEAF_D"] }, row: 0.24, fray: 0.3, dust: [0.10, 0.22, 0.9] },
+  { name: "Osgiliath", ...SITES.Osgiliath, make: buildOsgiliath, plainBelow: 9, reach: 13.5, high: 4,
+    tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["WHITE", "WHITE_D"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["MOSS", "LEAF_D"] }, row: 0.11, fray: 0, dust: [0, 0, 1] },
+  { name: "Harlond", ...SITES.Harlond, make: buildHarlond, plainBelow: 9, reach: 9, high: 3, // ROCK ist hier Holz, GREEN ist Tuch
+    tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["ROCK_M", "ROCK_D"], WALL: ["WHITE_D", "STONE"], GREEN: ["SAND", "SAND_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
@@ -159,7 +165,7 @@ void main() {
   float w = clamp(1.15 / u_px, 0.035, 0.22), edge = 0.0, kind = v_kind.y;
   if (mod(kind, 2.0) > 0.5) edge = smoothstep(w, w * 0.35, min(v_face.x, 1.0 - v_face.x) * v_face.z);
   if (kind > 1.5) edge = max(edge, smoothstep(w, w * 0.35, min(v_face.y, 1.0 - v_face.y) * v_face.w));
-  col = mix(col, u_ink, edge * smoothstep(1.2, 3.2, u_px * u_row / 0.42) * (0.45 + 0.5 * noise(lie * 1.3 + 7.0)));
+  col = mix(col, u_ink, edge * smoothstep(1.2, 3.2, u_px * max(u_row, 0.24) / 0.42) * (0.45 + 0.5 * noise(lie * 1.3 + 7.0)));
   if (abs(v_kind.x - 3.0) < 0.5) col = u_ink * 0.7;
   o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;

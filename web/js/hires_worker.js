@@ -22,7 +22,7 @@ import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFr
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
-import { SITES, leadToGate } from "./solid_sites.js";
+import { SITES, besideSite, breakBridge, leadToGate, wallBesideRoad } from "./solid_sites.js";
 import { FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
@@ -270,7 +270,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const ways = readRoads(roads.features);
+  const read = readRoads(roads.features), ways = rockHeight ? read.flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -278,7 +278,7 @@ async function init(origin, peaks, names) {
     const streu = strewn.filter(belongs([...objects, ...strewn], ways));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
     const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0 && !(rockHeight?.(Math.round(x + d), Math.round(y)) > TREE_LINE * 0.7)) && !taken(x, y, r) && !crowded(x, y, r);
-    const young = growForest(objects, free).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
+    const young = growForest(objects, free).filter((t) => !(rockHeight && besideSite(t.x, t.y))).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
     if (water) { drain(young); drain(streu); }
     objects.push(...young, ...streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
@@ -698,7 +698,7 @@ function clearSlopes(objects, gone) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
     const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o)) || (/^hill/.test(o.sprite) && (sight.hills || amidRock(o)))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
     const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06) || (/^mordor_(pit|crack)/.test(o.sprite) && !diggable(o));
-    if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
+    if (off || (/tree|pine|oak|^(hill|ruin)/.test(o.sprite) && !o.draw && besideSite(o.x, o.y))) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }
   objects.length = n;
 }
