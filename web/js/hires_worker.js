@@ -23,6 +23,7 @@ import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
 import { SITES, leadToGate } from "./solid_sites.js";
+import { FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
 import { clearedBy, detailBox, detailHits, detailObjects, inDays, loadGround, scatterObjects, STAGE_ZOOM } from "./hires_details.js";
@@ -118,6 +119,8 @@ let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
 let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten-Pixeln
 const scratch = new Uint32Array(4096);
 const grid = new Map();
+let figures = [];       // Entdeckungen, die in der Ferne für ihre Gegend stehen
+let farMarks = [];      // Wahrzeichen der Übersicht: x, y des Fußes, Vergrößerung bei 1x, freier Umkreis
 let looks = [];         // Vertreter für die Übersichts-Bilder
 let overviewUrl = () => null; // (Achtel) => Symbol-Daten, die auf diese Bilder zeigen
 const cellKey = (cx, cy) => cx * 4096 + cy;
@@ -220,6 +223,21 @@ async function init(origin, peaks, names) {
   }
   // Orte mit echtem Körper zeichnet solid_layer.js
   const bodyOf = (q) => (rockHeight ? SITES[q.props.name_en] : undefined);
+  const wide = placeFrames(places);
+  for (const q of places) {
+    const [x0, top, x1, low] = bodyOf(q)?.frame ?? wide[q.props.name_de], grow = growOf(q.props.name_en, x1 - x0, low - top);
+    if (grow <= 1) continue;
+    const body = bodyOf(q), at = body ? body.at : [q.x, q.y + placeAxis(q.props, q.x, q.y)];
+    farMarks.push({ name: q.props.name_de, x: at[0], y: at[1], grow, r: body ? body.ring : clearOf(x1 - x0) });
+    if (!body) q.far = { y: at[1], grow, mark: farMarks.length };
+  }
+  if (rockHeight) farMarks.push({ name: "Barad-dûr", x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY, grow: growOf("Barad-dûr", 28, 31), r: 12 });
+  const like = DETAILS.find((d) => d.id === HERD.like);
+  figures = [...details.filter((d) => FIGURES[d.id]), ...(like ? [{ ...like, ...HERD, ground: undefined }] : [])].map((d) => {
+    const k = d.scale ?? 1, w = 2 * d.half * k, h = (d.up + (d.down ?? 0)) * k, grow = figureGrow(FIGURES[d.id], w, h), ground = d.ground ?? d.y;
+    farMarks.push({ x: d.x, y: ground, grow, r: clearOf(w), wide: w, high: h });
+    return { d, far: { y: d.y, ground, grow, mark: farMarks.length } };
+  });
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => bodyOf(q) || objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   const summits = peaks.map(([x, y]) => summitUnder(x, y));
   peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
@@ -248,7 +266,7 @@ async function init(origin, peaks, names) {
   const extents = { ...placeExtents(places), ...heroes };
   const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
-  postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits });
+  postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits, far: farMarks });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
@@ -266,7 +284,14 @@ async function init(origin, peaks, names) {
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   if (rockHeight) liftObjects(objects, gone, details);
-  objects.push(...detailObjects(details), ...roadObjects(ways, ground), ...shipObjects());
+  const found = detailObjects(details), herd = figures.find((g) => g.d.id === HERD.id);
+  if (herd) found.push(...detailObjects([herd.d]));
+  for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
+    const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
+    Object.assign(o, { far, f, late: 0 });
+    files[0].features.push(f);
+  }
+  objects.push(...found, ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet);
@@ -297,7 +322,8 @@ async function init(origin, peaks, names) {
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(o);
   }
-  const overview = files[0].features.filter((f) => !gone.has(f));
+  const bodies = new Set(places.filter(bodyOf).map((q) => q.f)); // stehen als Körper im Gelände, auch in der Ferne
+  const overview = files[0].features.filter((f) => !gone.has(f) && !bodies.has(f));
   const inOverview = new Set(overview);
   looks = chooseLooks(objects.filter((o) => o.f && inOverview.has(o.f)), lookGroup);
   shareLooks(objects);
@@ -305,12 +331,15 @@ async function init(origin, peaks, names) {
   const urls = [];
   overviewUrl = (eighth) => (urls[eighth] ??= toBlobUrl(overview.map((f) => {
     const o = drawn.get(f), dir = dirOf(eighth * 45);
-    if (!o) return f;
+    const [fx, fy] = o ? [o.x, o.ground ?? o.y] : lngLatToData(...f.geometry.coordinates), until = o?.far ? 0 : hiddenUntil(farMarks, fx, fy);
+    if (!o) return until ? { ...f, properties: { ...f.properties, until } } : f;
     const properties = { ...f.properties, sprite: lookName(o.look, eighth), scale: o.scale / o.look.scale, sort_key: o.sort };
-    if (!eighth) return { ...f, geometry: o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties };
+    if (until) properties.until = until;
+    if (o.far) properties.grow = o.far.grow;
+    if (!eighth) return { ...f, geometry: o.far ? { type: "Point", coordinates: dataToLngLat(o.x, o.far.y) } : o.moved ? { type: "Point", coordinates: dataToLngLat(o.x, o.y) } : f.geometry, properties };
     const foot = o.ground ?? o.y, [dx, dy] = back(dir, 0, o.y - foot); // steht am Fuß und ragt zum oberen Bildrand
     properties.sort_key = Math.round((o.rank === undefined ? o.sort - foot : 80000) + turnTo(dir, o.x, foot)[1]);
-    return { ...f, geometry: { type: "Point", coordinates: dataToLngLat(o.x + dx, foot + dy) }, properties };
+    return { ...f, geometry: { type: "Point", coordinates: o.far && !o.far.ground ? dataToLngLat(o.x, o.far.y) : dataToLngLat(o.x + dx, foot + dy) }, properties };
   })));
   postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
   if (water) {
@@ -926,6 +955,11 @@ async function stamps(style, eighth = 0) {
 function faceOn(p, o, dir) {
   const q = p.place;
   if (!q) return p;
+  if (o.far) { // alles dreht sich um den Fuß, er ist die Bildmitte
+    const [u, v] = q.flat ? [0, 0] : turnTo(dir, q.at[0] - o.x, q.at[1] - o.far.y);
+    const put = q.flat ? ([x, y]) => { const [a, b] = turnTo(dir, x - o.x, y - o.far.y); return [o.x + a, o.far.y + b]; } : ([x, y]) => [x - q.at[0] + o.x + u, y - q.at[1] + o.far.y + v];
+    return { ...p, ring: p.ring.map(put), f: p.f?.foot && !q.flat ? { ...p.f, foot: { ...p.f.foot, y: put([0, p.f.foot.y])[1] } } : p.f };
+  }
   if (q.flat) return { ...p, ring: p.ring.map(([x, y]) => { const [u, v] = turnTo(dir, x - o.x, y - o.y); return [o.x + u, o.y + v]; }) };
   // Der Platz auf der Karte dreht sich mit ihr, die Zeichnung steht aufrecht darauf
   const [ax, ay] = [q.at[0] - (q.origin ?? q.at)[0], q.at[1] - (q.origin ?? q.at)[1]], [u, v] = turnTo(dir, ax, ay), [mx, my] = [ax - u, ay - v];
@@ -961,7 +995,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
       for (const o of grid.get(cellKey(cx, cy)) || []) {
         if (o.tower && !tower) continue; // nach Saurons Fall
         const stage = o.d?.stage ?? o.stage;
-        if (stage && (STAGE_ZOOM[stage - 1] > k * 1.9 || (o.d && !inDays(o.d, day)))) continue; // kommt erst näher dran oder an anderen Tagen
+        if (stage && !o.far && (STAGE_ZOOM[stage - 1] > k * 1.9 || (o.d && !inDays(o.d, day)))) continue; // kommt erst näher dran oder an anderen Tagen
         if (o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1 && (o.tier < 4 || zoom > 6.6)) list.push(o);
       }
     }
@@ -973,8 +1007,8 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   const parts = []; // [Reihenfolge, Fläche, Verschiebung x, y, Maßstab, Stufe, Farbzeile]
   let nV = 0, nI = 0;
   const turned = facing[1] !== 0 || facing[0] < 0, mid = [(x0 + x1) / 2, (y0 + y1) / 2], step = (Math.max(x1 - x0, y1 - y0) + GROUND_PAD * 2) / 65535, clamp16 = (v) => Math.max(0, Math.min(65535, Math.round((v + GROUND_PAD) / step)));
-  const place = (sk, whole, ox, oy, k, late, row, plant, ground) => {
-    if (whole.size * k < (whole.f?.min ?? 0.8) * px) return;
+  const place = (sk, whole, ox, oy, k, late, row, plant, ground, far) => {
+    if (whole.size * k * growAt(far?.grow, zoom) < (whole.f?.min ?? 0.8) * px) return;
     const p = plant ? coarser(whole, (whole.size * k) / px) : whole;
     finishPart(p);
     const m = p.ring.length;
@@ -987,7 +1021,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
       rise = Math.max(-5, Math.min(5, (ground[5] * (own[0] - ground[0]) + ground[6] * (own[1] - ground[1])) * step / 40));
       own[2] = Math.max(0, Math.min(255, Math.round(own[2] + rise * 8)));
     }
-    parts.push([sk, p, ox, oy - rise, k, late, row, own]);
+    parts.push([sk, p, ox, oy - rise, k, late, row, own, far?.mark ?? 0]);
   };
   const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
   const collect = () => { for (const o of list) {
@@ -998,7 +1032,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const ground = foot ? [clamp16(foot[0] - x0), clamp16(foot[1] - y0), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2, 0, ...((o.ground ?? o.d?.ground) === undefined ? [0, 0] : (o.slope ??= slopeAt(foot[0], foot[1])))] : [0, 0, 0, 0];
     // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
     const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground));
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground, o.far));
   } };
   collect();
   for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen
@@ -1011,7 +1045,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
   const f32 = new Float32Array(buf), u8 = new Uint8Array(buf), u16 = new Uint16Array(buf), i16 = new Int16Array(buf), i8 = new Int8Array(buf);
   const index = new Uint32Array(nI);
   let v = 0, n = 0;
-  for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row, ground] of parts) {
+  for (const [, { ring, rim, f, tone, tris }, ox, oy, k, late, row, ground, mark] of parts) {
     const first = v, m = ring.length, a = Math.round((f?.a ?? 1) * 255), foot = f?.foot;
     const vertex = (q, alpha) => {
       const x = q[0], y = q[1], b = v * VERTEX_BYTES;
@@ -1020,7 +1054,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
       u8[b + 11] = foot ? Math.max(0, Math.min(254, ((foot.y - y) / foot.len) * FOOT_STEPS)) : 255;
       u8[b + 12] = row;
       u8[b + 13] = ground[2]; u16[v * 14 + 7] = ground[1]; u16[v * 14 + 8] = ground[0]; u8[b + 18] = ground[3];
-      u8[b + 19] = ground[4] ?? 0; i16[v * 14 + 10] = fixed(q[2], k); i16[v * 14 + 11] = fixed(q[3], k); i8[b + 24] = ground[5] ?? 0; i8[b + 25] = ground[6] ?? 0;
+      u8[b + 19] = ground[4] ?? 0; i16[v * 14 + 10] = fixed(q[2], k); i16[v * 14 + 11] = fixed(q[3], k); i8[b + 24] = ground[5] ?? 0; i8[b + 25] = ground[6] ?? 0; u8[b + 26] = mark;
       v++;
     };
     for (const q of rim ? rim.core : ring) vertex(q, a);

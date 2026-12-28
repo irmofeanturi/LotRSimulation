@@ -18,6 +18,7 @@
  * Verbindliche Verträge: web/contracts.md
  */
 
+import { growExpr } from "./far_marks.js";
 import { LED_MARCHES } from "./armies.js";
 import { dataToLngLat, karteZoomToMapZoom } from "./proj.js";
 import { addTable } from "./map_table.js";
@@ -483,9 +484,10 @@ export function buildBeaconsGeoJSON(world) {
 const MORIA_INSIDE = ["!", ["in", ["get", "title_key"], ["literal", ["c_dimrill_dale", "c_caradhras_pass", "c_west_hall", "c_east_hall"]]]];
 
 /** Unter Stufe 5 die grobe Fassung der gebackenen Bilder (hires_stamps.js), sonst flimmern feine Striche. */
+const FAR_IMAGE = ["image", ["concat", ["get", "sprite"], "~l"]];
 const OVERVIEW_IMAGE = ["step", ["zoom"],
-  ["coalesce", ["image", ["concat", ["get", "sprite"], "~s"]], ["image", ["get", "sprite"]]],
-  5, ["image", ["get", "sprite"]]];
+  ["case", ["has", "grow"], FAR_IMAGE, ["coalesce", ["image", ["concat", ["get", "sprite"], "~s"]], ["image", ["get", "sprite"]]]],
+  5, ["case", ["has", "grow"], FAR_IMAGE, ["image", ["get", "sprite"]]]];
 
 /** Ab dieser Kartenstufe öffnet sich der Berg über Moria. */
 export const MORIA_MIN_K = 8;
@@ -591,16 +593,13 @@ const TERRAIN_CATS = [
 const EMPTY_GEOJSON = Object.freeze({ type: "FeatureCollection", features: [] });
 
 // Echte weltgekoppelte Exponential-Skalierung (Basis 2) — Berge & Wälder schrumpfen im Nahzoom NIE!
+// Wahrzeichen stehen in der Ferne größer da (far_marks.js), und was unter ihnen läge, bleibt so lange weg.
 const TRUE_WORLD_ICON_SIZE = [
   "interpolate",
   ["exponential", 2],
   ["zoom"],
-  2.00, ["*", ["coalesce", ["get", "scale"], 1], 0.0556],
-  3.46, ["*", ["coalesce", ["get", "scale"], 1], 0.153],
-  5.20, ["*", ["coalesce", ["get", "scale"], 1], 0.511],
-  7.52, ["*", ["coalesce", ["get", "scale"], 1], 2.555],
-  9.00, ["*", ["coalesce", ["get", "scale"], 1], 7.111],
-  10.50, ["*", ["coalesce", ["get", "scale"], 1], 20.11],
+  ...[2, 3.46, 4.4, 4.7, 4.95, 5.3, 5.65, 6.1, 6.56, 7.25, 9, 10.5].flatMap((z) => [z, ["*", ["coalesce", ["get", "scale"], 1], 0.511 * 2 ** (z - 5.2),
+    ["case", ["has", "grow"], growExpr(z), [">", ["coalesce", ["get", "until"], 0], z], 0, 1]]]),
 ];
 
 // Ab hier zeichnet hires_art.js Berge, Wälder und Hügel als Vektoren. hires_layer.js blendet die Zeichnung als

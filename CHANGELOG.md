@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.25.0 (2026-12-28) Wahrzeichen in der Ferne, wahrer Maßstab in der Nähe
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Eine kombinierte Ansicht: Bei 1x bis 2x stehen gezeichnete Elemente für ihre Region, beim Hineinzoomen passt sich das Verhältnis an, die Details werden klarer, und die 3D-Modelle passen zu Orten und Bergen.
+- **Warum:** Bei 1x war Minas Tirith ein Punkt mit Namen, und Rohan war fast leer.
+- **Änderung:**
+  - 20 Orte stehen in der Übersicht bis zu fünfmal so groß da, wie sie sind. Beim Hineinzoomen schrumpfen sie im Verhältnis zur Karte, ab etwa 5x gilt der wahre Maßstab. Auf dem Bildschirm werden sie dabei nie kleiner. Die Liste und der Faktor stehen in `far_marks.js`.
+  - Minas Tirith und Barad-dûr sind schon bei 1x dieselben Körper wie in der Nähe, samt Schatten.
+  - Die übrigen Orte haben für die Ferne ein eigenes Bild mit Tuschekontur und mehr Kontrast (`hires_stamps.js`). Es geht zwischen Zoomstufe 6,1 und 6,55 in die Zeichnung über.
+  - Für Rohan steht eine Pferdeherde, für Harad der Olifant. Die Herde ist neu auf der Karte, gezeichnet wie die Wildpferde der Ostebene.
+  - Bäume und Häuser, die unter einem Wahrzeichen lägen, bleiben so lange weg.
+  - Namen weichen den Wahrzeichen aus. Einige Orte tragen ihren Namen schon bei 1x, zum Beispiel Dol Guldur und Dol Amroth. Das Auge sitzt in jeder Zoomstufe auf dem Turm.
+- **Entfernt oder reduziert:** Adler und Kaltdrache als Fernzeichen, sie wirkten nicht. Als Entdeckungen bleiben sie. Bei 1x haben nicht alle Namen Platz, je nach Ausschnitt fehlt etwa Schicksalsberg oder Minas Morgul.
+- **Geprüft:** Übersicht, 2x bis 5x, gedreht um 90° und 200°, Papier, Farbe, Nacht, Belagerung und nach Saurons Fall angesehen. Tempo gegen v3.24.0, je zwei Läufe: Zoomfahrt 20 bis 21 ms statt 21 bis 22 ms je Bild, Drehen 26 bis 27 ms statt 27 bis 28 ms, also kein Unterschied. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` und alle 16 Schaukästen laufen durch. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, Karte ohne Geländedaten.
+- **Offen:** Zwischen 2x und 5x ist die anklickbare Fläche eines Orts noch so groß wie in der Nähe, also kleiner als die Zeichnung. Reisende und Heere stehen bei 1x über den Wahrzeichen und verdecken sie, etwa Minas Tirith während der Belagerung.
+
 ## v3.24.0 (2026-12-28) Details stehen fest am Hang
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

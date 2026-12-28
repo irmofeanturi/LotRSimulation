@@ -19,6 +19,7 @@ import { initGroundLayer } from "./ground_layer.js";
 import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
+import { growAt } from "./far_marks.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
@@ -32,6 +33,7 @@ const MORE_ZOOM = [6.5, 7.1]; // Einzelbäume, Hügel und Felder zwischen den Ob
 const LATE_ZOOM = [7.1, 7.7]; // Steine, Büsche und Gras kommen zuletzt dazu
 const CAST = { papier: 0.3, farbe: 0.42, nacht: 0.5 }; // Kraft der Schlagschatten
 const TURN_FADE = 260;     // Millisekunden, in denen Bauten nach einer Drehung auf ihre neue Seite überblenden
+const MARKS = 32, NEAR = 8; // so viele Wahrzeichen (far_marks.js) kennt der Shader, so viele räumen um sich frei
 const UPLOAD_BYTES = 2.5e6; // je Bild, solange der alte Ausschnitt noch alles Sichtbare zeigt
 
 const VS = `#version 300 es
@@ -45,6 +47,10 @@ layout(location=5) in float a_art;   // 4 und 5 wie 1 und 2, aber eine Wand, die
 layout(location=6) in float a_squash; // 0 dreht sich als Ganzes zum Betrachter, sonst Stauchung der Tiefe in Zweihundertsteln
 layout(location=7) in vec2 a_plan;    // Platz im Grundriss neben dem Fuß, nach Osten und Süden
 layout(location=8) in vec2 a_slope;   // Neigung des Hangs nach Osten und Süden, in Vierzigsteln
+layout(location=9) in float a_mark;   // Nummer des Wahrzeichens, 0: keines
+uniform vec4 u_marks[${MARKS}]; // Fuß auf der Karte, Vergrößerung, freier Umkreis
+uniform vec4 u_near[${NEAR}];   // dieselben, nur die vergrößerten im Bild
+uniform int u_nearN;
 uniform vec2 u_baked;                 // Blickrichtung, für die gezeichnet wurde
 uniform float u_step;
 uniform float u_cast; // 1: Schlagschatten statt der Zeichnung
@@ -93,10 +99,19 @@ void main() {
       at.y -= clamp(rise.x, -0.4, 0.4) * clamp(d.x, -7.0, 7.0) * smoothstep(1.8, 0.1, v_high) + rise.y * clamp(-v_high, 0.0, 5.0);
     } else { v_high = 0.4; at.y -= rise.x * clamp(d.x, -9.0, 9.0) + rise.y * clamp(d.y, -7.0, 7.0); }
   }
+  vec4 mark = a_mark > 0.5 ? u_marks[int(a_mark) - 1] : vec4(0.0, 0.0, 1.0, 0.0);
+  if (a_mark < 0.5 && a_kind > 0.5) for (int i = 0; i < u_nearN; i++) v_col *= smoothstep(0.94, 1.06, distance(foot + u_origin, u_near[i].xy) / (u_near[i].w * u_near[i].z)); // läge unter einem Wahrzeichen
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
     float low = a_pos.y - up.y - then.y;
     if (stands && mat > 99.0) { at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2)); if (a_kind > 1.5) at.y -= dot(rise, clamp(at - base, -9.0, 9.0)); }
     else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
+  }
+  if (mark.z > 1.0) { // in der Ferne größer, um den Fuß herum
+    vec2 b = sheet(mark.xy - u_origin) - vec2(0.0, lift);
+    float g = sheet(mark.xy).y;
+    at = b + (at - b) * mark.z;
+    if (v_ground > -9e4) v_ground = g + (v_ground - g) * mark.z;
+    v_lie = g + (v_lie - g) * mark.z;
   }
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
 }`;
@@ -350,6 +365,8 @@ function meshBuffers(gl) {
   gl.vertexAttribPointer(7, 2, gl.SHORT, false, 28, 20);
   gl.enableVertexAttribArray(8);
   gl.vertexAttribPointer(8, 2, gl.BYTE, false, 28, 24);
+  gl.enableVertexAttribArray(9);
+  gl.vertexAttribPointer(9, 1, gl.UNSIGNED_BYTE, false, 28, 26);
   gl.bindVertexArray(null);
   return {
     vao,
@@ -518,7 +535,7 @@ export function initHiresLayer(map) {
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
       this.shade = shadeImage(gl);
-      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain", "u_step", "u_cast", "u_shade", "u_baked"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_view", "u_dir", "u_pal", "u_alpha", "u_origin", "u_noise", "u_px", "u_mat", "u_geo", "u_image", "u_span", "u_terrain", "u_step", "u_cast", "u_shade", "u_baked", "u_marks", "u_near", "u_nearN"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.front = meshBuffers(gl); // wird gezeichnet
       this.back = meshBuffers(gl);  // nimmt den nächsten Ausschnitt auf
       this.noise = noiseTexture(gl);
@@ -582,6 +599,11 @@ export function initHiresLayer(map) {
       gl.uniform2f(this.u.u_dir, ...dirOf(map.getBearing()));
       gl.uniform2f(this.u.u_baked, ...shown.facing.split(",").map(Number));
       gl.uniform2f(this.u.u_origin, shown.box[0], shown.box[1]);
+      const marks = (stats.far ?? []).slice(0, MARKS).map((m) => [m.x, m.y, growAt(m.grow, zoom), m.r]), [bx0, by0, bx1, by1] = shown.box;
+      const near = marks.filter(([x, y, g, r]) => g > 1.01 && x > bx0 - r * g && x < bx1 + r * g && y > by0 - r * g && y < by1 + r * g).slice(0, NEAR);
+      if (marks.length) gl.uniform4fv(this.u.u_marks, marks.flat());
+      if (near.length) gl.uniform4fv(this.u.u_near, near.flat());
+      gl.uniform1i(this.u.u_nearN, near.length);
       this.palette ??= paletteTexture(gl, appState.style);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.palette);
@@ -673,6 +695,7 @@ export function initHiresLayer(map) {
       stats.placeExtents = data.extents;
       stats.placeFrames = data.frames;
       stats.pivots = data.pivots;
+      stats.far = data.far;
       stats.summits = data.summits; // darum drehen sich die Leuchtfeuer
       stoodAt = NaN;
       standHeroes();

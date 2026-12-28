@@ -16,6 +16,8 @@ const PER_VILLAGE = 1;    // Dörfer fallen einzeln auf, jedes bekommt sein eige
 const SIZE_STEPS = 3;     // Vertreter je Größe, damit Striche beim Vergrößern nicht dick werden
 /** Bildpunkte je Karteneinheit: fein für Stufe 5 und 6, grob darunter (dort würde Feines flimmern). */
 export const RATIOS = Object.freeze({ "": 2, "~s": 0.9 });
+/** Wahrzeichen (far_marks.js) stehen vergrößert da und brauchen mehr Bildpunkte. Ihre Bildmitte ist der Fuß. */
+const FAR_RATIOS = Object.freeze({ "~l": 4.4 });
 /** So viel feiner wird gemalt und dann verkleinert, sonst fransen aneinanderstoßende Flächen aus. Kleine Bilder brauchen mehr. */
 const fineness = (ratio) => (ratio >= 2 ? 2 : 3);
 const PEN = 0.8;          // mittlere Deckkraft der Feder, wie im Shader von hires_layer.js
@@ -147,6 +149,30 @@ function shrink(src, w, h, fine) {
   return out;
 }
 
+const LOOSE = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE, TONE.GRASS, TONE.HATCH]);
+const FINEST = 0.6;  // kleinere Teile verschwimmen in der Ferne, in Daten-Pixeln
+const RIM = 1.7;     // Breite der Kontur in Bildpunkten
+/** Aus der Ferne zählt der Umriss: Was klein oder lose ist, entfällt, der Rest bekommt mehr Kontrast und eine Tuschekontur. */
+const farParts = (parts) => parts.filter((p) => !LOOSE.has(p.tone) && !p.f?.soft && p.size >= FINEST);
+function embolden(image, ink) {
+  const { width: w, height: h, data } = image, solid = new Float32Array(w * h), [r, g, b] = ink.match(/[\d.]+/g).map(Number), reach = Math.ceil(RIM);
+  for (let i = 0; i < w * h; i++) solid[i] = data[i * 4 + 3] / 255;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    let near = 0;
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      const u = x + dx, v = y + dy;
+      if (u < 0 || v < 0 || u >= w || v >= h) continue;
+      near = Math.max(near, solid[v * w + u] * Math.max(0, Math.min(1, RIM + 0.5 - Math.hypot(dx, dy))));
+    }
+    if (!near) continue;
+    const o = i * 4, a = solid[i], under = near * (1 - a) * 0.8, sum = a + under, rgb = [r, g, b];
+    const lum = data[o] * 0.3 + data[o + 1] * 0.59 + data[o + 2] * 0.11, clear = (lum - 140) * 1.22 + 140; // heller und dunkler, aber nicht bunter
+    for (let c = 0; c < 3; c++) data[o + c] = (Math.max(0, Math.min(255, clear + (data[o + c] - lum) * 0.8)) * a + rgb[c] * under) / sum;
+    data[o + 3] = sum * 255;
+  }
+  return image;
+}
+
 /**
  * Malt alle Vertreter. collect(o) liefert die Flächen eines Objekts, palette(o) seine Farbtafel.
  * name(o) ist der Name des Bildes. pause() wird zwischendurch aufgerufen, damit eine Anfrage für die Nahansicht nicht warten muss.
@@ -157,8 +183,9 @@ export async function paintLooks(looks, collect, palette, pause, name) {
   for (const o of looks) {
     if (performance.now() - since > SLICE) { await pause(); since = performance.now(); }
     const parts = collect(o);
-    for (const [suffix, ratio] of Object.entries(RATIOS)) {
-      images.push({ id: name(o) + suffix, pixelRatio: ratio, ...paint(parts, o.x, o.y, ratio, palette(o)) });
+    for (const [suffix, ratio] of Object.entries(o.far ? FAR_RATIOS : RATIOS)) {
+      const image = o.far ? embolden(paint(farParts(parts), o.x, o.far.y, ratio, palette(o)), palette(o)[TONE.INK]) : paint(parts, o.x, o.y, ratio, palette(o));
+      images.push({ id: name(o) + suffix, pixelRatio: ratio, ...image });
     }
   }
   return images;

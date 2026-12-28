@@ -22,6 +22,7 @@ import { DOOM_AXIS, DOOM_POOL, doomAt, doomMarks, doomSees } from "./hires_doom.
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
 import { dirOf, standing, turn } from "./view_dir.js";
+import { growAt } from "./far_marks.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
 const OVERVIEW_1X_CITIES = new Set([
@@ -1609,6 +1610,9 @@ function drawBeacons(kZoom, style, now) {
   }
 }
 
+/** So viel größer steht dieser Ort bei der jetzigen Zoomstufe da (far_marks.js). */
+const grownNow = (nameDe) => growAt(appState.hiresStats?.far?.find((m) => m.name === nameDe)?.grow, mapRef.getZoom());
+
 function drawEyeOfSauron(kZoom, now) {
   if (!eyeActiveState) return;
   const eCols = prepared.eyeCfg.colors || {};
@@ -1616,7 +1620,7 @@ function drawEyeOfSauron(kZoom, now) {
   const cCore = eCols.glow_core || [255, 118, 36];
   const cAsh = eCols.ash || [74, 62, 58];
 
-  const [bdX, bdY] = projectData(...standing(dirOf(mapRef.getBearing()), [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], ...prepared.baradCrown));
+  const [bdX, bdY] = projectData(...standing(dirOf(mapRef.getBearing()), [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], prepared.baradCrown[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY + (prepared.baradCrown[1] - BARAD_DUR_POS[1] - BARAD_DUR_FOOT_DY) * grownNow("Barad-dûr")));
   const scaleZ = clamp(0.75 + kZoom * 0.28, 0.75, 1.75);
 
   if (eyeActiveState.kind === "extinction") {
@@ -2004,8 +2008,10 @@ function drawLabelText({
   align = "center",
   alpha = 1,
   haloWidth = 3.0,
-  placed,
+  placed: taken,
+  avoid = [], // Kästen, die nur für diesen Namen gesperrt sind
   allowEdgeClip = false,
+  dry = false, // nur fragen, ob Platz ist
 }) {
   if (!text || alpha <= 0.02) return false;
   ctx.font = fontStr;
@@ -2065,7 +2071,8 @@ function drawLabelText({
       }
       hitBoxes.push([minX - 2, minY - 1, maxX + 2, maxY + 1]);
     }
-    if (!canPlaceBoxes(hitBoxes, placed)) return false;
+    if (!canPlaceBoxes(hitBoxes, avoid.length ? taken.concat(avoid) : taken)) return false;
+    if (dry) return true;
 
     ctx.textAlign = "center";
     for (const gl of glyphs) {
@@ -2075,13 +2082,14 @@ function drawLabelText({
       renderHaloFill(gl.ch, 0, 0, fg, halo, haloWidth, alpha);
       ctx.restore();
     }
-    for (const b of hitBoxes) placed.push(b);
+    for (const b of hitBoxes) taken.push(b);
     return true;
   }
 
   // Gerader oder gedrehter Text (mit Tracking-Unterstützung)
   const hitBoxes = buildRotatedHitBoxes(anchorCx, sy, totalW, textH, angleRad, 3, 2);
-  if (!canPlaceBoxes(hitBoxes, placed)) return false;
+  if (!canPlaceBoxes(hitBoxes, avoid.length ? taken.concat(avoid) : taken)) return false;
+    if (dry) return true;
 
   ctx.save();
   ctx.translate(anchorCx, sy);
@@ -2100,7 +2108,7 @@ function drawLabelText({
   }
   ctx.restore();
 
-  for (const b of hitBoxes) placed.push(b);
+  for (const b of hitBoxes) taken.push(b);
   return true;
 }
 
@@ -2177,14 +2185,25 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     stormBox = [0, 1, 2, 3].map((i) => bs[i] + (bp[i] - bs[i]) * stormReach);
   }
 
+  // Wahrzeichen, die in der Ferne größer dastehen: Fremde Namen weichen ihnen aus
+  const zoomNow = mapRef.getZoom(), marks = [];
+  if (appState.layers?.symbols !== false) for (const m of appState.hiresStats?.far ?? []) {
+    const g = growAt(m.grow, zoomNow), art = m.wide ? [-m.wide / 2, -m.high, m.wide / 2, 0] : appState.hiresStats.placeFrames?.[m.name];
+    if (g < 1.05 || !art || (m.name === "Barad-dûr" && day >= FALL_VANISH_DAY)) continue;
+    const [x, y] = projectLngLat(dataToLngLat(m.x, m.y)), px = cssPxPerDataUnit(zoomNow) * g, half = (art[2] - art[0]) * px * 0.42, tall = (art[3] - art[1]) * px * 0.85;
+    const below = m.wide ? 0 : Math.max(0, art[3] - (appState.hiresStats.pivots?.[m.name]?.[1] ?? 0)) * px; // Vorplatz bis zum eigenen Namen
+    if (x > -99 && x < viewW + 99 && y > -99 && y < viewH + 99) marks.push({ name: m.name, box: [x - half, y - tall, x + half, y + below] });
+  }
+  const others = (name) => marks.filter((m) => m.name !== name).map((m) => m.box);
+
   function renderCity(c, forceMinZoom) {
     if (c.vanishAfterFall && day >= FALL_VANISH_DAY) return;
     if (kZoom < forceMinZoom) return;
     let [sx, sy] = projectLngLat(c.lngLat);
-    const pivot = mapRef.getBearing() && appState.hiresStats?.pivots?.[c.nameDe];
+    const grown = grownNow(c.nameDe), pivot = (mapRef.getBearing() || grown > 1) && appState.hiresStats?.pivots?.[c.nameDe];
     if (pivot) { // die Zeichnung steht aufrecht auf ihrem Fuß, der Name bleibt an ihr
       const unit = cssPxPerDataUnit(mapRef.getZoom()), [px, py] = projectLngLat(dataToLngLat(c.x + pivot[0], c.y + pivot[1]));
-      sx = px - pivot[0] * unit; sy = py - pivot[1] * unit;
+      sx = px - pivot[0] * unit * grown; sy = py - pivot[1] * unit * grown;
     }
     if (sx < -120 || sx > viewW + 120 || sy < -60 || sy > viewH + 60) return;
 
@@ -2230,7 +2249,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     // Dort steht eine große Zeichnung (hires_places.js): Name an der Seite, die hires_labels.js gewählt hat
     const art = appState.hiresStats?.placeFrames?.[c.nameDe]; // links, oben, rechts, unten, Mitte in Daten-Pixeln
     if (art) {
-      const px = cssPxPerDataUnit(mapRef.getZoom());
+      const px = cssPxPerDataUnit(mapRef.getZoom()) * grown;
       const side = appState.hiresStats.labelSpots?.cities[c.nameDe] ?? (c.labelPos === "top" ? "top" : "bottom");
       if (side === "left" || side === "right") {
         align = side === "left" ? "right" : "left";
@@ -2252,7 +2271,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       dy = gy - sy + (up ? -1 : 1) * (spot.r + sz * 0.8);
     }
 
-    drawLabelText({
+    const label = {
       text: txt,
       sx: sx + dx,
       sy: sy + dy,
@@ -2264,7 +2283,14 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       alpha: fade,
       haloWidth: style === "nacht" ? 3.2 : 2.8,
       placed,
-    });
+      avoid: others(c.nameDe),
+    };
+    if (drawLabelText(label) || !marks.length || !art) return;
+    // Kein Platz: eine andere Seite der Zeichnung
+    const px = cssPxPerDataUnit(zoomNow) * grown, side = (art[1] * 0.35 + art[3] * 0.65) * px;
+    for (const [ax, ay, al] of [[art[4] * px, art[3] * px + sz * 0.8, "center"], [art[2] * px + 3, side, "left"], [art[0] * px - 3, side, "right"], [art[4] * px, art[1] * px - sz * 0.75, "center"]]) {
+      if (drawLabelText({ ...label, sx: sx + ax, sy: sy + ay, align: al })) return;
+    }
   }
 
   /** Flussnamen folgen dem Lauf: im breiten Strom auf dem Wasser, sonst am Ufer entlang. */
@@ -2400,7 +2426,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       renderRiverLabel(lb, river, txt, sz, fontStr, fg, halo, alpha);
       return;
     }
-    drawLabelText({
+    const label = {
       text: txt,
       sx,
       sy,
@@ -2416,7 +2442,10 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       haloWidth: isTier1 ? 3.8 : 2.9,
       placed,
       allowEdgeClip: isTier1,
-    });
+    };
+    const avoid = marks.map((m) => m.box); // rückt ein Stück, wenn ein Wahrzeichen darunter steht
+    if (avoid.length && drawLabelText({ ...label, dry: true })) for (const [ax, ay] of [[0, 0], [0, 24], [0, -24], [34, 0], [-34, 0], [0, 46], [0, -46], [60, 20], [-60, 20], [60, -20], [-60, -20]]) if (drawLabelText({ ...label, avoid, sx: sx + ax, sy: sy + ay })) return;
+    drawLabelText(label);
   }
 
   // --- Strikte Prioritätsreihenfolge (Null-Überlappungs-Kollisionsliste) ---
@@ -2431,10 +2460,9 @@ function drawTypographyLayer(day, kZoom, style, lang) {
   }
 
   // 3. Tier-1 & Tier-2 Städte (ab 1.35x)
-  if (kZoom >= 1.35) {
-    for (const c of prepared.tier12Cities) {
-      renderCity(c, 1.35);
-    }
+  for (const c of prepared.tier12Cities) {
+    const far = marks.some((m) => m.name === c.nameDe); // ein Wahrzeichen heißt von Anfang an so
+    if (far || kZoom >= 1.35) renderCity(c, far ? 0 : 1.35);
   }
 
   // 4. Regionen, Gebirge, Wälder (Stufe 2)

@@ -7,7 +7,8 @@
 
 import { appState } from "./bus.js";
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE } from "./hires_art.js";
-import { BARAD_DUR_FALL_DAY, HIRES_MIN_ZOOM } from "./map_styles.js";
+import { growAt, growOf } from "./far_marks.js";
+import { BARAD_DUR_FALL_DAY } from "./map_styles.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
@@ -19,7 +20,7 @@ const SOLIDS = [
   { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, make: buildTower, reach: 14, high: 31, until: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"] }, row: 0.42, fray: 0.75, dust: [0.55, 0.45, 3.0],
     tint: { papier: [0.66, 0.60, 0.57], farbe: [0.60, 0.57, 0.60], nacht: [0.60, 0.57, 0.60] } }, // schwarzer Stein, dunkler als der Fels ringsum
-  { name: "Minas Tirith", ...SITES["Minas Tirith"], make: buildCity, plainBelow: 7, reach: 9, west: 3, high: 14, from: HIRES_MIN_ZOOM,
+  { name: "Minas Tirith", ...SITES["Minas Tirith"], make: buildCity, plainBelow: 7, reach: 9, west: 3, high: 14,
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["LEAF_L", "LEAF_D"] }, row: 0.24, fray: 0.3, dust: [0.10, 0.22, 0.9] },
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
@@ -29,7 +30,7 @@ const CAST_SIZE = 1024, TALL = 40, MANY = 8; // so viele Körper werfen höchste
 /** GLSL: Liegt der Punkt (x, y, Höhe) im Schatten eines Körpers? 0 bis 1. Jeder Körper hat eine Lage in u_castMap. */
 export const CAST_GLSL = `
 uniform mediump sampler2DArray u_castMap;
-uniform vec4 u_casts[${MANY}]; // linke obere Ecke, Kantenlänge, Lage
+uniform vec4 u_casts[${MANY}]; // linke obere Ecke, Kantenlänge, Lage und dahinter die Vergrößerung in Vierundsechzigsteln
 uniform int u_castN;
 float castAt(vec3 p) {
   float most = 0.0;
@@ -37,8 +38,8 @@ float castAt(vec3 p) {
     vec4 c = u_casts[k];
     vec2 q = (p.xy + p.z * vec2(${LEAN}) - c.xy) / c.z;
     if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
-    float sum = 0.0;
-    for (int i = 0; i < 4; i++) sum += smoothstep(0.25, 0.75, texture(u_castMap, vec3(q + (vec2(i & 1, i >> 1) - 0.5) * 0.004, c.w)).r * ${TALL}.0 - p.z);
+    float sum = 0.0, layer = floor(c.w), grow = fract(c.w) * 64.0;
+    for (int i = 0; i < 4; i++) sum += smoothstep(0.25, 0.75, (texture(u_castMap, vec3(q + (vec2(i & 1, i >> 1) - 0.5) * 0.004, layer)).r * ${TALL}.0 * grow - p.z) / grow);
     most = max(most, sum * 0.25);
   }
   return most;
@@ -54,6 +55,7 @@ layout(location = 1) in vec3 a_n;
 layout(location = 2) in vec4 a_face;
 layout(location = 3) in vec2 a_kind;
 uniform vec4 u_box;
+uniform vec3 u_grow; // Fuß auf der Karte, Vergrößerung in der Ferne
 ${DIR_GLSL}
 ${DEPTH_GLSL}
 out vec3 v_pos;
@@ -64,8 +66,9 @@ void main() {
   vec3 p = a_pos;
   float near = 0.0;
   if (abs(a_kind.x - 4.0) < 0.5) { p += vec3(u_dir * a_face.x * a_face.z, a_face.y * a_face.w); near = 6.0; } // das Auge steht immer quer zum Blick
-  vec2 s = sheet(p.xy), c = (s - vec2(0.0, p.z) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y + near, u_box, ${peak}.0), 1.0);
+  vec3 big = vec3(u_grow.xy + (p.xy - u_grow.xy) * u_grow.z, p.z * u_grow.z);
+  vec2 s = sheet(big.xy), c = (s - vec2(0.0, big.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y + near * u_grow.z, u_box, ${peak}.0), 1.0);
   v_pos = p; v_face = a_face; v_n = a_n; v_kind = a_kind;
 }`;
 const FS = (peak) => `#version 300 es
@@ -77,6 +80,7 @@ flat in vec2 v_kind;
 layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo;
 uniform vec4 u_box;
+uniform vec3 u_grow;
 uniform float u_px;
 uniform float u_night;
 uniform float u_paper;
@@ -109,9 +113,10 @@ void eye(vec2 p) {
   o_col = vec4(col, 1.0);
 }
 void main() {
-  float ground = sheet(v_pos.xy).y;
+  vec3 big = vec3(u_grow.xy + (v_pos.xy - u_grow.xy) * u_grow.z, v_pos.z * u_grow.z);
+  float ground = sheet(big.xy).y;
   float at = clamp((ground - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0;
-  o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(v_pos.z / 32.0, 0.0, 1.0), 0.8); // 0.8: Körper, 1: Gelände
+  o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(big.z / 32.0, 0.0, 1.0), 0.8); // 0.8: Körper, 1: Gelände
   if (abs(v_kind.x - 4.0) < 0.5) { o_geo.b = 0.0; eye(v_face.xy); return; } // ohne Höhe zieht das Blatt keine Tusche um die Flammen
   if (v_kind.x > 1.5 && v_kind.x < 2.5) { // Glut hinter Schlitzen und Toren
     o_col = vec4(mix(u_fire[1], u_fire[0], smoothstep(0.1, 0.9, abs(v_face.x - 0.5) * 1.6 + v_face.y * 0.3)) * mix(0.92, 1.05, u_night), 1.0);
@@ -125,7 +130,7 @@ void main() {
   vec3 tint = v_kind.x < 0.5 ? u_tint : vec3(1.0), light_ = u_tone[pair] * tint, dark_ = u_tone[pair + 1] * tint;
   vec2 lie = vec2(dot(v_pos.xy, normalize(vec2(-n.y, n.x) + 1e-5)), v_pos.z); // Lage auf der Wand: entlang, hoch
   float spot = noise(lie * vec2(0.55, 0.30) + n.xy * 9.0) - 0.5, speck = noise(lie * 3.1 + 17.0) - 0.5;
-  float sun = dot(n, normalize(vec3(-0.80, 0.20, 0.56))) + spot * 0.16, hidden = castAt(v_pos + n * 0.35);
+  float sun = dot(n, normalize(vec3(-0.80, 0.20, 0.56))) + spot * 0.16, hidden = castAt(big + n * 0.35 * u_grow.z);
   sun = min(sun, mix(1.0, 0.12, hidden));
   // Drei Töne wie mit dem Pinsel gelegt
   vec3 col = mix(dark_, light_, 0.42 + 0.58 * smoothstep(0.20, 0.34, sun));
@@ -200,7 +205,7 @@ export class SolidPainter {
   constructor(gl, program, peak) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_dust", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_dust", "u_grow", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -209,7 +214,7 @@ export class SolidPainter {
     this.items = SOLIDS.map((spec, layer) => {
       const full = this.load(gl, spec.make().build(spec.scale, [...spec.at, 0])), plain = spec.plainBelow && this.load(gl, spec.make(true).build(spec.scale, [...spec.at, 0]));
       const r = spec.reach, size = 2 * r + (spec.west ?? 0) + spec.high * LEAN[0] + 2, cast = [spec.at[0] - r - 1 - (spec.west ?? 0), spec.at[1] - r - 1 - (size - 2 * r - 2 - spec.high * LEAN[1]) / 2, size];
-      return { ...spec, full, plain, cast, layer, eye: full.eye };
+      return { ...spec, full, plain, cast, home: cast, layer, eye: full.eye, far: growOf(spec.name, 2 * r, spec.high), grow: 1 };
     });
   }
 
@@ -226,7 +231,11 @@ export class SolidPainter {
   /** Körper, der heute steht und im Bild ist. */
   seen(box, dir, zoom) {
     const day = Number(appState.day ?? 0);
-    return this.items.filter((o) => { const [a, b] = turn(dir, ...o.at), far = o.reach + o.high; return day < (o.until ?? Infinity) && zoom >= (o.from ?? 0) && a > box[0] - far && a < box[2] + far && b > box[1] - far && b < box[3] + far; });
+    for (const o of this.items) {
+      const g = o.grow = growAt(o.far, zoom), [x, y] = o.at, [cx, cy, size] = o.home;
+      o.cast = [x + (cx - x) * g, y + (cy - y) * g, size * g];
+    }
+    return this.items.filter((o) => { const [a, b] = turn(dir, ...o.at), far = (o.reach + o.high) * o.grow; return day < (o.until ?? Infinity) && a > box[0] - far && a < box[2] + far && b > box[1] - far && b < box[3] + far; });
   }
 
   /** Schatten der Körper im Bild, einmal gerechnet. Braucht ein eigenes Ziel, also vor dem Zwischenbild. */
@@ -249,7 +258,7 @@ export class SolidPainter {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map);
     gl.uniform1i(u.u_castMap, 4);
     gl.uniform1i(u.u_castN, many.length);
-    if (many.length) gl.uniform4fv(u.u_casts, many.flatMap((o) => [...o.cast, o.layer]));
+    if (many.length) gl.uniform4fv(u.u_casts, many.flatMap((o) => [...o.cast, o.layer + o.grow / 64]));
   }
 
   shadow(gl, o) {
@@ -265,7 +274,7 @@ export class SolidPainter {
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.MAX); // es zählt der höchste Punkt auf dem Weg des Lichts
     gl.useProgram(this.castProg);
-    gl.uniform3f(this.cu.u_cast, ...o.cast);
+    gl.uniform3f(this.cu.u_cast, ...o.home);
     gl.bindVertexArray(o.full.vao);
     gl.drawArrays(gl.TRIANGLES, 0, o.full.count);
     gl.bindVertexArray(null);
@@ -288,7 +297,7 @@ export class SolidPainter {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.useProgram(this.prog);
-    const shape = o.plain && px < o.plainBelow ? o.plain : o.full;
+    const near = px * o.grow, shape = o.plain && near < o.plainBelow ? o.plain : o.full;
     gl.bindVertexArray(shape.vao);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, noise);
@@ -296,7 +305,8 @@ export class SolidPainter {
     this.bindCasts(gl, this.u, all);
     gl.uniform4f(this.u.u_box, ...box);
     gl.uniform2f(this.u.u_dir, ...dir);
-    gl.uniform1f(this.u.u_px, px);
+    gl.uniform1f(this.u.u_px, near);
+    gl.uniform3f(this.u.u_grow, ...o.at, o.grow);
     gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);
     gl.uniform1f(this.u.u_paper, style === "papier" ? 1 : 0);
     gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
