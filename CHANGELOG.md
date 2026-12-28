@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.18.3 (2026-12-28) Durchsicht: gemeinsame Fehler
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die ganze Karte auf Unstimmigkeiten durchsehen und die Fehler beheben lassen.
+- **Warum:** Einige Fehler lagen in Dateien, die alle Bereiche teilen. Die Bereiche selbst bearbeiten elf Sessions nach `bereiche/A-261228-Durchsicht Runde 3.md`.
+- **Änderung:**
+  - Moore im Schnee nördlich der Grauen Berge sind zugefrorene Tümpel mit dürrem Halm, ohne grünen Fleck ringsum. In der Übersicht haben sie ein eigenes Bild (`hires_marsh.js`, `lookGroup` in `hires_worker.js`).
+  - Wellenlinien und feine Uferlinien stehen nur noch dort, wo wirklich ein Ufer liegt. Die leeren Ringe vor Belfalas sind weg (`wavesWithLand` in `hires_coast.js`).
+  - Der Bach, der im Südosten nach Mordor fließt, ist so trüb wie der Fluss, in den er mündet.
+  - Die Gegend um Thal heißt „Königreich Thal“, damit „Thal“ nicht zweimal nebeneinander steht. „Graue Berge“ steht nördlich der Kette statt auf den Gipfeln, der Hinweis auf die Großen Würmer südlich des Gebirges (`more_names.js`).
+  - Ein grüner Hügel, aus dessen Grundfläche Fels ragt, wird nicht gezeichnet. Betroffen war der Emyn Muil.
+  - `web/js/gebirge/README.md`: Der Abschnitt über die Nische vor Orten ist ersetzt, das Gelände ist seit v3.18.1 starr.
+- **Geprüft:** `rauchtest`, `befunde`, `daten`, `bilder` und `karte_fest` laufen durch. Angesehen: Moore in Farbe, Papier und Nacht (Papier und Nacht vor der letzten Änderung am gemeinsamen Bild), Küste vor Belfalas, Emyn Muil, Hügelgräberhöhen und Rohan in Farbe, Blick nach Süden bei 4×. Nicht geprüft: `leistung.py`, die Schaukästen, der Hinweis auf die Großen Würmer am neuen Platz, Safari und echte Geräte.
+- **Offen:** „Berg Gundabad“ steht noch auf dem Gipfel, „Orocarni“ ist auf dem Fels schwer zu lesen. Im hohen Norden beginnen und enden einzelne Bäche im offenen Schnee.
+
 ## v3.18.2 (2026-12-28) Hügel der Ebene wieder gezeichnet
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

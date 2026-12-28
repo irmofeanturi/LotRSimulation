@@ -6,7 +6,7 @@
  *   moorAt       legt eine Kaimauer oder einen Bootsstrand an die Uferlinie
  *   nearest      sucht den nächsten Platz, der eine Bedingung erfüllt
  *   tideLines    Tiefenlinien im Núrnen-Meer
- *   wavesWithLand  lässt Wellenringe ohne Insel weg
+ *   wavesWithLand  lässt Wellenlinien ohne Ufer weg
  */
 
 import { dataToLngLat, lngLatToData, DATA_H, DATA_W } from "./proj.js";
@@ -201,19 +201,34 @@ export function tideLines(features, wet) {
   return [["tide", lines], ["salt", salt]].filter(([, l]) => l.length).map(([kind, coordinates]) => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiLineString", coordinates } }));
 }
 
-/** Wellenringe ohne Insel darin weglassen: Sie sähen aus wie eine vergessene Insel. */
+/** So weit liegt die Wellenlinie 1 bis 5 höchstens vor dem Ufer, in Daten-Pixeln. */
+const WAVE_REACH = [0, 6.5, 12.5, 19, 29, 41];
+const RIPPLE_REACH = [0, 3, 4.5]; // ebenso die feinen Linien am Flussufer
+const ROUND = Array.from({ length: 40 }, (_, i) => [Math.cos((i * Math.PI) / 20), Math.sin((i * Math.PI) / 20)]);
+
+/** Wellenlinien nur dort, wo wirklich ein Ufer liegt: Sonst bleiben Ringe um Inseln stehen, die es nicht gibt. */
 export function wavesWithLand(features, wet) {
   return features.map((f) => {
-    if (!/^wave/.test(f.properties.kind)) return f;
-    return { ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.filter((line) => {
-      const [a, b] = [line[0], line.at(-1)];
-      if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1e-6) return true;
-      const pts = line.map((q) => lngLatToData(...q)), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      if (Math.hypot(x1 - x0, y1 - y0) > 160) return true;
-      for (let y = Math.floor(y0) + 0.5; y < y1; y++) for (let x = Math.floor(x0) + 0.5; x < x1; x++) if (!wet(x, y)) return true;
+    const { kind, n } = f.properties, ripple = kind === "ripple", far = ripple ? RIPPLE_REACH[n] : WAVE_REACH[/^wave_(\d)/.exec(kind)?.[1]];
+    if (!far) return f;
+    const shore = ([lng, lat]) => {
+      const [x, y] = lngLatToData(lng, lat);
+      for (let r = far; r > 0; r -= 1) for (const [c, s] of ROUND) if (!wet(x + c * r, y + s * r)) return true;
       return false;
-    }) } };
+    };
+    const lines = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates, out = [];
+    for (const line of lines) {
+      const near = line.map(shore), keep = near.map((v, i) => v || (near[i - 1] && near[i + 1]));
+      let run = [];
+      const close = () => { // Reste einer gekappten Linie erst ab einer gewissen Länge, sonst treiben Schnipsel im Meer
+        const p = run.map((q) => lngLatToData(...q));
+        if (run.length === line.length || p.reduce((d, q, i) => (i ? d + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0) > (ripple ? 12 : 40)) out.push(run);
+        run = [];
+      };
+      line.forEach((q, i) => { if (keep[i]) run.push(q); else close(); });
+      close();
+    }
+    return { ...f, geometry: { type: "MultiLineString", coordinates: out } };
   });
 }
 

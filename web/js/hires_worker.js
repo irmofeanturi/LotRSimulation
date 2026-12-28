@@ -35,6 +35,7 @@ import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
 import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
+import { FROZEN } from "./hires_marsh.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
@@ -138,7 +139,7 @@ async function init(origin, peaks, names) {
   if (water) {
     brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
-    const open = openMouths(water.features, wet).features, tides = tideLines(water.features, wet);
+    const open = wavesWithLand(clouded(openMouths(water.features, wet).features), wet), tides = tideLines(water.features, wet);
     streams = (dir) => {
       const flow = rockHeight ? flowing(open, lift, dir) : { features: open, falls: [] };
       falls = flow.falls;
@@ -535,6 +536,13 @@ function onRidge(o) {
   return false;
 }
 
+/** Ragt aus der Grundfläche eines grünen Hügels an mehreren Stellen Fels? Dann steht dort schon Gebirge. */
+function amidRock(o) {
+  let rock = 0;
+  for (const a of [-0.35, -0.17, 0, 0.17, 0.35]) for (const dy of [-6, -2, 2, 6, 10]) if (lift(o.x + a * (o.w ?? 20), o.y + dy) > 0.8) rock++;
+  return rock > 3;
+}
+
 /** Dörfer und Ruinen auf steilem Hang rücken an die nächste flache, trockene Stelle, meist hinunter ins Tal. */
 function settleValleys(objects, places) {
   const steep = (x, y) => { let lo = 99, hi = 0; for (const a of [-9, 0, 9]) for (const b of [0, 6]) { const h = lift(x + a, y + b); lo = Math.min(lo, h); hi = Math.max(hi, h); } return hi - lo; };
@@ -550,13 +558,28 @@ function settleValleys(objects, places) {
   }
 }
 
+/** Der Bach, der im Südosten aus dem Gebirge nach Mordor fließt, ist so trüb wie der Fluss, in den er mündet. */
+const CLOUDED = [4850, 1932, 4896, 2010];
+function clouded(features) {
+  const [x0, y0, x1, y1] = CLOUDED, add = [];
+  const inside = (line) => line.every((q) => { const [x, y] = lngLatToData(...q); return x > x0 && y > y0 && x < x1 && y < y1; });
+  const rest = features.map((f) => {
+    if (f.properties.kind !== "stream" || f.properties.bitter || f.geometry.type !== "MultiLineString") return f;
+    const [a, b] = [f.geometry.coordinates.filter(inside), f.geometry.coordinates.filter((l) => !inside(l))];
+    if (!a.length) return f;
+    add.push({ ...f, properties: { ...f.properties, bitter: true }, geometry: { ...f.geometry, coordinates: a } });
+    return { ...f, geometry: { ...f.geometry, coordinates: b } };
+  });
+  return rest.concat(add);
+}
+
 const TREE_LINE = 0.42; // darüber wächst kein Baum
 /** Auf den Hängen: kein Wald über der Baumgrenze, keine Hügel, Felder und Sümpfe im Fels. */
 function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
-    const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
+    const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o)) || (/^hill/.test(o.sprite) && amidRock(o))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
     const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06);
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }
@@ -668,7 +691,7 @@ function lookGroup(o) {
   const wind = kind === "dune" ? Math.round(duneWind(o.x, o.y) * 4) : 0;
   if (/^(mordor_|elven_spire|spiderweb)/.test(kind)) return `${kind} ${hashXY(o.x, o.y) % 3}`; // viele auf engem Raum, also mehr Vertreter
   const range = /^mtn_/.test(kind) ? rangeAt(o.x, o.y, kind).name : "";
-  return [kind, range, o.wasteland ? "m" : o.arid ? "a" : "", regionOf(o.row), o.joined ? "v" : "", wind].join("|");
+  return [kind, range, o.wasteland ? "m" : o.arid ? "a" : "", regionOf(o.row), o.joined ? "v" : "", wind, kind === "marsh" && o.y < FROZEN ? "eis" : ""].join("|");
 }
 
 /** Pflanzen und Steine, die erst in der Nähe dazukommen, übernehmen die Zeichnung eines Vertreters derselben Sorte. */
