@@ -153,12 +153,13 @@ export function buildPlace({ x, y, props, rank }, out) {
 }
 
 /** Unsichtbare Klickflächen der Orte als GeoJSON-Features. places: [{ x, y, props }]. */
-export function placeHits(places) {
-  return places.map(({ x, y, props }) => {
-    const { scale, up, down } = specOf(props);
-    const gy = y + groundDy(props.sprite), hw = 18 * scale;
+/** tipOf: oberster Bildpunkt eines Körpers, der höher ragt als die alte Zeichnung. */
+export function placeHits(places, tipOf = () => undefined) {
+  return places.map((q) => {
+    const { x, y, props } = q, { scale, up, down } = specOf(props);
+    const gy = y + groundDy(props.sprite), hw = 18 * scale, top = Math.min(gy - up * scale, tipOf(q) ?? Infinity);
     const { name_de, name_en, cat, sprite, tier } = props;
-    const ring = [[x - hw, gy - up * scale], [x + hw, gy - up * scale], [x + hw, gy + down * scale], [x - hw, gy + down * scale], [x - hw, gy - up * scale]];
+    const ring = [[x - hw, top], [x + hw, top], [x + hw, gy + down * scale], [x - hw, gy + down * scale], [x - hw, top]];
     return { type: "Feature", properties: { name_de, name_en, cat, sprite, tier }, geometry: { type: "Polygon", coordinates: [ring.map(([a, b]) => dataToLngLat(a, b))] } };
   });
 }

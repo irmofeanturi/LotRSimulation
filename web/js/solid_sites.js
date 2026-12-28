@@ -17,7 +17,25 @@ export const SITES = {
   },
   Osgiliath: { at: [4135, 1877.5], scale: 1, frame: [-11, -9, 13, 17.5, 3], finds: {}, clear: 18, broken: [4131.7, 4138.3] }, // zwischen diesen x liegt kein Weg, dort ist die Brücke fort
   Harlond: { at: [4120.4, 1896], scale: 1, frame: [3, -13, 17, -1.6, 10], finds: {} },
+  "Minas Morgul": {
+    at: [4206.3, 1846.8], scale: 0.36, gate: 1.88, ring: 7.4, tip: 1830.5, frame: [-6.5, -23.5, 9, 4.5, 1.3], finds: {},
+    brook: [[4216.2, 1854.6], [4214.8, 1855.2], [4213.2, 1855.7], [4211.4, 1856.5], [4209.6, 1856.9], [4207.8, 1856.8], [4206, 1857], [4204.2, 1857.1], [4202.4, 1856.9], [4200.8, 1856.4], [4199.2, 1856], [4197.7, 1855.9]], // der Morgulduin läuft vor der Stadt vorbei, die Karte ließ ihn mitten darin entspringen
+    spur: [[4200.6, 1861.5], [4201.8, 1861.1], [4202.8, 1860.5], [4203.5, 1859.6], [4203.9, 1858.5]], // Abzweig von der Morgul-Straße zur Brücke
+  },
 };
+
+/** Der Morgulduin beginnt am Berg hinter der Stadt und fließt unter der Brücke hindurch. */
+export function leadBrook(features, toData, toLngLat) {
+  const { brook } = SITES["Minas Morgul"], ahead = [[4197.7, 1853, 1855.9], [4195.7, 1853.4, 1855.7], [4191.5, 1854.5, 1855.7]], near = (c, x, y) => { const p = toData(...c); return Math.hypot(p[0] - x, p[1] - y) < 1.5; };
+  return features.map((f) => {
+    if (f.properties.kind !== "stream" || !f.geometry.coordinates.some((l) => ahead.some(([x, y]) => near(l[0], x, y) || near(l.at(-1), x, y)))) return f;
+    const moved = (c) => { const p = ahead.find(([x, y]) => near(c, x, y)); return p ? toLngLat(p[0], p[2]) : c; };
+    const coordinates = f.geometry.coordinates.map((l) => (near(l[0], 4206, 1853) ? brook.map((p) => toLngLat(...p)) : l.map(moved)));
+    return { ...f, properties: { ...f.properties, w: Math.max(0.4, f.properties.w) }, geometry: { ...f.geometry, coordinates } };
+  });
+}
+/** Kurzer Weg von der Straße zur Brücke, gezeichnet wie die Straße selbst. */
+export const withSpur = (ways) => { const main = ways.find((w) => /^Morgul/.test(w.props.name)); return main ? [...ways, { ...main, pts: SITES["Minas Morgul"].spur }] : ways; };
 
 /** Wege enden am Tor statt mitten in der Stadt: Was im Ring liegt, fällt weg, von dort führt ein Bogen außen herum. */
 export function leadToGate(pts) {

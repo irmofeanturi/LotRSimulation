@@ -14,6 +14,7 @@ import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
 import { buildCity } from "./solid_city.js";
 import { buildHarlond } from "./solid_harbour.js";
+import { buildMorgul } from "./solid_morgul.js";
 import { buildOsgiliath } from "./solid_ruins.js";
 import { SITES } from "./solid_sites.js";
 import { buildTower } from "./solid_tower.js";
@@ -28,6 +29,10 @@ const SOLIDS = [
     tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["WHITE", "WHITE_D"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["MOSS", "LEAF_D"] }, row: 0.11, fray: 0, dust: [0, 0, 1] },
   { name: "Harlond", ...SITES.Harlond, make: buildHarlond, plainBelow: 9, reach: 9, high: 3, // ROCK ist hier Holz, GREEN ist Tuch
     tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["ROCK_M", "ROCK_D"], WALL: ["WHITE_D", "STONE"], GREEN: ["SAND", "SAND_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
+  { name: "Minas Morgul", ...SITES["Minas Morgul"], make: buildMorgul, plainBelow: 8, reach: 12.3, high: 15, // GREEN sind hier die Blumen
+    tones: { STONE: ["STONE", "ASH"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["MORD_M", "MORD_D"], WALL: ["ASH", "MORD_M"], GREEN: ["WHITE_D", "GHOST_D"] }, row: 0.22, fray: 0.5, dust: [0.06, 0.12, 0.8],
+    tint: { papier: [0.96, 0.99, 0.93], farbe: [0.93, 1.02, 0.96], nacht: [0.95, 1.03, 0.98] },
+    pale: { papier: 0.3, farbe: 0.4, nacht: 0.62 } }, // der Stein leuchtet fahl aus sich selbst und erhellt nichts ringsum
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
@@ -95,6 +100,7 @@ uniform vec3 u_tone[10]; // Paare aus hell und dunkel: Stein, Fels, Dach, Außen
 uniform vec3 u_tint; // färbt den Stein
 uniform float u_row; // Höhe einer Quaderlage
 uniform float u_fray; // so hoch franst der Fels am Fuß aus
+uniform vec4 u_pale; // Leichenlicht: Farbe und Stärke
 uniform vec3 u_dust; // Staub auf Absätzen, am Fuß, bis zu dieser Höhe
 uniform vec3 u_fire[2];
 uniform vec3 u_ink;
@@ -161,6 +167,7 @@ void main() {
   vec3 to = u_eye.xyz - v_pos;
   float glow = u_eye.w > 0.0 ? smoothstep(u_eye.w, 0.0, length(to)) * (0.35 + 0.65 * max(0.0, dot(n, normalize(to)))) : 0.0;
   col += u_fire[0] * glow * mix(0.55, 0.75, u_night);
+  if (stone) col = mix(col, u_pale.rgb * (0.16 + 0.95 * dot(col, vec3(0.34, 0.5, 0.16)) / max(0.2, dot(u_tone[0], vec3(0.34, 0.5, 0.16)))), u_pale.a * (0.75 + 0.5 * spot));
   // Tusche auf den Kanten
   float w = clamp(1.15 / u_px, 0.035, 0.22), edge = 0.0, kind = v_kind.y;
   if (mod(kind, 2.0) > 0.5) edge = smoothstep(w, w * 0.35, min(v_face.x, 1.0 - v_face.x) * v_face.z);
@@ -211,7 +218,7 @@ export class SolidPainter {
   constructor(gl, program, peak) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_dust", "u_grow", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -318,6 +325,7 @@ export class SolidPainter {
     gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
     gl.uniform3fv(this.u.u_tone, KINDS.flatMap((k) => (o.tones[k] ?? o.tones.STONE).flatMap(rgb)));
     gl.uniform3f(this.u.u_tint, ...(o.tint?.[style] ?? [1, 1, 1]));
+    gl.uniform4f(this.u.u_pale, ...(o.pale ? rgb("GHOST").map((v, i) => v * 0.38 + rgb("WHITE_D")[i] * 0.62) : [0, 0, 0]), (o.pale?.[style] ?? 0) * (1 + 0.6 * Math.min(1, (o.grow - 1) / 2))); // von Weitem heller, sonst geht die Stadt im Fels unter
     gl.uniform1f(this.u.u_row, o.row);
     gl.uniform1f(this.u.u_fray, o.fray);
     gl.uniform3f(this.u.u_dust, ...o.dust);

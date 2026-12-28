@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.27.0 (2026-12-29) Minas Morgul als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Minas Morgul als nächsten Ort als 3D-Körper bauen.
+- **Warum:** Die Stadt war das gezeichnete Gegenstück zum Körper von Minas Tirith und drehte sich nicht mit dem Tal.
+- **Änderung:**
+  - Neu `web/js/solid_morgul.js`: drei vieleckige Mauerringe steigen auf einem Felssitz zum Schattengebirge an, leere Häuser mit schwarzen Fenstern, das Tor als Schlund, oben der gewundene Turm, dessen Haupt gegen den Schaft verdreht ist. Ein Felsdamm windet sich zur weißen Brücke mit entstellten Figuren hinab, am Bach stehen bleiche Blumen.
+  - Fahler Schein (`pale` in `solid_layer.js`): Der Stein leuchtet aus sich selbst und erhellt nichts ringsum, nachts am stärksten. In der Ferne ist er heller, damit die Stadt nicht im Fels verschwindet.
+  - Der Morgulduin entspringt am Berg und fließt unter der Brücke hindurch (`leadBrook`). Bisher begann er mitten in der Stadt. Von der Morgul-Straße zweigt ein kurzer Weg zur Brücke ab (`withSpur`).
+  - Die Klickfläche reicht bis zur Turmspitze (`tip`). In der Übersicht steht das Wahrzeichen etwas größer (`far_marks.js`).
+- **Entfernt oder reduziert:** Die Zeichnung von Minas Morgul samt eigenem Bach erscheint nur noch ohne Geländedaten.
+- **Geprüft:** 1× bis 24× in Papier, Farbe und Nacht, zwölf Blickrichtungen, Auszug des Heeres am 11. März, Klick auf Stadt, Turm, Brücke und Blumen. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` bestanden, alle 16 Schaukästen ohne Fehler. `leistung` fiel beim ersten Lauf durch (Zoomen 20,1 ms), während weitere Sitzungen auf dem Rechner arbeiteten, danach zweimal bestanden (10,7 und 11,1 ms). Drehen über der Stadt in der Web-Karte: 16 ms je Bild. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, die Karte ohne Geländedaten.
+- **Offen:** Im Buch öffnet sich das Tor in der nördlichen Mauer. Auf der Karte liegt die Straße südlich der Stadt, deshalb schaut es nach Süden. Das Haupt des Turms dreht sich nicht. Von Norden und Westen verdecken die Berge einen Teil der Stadt.
+
 ## v3.26.0 (2026-12-28) Osgiliath und der Harlond als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

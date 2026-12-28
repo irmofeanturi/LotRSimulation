@@ -22,7 +22,7 @@ import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFr
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
-import { SITES, besideSite, breakBridge, leadToGate, wallBesideRoad } from "./solid_sites.js";
+import { SITES, besideSite, breakBridge, leadBrook, leadToGate, wallBesideRoad, withSpur } from "./solid_sites.js";
 import { FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
@@ -149,6 +149,7 @@ async function init(origin, peaks, names) {
   if (heights) { lift = heights; sight.hills = heights(DOOM_AXIS[0], DOOM_AXIS[1] - 6) > 12; // neues Gelände: Hügel, Wetterspitze und Schicksalsberg stehen darin
     rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
+  if (water && rockHeight) water.features = leadBrook(water.features, lngLatToData, dataToLngLat);
   if (water) {
     brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
@@ -264,13 +265,13 @@ async function init(origin, peaks, names) {
   for (const q of places) { const { props, y, ground, axis } = q, x = bodyOf(q)?.at[0] ?? q.x, name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground === undefined ? y : ground - PLACE_FOOT) + axis - c.y]; }
   for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
-  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  const hits = [...placeHits(places, (q) => bodyOf(q)?.tip), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
   postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits, far: farMarks });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? read.flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {

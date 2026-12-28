@@ -14,7 +14,7 @@ const CLEAR = 0.85; // so viel der halben Breite bleibt frei von Bäumen und Hä
 /** So groß stehen die Orte bei 1x da, in Bildschirm-Pixeln. Je Region eines, zwei bis drei, wo die Handlung spielt. */
 const SIZE = {
   "Minas Tirith": 46, "Barad-dûr": 48, "Hobbiton": 42, "Grey Havens": 52, "Rivendell": 48, "Caras Galadhon": 48, "Isengard": 46, "Edoras": 44,
-  "Helm's Deep": 42, "Black Gate": 46, "Minas Morgul": 40, "Dol Guldur": 46, "Elvenking's Halls": 42, "Dale": 42, "Bree": 36,
+  "Helm's Deep": 42, "Black Gate": 46, "Minas Morgul": 46, "Dol Guldur": 46, "Elvenking's Halls": 42, "Dale": 42, "Bree": 36,
   "Dol Amroth": 44, "Umbar": 44, "Carn Dûm": 44, "West Gate": 34, "Argonath": 36,
 };
 
