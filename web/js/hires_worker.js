@@ -41,6 +41,7 @@ import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
 import { DEPTH, PLAN, sight } from "./hires_space.js";
+import { FEET, buildLandmark } from "./hires_heroes.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
 const CELL = 96;
@@ -208,14 +209,15 @@ async function init(origin, peaks, names) {
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   for (const [x, y] of peaks) objects.push({ x, y, sprite: "icon_beacon_peak", tier: 0, draw: buildHero });
   const [vx, vy] = MOUNT_DOOM_CRATER;
-  objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildHero, volcano: true, foot: DOOM_FOOT[1] });
-  objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildHero, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
+  objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildLandmark, volcano: true, foot: DOOM_FOOT[1] });
+  objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildLandmark, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
   const frames = placeFrames(places);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -7, 0, 6.5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
   const pivots = { Caradhras: [23, -10] };
+  for (const [name, [x, y]] of Object.entries(FEET)) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, y - c.y]; }
   for (const { props: { name_de: name }, x, y, ground } of places) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) - c.y]; }
   towns = places.map((q) => { const f = frames[q.props.name_de]; return [q.x, q.ground ?? q.y, f ? Math.min(16, (f[2] - f[0]) / 2 + 2) : 7, f ? Math.max(0, Math.min(16, f[3])) : 3]; });
   const extents = { ...placeExtents(places), ...heroes };
@@ -948,21 +950,31 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
 
 let ready = null;
 let latest = 0;
+let turnedTo = null; // neueste Blickrichtung, die noch nicht übernommen ist. Überholte entfallen, sonst stauen sie sich
+function catchUp() {
+  if (!turnedTo) return;
+  const { bearing, turning } = turnedTo;
+  turnedTo = null;
+  face(bearing, turning);
+}
 let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht
 onmessage = async ({ data }) => {
   try {
     if (data.type === "init") ready = init(data.origin, data.peaks || [], { labels: data.labels, cities: data.cities });
     if (data.type === "build") latest = data.id;
+    if (data.type === "face") turnedTo = data;
     if (data.type === "stamps") wantedEighth = data.eighth ?? 0;
     await ready;
     if (data.type === "build") {
       for (const box of [data.quick, data.box]) {
         if (!box) continue;
         await pause(); // neuere Anfragen vorlassen
-        if (data.id === latest) build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
+        if (data.id !== latest) continue;
+        catchUp();
+        build(data.id, box, data.zoom, data.tower, data.day, data.k, data.budget);
       }
     }
-    if (data.type === "face") face(data.bearing, data.turning);
+    if (data.type === "face") { await pause(); if (turnedTo === data) catchUp(); }
     if (data.type === "stamps") await stamps(data.style, data.eighth);
     if (data.type === "cover") cover();
   } catch (err) {

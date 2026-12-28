@@ -17,10 +17,11 @@ import {
   DATA_W,
   DATA_H,
 } from "./proj.js";
-import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT } from "./hires_art.js";
-import { LAVA_RUNS } from "./hires_doom.js";
+import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS } from "./hires_art.js";
+import { DOOM_AXIS, LAVA_RUNS, doomAt, doomMarks, doomSees } from "./hires_doom.js";
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
+import { DEPTH } from "./hires_space.js";
 import { dirOf, standing, turn } from "./view_dir.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
@@ -1427,7 +1428,7 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
   if (day > dEnd && eruptStrength <= 0.01) return;
 
   const vivid = style === "farbe" || style === "nacht";
-  const dir = dirOf(mapRef.getBearing()), upright = ([x, y]) => projectData(...standing(dir, DOOM_FOOT, x, y));
+  const dir = dirOf(mapRef.getBearing()), upright = ([x, y]) => projectData(...standing(dir, DOOM_AXIS, x, y));
   const [sx, sy] = upright(lngLatToData(...(vivid ? prepared.erLngLatFarbe : prepared.erLngLat)));
   const u = Math.max(0.55, pxPerData); // eine Einheit der Zeichnung in Bildschirm-Punkten
   if (sx < -90 * u || sx > viewW + 90 * u || sy < -90 * u || sy > viewH + 110 * u) return;
@@ -1459,7 +1460,13 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
 
   // Lava: Hitze wandert langsam in den gezeichneten Rinnen talwärts
   if (kZoom >= 1.4) {
-    LAVA_RUNS.forEach(([path, w], n) => {
+    const turned = dir[1] !== 0 || dir[0] < 0;
+    // Gedreht liegen die Läufe rings um den Berg, zu sehen sind die auf unserer Seite
+    const runs = !turned ? LAVA_RUNS : doomMarks().lava.filter(({ pts }) => pts.every(([a]) => doomSees(dir, a))).map(({ pts, w }) => [pts.map(([a, t]) => {
+      const [x, d, z] = doomAt(a, t);
+      return [DOOM_AXIS[0] + x * dir[0] + d * dir[1], DOOM_AXIS[1] + (d * dir[0] - x * dir[1]) * DEPTH - z];
+    }), w]);
+    runs.forEach(([path, w], n) => {
       const line = path.map(upright);
       ctx.beginPath();
       line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));

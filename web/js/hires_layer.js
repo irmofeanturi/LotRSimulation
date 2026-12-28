@@ -10,7 +10,7 @@
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
 import { DIR_GLSL, dirOf } from "./view_dir.js";
-import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, TONES, beaconPeaks, buildBaradDurFeatures, buildHeroFeatures, standUp } from "./hires_art.js";
+import { TONES, beaconPeaks, buildBaradDurFeatures, buildHeroFeatures, standUp } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
 import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
@@ -18,6 +18,7 @@ import { FINE_GLSL, materials } from "./hires_fine.js";
 import { initGroundLayer } from "./ground_layer.js";
 import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
+import { landmarkFeatures } from "./hires_heroes.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
@@ -442,8 +443,12 @@ export function initHiresLayer(map) {
     const b = map.getBearing(), look = map.getSource("hires-heroes") && dirOf(b);
     if (!look || Math.abs(b - stoodAt) < 0.05) return;
     stoodAt = b;
-    heroes ??= [["hires-heroes", buildHeroFeatures(appState.world), [DOOM_FOOT, ...beaconPeaks(appState.world)]], ["hires-barad-dur", buildBaradDurFeatures(), [[BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY]]]];
-    for (const [id, fc, feet] of heroes) map.getSource(id)?.setData(b ? standUp(fc, look, feet) : fc);
+    heroes ??= { peaks: buildHeroFeatures(appState.world), tower: buildBaradDurFeatures() };
+    const { peaks, tower } = heroes, set = (id, features) => map.getSource(id)?.setData({ type: "FeatureCollection", features });
+    if (!b) { set("hires-heroes", peaks.features); set("hires-barad-dur", tower.features); return; }
+    const fires = standUp({ ...peaks, features: peaks.features.filter((f) => f.properties.hero !== "volcano") }, look, beaconPeaks(appState.world)).features;
+    set("hires-heroes", [...landmarkFeatures({ volcano: true }, look, dataToLngLat, { hero: "volcano" }), ...fires]);
+    set("hires-barad-dur", landmarkFeatures({ tower: true }, look, dataToLngLat, { name_de: "Barad-dûr" }));
   }
 
   /** Neue Blickrichtung an den Hintergrund-Prozess. Mitten im Drehen reicht ein knapper Ausschnitt, der ist schneller fertig. */

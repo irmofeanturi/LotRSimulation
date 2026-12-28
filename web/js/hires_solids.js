@@ -142,11 +142,11 @@ export function gableHouse(p, x, y, w, h, m, roof, o = {}) {
   }, { half: w / 2, up: h + rh });
 }
 
-/** Körper aus Ringen [{ z, pts: [[Osten, Süden], ...] }] von unten nach oben. tone(n) gibt die Farbe einer Fläche mit Normale n. each(ring, n, k, i) zeichnet darauf weiter. */
+/** Körper aus Ringen [{ z, pts: [[Osten, Süden, eigene Höhe?], ...] }] von unten nach oben. tone(n) gibt die Farbe einer Fläche mit Normale n. each(ring, n, k, i) zeichnet darauf weiter. */
 export function lathe(p, b, l, rings, tone, o = {}) {
   const n = rings[0].pts.length, seen = [];
   for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, [lo, hi] = [rings[k], rings[k + 1]], A = [...lo.pts[i], lo.z], B = [...lo.pts[j], lo.z], C = [...hi.pts[j], hi.z], D = [...hi.pts[i], hi.z];
+    const j = (i + 1) % n, [lo, hi] = [rings[k], rings[k + 1]], at3 = (r, m) => [r.pts[m][0], r.pts[m][1], r.pts[m][2] ?? r.z], A = at3(lo, i), B = at3(lo, j), C = at3(hi, j), D = at3(hi, i);
     const e = [0, 1, 2].map((a) => B[a] - A[a]), u = [0, 1, 2].map((a) => (C[a] + D[a] - A[a] - B[a]) / 2);
     const N = [e[1] * u[2] - e[2] * u[1], e[2] * u[0] - e[0] * u[2], e[0] * u[1] - e[1] * u[0]], len = Math.hypot(...N) || 1, m = N.map((v) => v / len);
     if (!b.sees(m)) continue;

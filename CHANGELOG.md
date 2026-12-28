@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.18.0 (2026-12-28) Barad-dûr und der Schicksalsberg stehen fest
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Auch die beiden Wahrzeichen Mordors sollen feste Körper sein und sich nicht mit der Kamera mitdrehen.
+- **Warum:** Beide waren noch flache Bilder und zeigten aus jeder Richtung dieselbe Vorderseite.
+- **Änderung:**
+  - Neu: `hires_heroes.js`. Barad-dûr hat einen Sockel, einen Schaft in drei Geschossen, sechs Strebetürme und zwei gebogene Hörner. Das Auge wendet sich weiter dem Betrachter zu.
+  - Der Schicksalsberg ist ein Kegel mit offenem Krater. Straße, Tür und Lavaströme sind aus der Zeichnung von Süden auf den Hang übertragen, auf der Rückseite kamen drei Lavaströme dazu (`hires_doom.js`). Die wandernde Glut folgt ihnen (`overlay_fx.js`).
+  - Beide stehen auch in der Übersicht richtig (`hires_layer.js`), und ihre Namen bleiben beim Drehen am Platz.
+  - Fehler behoben: Wurde die Blickrichtung sehr oft hintereinander gesetzt, arbeitete der Hintergrund-Prozess jede alte Richtung einzeln ab, und das Bild blieb minutenlang stehen. Jetzt zählt nur die neueste (`hires_worker.js`).
+  - Prüfbogen: `/js/ansichten.html?was=wahrzeichen` zeigt beide aus vier Richtungen.
+- **Geprüft:** Von Süden sind beide Zeichnungen Punkt für Punkt gleich geblieben. In 72 Richtungen ohne Fehler gezeichnet. Um 18 Grad weitergedreht ohne Neuzeichnen: deckungsgleich mit dem frischen Bild. Ausbruch und Fall des Turms gedreht angesehen, dazu alle drei Stile und die Übersicht. Rauchtest, Befunde, Daten, Bilder, feste Karte und Leistung der Pygame-Karte bestanden. Alle 16 Schaukästen mit 0 Fehlern. Handygröße und Filmmodus angesehen. Dauerdrehung mit rund 800 Richtungswechseln: Das Bild zieht laufend nach, längste Pause bei 7- und 16-fach 52 ms, in der Übersicht 72 ms. Nicht geprüft: echtes iPhone und iPad, Safari.
+- **Offen:** Bäume, Tiere, Gestalten, Schiffe und runde Hügel wenden sich weiter dem Betrachter zu.
+
 ## v3.17.0 (2026-12-28) Die Karte steht fest, nur der Blick dreht sich
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
