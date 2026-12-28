@@ -1,10 +1,10 @@
 /**
  * Barad-dûr und der Schicksalsberg als Körper (hires_heroes.js): Ist die Karte gedreht, stehen beide fest an ihrem Platz
- * und zeigen eine andere Seite. Von Süden zeichnen weiter hires_art.js und hires_doom.js.
+ * und zeigen eine andere Seite. Den Schicksalsberg trägt sonst das Gelände, siehe hires_doom.js.
  */
 
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE as T, blob, buildEye, buildHero, fx, lerp, mulberry32, ribbon } from "./hires_art.js";
-import { DOOM_AXIS, DOOM_HIGH, doomAt, doomMarks, doomSees } from "./hires_doom.js";
+import { DOOM_AXIS, DOOM_HIGH, DOOM_POOL, doomAt, doomMarks, doomSees } from "./hires_doom.js";
 import { Pen, archRing, line, offset } from "./hires_kit.js";
 import { DEPTH, layDown, sight } from "./hires_space.js";
 import { body, lathe, upright } from "./hires_solids.js";
@@ -60,7 +60,7 @@ function darkTower(p) {
     };
     for (const s of b.s > 0 ? [1, -1] : [-1, 1]) horn(s);
     upright(b, piece, 0, 64.5, () => { const pen = { add: (sub, tone, ring, f) => p.add(l + sub, tone, ring, f) }; buildEye(pen, pen, 0, 0); });
-  }, { half: 27, up: 76 });
+  }, { half: 27, up: 76, deep: 1 });
 }
 
 // ---------------------------------------------------------------------------------------------- Schicksalsberg
@@ -70,7 +70,7 @@ function doom(p) {
   const marks = doomMarks();
   body(p, 0, 0, (b) => {
     const piece = p.stage.open, N = 32, W = 0.4, at = (a, t, up = 0) => { const [x, d, z] = doomAt(a, t); return b.at(x, d, z + up); };
-    const seen = (a) => doomSees([b.c, b.s], a);
+    const seen = (a, t) => doomSees([b.c, b.s], a, t);
     const teeth = Array.from({ length: N }, () => p.rng()), edge = (i) => (teeth[i] - 0.5) * 1.8 - 0.9 * Math.abs(Math.sin((i / N) * Math.PI * 2 - 0.6)); // der Rand ist zerbrochen
     const spur = teeth.map((v, i) => (i % 4 === 1 ? 0.03 + v * 0.07 : 0)); // Rücken am Fuß greifen in die Ebene
     const ring = (t) => ({ z: 0, pts: Array.from({ length: N }, (_, i) => {
@@ -83,15 +83,15 @@ function doom(p) {
     p.add(0, T.INK, offset(lip, W));
     p.add(1, T.MORD_D, lip);
     const pool = (r, z) => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2, k = r * (1 + 0.06 * Math.sin(i * 2.3)); return b.at(Math.cos(a) * k, Math.sin(a) * k, z); });
-    p.add(2, T.LAVA, pool(4.7, DOOM_HIGH - 0.9));
-    p.add(3, T.LAVA_H, pool(2.9, DOOM_HIGH - 0.8));
+    p.add(2, T.LAVA, pool(3.6, DOOM_POOL + 0.4));
+    p.add(3, T.LAVA_H, pool(2.2, DOOM_POOL + 0.5));
     lathe(p, b, 6, rings, ash, { ink: W, foot: 9 });
     // Grate, Rinnen, Straße und Lava liegen auf dem Hang. Gezeichnet wird, was auf unserer Seite ist
     const draw = (l, tone, pts, w0, w1) => {
       let part = [];
       const flush = (from) => { if (part.length > 1) p.add(l, tone, ribbon(part, lerp(w0, w1, from[0]), lerp(w0, w1, from[1]))); part = []; };
       let start = 0;
-      pts.forEach(([a, t], i) => { const f = i / (pts.length - 1); if (seen(a)) { if (!part.length) start = f; part.push(at(a, t)); } else flush([start, f]); });
+      pts.forEach(([a, t], i) => { const f = i / (pts.length - 1); if (seen(a, t)) { if (!part.length) start = f; part.push(at(a, t)); } else flush([start, f]); });
       flush([start, 1]);
     };
     for (const { pts, bright, w } of marks.ridges) { // laufen oben und unten spitz aus
@@ -112,7 +112,7 @@ function doom(p) {
       p.add(18, T.LAVA, on(flip(archRing(0, 0, 1.1, 2.9, true))));
     }
     upright(b, piece, 0, DOOM_HIGH + 4, () => p.add(20, T.SMOKE, blob(1, 0, 4.4, 2.6, 16, p.rng, 0.1), fx({ soft: true, a: 0.4 })));
-  }, { half: 34, up: DOOM_HIGH });
+  }, { half: 34, up: DOOM_HIGH, deep: 1 });
 }
 
 // ---------------------------------------------------------------------------------------------- Ausgabe
@@ -122,7 +122,7 @@ const scaled = (f, y, k) => (f?.foot ? fx({ ...f, foot: { y: y + f.foot.y * k, l
 
 /** Wie buildHero(): von Süden die Zeichnung, sonst der Körper. */
 export function buildLandmark(o, out) {
-  if (!turned()) { buildHero(o, out); return; }
+  if (!o.volcano && !turned()) { buildHero(o, out); return; }
   const p = new Pen(o.volcano ? 4309 : 7), [x, y] = o.volcano ? FEET.Schicksalsberg : FEET["Barad-dûr"];
   (o.volcano ? doom : darkTower)(p);
   layDown(p.result(), out, (sk) => (o.volcano ? 21820 : 21812) * 1024 + sk, x, y, o.volcano ? 1 : BARAD_DUR_SCALE, scaled);

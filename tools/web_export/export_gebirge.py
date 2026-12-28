@@ -8,6 +8,7 @@ Flüsse, Wege und Orte der Karte bleiben frei: Kein Berg verdeckt sie.
 Schreibt .mapcache/web_vectors/gebirge.bin (kleinste Stelle zuerst):
   32 x 22 int16         Nummer der Kachel zu je 256 Daten-Pixeln, -1 ohne Berge
   n x 264 x 264 uint16  Höhe in 1/1000 Daten-Pixeln, 4 Pixel Rand, je Reihe als Unterschied zum linken Nachbarn
+  512 x 352 uint8       255, wo ein runder Hügel der Ebene steht, je Feld von 16 Daten-Pixeln
   4096 x 2816 uint8     Höhe in 1/8 Daten-Pixeln für hires_worker.js, damit Zeichnungen auf dem Hang stehen
 
 Ein Arbeitsordner (.mapcache ist dort ein Verweis) schreibt nach .gelaende/ im eigenen Ordner, nie in den gemeinsamen
@@ -200,8 +201,89 @@ def leuchtberge(h, fest):
     return h
 
 
+def vulkan(h):
+    """Der Schicksalsberg. Dieselbe Formel wie doomHeight in web/js/hires_doom.js, denn dort hängen Lava und Straße an ihr."""
+    ax, ay, hoch, glut, rand = 4309, 1809, 30.0, 27.0, 4.6
+    s = (slice(ay - 34, ay + 35), slice(ax - 34, ax + 35))
+    y, x = np.mgrid[-34:35, -34:35].astype(np.float32)
+    a, r = np.arctan2(y, x), np.hypot(x, y)
+    t = np.clip((r - rand) / (28 - np.where(y > 0, 13, 4) * np.sin(a) ** 2 - rand), 0, 1)
+    kante = (0.9 * np.sin(3 * a + 0.5) + 0.6 * np.sin(7 * a + 2)) * (1 - t) ** 8
+    rippe = np.cos(9 * a + 1.4 * np.sin(2 * a + 0.6) + 2.2 * t) * 1.5 * np.sin(np.pi * t ** 0.7)
+    berg = np.maximum(hoch * (1 - t) ** 2 + kante + rippe * (1 - 0.4 * t), 0)
+    berg = np.where(r < rand, glut + (berg - glut) * np.clip(r / rand, 0, 1) ** 3, berg)
+    h[s] = np.where(t < 1, np.maximum(berg, np.where(t < 0.8, 0, h[s])), h[s])
+    return h
+
+
+def kuppen():
+    """Die runden Hügel der Ebene [(x, Mitte, Breite)]: Symbole der Kartendaten und EXTRA_HILLS aus web/js/hires_worker.js."""
+    aus = []
+    for f in json.load(open(os.path.join(VEC, "symbols.geojson"), encoding="utf-8"))["features"]:
+        p = f["properties"]
+        if p["sprite"].startswith("hill") and not p.get("name_de"):
+            aus.append((*lnglat_to_data(*f["geometry"]["coordinates"]), p["scale"] * 32))
+    s = open(os.path.join(REPO, "web/js/hires_worker.js"), encoding="utf-8").read()
+    block = re.search(r"const EXTRA_HILLS = \[(.*?)\n\];", s, re.S).group(1)
+    return aus + [(float(x), float(y), float(k) * 32) for x, y, k in re.findall(r"\[(\d+), (\d+), ([\d.]+)\]", block)]
+
+
+def kuppe(h, frei, x, y, r, hoch, n, platte=0.0, rauh=0.0):
+    """Runder Hügel, der weich in die Ebene ausläuft. frei: 0 auf Wegen, Wasser und Orten, dort bleibt der Boden flach."""
+    R = int(r * 1.35) + 2
+    s = (slice(max(0, int(y) - R), int(y) + R + 1), slice(max(0, int(x) - R), int(x) + R + 1))
+    jj, ii = np.ogrid[s[0], s[1]]
+    dx, dy = ii - x, jj - y
+    w = n * 2.4  # jeder liegt anders, lang gestreckt oder fast rund, mit Buckeln
+    u, v = dx * np.cos(w) + dy * np.sin(w), dy * np.cos(w) - dx * np.sin(w)
+    a, q = np.arctan2(v, u), np.hypot(u, v * (1.12 + 0.35 * (n * 0.618 % 1) * (platte == 0))) / r
+    q = q * (1 + 0.07 * np.cos(a * 3 + n) + (0.05 + rauh * 0.1) * np.cos(a * 5 + 2.1 * n) + rauh * 0.08 * np.cos(a * 11 + n))
+    t = np.clip((q - platte) / (1 - platte), 0, 1)
+    berg = hoch * (np.cos(np.pi * t) * 0.5 + 0.5) ** (1 + rauh) * frei[s]
+    h[s] = np.where(h[s] > 0.8, h[s], np.maximum(h[s], berg)) if platte == 0 else np.maximum(np.where(q < 1, 0, h[s]), berg)
+
+
+def huegelmaske(h):
+    """Je Feld von 16 Daten-Pixeln 255, wo ein runder Hügel der Ebene steht. relief_layer.js malt ihn mit dem Boden, auf dem er liegt."""
+    m = np.zeros((DATA_H // 16, DATA_W // 16), np.uint8)
+    for x, y, b in kuppen():
+        j, i, R = int(y + 3), int(x), int(b * 0.3)
+        if 1.5 < h[j, i] < 11 and h[max(0, j - 22):j + 22, max(0, i - 22):i + 22].max() < 12:
+            m[max(0, (j - 14) // 16):(j + 14) // 16 + 1, max(0, (i - 14) // 16):(i + 14) // 16 + 1] = 255
+    return m
+
+
+def huegelland(h, fest):
+    """Hügel der Ebene und die Wetterspitze. Früher waren sie Zeichnungen und zeigten aus jeder Richtung dieselbe Seite."""
+    belegt = Image.fromarray(((fest > 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    frei = np.clip(1 - weich(np.asarray(belegt).astype(np.float32) / 255, 1.8) * 1.7, 0, 1)
+    for n, (x, y, b) in enumerate(kuppen()):
+        j, i, R = int(y + 3), int(x), int(b * 0.3)
+        if h[max(0, j - R):j + R, max(0, i - R):i + R].max(initial=0) < 1.5:  # im Fels steht schon ein Berg
+            kuppe(h, frei, x, y + 3, b * 0.40, b * (0.25 + 0.08 * (n * 0.381 % 1)), n)
+    x, y, r, hoch = WETTERSPITZE
+    kuppe(h, np.ones_like(frei), x, y, r, hoch, 2, 0.26, 0.3)
+    return h
+
+
+WETTERSPITZE = (3330, 1071, 16, 13.4)  # der Ring von Amon Sûl liegt in dieser Höhe, siehe weathertop in web/js/areas/eriador/nah_tal.js
+KLIPPEN = [(4384, 1786, 11, 12), (4372, 1793, 9, 9), (4394, 1796, 9, 9), (4400, 1806, 8, 7), (4396, 1817, 7, 5), (4365, 1801, 7, 6), (4408, 1798, 6, 4), (4361, 1809, 4, 2.5)]
+
+
+def klippen(h, fest):
+    """Der Ausläufer des Aschengebirges, auf dem Barad-dûr steht [x, y, Halbmesser, Höhe]. Offen nach Südwesten, dort kommt die Straße an."""
+    for n, (x, y, r, hoch) in enumerate(KLIPPEN):
+        R = int(r * 1.4) + 1
+        s = (slice(y - R, y + R + 1), slice(x - R, x + R + 1))
+        jj, ii = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+        a, q = np.arctan2(jj, ii), np.hypot(ii, jj * 1.1) / r
+        q = q * (1 + 0.16 * np.cos(a * 5 + n) + 0.08 * np.cos(a * 9 + 2 * n))
+        h[s] = np.where((fest[s] == 1) | (fest[s] == 2), h[s], np.maximum(h[s], hoch * np.clip(1 - q, 0, 1) ** 1.1))
+    return h
+
+
 def huegel():
-    """Tafelberge der Wüste [(x, y, Größe, Stil)] aus den Symbolen der Karte. Runde Hügel der Ebene zeichnet hires_art.js: Als Gelände sähen sie in der Schrägsicht wie Flecken aus."""
+    """Tafelberge der Wüste [(x, y, Größe, Stil)] aus den Symbolen der Karte. Die runden Hügel der Ebene baut huegelland()."""
     aus = []
     for f in json.load(open(os.path.join(VEC, "symbols.geojson"), encoding="utf-8"))["features"]:
         p = f["properties"]
@@ -624,7 +706,7 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
-    h = leuchtberge(h, fest)
+    h = klippen(vulkan(leuchtberge(huegelland(h, fest), fest)), fest)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 
@@ -714,7 +796,8 @@ def schreiben(h):
     with open(neu, "wb") as f:
         f.write(nr.astype("<i2").tobytes())
         f.write(np.stack(kacheln).astype("<u2").tobytes())
-        f.write(np.clip(np.round(halb(h) * 8), 0, 255).astype(np.uint8).tobytes())
+        f.write(huegelmaske(h).tobytes())
+        f.write(np.clip(np.round(halb(h) * 8), 0, 255).astype(np.uint8).tobytes())  # bleibt am Ende: hires_worker.js liest von hinten
     os.replace(neu, OUT)  # nie eine halbe Datei ausliefern
     print(f"[export_gebirge] {OUT} | {os.path.getsize(OUT) / 1e6:.1f} MB | {len(kacheln)} Kacheln")
 

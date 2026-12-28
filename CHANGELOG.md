@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.21.0 (2026-12-28) Schicksalsberg, Wetterspitze und Hügel sind Teil des Geländes
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Barad-dûr etwas kleiner. Die ganze Karte auf Elemente durchsehen, die nicht mehr übereinanderpassen. Elemente direkt in die räumliche Karte einzeichnen, damit alles ineinander übergeht: Der Schicksalsberg wirkt wie auf eine flache Karte geklebt.
+- **Warum:** Schicksalsberg, Wetterspitze und die runden Hügel der Ebene waren Zeichnungen auf dem Gelände. Die Hügel zeigten aus jeder Richtung dieselbe Seite, Licht und Schatten der Umgebung galten für sie nicht.
+- **Änderung:**
+  - Der Schicksalsberg ist ein Berg im Gelände, mit Krater und Rinnen (`vulkan` in `export_gebirge.py`). Lava, Ruß und die Straße sind auf seine Oberfläche gemalt (`u_paint` in `relief_layer.js`, `doomPaint` in `hires_doom.js`). Glut und Ausbruch folgen der Oberfläche (`overlay_fx.js`).
+  - Barad-dûr ist gut ein Viertel kleiner und steht auf einem Felssporn des Aschengebirges (`klippen`).
+  - Die Wetterspitze ist ein Berg im Gelände, der Ring von Amon Sûl liegt auf ihrem Gipfel (`SUMMITS` in `hires_worker.js`).
+  - Die runden Hügel der Ebene liegen im Gelände (`huegelland`). Sie tragen die Farbe ihrer Gegend, Federstriche im Schatten und eine Linie am Kamm. Auf Wegen, Wasser und Orten bleibt der Boden flach.
+  - Dol Amroth steht auf seiner Landspitze statt im Wasser, Durthang ist dunkel wie seine Umgebung.
+  - `gebirge.bin` hat ein neues Feld für die Hügel. Mit einer älteren Datei zeichnet die Karte Schicksalsberg, Wetterspitze und Hügel wie bisher.
+- **Entfernt oder reduziert:** Die gezeichneten Fassungen erscheinen nur noch ohne das neue Gelände.
+- **Geprüft:** Gelände vollständig neu gerechnet. `rauchtest`, `befunde`, `daten`, `bilder` und `leistung` laufen durch. `karte_fest` meldete nur die gewollte Verschiebung von Dol Amroth, sie ist als neuer Stand übernommen. Rund 50 Orte aus zwei Richtungen im Stil Papier durchgesehen, danach die geänderten Stellen erneut; Schicksalsberg und Barad-dûr aus vier Richtungen, den Ausbruch einmal. Farbe und Nacht an Schicksalsberg, Wetterspitze und Pinnath Gelin. Drehen um 90° bei Minas Tirith: im Mittel 21 ms je Bild, längstes 31 ms, einmal gemessen. Alle 16 Schaukästen ohne Fehler. Rückfall mit älterer Geländedatei angesehen. Nicht geprüft: Safari, iPhone, iPad, Filmmodus, ganz ohne Geländedatei, jeder Hügel einzeln.
+- **Offen:** Gebäude, Bäume, Schiffe, Figuren und einzelne Felsen wie der Carrock und die Säulen am Rauros sind weiter Zeichnungen. Auch Eorls Hügel ist noch gezeichnet. Die Entdeckungen, die in v3.20.0 hinter ihrem Ort liegen, sind unverändert.
+
 ## v3.20.0 (2026-12-28) Orte fest in der Karte, Leuchtfeuer auf eigenen Bergen, Städte im Verhältnis
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

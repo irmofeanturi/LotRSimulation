@@ -16,7 +16,6 @@ import { dataToLngLat, lngLatToData } from "./proj.js";
 import { standing } from "./view_dir.js";
 import { HEROES, rangeAt } from "./ranges.js";
 import { FORMS, buildMassif } from "./hires_mountains.js";
-import { buildVolcano } from "./hires_doom.js";
 import { buildAncient, buildBush, buildDeadTree, buildGrass, buildJungle, buildLeafTree, buildMallorn, buildMirkwood, buildPine, buildRock, hillDetail } from "./hires_fine.js";
 
 // ---------------------------------------------------------------------------------------------- Töne
@@ -377,10 +376,10 @@ function buildLog(acc, obj, rng) {
 
 // ---------------------------------------------------------------------------------------------- Helden
 export const MOUNT_DOOM_CRATER = Object.freeze([4309.0, 1781.5]);
-export const DOOM_FOOT = Object.freeze([4309.0, 1823.5]); // Mitte seines Fußes, 42 Daten-Pixel darunter (hires_doom.js)
+export const DOOM_FOOT = Object.freeze([4309.0, 1823.5]); // südlicher Rand seines Fußes (hires_doom.js)
 export const BARAD_DUR_POS = Object.freeze([4380.0, 1802.0]);
-/** Der Turm bleibt unter dem Schicksalsberg (hires_doom.js): rund 38 gegen 42 Daten-Pixel. */
-export const BARAD_DUR_SCALE = 0.54;
+/** Der Turm bleibt unter dem Schicksalsberg (hires_doom.js): rund 29 gegen 42 Daten-Pixel vom Fuß bis zur Spitze. */
+export const BARAD_DUR_SCALE = 0.4;
 export const BARAD_DUR_FOOT_DY = 10; // Fuß knapp unter dem Ortspunkt, dahinter der Ausläufer der Ered Lithui
 /** Abstand Kronen-Auge von Barad-dûr zum Zentrum (Daten-Pixel, weltgekoppelt). */
 export const BARAD_DUR_CROWN_DY = 64.5 * BARAD_DUR_SCALE - BARAD_DUR_FOOT_DY;
@@ -518,22 +517,19 @@ export function buildBaradDurFeatures() {
 
 export const beaconPeaks = (world) => (world?.atmosphere?.beacons?.peaks || []).map((p) => p.pos_1x);
 
-/** Der Schicksalsberg, Barad-dûr oder ein Leuchtfeuer-Gipfel bei (x, y). */
-export function buildHero({ volcano, tower, x, y }, out) {
-  const acc = new Acc(volcano ? 21820 : tower ? 21812 : Math.round(y) + 20026);
-  if (volcano) buildVolcano(acc, mulberry32(4309));
-  else if (tower) buildBaradDur(acc, mulberry32(7));
+/** Barad-dûr oder ein Leuchtfeuer-Gipfel bei (x, y). */
+export function buildHero({ tower, x, y }, out) {
+  const acc = new Acc(tower ? 21812 : Math.round(y) + 20026);
+  if (tower) buildBaradDur(acc, mulberry32(7));
   else buildBeaconPeak(acc, x, y, mulberry32(hashXY(x, y, 77)));
   acc.flush(out);
 }
 
-/** Schicksalsberg und Leuchtfeuer-Gipfel: immer als Vektor, damit Glut und Feuer auf jeder Stufe sitzen. */
+/** Leuchtfeuer-Gipfel: immer als Vektor, damit das Feuer auf jeder Stufe sitzt. */
 export function buildHeroFeatures(world) {
   const out = [];
-  buildHero({ volcano: true }, out);
-  const volcanoCount = out.length;
   for (const [x, y] of beaconPeaks(world)) buildHero({ x, y }, out);
-  out.forEach((f, i) => { f.properties.hero = i < volcanoCount ? "volcano" : "beacon"; });
+  for (const f of out) f.properties.hero = "beacon";
   return { type: "FeatureCollection", features: out };
 }
 

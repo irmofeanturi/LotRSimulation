@@ -42,6 +42,7 @@ import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { sight } from "./hires_space.js";
+import { DOOM_AXIS } from "./hires_doom.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
@@ -80,6 +81,9 @@ const EXTRA_HILLS = [
   [3392, 1918, 1], [3408, 1910, 1.15], [3426, 1908, 1.2], [3444, 1914, 1.05], [3400, 1946, 0.95], [3420, 1950, 1.1], [3440, 1944, 1], [3460, 1930, 0.9], // Pinnath Gelin
   [4140, 1910, 0.85], [4156, 1905, 1.05], [4146, 1938, 0.9], [4163, 1941, 1], [4153, 1950, 0.85], // Emyn Arnen
 ];
+/** Orte auf einem Gipfel [x, y am Boden], ihr Berg steht in export_gebirge.py. */
+const SUMMITS = { Weathertop: [3330, 1071] };
+const PLACE_FOOT = 8; // GROUND_DY in hires_places.js
 const hillFeature = ([x, y, scale], i) => (
   { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(x, y) }, properties: { sprite: `hill_${(i * 3) % 8}`, cat: "terrain", tier: 1, min_zoom_k: 0.75, max_zoom_k: 12, scale, green: true, priority: 36, sort_key: 20000 + Math.round(y) } });
 /** Was unmittelbar hinter und neben einem Ort nur stört. Bäume weichen knapp, Netze und Trümmer weit. */
@@ -138,7 +142,8 @@ async function init(origin, peaks, names) {
     getJSON(`${origin}/data/symbols.geojson`),
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
-  if (heights) { lift = heights; rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
+  if (heights) { lift = heights; sight.hills = heights(DOOM_AXIS[0], DOOM_AXIS[1] - 6) > 12; // neues Gelände: Hügel, Wetterspitze und Schicksalsberg stehen darin
+    rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water) {
     brook = brookMask(water.features);
@@ -174,7 +179,7 @@ async function init(origin, peaks, names) {
       const [dx, dy] = shoreShift(p.name_en);
       places.push({ f, x: x + dx, y: y + dy, scale: p.scale, props: p, moved: Boolean(dx || dy) });
     }
-    if (p.sprite === "mtn_volcano" && p.name_de) heroes[p.name_de] = { up: y - MOUNT_DOOM_CRATER[1] + 3, down: -4 };
+    if (p.sprite === "mtn_volcano" && p.name_de) heroes[p.name_de] = { up: y - MOUNT_DOOM_CRATER[1] + 3, down: 1 };
     const dim = dims[p.sprite];
     const small = isSmallSprite(p.sprite);
     if (!dim || !(small || isVectorSprite(p.sprite))) continue;
@@ -208,15 +213,20 @@ async function init(origin, peaks, names) {
     }
     drain(objects);
   }
+  for (const q of places) { // steht oben auf seinem Berg: Der Ort rückt mit dem Gelände hoch und merkt sich seinen Platz am Boden
+    const top = sight.hills && SUMMITS[q.props.name_en];
+    if (top) Object.assign(q, { x: top[0], ground: top[1], y: top[1] - lift(...top) - PLACE_FOOT, moved: true });
+  }
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   const summits = peaks.map(([x, y]) => summitUnder(x, y));
   peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
   const [vx, vy] = MOUNT_DOOM_CRATER;
-  objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildLandmark, volcano: true, foot: DOOM_FOOT[1] });
+  if (!sight.hills) objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildLandmark, volcano: true, foot: DOOM_FOOT[1] });
   objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildLandmark, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
   frameOf = (list) => {
   const frames = placeFrames(list);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
+  if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-15, -20, 15, 21, 0]; // Name unter den Fuß des Bergs
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -4, 0, 5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   return frames;
@@ -228,7 +238,7 @@ async function init(origin, peaks, names) {
   const pivots = { Caradhras: [23, -10] };
   for (const [name, [x, y]] of Object.entries(FEET)) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, y - c.y]; }
   for (const q of places) q.axis = placeAxis(q.props, q.x, q.y);
-  for (const { props, x, y, ground, axis } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) + axis - c.y]; }
+  for (const { props, x, y, ground, axis } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground === undefined ? y : ground - PLACE_FOOT) + axis - c.y]; }
   for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
   const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
@@ -631,7 +641,7 @@ function clearSlopes(objects, gone) {
   let n = 0;
   for (const o of objects) {
     const h = o.draw || o.f?.properties.name_de ? 0 : rockHeight(Math.round(o.x), Math.round(o.y + footDy(o.sprite, o.h ?? 0)));
-    const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o)) || (/^hill/.test(o.sprite) && amidRock(o))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
+    const symbol = !o.draw && !o.f?.properties.name_de && (/^desert_mesa/.test(o.sprite) || (/^rock/.test(o.sprite) && onRidge(o)) || (/^hill/.test(o.sprite) && (sight.hills || amidRock(o)))); // Tafelberge sind Gelände, siehe huegel() in export_gebirge.py
     const off = symbol || (/tree|pine|oak|mallorn|^bush|^grass/.test(o.sprite) && h > TREE_LINE * (0.75 + (hashXY(o.x, o.y) & 255) / 510)) || (/^(hill|desert_mesa|field|vineyard|marsh|dune)/.test(o.sprite) && h > 0.06) || (/^mordor_(pit|crack)/.test(o.sprite) && !diggable(o));
     if (off) { if (o.f) gone.add(o.f); } else objects[n++] = o;
   }

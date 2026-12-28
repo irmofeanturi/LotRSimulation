@@ -13,6 +13,7 @@ import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { landAt } from "./gebirge/index.js";
+import { DOOM_AXIS, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
 
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette";
@@ -111,6 +112,8 @@ uniform float u_paper;
 uniform vec3 u_snow;
 uniform vec3 u_snowShade;
 uniform vec3 u_ink;
+uniform sampler2D u_paint; // auf den Schicksalsberg gemalt: Glut, Straße, Ruß
+uniform vec3 u_sheet;
 const vec2 DATA = vec2(${DATA_W}.0, ${DATA_H}.0);
 vec4 land(int layer) { return texture(u_land, vec3(v_pos / DATA, layer)); }
 // Gebrochener Fels: unregelmäßige Platten, jede etwas anders geneigt. xy Neigung, z Fuge
@@ -140,8 +143,11 @@ void main() {
   fine *= (0.35 + 1.15 * smoothstep(0.25, 0.70, noise(v_pos / 6.5 + 14.0))) * clamp(0.35 + 0.65 * rough, 0.45, 1.25) * mix(1.1, 0.55, smoothstep(0.3, 0.8, scree.a));
   // Ruhige Wandstücke, und Rinnen, die auf halber Höhe enden, statt vom Grat bis zum Fuß durchzulaufen
   fine *= mix(1.0, 0.22, smoothstep(0.54, 0.68, noise(v_pos / 8.0 + 200.0))) * (0.35 + 0.8 * smoothstep(0.32, 0.55, noise(vec2(h * 0.42, dot(v_pos, vec2(0.16, 0.11)) + 70.0))));
+  // Grüne Hügel der Ebene sind rund und weich: keine Rinnen, keine Wände, nur Licht, Schatten und Gras
+  float knoll = smoothstep(0.35, 0.65, more.r);
+  fine *= 1.0 - knoll;
   float dip = clamp(-fine.z / 0.55, -1.0, 1.0);                       // über 0 in einer Rinne, unter 0 auf einer Rippe
-  float steep = length(g), hang = smoothstep(0.35, 1.0, steep), joint = 0.0, top = pow(h / 17.0, 1.1);
+  float steep = length(g), hang = smoothstep(0.35, 1.0, steep) * (1.0 - 0.75 * knoll), joint = 0.0, top = pow(h / 17.0, 1.1);
   vec2 flat_ = sheet(v_pos), s = v_pos + vec2(0.22, -0.30) * h; // s: Lage am Berg. Hängt nie an der Blickrichtung, sonst gleitet die Zeichnung beim Drehen über den Fels
   // Falllinie auf der Karte, in 24 Richtungen gerastet: Striche einer Flanke laufen gleich
   float turn = steep < 0.02 ? 0.0 : floor(atan(-raw.x, -raw.y) / 0.2618 + 0.5) * 0.2618;
@@ -168,7 +174,7 @@ void main() {
   float own = noise(v_pos / 31.0 + 7.0) * 0.65 + noise(v_pos / 12.0 + 90.0) * 0.35 - 0.5;
   rock *= mix(vec3(0.90, 0.95, 1.03), vec3(1.10, 1.04, 0.95), clamp(0.5 + own * 2.2, 0.0, 1.0)) * (1.0 + own * 0.16);
   // Schichten im Fels: helle und dunkle Bänder, zu den Seiten leicht geneigt
-  float strata = scree.a, lay = h * (0.62 + 0.3 * more.r) + dot(v_pos, vec2(0.10, 0.03)) + (noise(v_pos / 9.0 + 33.0) - 0.5) * 4.0 + (noise(v_pos / 2.6 + 61.0) - 0.5) * 0.7;
+  float strata = scree.a, lay = h * (0.86) + dot(v_pos, vec2(0.10, 0.03)) + (noise(v_pos / 9.0 + 33.0) - 0.5) * 4.0 + (noise(v_pos / 2.6 + 61.0) - 0.5) * 0.7;
   float band = noise(vec2(floor(lay) * 5.3, 11.0)) - 0.5, bed = smoothstep(0.80, 0.97, fract(lay)) * smoothstep(1.0, 0.985, fract(lay));
   float leaf = smoothstep(0.62, 0.9, fract(lay * 3.7 + noise(s / 3.0))) * smoothstep(7.0, 14.0, u_px);
   float show = smoothstep(0.12, 0.6, strata) * smoothstep(0.7, 1.6, steep) * smoothstep(0.36, 0.56, noise(v_pos / 5.0 + 120.0) + 0.06) * smoothstep(1.6, 4.0, u_px);
@@ -204,6 +210,11 @@ void main() {
     col = mix(col, mix(u_snow, u_snowShade, 0.42) * mix(vec3(0.95, 1.02, 1.04), vec3(1.02, 0.98, 0.92), u_paper), ice * 0.7);
     col = mix(col, u_snowShade * mix(vec3(0.72, 0.86, 0.95), vec3(0.88, 0.80, 0.70), u_paper), ice * open_ * smoothstep(0.13, 0.05, abs(fract(rift) - 0.5)) * smoothstep(8.0, 14.0, u_px) * 0.5);
   }
+  vec2 pq = (v_pos - u_sheet.xy) / u_sheet.z;
+  vec3 paint = pq.x > 0.0 && pq.x < 1.0 && pq.y > 0.0 && pq.y < 1.0 ? texture(u_paint, pq).rgb : vec3(0.0);
+  col = mix(col, scree.rgb * 0.55, paint.b * 0.62);
+  col = mix(col, mix(rockL.rgb, vec3(0.72, 0.62, 0.52), 0.35) * 1.12, smoothstep(0.25, 0.7, paint.g) * 0.8);
+  shade *= 1.0 - knoll; dark *= 1.0 - knoll; sunny *= 1.0 - knoll;
   // Drei Töne wie mit dem Pinsel gelegt
   vec3 cool = mix(vec3(0.60, 0.63, 0.74), vec3(0.64, 0.57, 0.50), u_paper);
   col = mix(col, mix(col * cool, u_snowShade, snow), shade * 0.88);
@@ -247,8 +258,25 @@ void main() {
   float strokes = pen * (shade * smoothstep(0.40, 0.55, cut + dark * 0.15) + (1.0 - shade) * (1.0 - sunny) * smoothstep(0.66, 0.74, cut) * 0.7) * hang * smoothstep(1.4, 2.6, u_px) * mix(1.0, 0.35, smoothstep(5.0, 11.0, u_px)) * (1.0 - green * 0.6); // nah dran zeichnen die Rinnen
   float line = smoothstep(0.7, 1.5, ridge) * hang * smoothstep(1.0, 2.4, u_px) * smoothstep(0.30, 0.55, noise(s * 0.5 + 80.0) + 0.12);
   col = mix(col, u_ink, clamp(line * mix(0.34, 0.5, u_paper) + strokes * mix(0.34, 0.5, u_paper), 0.0, 0.8) * (1.0 - 0.5 * snow) * mix(1.0, 0.8, u_night));
+  // Glut leuchtet selbst: weder Schatten noch Tusche liegen auf ihr
+  float heat = paint.r + (noise(v_pos * 1.7) - 0.5) * 0.16 * paint.r;
+  col += vec3(0.62, 0.15, 0.04) * smoothstep(0.04, 0.45, heat) * 0.42;
+  col = mix(col, mix(vec3(0.72, 0.13, 0.05), vec3(0.98, 0.45, 0.12), smoothstep(0.66, 0.96, heat)), smoothstep(0.42, 0.62, heat));
   float a = smoothstep(0.10, 1.3, h + (patches - 0.5) * 0.9);          // der Fuß läuft in den Boden der Karte aus
   o_col = vec4(clamp(col, 0.0, 1.0) * a, a);
+  if (knoll > 0.0) { // Hügel: Gras auf dem Boden der Gegend, Federstriche den Schattenhang hinab, ein Zug am Kamm
+    float lit = dot(normalize(vec3(-raw, 1.0)), normalize(vec3(-0.80, 0.20, 0.56))) - 0.555, body = smoothstep(0.5, 2.4, h); // eben 0
+    float gloom = smoothstep(0.03, 0.55, -lit), gleam = smoothstep(0.03, 0.40, lit);
+    vec3 turf = mix(grass.rgb, scree.rgb, 0.45) * (0.94 + 0.14 * patches);
+    turf = mix(turf, turf * mix(vec3(0.60, 0.63, 0.74), vec3(0.62, 0.55, 0.47), u_paper), gloom * 0.62);
+    turf = mix(turf, mix(vec3(1.0, 0.94, 0.78), vec3(0.62, 0.70, 0.80), u_night), gleam * mix(0.26, 0.10, u_night));
+    float gap = max(0.75, 4.2 / u_px), lane = u1 / gap + (noise(s * 0.4) - 0.5) * 0.9, thin = clamp(1.3 / u_px, 0.07, 0.4) / gap;
+    float blade = smoothstep(thin, thin * 0.3, abs(fract(lane) - 0.5)) * smoothstep(0.40, 0.56, noise(vec2(floor(lane) * 7.3, v1 * 0.35)) + gloom * 0.22 - 0.06);
+    turf = mix(turf, u_ink, blade * smoothstep(0.12, 0.45, steep) * smoothstep(0.02, 0.25, gloom) * smoothstep(1.5, 3.0, u_px) * 0.5);
+    float crest = smoothstep(0.70, 0.94, g.y) * smoothstep(0.8, 2.0, h);
+    turf = mix(turf, u_ink, crest * 0.72);
+    o_col = mix(o_col, vec4(turf, 1.0) * max(body * 0.86, crest * 0.8), knoll);
+  }
   float at = clamp((flat_.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(h / 32.0, 0.0, 1.0), 1.0);
 }`;
@@ -322,7 +350,7 @@ export const terrain = { geo: null, image: null, span: [0, 1], left: [0, 1], dir
 const rgbOf = (css) => (css[0] === "#" ? [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) : css.match(/[\d.]+/g).slice(0, 3).map(Number));
 
 /** Raster der Stoffe eines Stils, eine Lage je Stoff. Zwischen den Feldern blendet die Grafikkarte. */
-function landGrid(style) {
+function landGrid(style, knolls) {
   const data = new Uint8Array(GW * GH * 4 * LAYERS), palettes = new Map();
   const colors = (row) => { if (!palettes.has(row)) palettes.set(row, paletteRow(style, row)); return palettes.get(row); };
   for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++, o += 4) {
@@ -331,7 +359,7 @@ function landGrid(style) {
     const rows = [[l.rock, l.snow], [l.shade, l.rough / 2], [l.grass, l.meadow], [l.wood, l.forest], [l.scree, l.strata]];
     data.set([...mix(l.vein), l.veins * 255].map((c) => Math.max(0, Math.min(255, Math.round(c)))), 6 * GW * GH * 4 + o);
     rows.forEach(([tones, v], n) => data.set([...mix(tones), v * 255].map((c) => Math.max(0, Math.min(255, Math.round(c)))), n * GW * GH * 4 + o));
-    data.set([l.relief / 3, l.ember, l.facet, l.grain / 2].map((c) => Math.max(0, Math.min(255, Math.round(c * 255)))), 5 * GW * GH * 4 + o);
+    data.set([knolls ? knolls[j * GW + i] / 255 : 0, l.ember, l.facet, l.grain / 2].map((c) => Math.max(0, Math.min(255, Math.round(c * 255)))), 5 * GW * GH * 4 + o);
   }
   for (const n of [0, 1, 2, 3, 4, 6]) soften(data, n * GW * GH * 4);
   return data;
@@ -361,7 +389,10 @@ async function reliefData() {
     for (let y = y0; !any && y <= y0 + BLOCK; y += 2) for (let x = x0; !any && x <= x0 + BLOCK; x += 2) any = height[t * SIDE * SIDE + y * SIDE + x] > 0.05;
     if (any) blocks.push([i * BLOCK, j * BLOCK, t]);
   }
-  return { height, count, blocks };
+  const seen = (COLS * ROWS + count * SIDE * SIDE) * 2, knolls = buf.byteLength >= seen + GW * GH + (DATA_W / 2) * (DATA_H / 2) ? new Uint8Array(buf, seen, GW * GH) : null; // runde Hügel der Ebene
+  const [ax, ay] = DOOM_AXIS, t = nr[Math.floor(ay / TILE) * COLS + Math.floor(ax / TILE)];
+  const volcano = t >= 0 && height[t * SIDE * SIDE + (PAD + (ay % TILE)) * SIDE + PAD + (ax % TILE)] > 15; // steht der Schicksalsberg schon im Gelände?
+  return { height, count, blocks, volcano, knolls };
 }
 
 function texture(gl, unit, wrap = gl.CLAMP_TO_EDGE) {
@@ -396,8 +427,10 @@ export function initReliefLayer(map) {
     ctx.stroke();
     bedSheet = c;
   }).catch((err) => console.warn("[relief_layer] Bachbetten fehlen:", err.message));
-  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; map.triggerRepaint(); setTimeout(drawBeds, 3000); })
+  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; hideDrawnDoom(); map.triggerRepaint(); setTimeout(drawBeds, 3000); })
     .catch((err) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", err.message));
+  /** Der gezeichnete Schicksalsberg der Übersicht weicht dem im Gelände. */
+  const hideDrawnDoom = () => { if (data?.volcano && map.getLayer("hires-volcano")) map.setLayoutProperty("hires-volcano", "visibility", "none"); };
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
@@ -419,7 +452,7 @@ export function initReliefLayer(map) {
       this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -434,8 +467,8 @@ export function initReliefLayer(map) {
     onRemove(_map, gl) {
       gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteBuffer(this.blocks);
       for (const m of Object.values(this.meshes)) gl.deleteBuffer(m);
-      for (const t of [this.bedMap, this.none]) if (t) gl.deleteTexture(t);
-      this.bedMap = this.none = null;
+      for (const t of [this.bedMap, this.none, this.paint]) if (t) gl.deleteTexture(t);
+      this.bedMap = this.none = this.paint = null;
       for (const t of [this.noise, this.height, ...Object.values(this.lands)]) gl.deleteTexture(t);
       gl.deleteProgram(this.sheet); gl.deleteVertexArray(this.empty);
       this.drop(gl);
@@ -457,6 +490,21 @@ export function initReliefLayer(map) {
       for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
       for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
       return this.bedMap;
+    },
+    /** Lava und Straße des Schicksalsbergs als Textur auf dem Hang. */
+    painted(gl) {
+      if (this.paint) return this.paint;
+      this.paint = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.paint);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, doomPaint());
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
+      return this.paint;
     },
     /** Schwarzer Punkt, solange die Bachbetten noch nicht da sind. */
     blank(gl) {
@@ -506,7 +554,7 @@ export function initReliefLayer(map) {
     landOf(gl, style) {
       if (!this.lands[style]) {
         this.lands[style] = texture(gl, 2);
-        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, GW, GH, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, landGrid(style));
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, GW, GH, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, landGrid(style, data.knolls));
       }
       return this.lands[style];
     },
@@ -560,6 +608,10 @@ export function initReliefLayer(map) {
         gl.bindTexture(target, tex);
         gl.uniform1i(this.u[name], i);
       });
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.painted(gl));
+      gl.uniform1i(this.u.u_paint, 3);
+      gl.uniform3f(this.u.u_sheet, ...(data.volcano ? DOOM_SHEET : [-9, -9, 1]));
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -600,5 +652,6 @@ export function initReliefLayer(map) {
     for (const id of [LAYER_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (map.getLayer(FRONT_BEFORE)) map.addLayer(front, FRONT_BEFORE);
+    hideDrawnDoom();
   });
 }

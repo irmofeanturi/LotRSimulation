@@ -141,7 +141,14 @@ function durthangKeep(p) {
   p.add(6, T.EARTH, chaikin([[-9.8, -2], [-9.7, -7], [-8.6, -4.6], [-7, -5.4], [-5.8, -3.2], [-3.4, -4.4], [-0.6, -3], [-0.6, -2]], 1), SMUDGE); // Dreck, der an der Mauer hochsteht
 }
 
+/** Gondors Stein, seit Jahrhunderten im Rauch von Udûn: dunkel wie der Fels ringsum. */
+const SOOTED = new Map([[T.STONE_L, T.ASH], [T.STONE, T.TOWER_M], [T.ROCK_D, T.TOWER_D], [T.WHITE, T.ASH], [T.WHITE_D, T.TOWER_M]]);
 export function durthang(p) {
+  const add = p.add;
+  p.add = (l, tone, ...rest) => add.call(p, l, SOOTED.get(tone) ?? tone, ...rest);
+  try { keepAndWall(p); } finally { p.add = add; }
+}
+function keepAndWall(p) {
   p.card(-3, 3, () => { p.group(); for (const [x, y, rx, ry] of [[-2.4, -21, 1.6, 2.4], [-0.6, -24.4, 2.4, 2.2], [2.4, -27, 3.2, 1.8]]) p.add(0, T.ASH, chaikin(oval(x, y, rx, ry, 9), 1), DIM); }, { d: 3, z: 0, mirror: false, fix: true }); // Kochfeuer im offenen Turm
   // Bergfried
   p.on(5, () => {

@@ -8,6 +8,7 @@ import { foliage } from "../../hires_fine.js";
 import { MAT, bridge, clip, line, nature, offset, oval, rect, shape } from "../../hires_kit.js";
 import { elfHall, elfSpire } from "../../hires_elves.js";
 import { gableHouse, wallRun } from "../../hires_solids.js";
+import { sight } from "../../hires_space.js";
 import { fallenBlocks, mossy, oldColumn, oldWall } from "../../hires_masonry.js";
 import { HAZE, PALE, SOFT, THIN, any, blades, board, fire, ground, horse, person, r, shade, side, stone, wicker, wisp } from "./nah_kit.js";
 const D = (id, x, y, stage, scale, [up, down, half], name_de, name_en, text_de, text_en, canon, source, draw) => ({ id: `eriador-nah-${id}`, x, y, stage, scale, up, down, half, clear: true, name_de, name_en, text_de, text_en, canon, source, draw });
@@ -128,7 +129,8 @@ function spur(p, out, ribs, base) {
     for (let i = 1; i < n; i += 1) if (p.rng() < 0.7) { const [x, y] = c[i], d = r(p, 0.2, w * (0.3 + i / n)); line(p, 7, T.INK, [[x + d, y], [x + d * 1.12, y + r(p, 0.5, 1.3)]], 0.09, 0.02, PALE); } }
 }
 export function weathertop(p) {
-  const y0 = -15.2;
+  const y0 = sight.hills ? 0 : -15.2;
+  if (!sight.hills) { // sonst steht der Hügel im Gelände: WETTERSPITZE in tools/web_export/export_gebirge.py
   p.card(0, 3, () => {
   spur(p, [[-25, 3.4], [-21.4, 2.6], [-18, 0.4], [-14.2, -0.8], [-12.6, -3.8], [-9.8, -5.4], [-9.2, -9.4], [-7.4, -11.4], [-7, -14], [-5.8, y0 - 0.2], [-2.4, y0 - 0.9], [1.2, y0 - 0.4], [4.6, y0 - 0.8], [6.4, y0 + 0.2], [7.2, -12.6], [9.8, -10.4], [10.2, -7], [13.6, -4.6], [14.6, -1.8], [19, -0.2], [21.4, 2.2], [26, 3.2], [19, 4.4], [15, 3.6], [10.4, 6], [5, 5], [0.4, 7], [-4.4, 5.4], [-9.4, 6.4], [-14.6, 4.2], [-19, 4.8]], [
     [[[-5.8, y0 + 0.8], [-8, -10.6], [-8.6, -8], [-11.6, -4.6], [-13.4, -1.4], [-17.6, 1.2], [-20.4, 3]], 2.3], [[[-2.6, y0 + 0.2], [-3.6, -11.8], [-2.8, -9.6], [-5, -6.6]], 1.5], [[[-4.6, -7.4], [-7, -3.6], [-6.4, -0.6], [-10, 4.6]], 2.4],
@@ -140,12 +142,15 @@ export function weathertop(p) {
   for (const [x, y, w] of [[-7.4, -9.8, 1.6], [-4.2, -11.4, 1.3], [3.8, -11, 1.6], [7.6, -8.4, 1.7], [-9.6, -5, 1.2], [1.2, -7.4, 1.1], [10.6, -3.6, 1.3]]) stone(p, x, y, w, w * 0.6, { m: T.ROCK_M }); });
   // Steig in Kehren, nur ein Streifen heller Erde
   p.panel(0, 3, () => { const way = chaikin([[-12, 4.2], [-6, 2.6], [2, 0.6], [6.6, -2], [4.2, -4.6], [-1.4, -6.4], [-5, -8.6], [-4.2, -11], [-1.6, -13], [-0.6, y0]], 2, false); line(p, 0, T.ROCK_D, way.map(([x, y]) => [x + 0.1, y + 0.2]), 0.72, 0.34, PALE); line(p, 1, T.SAND_D, way, 0.56, 0.26, THIN); }, { front: true, near: 0.5 });
+  }
   // Ring von Amon Sûl: hinten höher, vorn Grundsteine
-  p.on(18.2, () => {
+  p.on(sight.hills ? 0 : 18.2, () => {
   p.flat(() => p.add(0, T.STONE, blob(0.2, y0 - 0.1, 5.8, 1, 22, p.rng, 0.05), fx({ a: 0.7, feather: 0.4 })));
   oldWall(p, -5.8, -2.4, y0 - 0.7, [[0, 1.6], [0.3, 3.6], [0.7, 3], [1, 1.2]], { course: 0.42, arches: [[-4.2, 0.9, 1.7]] }); oldWall(p, -1.5, 1.6, y0 - 1, [[0, 0.7], [0.4, 1.3], [0.7, 0.8], [1, 1.1]], { course: 0.4 }); oldWall(p, 2.4, 6, y0 - 0.7, [[0, 1], [0.35, 2.3], [0.62, 3], [1, 1.8]], { course: 0.42, arches: [[4.3, 0.9, 1.6]] });
   oldColumn(p, -1.7, y0 - 0.2, 0.5, 1.7); oldColumn(p, 2.2, y0 - 0.3, 0.5, 1); fire(p, 0.4, y0 + 0.2, 0.5);
-  oldWall(p, -6.2, -3, y0 + 0.8, [[0, 1.1], [0.4, 0.7], [0.7, 1], [1, 0.4]], { course: 0.4 }); oldWall(p, 3.4, 6.4, y0 + 0.8, [[0, 0.4], [0.4, 0.9], [1, 1.2]], { course: 0.4 }); fallenBlocks(p, 0.4, y0 + 1.2, 3.4, 6); }, 4); fallenBlocks(p, -7.6, -6.8, 1.6, 4); fallenBlocks(p, 8.6, -5.4, 1.6, 3);
+  oldWall(p, -6.2, -3, y0 + 0.8, [[0, 1.1], [0.4, 0.7], [0.7, 1], [1, 0.4]], { course: 0.4 }); oldWall(p, 3.4, 6.4, y0 + 0.8, [[0, 0.4], [0.4, 0.9], [1, 1.2]], { course: 0.4 }); fallenBlocks(p, 0.4, y0 + 1.2, 3.4, 6); }, sight.hills ? 0 : 4);
+  if (sight.hills) return;
+  fallenBlocks(p, -7.6, -6.8, 1.6, 4); fallenBlocks(p, 8.6, -5.4, 1.6, 3);
   blades(p, -19, -7, 3.8, 30, 1, DRY); blades(p, 4, 18, 4, 34, 1, DRY); nature(p, "bush_1", 15.4, 3.6, 2.4, 1.9); nature(p, "bush_2", -16.6, 3.4, 2.2, 1.8); for (const [x, y, w] of [[-11, 4, 1.4], [9.6, 4.4, 1.2], [12.6, 3.8, 0.9]]) stone(p, x, y, w, w * 0.6, { moss: true });
 }
 

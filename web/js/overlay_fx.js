@@ -18,10 +18,9 @@ import {
   DATA_H,
 } from "./proj.js";
 import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS } from "./hires_art.js";
-import { DOOM_AXIS, LAVA_RUNS, doomAt, doomMarks, doomSees } from "./hires_doom.js";
+import { DOOM_AXIS, DOOM_POOL, doomAt, doomMarks, doomSees } from "./hires_doom.js";
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
-import { DEPTH } from "./hires_space.js";
 import { dirOf, standing, turn } from "./view_dir.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
@@ -1436,8 +1435,9 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
   if (day > dEnd && eruptStrength <= 0.01) return;
 
   const vivid = style === "farbe" || style === "nacht";
-  const dir = dirOf(mapRef.getBearing()), upright = ([x, y]) => projectData(...standing(dir, DOOM_AXIS, x, y));
-  const [sx, sy] = upright(lngLatToData(...(vivid ? prepared.erLngLatFarbe : prepared.erLngLat)));
+  // Punkt am Berg: vom Fuß aus x nach Osten, y nach Süden, z hoch. Das Gelände rückt ihn auf dem Schirm nach oben
+  const dir = dirOf(mapRef.getBearing()), at = ([x, y, z]) => projectData(...standing(dir, [DOOM_AXIS[0] + x, DOOM_AXIS[1] + y], DOOM_AXIS[0] + x, DOOM_AXIS[1] + y - z));
+  const [sx, sy] = at([0, 0, DOOM_POOL]);
   const u = Math.max(0.55, pxPerData); // eine Einheit der Zeichnung in Bildschirm-Punkten
   if (sx < -90 * u || sx > viewW + 90 * u || sy < -90 * u || sy > viewH + 110 * u) return;
   const s = eruptStrength, ink = vivid ? 1 : 0.6, breath = breathe(now);
@@ -1468,18 +1468,13 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
 
   // Lava: Hitze wandert langsam in den gezeichneten Rinnen talwärts
   if (kZoom >= 1.4) {
-    const turned = dir[1] !== 0 || dir[0] < 0;
-    // Gedreht liegen die Läufe rings um den Berg, zu sehen sind die auf unserer Seite
-    const runs = !turned ? LAVA_RUNS : doomMarks().lava.filter(({ pts }) => pts.every(([a]) => doomSees(dir, a))).map(({ pts, w }) => [pts.map(([a, t]) => {
-      const [x, d, z] = doomAt(a, t);
-      return [DOOM_AXIS[0] + x * dir[0] + d * dir[1], DOOM_AXIS[1] + (d * dir[0] - x * dir[1]) * DEPTH - z];
-    }), w]);
-    runs.forEach(([path, w], n) => {
-      const line = path.map(upright);
+    doomMarks().lava.forEach(({ pts, w }, n) => {
+      const line = pts.filter(([a, t]) => doomSees(dir, a, t)).map(([a, t]) => at(doomAt(a, t)));
+      if (line.length < 2) return;
       ctx.beginPath();
       line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.lineCap = ctx.lineJoin = "round";
-      ctx.lineWidth = u * w * 2.6;
+      ctx.lineWidth = u * w * 2.2;
       ctx.strokeStyle = rgba(emberAt(0.4), (0.2 + 0.05 * breathe(now, n) + 0.14 * s) * ink);
       ctx.stroke();
       ctx.lineCap = "butt";
@@ -1490,7 +1485,7 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
           ctx.beginPath();
           ctx.moveTo(...p(q / 3 - 0.03));
           ctx.lineTo(...p((q + 1) / 3 + 0.03));
-          ctx.lineWidth = u * w * (0.95 - 0.5 * at) * (1 + 0.5 * s);
+          ctx.lineWidth = u * w * (0.5 - 0.3 * at) * (1 + 0.7 * s);
           ctx.strokeStyle = rgba(emberAt(0.45 + 0.55 * heat - 0.2 * at), vivid ? 1 : 0.75);
           ctx.stroke();
         }

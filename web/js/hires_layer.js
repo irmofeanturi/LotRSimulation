@@ -438,16 +438,17 @@ export function initHiresLayer(map) {
   /** Nach einer Drehung kommen Reihenfolge, Bäche und Wasserfälle für die neue Richtung. */
   let facing = 0;
   // Schicksalsberg, Barad-dûr und Leuchtfeuer der Übersicht sind Flächen der Karte und müssen einzeln aufgestellt werden
-  let heroes = null, stoodAt = 0;
+  let heroes = null, stoodAt = NaN;
   function standHeroes() {
     const b = map.getBearing(), look = map.getSource("hires-heroes") && dirOf(b);
     if (!look || Math.abs(b - stoodAt) < 0.05) return;
     stoodAt = b;
     heroes ??= { peaks: buildHeroFeatures(appState.world), tower: buildBaradDurFeatures() };
     const { peaks, tower } = heroes, set = (id, features) => map.getSource(id)?.setData({ type: "FeatureCollection", features });
-    if (!b) { set("hires-heroes", peaks.features); set("hires-barad-dur", tower.features); return; }
-    const fires = standUp({ ...peaks, features: peaks.features.filter((f) => f.properties.hero !== "volcano") }, look, stats.summits ?? beaconPeaks(appState.world)).features;
-    set("hires-heroes", [...landmarkFeatures({ volcano: true }, look, dataToLngLat, { hero: "volcano" }), ...fires]);
+    const drawn = landmarkFeatures({ volcano: true }, look, dataToLngLat, { hero: "volcano" }); // zu sehen nur ohne Gelände
+    if (!b) { set("hires-heroes", [...drawn, ...peaks.features]); set("hires-barad-dur", tower.features); return; }
+    const fires = standUp(peaks, look, stats.summits ?? beaconPeaks(appState.world)).features;
+    set("hires-heroes", [...drawn, ...fires]);
     set("hires-barad-dur", landmarkFeatures({ tower: true }, look, dataToLngLat, { name_de: "Barad-dûr" }));
   }
 
@@ -632,7 +633,7 @@ export function initHiresLayer(map) {
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (placesUrl) map.getSource("hires-landmarks")?.setData(placesUrl);
     joinWater();
-    stoodAt = 0;
+    stoodAt = NaN;
     setTimeout(standHeroes); // erst, wenn der neue Stil seine eigenen Daten gesetzt hat
   }
 
@@ -646,7 +647,7 @@ export function initHiresLayer(map) {
       stats.placeFrames = data.frames;
       stats.pivots = data.pivots;
       stats.summits = data.summits; // darum drehen sich die Leuchtfeuer
-      stoodAt = 0;
+      stoodAt = NaN;
       standHeroes();
       map.getSource("hires-landmarks")?.setData(placesUrl);
     } else if (data.type === "frames") {
