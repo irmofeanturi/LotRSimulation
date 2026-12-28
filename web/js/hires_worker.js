@@ -18,7 +18,7 @@ import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, buildHero, buildObject, ha
 import { loadRegions, paletteRow, regionOf, rowAt } from "./regions.js";
 import { offset } from "./hires_kit.js";
 import { triangulate } from "./triangulate.js";
-import { buildPlace, isPlace, placeBox, placeExtents, placeFrames, placeHits } from "./hires_places.js";
+import { buildPlace, isPlace, placeAxis, placeBox, placeExtents, placeFrames, placeHits } from "./hires_places.js";
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
@@ -39,8 +39,8 @@ import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
-import { back, dirOf, opened, turn as turnTo } from "./view_dir.js";
-import { DEPTH, PLAN, sight } from "./hires_space.js";
+import { back, dirOf, turn as turnTo } from "./view_dir.js";
+import { sight } from "./hires_space.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
 import { HEROES, PEAKS } from "./gebirge/index.js";
 
@@ -92,7 +92,6 @@ const footDy = (sprite, h) => (/^(mtn_|detail_alpine)/.test(sprite) ? h * MTN_FO
 /** Schatten, Nebel und Glut haben nie einen harten Rand. */
 const SOFT_TONES = new Set([TONE.SHADOW, TONE.MIST, TONE.GLOW, TONE.SMOKE]);
 const SOFT = { soft: true };
-const SQUASH = [DEPTH, PLAN, 1]; // Stauchungen der Tiefe, der Shader kennt sie als 1 bis 3
 const VERTEX_BYTES = 24; // x, y, dann Ton, Stufe, Deckkraft, Abstand über dem Fuß, Farbzeile, Höhe des Fußes, sein y (16 Bit), sein x (16 Bit), Art, Stauchung und Drehachse, Platz im Grundriss neben dem Fuß (2 x 16 Bit)
 const GROUND_PAD = 64; // Der Fuß darf so weit außerhalb des Kastens liegen, siehe step in build()
 const KEEP_PARTS = 100000; // so viele fertige Flächen bleiben für den nächsten Ausschnitt liegen
@@ -102,8 +101,6 @@ let brook = () => false; // oder ein Bach?
 let facing = [1, 0];     // Blickrichtung, siehe view_dir.js
 let settled = [1, 0];    // Blickrichtung, für die Wasser und Klickflächen zuletzt gelegt wurden
 let streams = null;      // Wasserläufe für eine Blickrichtung
-let spots = [];          // Orte, vor denen in dieser Richtung ein Berg stünde, siehe opened
-let towns = [];          // alle Orte: x, y, halbe Breite, Unterkante der Zeichnung
 let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
 let sources = [];        // Quellen
 let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
@@ -143,7 +140,7 @@ async function init(origin, peaks, names) {
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
     const open = openMouths(water.features, wet).features, tides = tideLines(water.features, wet);
     streams = (dir) => {
-      const flow = rockHeight ? flowing(open, lowered, dir) : { features: open, falls: [] };
+      const flow = rockHeight ? flowing(open, lift, dir) : { features: open, falls: [] };
       falls = flow.falls;
       postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tides]) });
     };
@@ -218,10 +215,9 @@ async function init(origin, peaks, names) {
   // Um diesen Punkt dreht sich die Zeichnung, wenn die Karte sich dreht: Abstand vom Punkt des Ortes
   const pivots = { Caradhras: [23, -10] };
   for (const [name, [x, y]] of Object.entries(FEET)) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, y - c.y]; }
-  for (const { props: { name_de: name }, x, y, ground } of places) { const c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) - c.y]; }
-  towns = places.map((q) => { const f = frames[q.props.name_de]; return [q.x, q.ground ?? q.y, f ? Math.min(16, (f[2] - f[0]) / 2 + 2) : 7, f ? Math.max(0, Math.min(16, f[3])) : 3]; });
+  for (const { props, x, y, ground } of places) { const name = props.name_de, c = (names.cities || []).find((e) => e.name_de === name); if (c) pivots[name] = [x - c.x, (ground ?? y) + placeAxis(props, x, y) - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
-  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => [q.x, q.y, q.y]), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  const hits = [...placeHits(places), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + placeAxis(q.props, q.x, q.y); return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
   postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
@@ -389,29 +385,12 @@ function turnedPoint(p, [fx, fy, ground], dir) {
 
 const fallObject = (f) => ({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
 
-const sunk = (x, y, h) => (spots.length ? opened(spots, facing, x, y, h) : h);
-const lowered = (x, y) => sunk(x, y, lift(x, y));
-
-/** Welche Orte ein Berg aus dieser Richtung verdeckt. Von Süden hält schon das Höhenmodell sie frei. */
-function behindMountains([c, s]) {
-  if (c > 0.999) return [];
-  return towns.flatMap(([x, y, w, down]) => {
-    const base = 0; // Orte stehen in der Zeichnung unten, auch wenn hinter ihnen Fels aufragt
-    for (let t = 2; t <= 34; t += 2) for (const a of [-0.7, 0, 0.7]) {
-      const h = lift(x + a * w * c - t * s, y + a * w * s + t * c);
-      if (h - t > base - down + 1.5) return [[x, y, w, base, down]];
-    }
-    return [];
-  });
-}
-
 /** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben, Wasserfälle entstehen, wo das Wasser jetzt auf uns zuläuft. */
 function face(bearing, turning) {
   const dir = dirOf(bearing), same = dir[0] === facing[0] && dir[1] === facing[1];
   if (!same) {
     facing = sight.dir = dir;
     forgetDrawn();
-    if (streams && rockHeight) postMessage({ type: "open", spots: (spots = behindMountains(dir)) });
   }
   const off = dir[0] * settled[0] + dir[1] * settled[1];
   if (off > 0.999999 || (turning && off > 0.5)) return; // das Wasser neu zu legen dauert, mitten im Drehen nur alle 60 Grad
@@ -419,7 +398,7 @@ function face(bearing, turning) {
   if (clicks) postMessage({ type: "hits", url: clicks(dir) });
   if (!streams || !rockHeight) return;
   streams(dir);
-  postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir, sunk))) });
+  postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir))) });
   for (const [k, cell] of grid) if (cell.some((o) => o.draw === buildFall)) grid.set(k, cell.filter((o) => o.draw !== buildFall));
   for (const o of falls.map(fallObject)) {
     o.row = rowAt(o.x, o.y);
@@ -836,7 +815,8 @@ function faceOn(p, o, dir) {
   const q = p.place;
   if (!q) return p;
   if (q.flat) return { ...p, ring: p.ring.map(([x, y]) => { const [u, v] = turnTo(dir, x - o.x, y - o.y); return [o.x + u, o.y + v]; }) };
-  const [mx, my] = q.move;
+  // Der Platz auf der Karte dreht sich mit ihr, die Zeichnung steht aufrecht darauf
+  const [ax, ay] = [q.at[0] - (q.origin ?? q.at)[0], q.at[1] - (q.origin ?? q.at)[1]], [u, v] = turnTo(dir, ax, ay), [mx, my] = [ax - u, ay - v];
   return { ...p, ring: p.ring.map(([x, y]) => [x - mx, y - my]), f: p.f?.foot ? { ...p.f, foot: { ...p.f.foot, y: p.f.foot.y - my } } : p.f };
 }
 
@@ -889,7 +869,7 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     nV += m * (p.rim ? 2 : 1);
     nI += p.tris.length + (p.rim ? m * 6 : 0);
     const q = p.place; // eigener Platz eines Bauteils, sonst steht es am Fuß des ganzen Objekts
-    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3] + (q.solid ? 3 : 0), SQUASH.indexOf(q.squash) + 1 + 4 * Math.max(0, Math.min(63, Math.round((q.mid ?? 0) * k * 2) + 32))];
+    const own = !q ? ground : q.flat ? [0, 0, ground[2], ground[2] ? 3 : 0] : [clamp16(ox + q.at[0] * k - x0), clamp16(oy + q.at[1] * k - y0 + ground[2] / 8), ground[2], ground[3] + (q.solid ? 3 : 0), Math.max(1, Math.round(q.squash * 200))];
     parts.push([sk, p, ox, oy, k, late, row, own]);
   };
   const ranks = new Map(turned ? list.filter((o) => o.rank !== undefined).map((o) => [o, turnTo(facing, o.x, o.y)[1]]).sort((a, b) => a[1] - b[1]).map(([o], i) => [o, i]) : []);
@@ -897,11 +877,11 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
     const late = o.late ?? (o.tier >= 4 ? 2 : o.tier === 3 ? 1 : 0);
     const plant = /^(tree_|bush)/.test(o.sprite), foot = footOf(o);
     // Fuß: x, y, Höhe, Art (0 flach, 1 steht vor allem, 2 kann hinter einem Berg stehen)
-    const low = foot && turned ? sunk(foot[0], foot[1], foot[2]) : foot?.[2];
+    const low = foot?.[2];
     const ground = foot ? [clamp16(foot[0] - x0), clamp16(foot[1] - y0), Math.max(0, Math.min(255, Math.round(low * 8))), (o.ground ?? o.d?.ground) === undefined ? 1 : 2] : [0, 0, 0, 0];
     // Gedreht ist vorn etwas anderes: Die Reihenfolge folgt der neuen Tiefe
     const shift = o.rank !== undefined && turned ? (ranks.get(o) - o.rank) * 8 * 1024 : turned && foot && o.sprite !== "quelle" ? Math.round(turnTo(facing, foot[0] - mid[0], foot[1] - mid[1])[1] - (foot[1] - mid[1])) * 1024 : 0;
-    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy + (foot ? foot[2] - low : 0), k, late, row, plant, ground));
+    eachPart(o, (sk, p, ox, oy, k, row) => place(sk + shift, p, ox, oy, k, late, row, plant, ground));
   } };
   collect();
   for (let i = 0; i < 8 && nI > budget * 3; i++) { // zu viel für den Speicher: gröber zeichnen

@@ -21,7 +21,7 @@ import { TONE as T, fx } from "./hires_art.js";
 import { back } from "./view_dir.js";
 
 /** Blickrichtung, für die gerade gezeichnet wird. Setzt hires_worker.js. */
-export const sight = { dir: [1, 0], mid: 0 };
+export const sight = { dir: [1, 0] };
 const turned = () => sight.dir[1] !== 0 || sight.dir[0] < 0;
 /** f so ausführen, als sähe man von Süden, etwa für die Bilder der Übersicht. */
 export function southward(f) {
@@ -268,11 +268,11 @@ export class Stage {
     const own = q.plan < 1, mid = own ? this.mid : 0, X = own ? q.x : 0, D = own ? (q.d - mid) / q.plan : 0;
     if (plain) { place = { flat: true }; put = (p) => p; }
     else if (q.kind === "flat") {
-      place = { at: [0, 0], from: [0, 0], squash: q.plan, mid };
+      place = { at: [0, mid], from: [0, mid], squash: q.plan };
       put = ([x, y]) => { const g = this.spot(q, x, y), v = this.at(q, g.x, g.d); return [v[0], v[1] - g.z, g.x, (g.d - mid) / q.plan]; };
     } else {
-      const v = this.at(q, q.x, q.d), sink = q.sink ?? 0, foot = back(this.dir, v[0], v[1]);
-      place = own ? { at: [0, 0], from: [0, 0], foot, squash: q.plan, mid, base: [X, D] } : { at: foot, from: v, foot, squash: q.squash ?? DEPTH, mid: 0, base: [0, 0] };
+      const v = this.at(q, q.x, q.d), sink = q.sink ?? 0, turnedFoot = back(this.dir, v[0], v[1] - mid), foot = [turnedFoot[0], turnedFoot[1] + mid];
+      place = own ? { at: [0, mid], from: [0, mid], foot, squash: q.plan, base: [X, D] } : { at: foot, from: v, foot, squash: q.squash ?? DEPTH, base: [0, 0] };
       place.solid = q.kind === "solid" && !q.both;
       if (q.kind === "solid") { fixAll(q.items); put = ([x, y, a = 0, b = 0]) => [x, y, X + a, D + b]; }
       else {
@@ -422,13 +422,13 @@ export function around(paint) {
   const first = paint(), items = first.result();
   if (!first.stage || first.stage.plan === 1) return items;
   sight.mid = first.stage.middle();
-  try { return paint().result(); } finally { sight.mid = 0; }
+  try { return Object.assign(paint().result(), { axis: sight.mid }); } finally { sight.mid = 0; }
 }
 
 /** Gibt die Flächen eines Stifts in Daten-Pixeln weiter. Der Ort liegt bei (x, y), eine Einheit ist scale Daten-Pixel. */
 export function layDown(items, out, sk0, x, y, scale, placeFx) {
   for (const { sk, tone, polys, fx: f, place } of items) {
-    const at = place?.at && { origin: [x, y], at: [x + place.at[0] * scale, y + place.at[1] * scale], move: [(place.at[0] - place.from[0]) * scale, (place.at[1] - place.from[1]) * scale], foot: place.foot && [x + place.foot[0] * scale, y + place.foot[1] * scale], squash: place.squash, solid: place.solid, mid: place.mid * scale, base: place.base?.map((v) => v * scale) };
+    const at = place?.at && { origin: [x, y], at: [x + place.at[0] * scale, y + place.at[1] * scale], move: [(place.at[0] - place.from[0]) * scale, (place.at[1] - place.from[1]) * scale], foot: place.foot && [x + place.foot[0] * scale, y + place.foot[1] * scale], squash: place.squash, solid: place.solid, base: place.base?.map((v) => v * scale) };
     out.raw(sk0(sk), tone, polys.map((ring) => ring.map((q) => (q.length > 3 ? [x + q[0] * scale, y + q[1] * scale, q[2] * scale, q[3] * scale] : [x + q[0] * scale, y + q[1] * scale]))), placeFx(f, y, scale), place && (at || place));
   }
 }

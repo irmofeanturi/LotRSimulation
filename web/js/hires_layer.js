@@ -42,7 +42,7 @@ layout(location=2) in float a_row;
 layout(location=3) in vec2 a_ground; // Fuß auf der Karte: y, x in Schritten von u_step
 layout(location=4) in float a_lift;
 layout(location=5) in float a_art;   // 4 und 5 wie 1 und 2, aber eine Wand, die man nur von außen sieht. 0 liegt flach, 1 steht, 2 steht und kann hinter einem Berg verschwinden, 3 liegt flach am Hang
-layout(location=6) in float a_squash; // 0 dreht sich als Ganzes zum Betrachter, sonst Stauchung der Tiefe und Drehachse
+layout(location=6) in float a_squash; // 0 dreht sich als Ganzes zum Betrachter, sonst Stauchung der Tiefe in Zweihundertsteln
 layout(location=7) in vec2 a_plan;    // Platz im Grundriss neben dem Fuß, nach Osten und Süden
 uniform vec2 u_baked;                 // Blickrichtung, für die gezeichnet wurde
 uniform float u_step;
@@ -71,15 +71,15 @@ void main() {
   bool turned = u_dir.x < 0.99999, stands = a_kind > 0.5 && a_kind < 2.5;
   // Die Karte steht fest, nur der Blick wandert: Seit dem Zeichnen ist jeder Punkt auf seinem Kreis ein Stück weitergerückt
   vec2 plan = a_plan / 200.0, up = foot - vec2(0.0, lift);
-  float code = mod(a_squash, 4.0), squash = code < 0.5 ? 0.0 : code < 1.5 ? 0.42 : code < 2.5 ? 0.46 : 1.0, axis = code < 0.5 ? 0.0 : floor(a_squash / 4.0) * 0.5 - 16.0;
+  float squash = a_squash / 200.0;
   vec2 now = sheet(plan) * vec2(1.0, squash), then = vec2(dot(plan, u_baked), plan.y * u_baked.x - plan.x * u_baked.y) * vec2(1.0, squash);
   if (stands) at = turned ? sheet(foot) - vec2(0.0, lift) + a_pos - up + now - then : a_pos; // steht immer aufrecht
   v_ground = a_kind > 1.5 || turned ? sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y : -1e5;
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
-  if (turned && stands) v_ground += max(now.y + axis, a_pos.y - up.y + now.y - then.y) * step(0.5, code) + max(0.0, a_pos.y - up.y) * step(code, 0.5) + 1.5;
+  if (turned && stands) v_ground += max(now.y, a_pos.y - up.y + now.y - then.y) * step(0.5, a_squash) + max(0.0, a_pos.y - up.y) * step(a_squash, 0.5) + 1.5;
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
-    float low = a_pos.y - up.y - then.y - axis;
-    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + axis + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
+    float low = a_pos.y - up.y - then.y;
+    if (stands && mat > 99.0) at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2));
     else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
   }
   gl_Position = vec4(at * u_view.zw + u_view.xy, 0.0, 1.0);
@@ -646,8 +646,6 @@ export function initHiresLayer(map) {
       stats.placeFrames = data.frames;
       stats.pivots = data.pivots;
       map.getSource("hires-landmarks")?.setData(placesUrl);
-    } else if (data.type === "open") {
-      terrain.open = data.spots;
     } else if (data.type === "hits") {
       map.getSource("hires-landmarks")?.setData((placesUrl = data.url));
     } else if (["water", "springs", "coastline"].includes(data.type)) {

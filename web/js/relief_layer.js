@@ -9,7 +9,7 @@
 
 import { appState } from "./bus.js";
 import { DATA_H, DATA_W, lngLatToData } from "./proj.js";
-import { DIR_GLSL, OPEN_GLSL, OPEN_MAX, turn, viewOf } from "./view_dir.js";
+import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { landAt } from "./gebirge/index.js";
@@ -81,7 +81,6 @@ uniform float u_n;
 out vec2 v_pos;
 ${HEIGHT.replace("IO", "out")}
 ${CRAG}
-${OPEN_GLSL}
 void main() {
   vec2 q = vec2(gl_VertexID % (int(u_n) + 1), gl_VertexID / (int(u_n) + 1)) / u_n;
   v_tile = vec3(floor(a_block.xy / ${TILE}.0) * ${TILE}.0, a_block.z);
@@ -92,7 +91,6 @@ void main() {
     vec2 g = vec2(height(v_pos + vec2(e, 0.0)) - height(v_pos - vec2(e, 0.0)), height(v_pos + vec2(0.0, e)) - height(v_pos - vec2(0.0, e))) / (2.0 * e);
     h += crag(v_pos, g, h, 2).z;
   }
-  h = opened(v_pos, h);
   vec2 c = (sheet(v_pos) - vec2(0.0, h) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, 0.0, 1.0);
 }`;
@@ -107,7 +105,6 @@ ${DIR_GLSL}
 ${NOISE_TEX}
 ${HEIGHT.replace("IO", "in")}
 ${CRAG}
-${OPEN_GLSL}
 uniform sampler2DArray u_land;
 uniform float u_night;
 uniform float u_paper;
@@ -134,8 +131,6 @@ void main() {
   if (h < 0.05) discard;
   float l = height(v_pos - vec2(e, 0.0)), r = height(v_pos + vec2(e, 0.0)), u = height(v_pos - vec2(0.0, e)), d = height(v_pos + vec2(0.0, e));
   vec2 raw = vec2(r - l, d - u) / (2.0 * e);
-  float low = opened(v_pos, h) / h; // vor einem Ort senkt sich der Berg
-  h *= low; raw *= low;
   vec3 fine = u_px > 3.5 ? crag(v_pos, raw, h, 4) : vec3(0.0);
   vec2 g = sheet(raw);                                                // Neigung, wie man sie sieht: rechts, unten
   float ridge = (4.0 * h - l - r - u - d) / e;                        // über 0 Kamm, unter 0 Rinne
@@ -147,14 +142,13 @@ void main() {
   fine *= mix(1.0, 0.22, smoothstep(0.54, 0.68, noise(v_pos / 8.0 + 200.0))) * (0.35 + 0.8 * smoothstep(0.32, 0.55, noise(vec2(h * 0.42, dot(v_pos, vec2(0.16, 0.11)) + 70.0))));
   float dip = clamp(-fine.z / 0.55, -1.0, 1.0);                       // über 0 in einer Rinne, unter 0 auf einer Rippe
   float steep = length(g), hang = smoothstep(0.35, 1.0, steep), joint = 0.0, top = pow(h / 17.0, 1.1);
-  vec2 flat_ = sheet(v_pos), s = flat_ - vec2(0.0, h);                                // Lage auf dem Blatt
-  // Falllinie auf dem Blatt, in 24 Richtungen gerastet: Striche einer Flanke laufen gleich
-  vec2 fall = vec2(-g.x, dot(g, g) - g.y) / max(steep, 0.05);
-  float turn = floor(atan(fall.x, max(fall.y, 0.05)) / 0.1309 + 0.5) * 0.1309;
+  vec2 flat_ = sheet(v_pos), s = v_pos + vec2(0.22, -0.30) * h; // s: Lage am Berg. Hängt nie an der Blickrichtung, sonst gleitet die Zeichnung beim Drehen über den Fels
+  // Falllinie auf der Karte, in 24 Richtungen gerastet: Striche einer Flanke laufen gleich
+  float turn = steep < 0.02 ? 0.0 : floor(atan(-raw.x, -raw.y) / 0.2618 + 0.5) * 0.2618;
   vec2 down = vec2(sin(turn), cos(turn)), across = vec2(down.y, -down.x);
-  float u1 = dot(s, across), v1 = dot(s, down);
+  float u1 = dot(v_pos, across), v1 = dot(v_pos, down) - h;
   // Ganz nah: Platten und Fugen im Fels
-  vec2 gg = g + sheet(fine.xy) * (1.0 + 0.55 * steep);                // steile Wände brauchen mehr, um Licht und Schatten zu trennen
+  vec2 gg = raw + fine.xy * (1.0 + 0.55 * steep);                // steile Wände brauchen mehr, um Licht und Schatten zu trennen
   float stony = smoothstep(4.0, 10.0, u_px) * hang * rough;
   if (stony > 0.01) {
     vec2 q = vec2(u1, v1 * 0.45) + (vec2(noise(s * 0.7), noise(s * 0.7 + 50.0)) - 0.5) * 0.7;
@@ -164,7 +158,7 @@ void main() {
     joint = (big.z * 0.6 + small.z * 0.4 * close) * stony;
   }
   vec3 n = normalize(vec3(-gg, 0.9));
-  float light = dot(n, normalize(vec3(-0.80, 0.20, 0.56)));           // Licht von links: jede Flanke ist klar hell oder dunkel
+  float light = dot(n, normalize(vec3(-0.80, 0.20, 0.56)));           // Die Sonne steht fest im Westen: jede Flanke ist klar hell oder dunkel
   float patches = noise(s / 7.0) * 0.6 + noise(s / 2.3 + 9.0) * 0.4;
   float wob = (noise(vec2(u1 * 1.4, v1 * 0.25)) - 0.5) * 0.16 * hang;
   float sunny = smoothstep(0.50, 0.60, light + wob) * hang, shade = smoothstep(0.34, 0.20, light + wob), dark = smoothstep(-0.02, -0.16, light + wob);
@@ -227,7 +221,7 @@ void main() {
       vec2 q = v_pos / 0.62, iq = floor(q), c = cellHash(iq + 400.0), d = sheet((q - iq - 0.25 - 0.5 * c) * 0.62);
       d.y *= 1.0 + max(g.y, 0.0) * 0.5;
       float size = 0.07 + 0.15 * c.x * c.y, in_ = smoothstep(size, size * 0.7, length(d * vec2(1.0, 1.25))) * step(cellHash(iq + 90.0).x, rubble * 0.75);
-      col = mix(col, rock * (d.x + d.y * 0.6 > size * 0.15 ? vec3(0.62, 0.63, 0.68) : vec3(1.12, 1.08, 1.0)), in_ * 0.9);
+      col = mix(col, rock * (dot(d, sheet(vec2(1.0, 0.6))) > size * 0.15 ? vec3(0.62, 0.63, 0.68) : vec3(1.12, 1.08, 1.0)), in_ * 0.9);
     }
     if (forest > 0.02) {
       vec2 q = v_pos / 1.15, iq = floor(q);
@@ -303,11 +297,12 @@ void main() {
       if (q.x - me.x > 6.0 + d && q.y > 1.5) { mist = 1.0 - float(k - 1) / 7.0; break; }
     }
   }
-  // Schlagschatten nach rechts auf den Boden und auf niedrigere Hänge
+  // Schlagschatten nach Osten auf den Boden und auf niedrigere Hänge
   float here = me.y > 0.0 ? me.x : u_span.x + (1.0 - gl_FragCoord.y / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0), thrown = 0.0;
+  vec2 sun = sheet(vec2(-1.0, -0.45)) * u_px;
   for (int k = 1; k <= 8; k++) {
     float d = float(k) * 1.5;
-    vec2 q = groundAt(p + ivec2(-int(d * u_px), int(d * 0.45 * u_px)));
+    vec2 q = groundAt(p + ivec2(int(d * sun.x), int(-d * sun.y)));
     thrown = max(thrown, smoothstep(0.0, 3.0, q.y - me.y - d * 1.05) * smoothstep(11.0, 5.0, abs(q.x - here)) * (1.0 - float(k) / 12.0));
   }
   thrown *= smoothstep(0.6, 1.5, u_px) * 0.42;
@@ -322,7 +317,7 @@ void main() {
   o_col = c;
 }`;
 /** Für hires_layer.js: Zwischenbild mit der Lage des Geländes, damit ein Berg verdeckt, was hinter ihm steht. */
-export const terrain = { geo: null, image: null, span: [0, 1], left: [0, 1], dir: [1, 0], open: [], ready: false };
+export const terrain = { geo: null, image: null, span: [0, 1], left: [0, 1], dir: [1, 0], ready: false };
 
 const rgbOf = (css) => (css[0] === "#" ? [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) : css.match(/[\d.]+/g).slice(0, 3).map(Number));
 
@@ -415,7 +410,7 @@ export function initReliefLayer(map) {
       this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_open", "u_down", "u_opens", "u_sink"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -517,17 +512,6 @@ export function initReliefLayer(map) {
       }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshes[id]);
     },
-    /** Beim Drehen steigen die abgesenkten Berge wieder auf, danach sinken die neuen, die einem Ort im Weg stehen. */
-    sink(dir) {
-      const now = performance.now(), dt = Math.min(50, now - (this.last ?? now)) / 450;
-      this.last = now;
-      if (terrain.open !== this.shown) {
-        this.sunk = Math.max(0, (this.sunk ?? 0) - dt * 2);
-        if (!this.shown?.length || this.sunk === 0) { this.shown = terrain.open; this.sunk = 0; }
-        map.triggerRepaint();
-      } else if (this.shown?.length && this.sunk < 1) { this.sunk = Math.min(1, this.sunk + dt); map.triggerRepaint(); }
-      return this.shown ?? [];
-    },
     prerender(gl) {
       terrain.ready = false;
       if (!data || appState.layers?.symbols === false) return;
@@ -555,11 +539,6 @@ export function initReliefLayer(map) {
       gl.uniform4f(this.u.u_box, ...box);
       gl.uniform2f(this.u.u_dir, ...dir);
       gl.uniform1f(this.u.u_n, n);
-      const near = this.sink(dir).filter(([x, y]) => { const [a, b] = turn(dir, x, y); return a > box[0] - 60 && a < box[2] + 60 && b > box[1] - 60 && b < box[3] + 40; }).slice(0, OPEN_MAX);
-      gl.uniform1i(this.u.u_opens, s > 0.7 ? near.length : 0);
-      gl.uniform1f(this.u.u_sink, this.sunk);
-      if (near.length) gl.uniform4fv(this.u.u_open, new Float32Array(near.flatMap((q) => q.slice(0, 4))));
-      if (near.length) gl.uniform1fv(this.u.u_down, new Float32Array(near.map((q) => q[4])));
       gl.uniform1f(this.u.u_px, px);
       gl.uniform1f(this.u.u_lod, Math.max(0, Math.min(3, Math.log2(0.9 / px))));
       gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);

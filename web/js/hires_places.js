@@ -10,7 +10,7 @@
 import { dataToLngLat } from "./proj.js";
 import { placeFx, hashXY, TONE } from "./hires_art.js";
 import { Pen } from "./hires_kit.js";
-import { around, layDown, PLAN } from "./hires_space.js";
+import { around, layDown, PLAN, sight } from "./hires_space.js";
 import { stoneBridge, ford, namedVillage } from "./hires_small.js";
 import { smallTown, smallHarbor, smallRuin, darkFort } from "./hires_commons.js";
 import { AREA_PLACES } from "./areas/index.js";
@@ -101,6 +101,13 @@ export function drawPlace(props, x, y) {
   specOf(props).draw(pen, seed % 97, props);
   return pen;
   });
+}
+
+/** So weit unter dem Punkt des Ortes liegt die Mitte seines Grundrisses: Darum dreht er sich, und dort steht er fest auf der Karte. */
+export function placeAxis(props, x, y) {
+  const was = sight.dir;
+  sight.dir = [0, 1];
+  try { return groundDy(props.sprite) + (drawPlace(props, x, y).axis ?? 0) * specOf(props).scale; } finally { sight.dir = was; }
 }
 
 /** Zeichnet einen Ort in Daten-Pixeln nach out.raw(). Orte liegen über Bergen und Wäldern. */

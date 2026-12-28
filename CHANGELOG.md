@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.18.1 (2026-12-28) Die Berge stehen beim Drehen still
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Beim Drehen bewegten sich die Berge wie Wellen, vor allem bei Minas Tirith, Minas Morgul und in Mordor.
+- **Warum:** Drei Ursachen. Berge vor einem Ort senkten sich je nach Blickrichtung und stiegen wieder auf. Licht, Flecken und Striche hingen am Bildschirm und glitten über den Fels. Und Orte drehten sich um einen Punkt, der nicht fest auf der Karte lag.
+- **Änderung:**
+  - Das Gelände behält immer seine Form (`relief_layer.js`).
+  - Die Sonne steht auch für die Berge fest im Westen, ihre Schatten fallen nach Osten. Flecken, Schichten und Federstriche hängen am Fels.
+  - Orte drehen sich um die Mitte ihres Grundrisses, und die liegt fest auf der Karte (`hires_space.js`, `hires_places.js`). Auch Namen und Klickflächen richten sich danach.
+  - Fehler behoben: Minas Tirith und der Carrock haben ein eigenes Tiefenmaß, das der Shader nicht kannte. Sie drehten sich als Bild mit und sprangen beim Neuzeichnen (`hires_layer.js`, `hires_worker.js`).
+- **Entfernt:** Die Senken in den Bergen vor verdeckten Orten (`opened` in `view_dir.js`). Was hinter einem Berg liegt, kann jetzt teilweise verdeckt sein, der Name bleibt sichtbar.
+- **Geprüft:** Minas Tirith um 20 Grad und die Weißen Berge um 50 Grad weitergedreht ohne Neuzeichnen: kein sichtbarer Unterschied zum frischen Bild. Minas Tirith, Minas Morgul und Mordor aus mehreren Richtungen angesehen, dazu Isengart, die Übersicht und alle drei Stile. Alle 45 Orte in acht Richtungen ohne Fehler gezeichnet, 16 Schaukästen mit 0 Fehlern. Rauchtest, Befunde, Daten, Bilder, feste Karte und Leistung der Pygame-Karte bestanden. Nicht geprüft: Bildrate beim Drehen neu gemessen, echtes iPhone und iPad, Safari.
+- **Offen:** Beim Blick nach Westen schaut man auf die Schattenseite der Berge, sie wirken dort dunkler.
+
 ## v3.18.0 (2026-12-28) Barad-dûr und der Schicksalsberg stehen fest
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
