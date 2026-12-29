@@ -12,7 +12,7 @@ import { DATA_H, DATA_W, lngLatToData } from "./proj.js";
 import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
-import { landAt } from "./gebirge/index.js";
+import { BLOCK, GH, GW, LAYERS, LOW, PAD, SIDE, TILE } from "./relief_grid.js";
 import { DOOM_GROW, growAt } from "./far_marks.js";
 import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
@@ -20,16 +20,11 @@ import { FieldPainter } from "./field_layer.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { OPEN, PIT, WaterPainter } from "./water_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
-import { swellOf } from "./swell.js";
 import { SwellPainter } from "./swell_layer.js";
 
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", WET_BEFORE = "coast-wave-5";
-const TILE = 256, PAD = 4, SIDE = TILE + 2 * PAD, COLS = DATA_W / TILE, ROWS = DATA_H / TILE; // Kacheln des Höhenmodells
-const BLOCK = 64;     // so viele Daten-Pixel breit ist ein Stück des Gitters
+const STYLES = ["papier", "farbe", "nacht"];
 const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
-const CELL = 16, GW = DATA_W / CELL, GH = DATA_H / CELL; // Raster der Stoffe
-const LAYERS = 7;
-const LOW = 0.7; // was flacher ist, verdeckt kein Wasser
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
 
 const HEIGHT = `${DOOM_GLSL}
@@ -387,56 +382,6 @@ export const terrain = { geo: null, image: null, span: [0, 1], left: [0, 1], dir
 
 const rgbOf = (css) => (css[0] === "#" ? [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16)) : css.match(/[\d.]+/g).slice(0, 3).map(Number));
 
-/** Raster der Stoffe eines Stils, eine Lage je Stoff. Zwischen den Feldern blendet die Grafikkarte. */
-function landGrid(style, knolls) {
-  const data = new Uint8Array(GW * GH * 4 * LAYERS), palettes = new Map();
-  const colors = (row) => { if (!palettes.has(row)) palettes.set(row, paletteRow(style, row)); return palettes.get(row); };
-  for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++, o += 4) {
-    const x = (i + 0.5) * CELL, y = (j + 0.5) * CELL, l = landAt(x, y), pal = colors(rowNear(x, y));
-    const mix = ([a, b, t]) => { const p = rgbOf(pal[TONE[a]]), q = rgbOf(pal[TONE[b]]); return p.map((v, k) => v + (q[k] - v) * t); };
-    const rows = [[l.rock, l.snow], [l.shade, l.rough / 2], [l.grass, l.meadow], [l.wood, l.forest], [l.scree, l.strata]];
-    data.set([...mix(l.vein), l.veins * 255].map((c) => Math.max(0, Math.min(255, Math.round(c)))), 6 * GW * GH * 4 + o);
-    rows.forEach(([tones, v], n) => data.set([...mix(tones), v * 255].map((c) => Math.max(0, Math.min(255, Math.round(c)))), n * GW * GH * 4 + o));
-    data.set([knolls ? knolls[j * GW + i] / 255 : 0, l.ember, l.facet, l.grain / 2].map((c) => Math.max(0, Math.min(255, Math.round(c * 255)))), 5 * GW * GH * 4 + o);
-  }
-  for (const n of [0, 1, 2, 3, 4, 6]) soften(data, n * GW * GH * 4);
-  return data;
-}
-
-/** Farben laufen über Gebirgsgrenzen weich ineinander. landAt() mischt nur Zahlen, die Farben springen dort. */
-function soften(data, from) {
-  const src = new Float32Array(GW * GH * 3), tmp = new Float32Array(src.length), K = [1, 4, 6, 4, 1];
-  for (let i = 0; i < GW * GH; i++) for (let c = 0; c < 3; c++) src[i * 3 + c] = data[from + i * 4 + c];
-  for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++) for (let c = 0; c < 3; c++, o++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * src[(j * GW + Math.max(0, Math.min(GW - 1, i + k))) * 3 + c]; tmp[o] = v / 16; }
-  for (let j = 0, o = 0; j < GH; j++) for (let i = 0; i < GW; i++, o++) for (let c = 0; c < 3; c++) { let v = 0; for (let k = -2; k <= 2; k++) v += K[k + 2] * tmp[(Math.max(0, Math.min(GH - 1, j + k)) * GW + i) * 3 + c]; data[from + o * 4 + c] = Math.round(v / 16); }
-}
-
-/** Kacheln des Höhenmodells, dazu die Stücke des Gitters mit Bergen, von Nord nach Süd: Hinteres zuerst. */
-async function reliefData() {
-  const res = await fetch("/data/gebirge.bin");
-  if (!res.ok) throw new Error(`HTTP ${res.status}. Abhilfe: tools/web_export/export_gebirge.py`);
-  const buf = await res.arrayBuffer(), nr = new Int16Array(buf, 0, COLS * ROWS), count = nr.reduce((n, v) => n + (v >= 0), 0);
-  const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = new Float32Array(raw.length), blocks = [], tall = new Set(); // tall: Stücke, die über Wasser ragen können
-  for (let o = 0; o < raw.length; o += SIDE) for (let i = 0, v = 0; i < SIDE; i++) { v = (v + raw[o + i]) & 0xffff; height[o + i] = v / 1000; }
-  const per = TILE / BLOCK, [ax, ay] = DOOM_AXIS, foot = 28 * DOOM_GROW ** 1.1 + BLOCK / 2; // so weit reicht der Schicksalsberg in der Ferne
-  for (let j = 0; j < ROWS * per; j++) for (let i = 0; i < COLS * per; i++) {
-    const t = nr[Math.floor(j / per) * COLS + Math.floor(i / per)];
-    if (t < 0) continue;
-    const x0 = PAD + (i % per) * BLOCK, y0 = PAD + (j % per) * BLOCK;
-    let any = Math.abs((i + 0.5) * BLOCK - ax) < foot && Math.abs((j + 0.5) * BLOCK - ay) < foot;
-    for (let y = y0; !any && y <= y0 + BLOCK; y += 2) for (let x = x0; !any && x <= x0 + BLOCK; x += 2) any = height[t * SIDE * SIDE + y * SIDE + x] > 0.05;
-    if (!any) continue;
-    blocks.push([i * BLOCK, j * BLOCK, t]);
-    let high = false;
-    for (let y = y0; !high && y <= y0 + BLOCK; y += 2) for (let x = x0; !high && x <= x0 + BLOCK; x += 2) high = height[t * SIDE * SIDE + y * SIDE + x] > LOW;
-    if (high) tall.add(blocks.at(-1));
-  }
-  const seen = (COLS * ROWS + count * SIDE * SIDE) * 2, knolls = buf.byteLength >= seen + GW * GH + (DATA_W / 2) * (DATA_H / 2) ? new Uint8Array(buf, seen, GW * GH) : null; // runde Hügel der Ebene
-  const t = nr[Math.floor(ay / TILE) * COLS + Math.floor(ax / TILE)];
-  const volcano = t >= 0 && height[t * SIDE * SIDE + (PAD + (ay % TILE)) * SIDE + PAD + (ax % TILE)] > 15; // steht der Schicksalsberg schon im Gelände?
-  return { height, count, blocks, tall, volcano, knolls, swells: swellOf(buf, seen + GW * GH) };
-}
-
 function texture(gl, unit, wrap = gl.CLAMP_TO_EDGE) {
   const tex = gl.createTexture(), target = gl.TEXTURE_2D_ARRAY;
   gl.activeTexture(gl.TEXTURE0 + unit);
@@ -448,17 +393,8 @@ function texture(gl, unit, wrap = gl.CLAMP_TO_EDGE) {
   return tex;
 }
 
-/** Kleinere Stufen selbst gerechnet: Der Rand halbiert sich mit, und kein Browser braucht dafür eine Erweiterung. */
-function halve(src, side, count) {
-  const s = side / 2, out = new Float32Array(s * s * count);
-  for (let t = 0, o = 0; t < count; t++) for (let y = 0; y < s; y++) for (let x = 0; x < s; x++, o++) {
-    const p = t * side * side + y * 2 * side + x * 2;
-    out[o] = (src[p] + src[p + 1] + src[p + side] + src[p + side + 1]) / 4;
-  }
-  return out;
-}
-
-export function initReliefLayer(map) {
+/** onRaw bekommt gebirge.bin (oder null), damit sie nur einmal geladen wird. */
+export function initReliefLayer(map, onRaw) {
   let data = null, bedSheet = null;
   /** Bachläufe auf ein Blatt in Viertelgröße, in einer ruhigen Minute nach dem Laden: So stockt das erste Drehen nicht. */
   const drawBeds = () => fetch("/data/water.geojson").then((r) => r.json()).then(({ features }) => {
@@ -469,8 +405,18 @@ export function initReliefLayer(map) {
     ctx.stroke();
     bedSheet = c;
   }).catch((err) => console.warn("[relief_layer] Bachbetten fehlen:", err.message));
-  Promise.all([reliefData(), loadRegions()]).then(([d]) => { data = d; appState.relief = true; hideDrawn(); map.triggerRepaint(); setTimeout(drawBeds, 3000); })
-    .catch((err) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", err.message));
+  const regions = loadRegions(), worker = new Worker(new URL("./relief_worker.js", import.meta.url), { type: "module" }), fail = (text) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", text);
+  worker.onerror = (e) => { onRaw(null); fail(e.message); };
+  worker.onmessage = ({ data: m }) => {
+    if (m.type === "raw") onRaw(m.buf);
+    else if (m.type === "error") fail(m.message);
+    else if (m.type === "land") { data.lands[m.style] = m.land; map.triggerRepaint(); if (Object.keys(data.lands).length === STYLES.length) worker.terminate(); }
+    else regions.then(() => {
+      data = { ...m, tall: new Set(m.tall.map((i) => m.blocks[i])), lands: { [m.style]: m.land } };
+      appState.relief = true; hideDrawn(); map.triggerRepaint(); setTimeout(drawBeds, 3000);
+    }).catch((err) => fail(err.message));
+  };
+  worker.postMessage({ style: appState.style, styles: STYLES });
   /** Der gezeichnete Schicksalsberg und der gezeichnete Turm der Übersicht weichen denen im Gelände. */
   const hideDrawn = () => {
     if (data?.volcano && map.getLayer("hires-volcano")) map.setLayoutProperty("hires-volcano", "visibility", "none");
@@ -479,6 +425,7 @@ export function initReliefLayer(map) {
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
+      if (this.prog) return; // Stilwechsel: MapLibre baut die Schichten neu auf, die Grafikkarte behält alles
       const program = (vs, fs) => {
         const prog = gl.createProgram();
         for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -511,15 +458,17 @@ export function initReliefLayer(map) {
       this.field = new FieldPainter(gl, program, PEAK);
       this.swell ??= new SwellPainter(gl, program); // bleibt beim Stilwechsel, seine Höhen liegen schon auf der Grafikkarte
       this.water = new WaterPainter(gl, program, PEAK, () => map.triggerRepaint());
-      this.lands = {}; this.meshes = {};
+      this.lands ??= {}; this.meshes ??= {}; // bleiben beim Stilwechsel
     },
     onRemove(_map, gl) {
       gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteBuffer(this.blocks);
+      this.prog = null;
       for (const m of Object.values(this.meshes)) gl.deleteBuffer(m);
       for (const t of [this.bedMap, this.none, this.paint]) if (t) gl.deleteTexture(t);
       this.bedMap = this.none = this.paint = null;
       for (const t of [this.noise, this.height, ...Object.values(this.lands)]) gl.deleteTexture(t);
       gl.deleteProgram(this.sheet); gl.deleteVertexArray(this.empty);
+      this.lands = {}; this.meshes = {};
       this.solids.remove(gl); this.field.remove(gl); this.water.remove(gl); this.swell.remove(gl); this.swell = null;
       this.drop(gl);
       this.height = null;
@@ -597,18 +546,19 @@ export function initReliefLayer(map) {
       if (data.count > most) { console.warn(`[relief_layer] Grafikkarte kann nur ${most} Kacheln, gebraucht ${data.count}: Karte ohne Gelände`); data = null; appState.relief = false; return false; }
       this.height = texture(gl, 0);
       gl.texStorage3D(target, 4, gl.R16F, SIDE, SIDE, data.count);
-      for (let level = 0, a = data.height, side = SIDE; level < 4; level++) {
-        gl.texSubImage3D(target, level, 0, 0, 0, side, side, data.count, gl.RED, gl.FLOAT, a);
-        if (level < 3) { a = halve(a, side, data.count); side /= 2; }
-      }
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+      data.levels.forEach((a, level) => gl.texSubImage3D(target, level, 0, 0, 0, SIDE >> level, SIDE >> level, data.count, gl.RED, gl.HALF_FLOAT, a));
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      data.height = null; // liegt jetzt auf der Grafikkarte
+      data.levels = null; // liegt jetzt auf der Grafikkarte
       return true;
     },
+    /** Raster des Stils. Rechnet der Hintergrund-Prozess noch daran, hilft kurz das eines anderen Stils aus. */
     landOf(gl, style) {
+      if (!data.lands[style]) style = Object.keys(data.lands)[0];
       if (!this.lands[style]) {
         this.lands[style] = texture(gl, 2);
-        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, GW, GH, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, landGrid(style, data.knolls));
+        gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, GW, GH, LAYERS, 0, gl.RGBA, gl.UNSIGNED_BYTE, data.lands[style]);
       }
       return this.lands[style];
     },

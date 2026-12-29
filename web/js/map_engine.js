@@ -877,6 +877,8 @@ export function initMapEngine() {
     const c = map.getCanvas();
     if (Math.abs(c.clientWidth - container.clientWidth) > 1 || Math.abs(c.clientHeight - container.clientHeight) > 1) map.resize();
   };
+  // iPhone und iPad entziehen einer Karte im Hintergrund manchmal die Grafik. Die eigenen Schichten kämen nicht zurück, also neu laden.
+  map.on("webglcontextrestored", () => window.location.reload());
   map.on("load", matchSize);
   map.on("idle", matchSize);
   window.addEventListener("resize", matchSize);

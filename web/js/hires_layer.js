@@ -535,6 +535,7 @@ export function initHiresLayer(map) {
     type: "custom",
     renderingMode: "2d",
     onAdd(_map, gl) {
+      if (this.prog) { gl.deleteTexture(this.palette); this.palette = null; return; } // Stilwechsel: MapLibre baut die Schichten neu auf, die Grafikkarte behält alles
       this.prog = program(gl, VS, FS);
       this.fade = crossFade(gl);
       this.shade = shadeImage(gl);
@@ -555,6 +556,7 @@ export function initHiresLayer(map) {
       this.front.remove();
       this.back.remove();
       gl.deleteProgram(this.prog);
+      this.prog = null;
     },
     hidden: () => !mesh || map.getZoom() <= HIRES_MIN_ZOOM || appState.layers?.symbols === false,
     /** Vor der Karte entsteht das Schattenbild. Mitten im Bild müsste die Grafikkarte die halbfertige Karte zwischenspeichern, das kostet mehrere Millisekunden. */
@@ -768,7 +770,7 @@ export function initHiresLayer(map) {
 
   initPaperGrain(map);
   initGroundLayer(map);
-  initReliefLayer(map);
+  initReliefLayer(map, (buf) => worker.postMessage({ type: "raw", buf }, buf ? [buf] : []));
   initMoodLayer(map);
   loadRegions().then(() => {
     layer.palette = null;

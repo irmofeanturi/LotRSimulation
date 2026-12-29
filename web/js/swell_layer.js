@@ -117,7 +117,7 @@ export class SwellPainter {
   }
 
   /** Einmal: die Raster auf die Grafikkarte und die Liste der Stücke, in denen es etwas zu zeichnen gibt. */
-  load(gl, { rise, form, wet, slope }) {
+  load(gl, { rise, high, form, wet, slope }) {
     const map = (inner, format, type, data, w = SW, h = SH) => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -127,9 +127,8 @@ export class SwellPainter {
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       return t;
     };
-    const high = (a) => map(gl.R16F, gl.RED, gl.FLOAT, Float32Array.from(a, (v) => v / 1000));
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    this.map = high(rise); this.shape = high(form);
+    this.map = map(gl.R16F, gl.RED, gl.HALF_FLOAT, rise); this.shape = map(gl.R16F, gl.RED, gl.HALF_FLOAT, high);
     this.wet = map(gl.R8, gl.RED, gl.UNSIGNED_BYTE, wet);
     this.slope = map(gl.RG8, gl.RG, gl.UNSIGNED_BYTE, slope, SW * 2, SH * 2);
     this.wood = map(gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]), 1, 1);

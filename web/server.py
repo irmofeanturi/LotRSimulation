@@ -214,6 +214,18 @@ def _read_cached(real_path, compressible=False):
     return entry
 
 
+_packed = {}  # Pfad -> (sig, gzip), nur für Geräte im WLAN: Auf demselben Rechner kostet das Entpacken mehr als es spart
+
+
+def _pack_heights():
+    """Packt die großen Höhendaten im Hintergrund (etwa 5 s), für iPhone und iPad ein Viertel der Menge."""
+    own = os.path.join(REPO_DIR, ".gelaende", "gebirge.bin")
+    path = os.path.realpath(own if os.path.isfile(own) else os.path.join(_REAL_VECTORS_DIR, "gebirge.bin"))
+    entry = _read_cached(path)
+    if entry:
+        _packed[path] = (entry["sig"], gzip.compress(entry["raw"], compresslevel=1))
+
+
 def _load_world_bytes():
     """Lädt world_data.json oder erzeugt sie live über export_world_data."""
     if os.path.isfile(WORLD_DATA_PATH):
@@ -356,6 +368,9 @@ class LotRVectorHandler(BaseHTTPRequestHandler):
             return
         use_gz = compressible and entry["gz"] is not None and self._accepts_gzip()
         body = entry["gz"] if use_gz else entry["raw"]
+        packed = _packed.get(os.path.realpath(real_path))
+        if packed and packed[0] == entry["sig"] and self._accepts_gzip() and not self.client_address[0].startswith("127."):
+            body, use_gz = packed[1], True
         mime = force_mime or _guess_mime(real_path)
         self._send_response_bytes(
             200,
@@ -619,6 +634,8 @@ def main():
         server.tls.load_cert_chain(*cert)
     scheme = "https" if cert else "http"
     _print_banner(host, args.port, args.lan, scheme)
+    if args.lan:
+        threading.Thread(target=_pack_heights, daemon=True).start()
 
     if not args.no_open:
         try:

@@ -136,11 +136,12 @@ export function initMoodLayer(map) {
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
+      if (this.prog) return; // Stilwechsel: MapLibre baut die Schichten neu auf, die Grafikkarte behält alles
       Object.assign(this, build(gl, LIGHT_FS, ["u_box", "u_dir", "u_noise", "u_light", "u_look"]));
       this.noise = noiseTexture(gl);
       this.light = fieldTexture(gl, field.light);
     },
-    onRemove(_map, gl) { gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteTexture(this.noise); gl.deleteTexture(this.light); },
+    onRemove(_map, gl) { gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); this.prog = null; gl.deleteTexture(this.noise); gl.deleteTexture(this.light); },
     render(gl) {
       if (!on()) return;
       const v = view(), l = look();

@@ -139,10 +139,12 @@ function toBlobUrl(features) {
   return URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features })], { type: "application/json" }));
 }
 
+let gotHeights;
+const heightFile = new Promise((ok) => { gotHeights = ok; }); // gebirge.bin, geladen von relief_worker.js
 async function init(origin, peaks, names) {
   const [, heights, ground, dims, roads, water, ...files] = await Promise.all([
     loadRegions(),
-    loadLift(`${origin}/data/gebirge.bin`),
+    heightFile.then(loadLift),
     loadGround(`${origin}/data/ground.bin`),
     getJSON(`${origin}/sprites/papier/sprite@2x.json`), // Maße sind in allen Stilen gleich
     getJSON(`${origin}/data/roads.geojson`),
@@ -529,10 +531,9 @@ function footOf(o) {
 }
 
 /** Höhe des Geländes in Daten-Pixeln, aus tools/web_export/export_gebirge.py. Fehlt sie, bleiben die gezeichneten Berge. */
-async function loadLift(url) {
-  const res = await fetch(url);
-  if (!res.ok) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
-  const buf = await res.arrayBuffer(), W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
+function loadLift(buf) {
+  if (!buf) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
+  const W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
   const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]);
   const swells = swellOf(buf, frontOf(buf)), wave = swells ? swellAt(swells.rise) : () => 0;
   const high = (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
@@ -1129,6 +1130,7 @@ function catchUp() {
 let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht
 onmessage = async ({ data }) => {
   try {
+    if (data.type === "raw") { gotHeights(data.buf); return; }
     if (data.type === "init") ready = init(data.origin, data.peaks || [], { labels: data.labels, cities: data.cities });
     if (data.type === "build") latest = data.id;
     if (data.type === "face") turnedTo = data;

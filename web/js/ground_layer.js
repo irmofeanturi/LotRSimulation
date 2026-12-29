@@ -111,6 +111,7 @@ export function initGroundLayer(map) {
   const layer = {
     id: LAYER_ID, type: "custom", renderingMode: "2d",
     onAdd(_map, gl) {
+      if (this.prog) return; // Stilwechsel: MapLibre baut die Schichten neu auf, die Grafikkarte behält alles
       this.prog = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
         const s = gl.createShader(type);
@@ -124,7 +125,7 @@ export function initGroundLayer(map) {
       this.vao = gl.createVertexArray();
       this.noise = noiseTexture(gl);
     },
-    onRemove(_map, gl) { gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteTexture(this.noise); gl.deleteTexture(this.land); this.land = null; },
+    onRemove(_map, gl) { gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); this.prog = null; gl.deleteTexture(this.noise); gl.deleteTexture(this.land); this.land = null; },
     render(gl) {
       const s = cssPxPerDataUnit(map.getZoom()), fade = Math.min(1, Math.max(0, (s - 0.75) / 0.6));
       if (!fade || !land) return;

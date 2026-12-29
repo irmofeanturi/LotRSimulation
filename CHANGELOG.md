@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.39.1 (2026-12-29) Schneller laden, Stil ohne Stillstand wechseln
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Laden und Technik grundsätzlich prüfen und ändern, was die Karte flüssiger macht.
+- **Warum:** Beim Start und bei jedem Stilwechsel stand die Karte 2 bis 3 Sekunden still. Der Hauptthread rechnete dann die Stoff-Raster der Gebirge. `gebirge.bin` wurde außerdem zweimal geladen, mit je 92 MB.
+- **Änderung:**
+  - Neuer Hintergrund-Prozess `relief_worker.js`, dazu `relief_grid.js`: Er lädt `gebirge.bin` einmal, packt die Höhen als 16-Bit-Gleitkommazahlen für die Grafikkarte, rechnet die Raster aller drei Stile voraus und reicht die Datei an `hires_worker.js` weiter.
+  - Beim Stilwechsel behalten `relief_layer.js`, `hires_layer.js`, `ground_layer.js` und `mood_layer.js` ihre Grafikprogramme und Puffer. Vorher entstanden sie jedes Mal neu, und die alten blieben im Speicher.
+  - `server.py --lan` schickt `gebirge.bin` gepackt an iPhone und iPad: 23 statt 92 MB.
+  - Verliert die Karte die Grafik, etwa auf dem iPad im Hintergrund, lädt sie sich neu, statt ohne Gelände zu bleiben.
+- **Entfernt:** Raster-Berechnung und Datei-Abruf im Hauptthread.
+- **Geprüft:** Alt gegen neu auf demselben Rechner, auf dem nebenher andere Programme liefen. Längster Stillstand beim Start vorher 2,4 bis 4,0 s, danach 0,1 bis 0,4 s. Stilwechsel in Fangorn bei 6x vorher rund 2,0 s, danach 0,07 bis 0,19 s. Kamerafahrt: in beiden Fassungen etwa 30 Bilder je Sekunde, längstes Bild vorher 202 ms, danach 35 ms. Ansicht über Fangorn und Rohan nach dem Stilwechsel in beiden Fassungen gleich. Gepackte Datei entpackt gleich dem Original, mit nachgestellter WLAN-Adresse. Grafikverlust ausgelöst, die Karte kam zurück. 16 Schaukästen und drei Orte „Fehler: 0“, rauchtest, befunde, daten, bilder, karte_fest und leistung bestanden. leistung.py: Schieben 8,61 ms, Zoomen 13,10 ms im Mittel (nur Pygame). Vollständiger Export gelaufen, Berge gleich, im Zwischengelände nur Rundungsunterschiede zum Kurzlauf `land`.
+- **Verworfen:** Geringere Auflösung in Bewegung. Das brachte in der Messung nichts.
+- **Offen:** Nicht auf iPhone und iPad gemessen. Nach dem Neuladen wegen Grafikverlust beginnt die Karte wieder in der Übersicht. Das Verschieben bleibt bei etwa 30 Bildern je Sekunde, den größten Einzelanteil hat das Gelände der Gebirge.
+
 ## v3.39.0 (2026-12-29) Zusammenhängendes Gelände, Hobbingen und Brandyweinbrücke
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code): Gelände, Moore, Zusammenführung. Gemini „Helium“ (Antigravity): Hobbingen. Gemini „Neon“ (Antigravity): Brandyweinbrücke. Review beider Orte: Claude Opus 5.6
