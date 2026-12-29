@@ -721,7 +721,7 @@ export function initHiresLayer(map) {
       waterUrls[data.type] = data.url;
       joinWater();
     } else if (data.type === "beds") {
-      setBeds(data.url);
+      setBeds(data.url, `${location.origin}/data/water.geojson`);
     } else if (data.type === "labels") {
       stats.labelSpots = data;
       map.triggerRepaint();

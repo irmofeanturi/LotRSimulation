@@ -255,7 +255,7 @@ const STYLE_PALETTES = Object.freeze({
 });
 
 /** Farben für räumliches Wasser (water_look.js), 0 bis 1: Wasser, flaches Wasser, Glanz, Ufer. */
-export const waterTones = (style) => { const p = getPalette(style); return [p.lakeFill, p.shallow, p.ripple === undefined || style === "papier" ? p.sand : p.ripple, mixHex(p.bankShade, p.bankLight, 0.6)].flatMap((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)); };
+export const waterTones = (style) => { const p = getPalette(style); return [p.lakeFill, p.shallow, p.ripple === undefined || style === "papier" ? p.sand : p.ripple, mixHex(p.bankShade, p.bankLight, 0.6), p.sand, p.bankShade].flatMap((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)); };
 const STRONG = {}; // die Farben oben, je Stil gekräftigt
 function getPalette(styleName) {
   const name = STYLE_PALETTES[styleName] ? styleName : "papier";
@@ -668,8 +668,8 @@ function waterLayers(pal) {
     shoreLayer("bank-damp", { "line-color": pal.damp, "line-width": worldWidth(6), "line-blur": worldWidth(3.4), "line-opacity": RIVER }, 4.5),
     ...streamLayers("damp", { "line-color": pal.damp, "line-width": streamWidth(1.7, 5), "line-blur": ["interpolate", ["linear"], ["zoom"], 5, 1, 8.5, 5] }),
     springLayer("damp", { "line-color": pal.damp, "line-blur": ["interpolate", ["linear"], ["zoom"], 5, 1, 8.5, 5] }, 1.7, 5),
-    ...streamLayers("bank", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, mixHex(pal.bankShade, pal.bankLight, 0.45)], "line-width": streamWidth(1, 1.1), "line-blur": 0.35 }),
-    springLayer("bank", { "line-color": mixHex(pal.bankShade, pal.bankLight, 0.45), "line-blur": 0.35 }, 1, 1.1),
+    ...streamLayers("bank", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, mixHex(pal.bankShade, pal.bankLight, 0.2)], "line-width": streamWidth(1.08, 1.5), "line-blur": 0.35 }),
+    springLayer("bank", { "line-color": mixHex(pal.bankShade, pal.bankLight, 0.2), "line-blur": 0.35 }, 1.08, 1.5),
     nearStream("edge", { "line-color": ["case", ["has", "bitter"], pal.bitterBank, pal.bankShade], "line-width": streamWidth(1, 1.3) }, 0.7),
     ...streamLayers("core", { "line-color": ["case", ["has", "bitter"], pal.bitterStream, ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill]], "line-width": streamWidth(1, 0) }).reverse(),
     springLayer("core", { "line-color": ["interpolate", ["linear"], ["get", "c"], 0.4, pal.riverCore, 1, pal.lakeFill] }, 1, 0),
@@ -705,8 +705,8 @@ function waterLayers(pal) {
     shoreLayer("shore-line", {
       "line-color": ["interpolate", ["linear"], ["get", "t"], 0, ["interpolate", ["linear"], ["get", "s"], 0, pal.bankLight, 1, pal.bankShade], 1, pal.coastLineInner],
       "line-width": ["interpolate", ["linear"], ["zoom"],
-        3.0, ["+", 0.45, ["*", 0.4, ["get", "t"]]],
-        5.2, ["+", 0.5, ["*", 0.75, ["get", "t"]]],
+        3.0, ["+", 0.7, ["*", 0.15, ["get", "t"]]],
+        5.2, ["+", ["+", 0.8, ["*", 0.5, ["get", "s"]]], ["*", ["get", "t"], ["-", 0.45, ["*", 0.5, ["get", "s"]]]]],
         8.5, ["+", ["+", 0.5, ["*", 1.5, ["get", "s"]]], ["*", ["get", "t"], ["-", 1.1, ["*", 1.5, ["get", "s"]]]]]],
       "line-opacity": ["interpolate", ["linear"], ["zoom"], 5.6, 1, 7.2, ["+", 0.62, ["*", 0.2, RIVER]]],
     }),

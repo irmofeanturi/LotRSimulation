@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.36.0 (2026-12-29) Flüsse mit Ufer und Fließrichtung
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Flüsse noch einmal überarbeiten: Der Rand ist zu schwach, sie wirken zu gleichförmig, man erkennt keine Fließrichtung, und die Striche im Wasser bewegen sich beim Drehen der Kamera.
+- **Warum:** Die Striche lagen waagerecht im Bild statt auf der Karte. Welche Richtung flussabwärts ist, wusste die Karte nicht. Ein Bach war überall gleich breit und hatte als Rand nur eine dünne Linie.
+- **Änderung:**
+  - Neu `web/js/river_net.js`: misst für jeden Fluss und Bach den Weg auf dem Wasser bis zum Meer oder zum letzten See. Flussabwärts wird er kürzer. Die Rechnung läuft im Hintergrund, etwa 0,6 s einmal beim Laden.
+  - `web/js/water_look.js`: Strömung in Bahnen entlang des Ufers, jeder Strich vorn dick und hinten dünn. Dazu Bögen über flachen Stellen, dunklere Rinne in der Mitte, helles flaches Wasser, Kiesbänke. Alles hängt an der Karte und bleibt beim Drehen liegen. Stehendes Wasser bekommt ruhige Linien längs des Ufers.
+  - `web/js/water_layer.js`, `bed_worker.js`: Uferstreifen auf dem Land, Kies oder Erde mit Böschungsstrichen, so breit, wie es zum Gewässer passt. Bäche sind an beiden Ufern verschieden breit (`bankAt()` in `water_sites.js`).
+  - `web/js/map_styles.js`: kräftigere Uferlinien auch in der Fernansicht.
+  - `web/js/relief_layer.js`, `solid_layer.js`, `hires_layer.js`: Ufer ohne Spiegelung, Wasser an Körpern mit derselben Zeichnung, Übergabe der vollständigen Gewässer.
+- **Entfernt oder reduziert:** die waagerechten Wellenstriche, dunkle Bettwände, wo ein Bach schon im Fluss liegt.
+- **Geprüft:** Richtung an Anduin, Bruinen, Eilend, Entwasser, Isen und Waldfluss nachgerechnet, alle laufen zur Mündung. Anduin aus sechs Blickrichtungen angesehen, die Striche bleiben liegen. Rund 30 Stellen von 1,3x bis 20x, sechs davon in allen drei Stilen. rauchtest, befunde, daten, bilder und karte_fest bestanden, 16 Schaukästen und drei Körper mit „Fehler: 0“. leistung.py lag einmal unter Last über dem Limit (Zoomen 17,30 ms) und bestand danach zweimal (11,27 und 11,41 ms). Schieben der Web-Karte je Bild: Rauros 22,8 ms, Osgiliath 21,9 ms, Delta 21,3 ms, nicht langsamer als v3.35.0. Nicht geprüft: Safari, iPhone, iPad.
+- **Offen:** Gehobene Bergbäche behalten ihre bisherige Zeichnung. Unter etwa 2,8x zeigen die Flüsse keine Fließrichtung. Das Wasser bewegt sich nur, solange die Karte neu zeichnet. An wenigen kleinen Gewässern im hohen Norden ohne Abfluss ist die Richtung geraten.
+
 ## v3.35.1 (2026-12-29) Schlanke Knöpfe für Zoom und Blickrichtung
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

@@ -336,7 +336,7 @@ void main() {
   }
   bool wet = u_solid > 0.5 && wetAt(p);
   if (u_cover > 2.5 ? !wet : u_cover > 0.5 && wet) discard; // das Wasser hat seinen eigenen Durchgang unter Wellen, Ufer- und Grenzlinien
-  if (wet && u_px > 2.5) { // Spiegelung: Was am Ufer steht, liegt um seine Höhe nach unten geklappt im Wasser
+  if (wet && u_px > 2.5 && kindAt(p) > 0.635) { // Spiegelung: Was am Ufer steht, liegt um seine Höhe nach unten geklappt im Wasser
     float row = u_span.x + (1.0 - (gl_FragCoord.y) / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0);
     int sway = int((noise(vec2(gl_FragCoord.x / u_px * 0.5, row * 2.6)) - 0.5) * 0.9 * u_px);
     for (int k = 1; k <= 26; k++) {

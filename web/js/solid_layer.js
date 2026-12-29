@@ -176,7 +176,7 @@ void main() {
   }
   if (v_kind.x > 8.5) { // Wasser an Körpern. v_face: Abstand vom Ufer, Gischt
     o_geo = vec4(o_geo.rg, 0.0, 0.72); // über alten Uferlinien, anders als das Wasser der Karte (0.65)
-    o_col = vec4(clamp(waterLook(v_pos.xy, v_face.x, v_face.y, u_px, u_time), 0.0, 1.0), 1.0);
+    o_col = vec4(clamp(waterLook(v_pos.xy, v_face.x, 6.0, vec2(-v_pos.y, 1.0), v_face.y, u_px, u_time), 0.0, 1.0), 1.0);
     return;
   }
   if (v_kind.x > 7.5) { o_col = vec4(mix(mix(u_ink, u_tone[1], 0.22), u_fire[1], u_night * 0.85), 1.0); return; } // Fenster: tags dunkel, nachts Licht
