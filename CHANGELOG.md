@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.40.0 (2026-12-29) Cirith Ungol, Caras Galadhon und Graue Anfurten als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), drei eigene Sitzungen, je eine für einen Ort. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Sitzungen mit neuen Orten versorgen, damit nach und nach alle Orte 3D-Körper werden.
+- **Warum:** Die drei Orte waren noch gezeichnete Bilder und drehten sich mit der Kamera mit.
+- **Änderung:**
+  - Cirith Ungol (`solid_cirithungol.js`, `orte/festungen.js`): Turm in drei Stockwerken, Hof mit Tor und Wächtern, Pass mit beiden Stiegen und Kankras Stollen.
+  - Caras Galadhon (`solid_carasgaladhon.js`, `orte/wahrzeichen.js`): Hügel mit Graben und Wall, Tor und weiße Brücke, elf Mallornbäume mit Plattformen und Hallen, Brunnen und Spiegel.
+  - Graue Anfurten (`solid_greyhavens.js`, `orte/elbenhaefen.js`): Kais und Terrassen an beiden Ufern entlang der Uferlinie, Círdans Halle und Helling, Leuchttürme, Schiffe.
+  - `hires_worker.js`: Die Oststraße endet am Tor des Ostkais. Klickflächen aller Orte mit Körper drehen sich um den Körper statt um den Ortspunkt.
+- **Entfernt:** Gezeichnete Entdeckungen, die jetzt im Körper stecken, darunter der Spiegel und die Wächter von Cirith Ungol.
+- **Geprüft:** In der Zusammenführung alle drei Orte bei 24x und 8x in Farbe, Anfurten und Caras Galadhon auch um 135 Grad gedreht und auf Papier, Cirith Ungol und Anfurten bei Nacht. Weitere Ansichten und Klicks in den einzelnen Sitzungen. 16 Schaukästen, die drei Orte und Bruchtal „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py: Schieben 7,63 ms, Zoomen 11,66 ms (nur Pygame). Nicht geprüft: Safari, iPhone, iPad, Abschiedsszene an den Anfurten (Filmtag 260).
+- **Offen:** Cirith Ungol ist in Farbe und Nacht sehr dunkel und von Norden fast verdeckt. Auf dem Hügel von Caras Galadhon sind Schraffurlinien zu sehen. In breiten Mündungen bilden die Strömungslinien geschlossene Ringe.
+
 ## v3.39.1 (2026-12-29) Schneller laden, Stil ohne Stillstand wechseln
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

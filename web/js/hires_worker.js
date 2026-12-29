@@ -23,7 +23,7 @@ import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
 import { DEEP, SITES, besideSite, breakBridge, leadBrook, leadToGate, leadToValley, wallBesideRoad, withSpur } from "./solid_sites.js";
-import { pathsToHalls } from "./orte/elbenhaefen.js";
+import { pathsToHalls, roadToHavens } from "./orte/elbenhaefen.js";
 import { DOOM_GROW, FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
@@ -279,13 +279,13 @@ async function init(origin, peaks, names) {
   for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
   const onBody = (q) => { const [dx, dy] = bodyOf(q)?.hit ?? [0, 0]; return dx || dy ? { ...q, x: q.x + dx, y: q.y + dy } : q; }; // die Klickfläche rückt mit dem Körper
-  const hits = [...placeHits(places.map(onBody), (q) => bodyOf(q)?.tip), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  const hits = [...placeHits(places.map(onBody), (q) => bodyOf(q)?.tip), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [bodyOf(q)?.at[0] ?? q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
   postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits, far: farMarks });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).map(roadToHavens).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
