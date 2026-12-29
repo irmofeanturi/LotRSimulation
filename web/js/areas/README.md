@@ -9,6 +9,8 @@ Jeder Ordner gehört genau einem Bereich. Umrisse: `list.js`. Regeln und Aufträ
 | `<bereich>/regions.json` | Farben der Gegenden |
 | `<bereich>/nah.js` | Neues und Verbessertes für den Blick aus der Nähe, geht allem anderen vor. Eigene Dateien daneben heißen `nah_*.js` |
 
+`sizes.js` verkleinert Funde, die größer als eine Stadt gezeichnet sind. Die angegebene `scale` ist also ein Höchstmaß.
+
 `list.js`, `index.js` und `check.js` sind gemeinsam und werden nur vom Zusammenführer geändert.
 
 Seit v2.28.0 läuft neue Arbeit in Paketen, siehe `web/js/pakete/README.md`. Die Dateien der Bereiche bleiben dann unverändert.

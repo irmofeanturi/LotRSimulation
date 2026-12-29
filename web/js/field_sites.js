@@ -13,7 +13,8 @@ import { SITES } from "./solid_sites.js";
 /** Ellipse mit eigenem Pflanzplan: Mitte und Halbmesser in Daten-Pixeln. */
 export const FIELD = { at: [4118, 1884], r: [100, 78] };
 export const KINDS = ["log", "oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
-  "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder"];
+  "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder",
+  "spire", "spirepair", "rotunda", "elfarcade", "elfring", "elfgate", "elfstub", "keep", "arches", "husk", "pillars", "fang", "fangs", "barrowdoor", "barrowstone", "barrowmark"]; // ab hier field_relics.js
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
@@ -22,7 +23,11 @@ export const edgeOf = (x, y) => Math.hypot((x - FIELD.at[0]) / FIELD.r[0], (y - 
 const GIVES_WAY = /^(tree_|dead_tree|bush|grass|rock|village|detail_tall|detail_gnarled|detail_mallorn|detail_fallen|detail_standing)/, FARMED = /^(field_|vineyard)/;
 /** Bäume, Hecken und Felsen aus der Streu wären neben den Körpern Riesen. */
 const BIG_STREU = /busch|erle|weide|wacholder|ginster|dornstrauch|schopf|hecke|birken|schirmbaeume|kiefer|fichte|zedern|latschen|hain|stechpalme|hagebutten|weissdorn|hofrest|einoedhof|felsnase|findlinge|trollhoehen-felsen|harad-felsen|lorbeer|auwald|-gras$|federgras|suedgras|berggras|steppengras|streu-steppe|totholz|stuempfe|stumpf|farn/;
-export const isReplaced = (o) => (FARMED.test(o.sprite) || GIVES_WAY.test(o.sprite) && !o.f?.properties.name_de || o.sprite === "streu" && (BIG_STREU.test(o.d.id ?? "") || edgeOf(o.x, o.y) < 1));
+/** Elbentürme, kleine Ruinen und Gräber: je Bild (elven_spire_0, _1 ...) ein Modell aus field_relics.js. */
+const RELICS = { elven_spire: ["spire", "rotunda", "spirepair"], ruin_elven: ["elfarcade", "elfring", "elfgate", "elfstub"], ruin_arnor: ["keep", "arches", "husk", "pillars"],
+  angmar_spire: ["fang", "fangs"], barrow_eriador: ["barrowdoor", "barrowstone"], barrow_rohan: ["barrowmark"] };
+const relicOf = (sprite) => { const [, name, n] = /^(.+)_(\d+)$/.exec(sprite) ?? [], list = RELICS[name]; return list && list[n % list.length]; };
+export const isReplaced = (o) => (Boolean(relicOf(o.sprite)) || FARMED.test(o.sprite) || GIVES_WAY.test(o.sprite) && !o.f?.properties.name_de || o.sprite === "streu" && (BIG_STREU.test(o.d.id ?? "") || edgeOf(o.x, o.y) < 1));
 
 const STEP = 0.25, W = (FIELD.r[0] * 2) / STEP, H = (FIELD.r[1] * 2) / STEP, X0 = FIELD.at[0] - FIELD.r[0], Y0 = FIELD.at[1] - FIELD.r[1];
 
@@ -171,6 +176,8 @@ export function makePlanter(env) {
     for (let t = -1; t <= 1.01; t += Math.min(1, 1.2 / w)) bin("keep", d.x + t * w, g).push([d.x + t * w, g + 0.9, 0.9, 1.4]); // davor bleibt frei, sonst verdeckt ein Baum die Zeichnung
   }
   for (const q of keep) bin("keep", q[0], q[1]).push(q);
+  const relics = replaced.filter((o) => relicOf(o.sprite)).map((o) => ({ kind: relicOf(o.sprite), x: o.x, ground: o.ground ?? o.y, y: (o.ground ?? o.y) + 1.4, size: (/^barrow/.test(o.sprite) ? 1.5 : 1.05) * (o.scale || 1) })); // Ruinen bleiben kleiner als die Orte daneben
+  for (const { x, ground } of relics) bin("keep", x, ground + 2.25).push([x, ground + 2.25, 6.5, 4.25]); // genau der freie Platz, den vorher die Zeichnung hatte (BASE in hires_worker.js): So bleibt ringsum alles, wie es war
   for (const o of replaced) {
     const q = { x: o.x, y: o.ground ?? o.y + (o.h || 0) * 0.4, sprite: o.sprite, h: o.h || 6, late: o.late };
     if (/^(tree_|dead_tree|detail_(tall|gnarled|mallorn))/.test(o.sprite)) bin("tree", q.x, q.y).push(q);
@@ -272,10 +279,12 @@ export function makePlanter(env) {
       else if (rng() < land.grass && z < 1.5 && patch(x, y, 7, 9) > 0.36) put("tuft", x, y, 0.3 + rng() * 0.22, { from: 9 + rng() * 9 });
     }
 
+    for (const o of relics) if (o.x >= x0 && o.x < x1 && o.y >= y0 && o.y < y1) { rng = mulberry32(hashXY(o.x, o.y, 0x2e1c)); put(o.kind, o.x, o.y, o.size, /^barrow/.test(o.kind) ? { rot: (rng() - 0.5) * 0.5, hue: 1 } : { rot: (rng() - 0.5) * 1.6 }); }
+
     // Was der eigene Plan des Pelennor hier vorsieht
     if (Math.abs((x0 + x1) / 2 - FIELD.at[0]) < FIELD.r[0] + size / 2 && Math.abs((y0 + y1) / 2 - FIELD.at[1]) < FIELD.r[1] + size / 2) {
-      pelennor ??= plantPelennor({ ...env, rowOf: rowAt, replaced: replaced.filter((o) => edgeOf(o.x, o.ground ?? o.y) < 1) });
-      pelennor.forEach((l, k) => { for (let o = 0; o < l.length; o += PER) if (l[o] >= x0 && l[o] < x1 && l[o + 1] >= y0 && l[o + 1] < y1 && l[o + 6] >= first && l[o + 6] < last) out[k].push(l.slice(o, o + PER)); });
+      pelennor ??= plantPelennor({ ...env, rowOf: rowAt, replaced: replaced.filter((o) => !relicOf(o.sprite) && edgeOf(o.x, o.ground ?? o.y) < 1) });
+      pelennor.forEach((l, k) => { for (let o = 0; o < l.length; o += PER) if (l[o] >= x0 && l[o] < x1 && l[o + 1] >= y0 && l[o + 1] < y1 && l[o + 6] >= first && l[o + 6] < last && !relics.some((r) => Math.hypot(l[o] - r.x, l[o + 1] - r.y) < 3)) out[k].push(l.slice(o, o + PER)); });
     }
     const counts = out.map((l) => l.length), data = new Float32Array(counts.reduce((a, b) => a + b, 0) * PER);
     let o = 0;

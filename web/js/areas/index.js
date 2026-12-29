@@ -25,6 +25,7 @@ import * as mordorBerge from "../gebirge/mordor/motive.js";
 import * as eisenberge from "../gebirge/eisenberge/motive.js";
 import * as rand from "../gebirge/rand/motive.js";
 import { areaAt } from "./list.js";
+import { fitted } from "./sizes.js";
 
 const PLACE_FILES = { eriador, rhovanion, gondor, mordor };
 const DETAIL_FILES = { eriador: eriadorNew, rhovanion: rhovanionNew, gondor: gondorNew, mordor: mordorNew };
@@ -81,8 +82,8 @@ const merge = (key) => [
   ...nears.flatMap(([area, m]) => m[key].map((d) => ({ ...d, area, near: true, n: numberOf(d.id) }))),
   ...PEAK_FILES.flatMap(([id, m]) => m[key].map((d) => ({ ...d, pack: `gebirge-${id}`, area: areaAt(...(d.shapes?.[0] ?? [d.x, d.y])), near: true, n: numberOf(d.id) }))),
 ];
-export const DETAILS = merge("DETAILS");
-export const SCATTER = merge("SCATTER");
+export const DETAILS = merge("DETAILS").map((d) => fitted(d));
+export const SCATTER = merge("SCATTER").map((d) => fitted(d, true));
 
 /** Benannte Orte je Bereich und Paket. Eine Fassung aus einem Paket geht vor. */
 export const PLACES_BY = Object.fromEntries(Object.entries({ ...PLACE_FILES, ...PACK_FILES }).map(([id, m]) => [id, { ...m.PLACES, ...NEAR_FILES[id]?.PLACES }]));

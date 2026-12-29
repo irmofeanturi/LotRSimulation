@@ -41,6 +41,31 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.46.0 (2026-12-29) 15 Orte und 16 kleine Ruinen, Türme und Gräber als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review, Einbau und Größen: Claude Opus 5.6
+- **Wunsch des Nutzers:** Die Pakete 3B, 3C und 3D der Prioritätenliste bauen und in die Vorschau übernehmen.
+- **Warum:** Diese Orte lagen noch als Zeichnung flach neben den echten Körpern, die Bögen und Türme in Eregion und Lindon waren dabei oft größer als die Orte.
+- **Änderung:**
+  - Südgondor (`solid_umbar.js`, `solid_linhir.js`, `solid_calembel.js`, `solid_ethring.js`, `solid_tarnost.js`, Bausteine in `solid_southparts.js`): Umbar mit Hafenbecken und schwarzen Schiffen, Linhir, Calembel, Ethring, Tarnost.
+  - Elbenhäfen (`solid_forlond.js`, `solid_harlondlindon.js`, `solid_elostirion.js`, Bausteine in `solid_lindon.js`): Forlond, Harlond in Lindon, die Türme von Elostirion.
+  - Kleine Bauten der Landschaft (`field_relics.js`, `field_sites.js`, `field_models.js`): 16 Modelle für Elbentürme, Ruinen aus Eregion und Arnor, die Türme Angmars und Grabhügel.
+  - Naturorte (`solid_beorn.js`, `solid_carrock.js`, `solid_henneth.js`, `solid_entmoot.js`, `solid_stonetrolls.js`, `solid_cormallen.js`, `solid_tumladen.js`, Bausteine in `solid_nature.js`): Beorns Haus, Carrock, Henneth Annûn, Entthing, Steintrolle, Cormallen, Tumladen.
+- **Beim Einbau geändert:** Umbar steht auf 80 %, es war doppelt so breit wie Minas Tirith. Türme und Ruinen der Landschaft sind um 30 % kleiner, damit sie neben Forlond und Ost-in-Edhil nicht die Orte überragen.
+- **Entfernt oder reduziert:** Die Zeichnung der Stufen am Carrock, der Körper ersetzt sie.
+- **Geprüft:** Alle Orte und die Ruinenfelder im Safari-Kern des Mac (WebKit), in Farbe von Süden, in Nacht von Norden, in Papier von Osten oder Westen, die geänderten Größen danach noch einmal in Farbe. Datenprüfung der 15 Orte und der 16 Gebiete sowie Sichtprüfung der 637 Entdeckungen ohne Fehler. Fünf Tests bestanden, `tests/leistung.py` 7.09 ms Schieben und 10.76 ms Zoomen (misst nur die Pygame-Version).
+- **Offen:** Nicht auf einem echten iPad oder iPhone geprüft. In Umbar bleiben nachts die Häuser dunkel. Grabhügel haben harte Ränder. Der Carrock ist klein und schlecht zu erkennen, südlich davon ist das Flussbett zerstückelt. In Cormallen verdeckt das Heereszeichen das Lager. Zwischen Cair Andros und dem Schattengebirge steht eine einzelne Ruine, die noch groß wirkt.
+
+## v3.45.0 (2026-12-29) Entdeckungen im Maß der Orte
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Prioritätenliste abarbeiten, hier Punkt 2A: Funde, die größer sind als Städte, sollen ins Maß der Karte.
+- **Warum:** Minas Tirith ist etwa zehn Daten-Pixel breit, eine Mûmakil-Gruppe war 58 breit. Neben den Körpern wirkten solche Zeichnungen wie aufgeklebt.
+- **Änderung:** Eine gemeinsame Regel in `web/js/areas/sizes.js` verkleinert Großes umso stärker, je größer es ist. Leute, Tiere und Bauten werden ab 8 Daten-Pixeln kleiner, Landschaft und Berge ab 12, verteilte Kleinigkeiten wie Schafe und Hecken ab 5. Ort, Name, Text, Zeitfenster und Zoomstufe bleiben unverändert. `web/js/areas/index.js` wendet die Regel an, die Dateien der Pakete sind nicht geändert.
+- **Ausgenommen:** Funde an Gewässern, zum Beispiel Rauros, Furten und Quellen. Ihr Maß kommt vom Fluss.
+- **Geprüft:** Zehn Orte vorher und nachher bei 9x und 14x, zehn Funde bei 22x und zehn Landschaften von 1x bis 14x im Stil Farbe, die zehn Funde auch in Papier und Nacht, alles im Safari-Kern des Mac (WebKit). Fünf Tests bestanden, `tests/leistung.py` 7.66 ms Schieben und 10.52 ms Zoomen (misst nur die Pygame-Version). Datenprüfung aller 16 Gebiete und Sichtprüfung aller 638 Entdeckungen ohne Fehler.
+- **Offen:** Nicht auf einem echten iPad oder iPhone geprüft. Einige namenlose Ruinen und Bögen sind keine Funde und bleiben noch zu groß, etwa in Eregion.
+
 ## v3.44.0 (2026-12-29) 16 Orte als Körper: Brücken und Furten, Berg und Totenpfad, Ruinen des Nordens
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review und Einbau: Claude Opus 5.6

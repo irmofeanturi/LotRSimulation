@@ -1,6 +1,15 @@
 /** Naturorte: Henneth Annûn, Carrock, Entthing, Totensümpfe, Erech, Cormallen, Tumladen, Die drei Steintrolle. Aufbau eines Eintrags: siehe index.js. */
 import { RAUROS } from "../water_sites.js";
 
+/** Fels: STONE nimmt je Stil eine eigene Farbe an (tint), WALL sind Stufen und Platten. */
+const FELS = { tones: { STONE: [["ROCK_M", 1.0], ["ROCK_D", 0.82]], WALL: [["ROCK_M", 0.98], ["ROCK_D", 0.9]], GREEN: [["MOSS", 0.8], ["LEAF_D", 0.9]] }, tint: { papier: [0.94, 0.94, 0.94], farbe: [0.92, 0.91, 0.88], nacht: [0.84, 0.86, 0.9] }, row: 60, fray: 0, dust: [0, 0, 1] };
+/** Laub: STONE sind Blätter. */
+const LAUB = { tones: { STONE: [["LEAF_M", 0.72], ["LEAF_D", 0.76]], ROCK: ["BARK", "BARK_D"] }, tint: { papier: [0.72, 0.84, 0.98], farbe: [1, 1, 1], nacht: [1, 1, 1] }, row: 60, fray: 0, dust: [0, 0, 1] };
+const BEORN = { load: () => import("../solid_beorn.js"), plainBelow: 9, row: 60, fray: 0, dust: [0, 0, 1] };
+const HENNETH = { load: () => import("../solid_henneth.js"), plainBelow: 9 }, THING = { load: () => import("../solid_entmoot.js"), plainBelow: 9, row: 60, fray: 0, dust: [0, 0, 1] };
+const WIESE = { load: () => import("../solid_cormallen.js"), plainBelow: 9, row: 60, fray: 0, dust: [0, 0, 1] }, FEST = [186, 220]; // so lange sind die Gefährten in data.py auf der Wiese
+const TAL = { load: () => import("../solid_tumladen.js"), plainBelow: 10, row: 60, fray: 0, dust: [0, 0, 1] };
+
 export default {
   Rauros: { // Schlucht und Sturz liegen tiefer als das Land (pit), der Umriss steht in water_sites.js
     site: { at: RAUROS.at, scale: 1, ring: 6, clear: 16, bare: 15, frame: [-10, -4, 10, 8, 0], finds: { "gondor-rauros": { x: RAUROS.at[0], ground: RAUROS.at[1] + 1, high: 0, solid: true } } },
@@ -16,6 +25,61 @@ export default {
         tones: { STONE: ["STONE_L", "STONE"], ROCK: [["ROCK_M", 0.8], ["ROCK_D", 0.84]], GREEN: [["HILL_D", 0.96], ["HILL_D", 0.6]] }, row: 60, fray: 0, dust: [0, 0, 1] },
       { name: "Erech, Stein", load: () => import("../solid_erech.js"), make: "buildErechStone", plainBelow: 6, reach: 1.2, high: 2.6, floor: false, // WALL ist nackte Erde
         tones: { STONE: [["TOWER_M", 0.72], ["TOWER_D", 0.62]], WALL: [["EARTH", 0.52], ["BARK", 0.6]] }, row: 60, fray: 0, round: 1, dust: [0, 0, 1] },
+    ],
+  },
+  "Beorn's Hall": { // Halle nach Süden, das Tor der Hecke im Südsüdwesten
+    site: { at: [3985.1, 1018], scale: 1, clear: 8, bare: 5, frame: [-5, -11, 5, 0, 0], hit: [0, -6.4], finds: {} },
+    bodies: [
+      { ...BEORN, make: "buildBeorn", reach: 5, high: 2, // ROCK sind Stämme, WALL Bohlen, ROOF Stroh
+        tones: { STONE: [["STONE", 0.8], ["ROCK_D", 0.8]], ROCK: [["BARK_L", 0.86], ["BARK", 0.84]], ROOF: [["SAND_D", 0.76], ["BARK_L", 0.84]], WALL: [["BARK_L", 0.72], ["BARK_D", 1]] } },
+      { ...BEORN, name: "Beorns Hof", make: "buildBeornYard", reach: 5.4, high: 0.3, lawn: 0.05, floor: false, // GREEN ist Erde
+        tones: { STONE: ["STONE_L", "STONE"], GREEN: [["EARTH", 0.86], ["SAND_D", 0.76]] } },
+      { ...BEORN, name: "Beorns Eichen", make: "buildBeornTrees", reach: 6.4, high: 2.4, ...LAUB },
+    ],
+  },
+  "The Carrock": { // steht im Strom, die Furt führt zum Ostufer
+    site: { at: [3964.5, 994.6], scale: 1, clear: 4, bare: 2, frame: [-8, -8, -2, 0, -5], hit: [-1.9, -5], finds: { "rhovanion-carrock-stufen": { x: 3969.2, ground: 996.2, high: 0.4, solid: true } } },
+    bodies: [
+      { load: () => import("../solid_carrock.js"), make: "buildCarrock", plainBelow: 8, reach: 2.6, high: 3, ...FELS },
+      { load: () => import("../solid_carrock.js"), name: "Carrock, Furt", make: "buildCarrockFord", plainBelow: 8, reach: 5, high: 0.4, ...FELS, floor: false },
+    ],
+  },
+  "Henneth Annûn": { // Fels über dem Bach, der Fall schaut nach Westsüdwest zum Anduin. Der Name zählt vom zweiten Zeichen bei (4148, 1773)
+    site: { at: [4159.3, 1769], scale: 1, clear: 6, bare: 4, frame: [6, -5, 15, 5.5, 10], hit: [1, -7], finds: {} },
+    bodies: [
+      { ...HENNETH, make: "buildHenneth", reach: 5, high: 3.6, ...FELS, tones: { ...FELS.tones, STONE: [["ROCK_M", 0.98], ["ROCK_D", 0.8]] } },
+      { ...HENNETH, name: "Henneth Annûn, Bäume", make: "buildHennethTrees", reach: 5.4, high: 4.4, ...LAUB },
+    ],
+  },
+  "Entmoot of Fangorn": { // nördlich des Bachs: Durch den Punkt selbst fließt er
+    site: { at: [3630.8, 1519.4], scale: 1, clear: 5.5, bare: 4.6, frame: [-6, -9.5, 4, -0.5, -1.2], hit: [-1.2, -4.6], finds: {} },
+    bodies: [
+      { ...THING, make: "buildDell", reach: 5, high: 1.2, lawn: 0.55, floor: false, tones: { STONE: ["STONE_L", "STONE"], GREEN: [["HILL_D", 0.74], ["LEAF_D", 0.72]] } },
+      { ...THING, name: "Entthing, Bäume", make: "buildDellTrees", reach: 5.4, high: 2.8, ...LAUB, tones: { STONE: [["PINE_M", 0.66], ["PINE_D", 0.74]] } },
+      { ...THING, name: "Entthing, Birken", make: "buildBirches", reach: 2, high: 2.4, tones: { STONE: [["WHITE", 0.94], ["WHITE_D", 0.8]], WALL: [["LEAF_L", 0.78], ["LEAF_M", 0.8]] } },
+    ],
+  },
+  "Three Stone Trolls": {
+    site: { at: [3542, 1036.2], scale: 1, clear: 4, bare: 2.4, frame: [-3, -3.4, 3, 1.4, 0], hit: [0, -6], finds: {} },
+    bodies: [
+      { load: () => import("../solid_stonetrolls.js"), make: "buildStoneTrolls", plainBelow: 10, reach: 2.6, high: 2.4, ...FELS, tones: { STONE: [["ROCK_M", 0.86], ["ROCK_D", 0.74]], GREEN: [["MOSS", 0.66], ["LEAF_D", 0.74]] } },
+    ],
+  },
+  "Field of Cormallen": { // Die Zeichnung stand schon auf der Wiese südöstlich des Punkts. Zelte und Banner nur, solange das Heer dort lagert
+    site: { at: [4151.6, 1800.4], scale: 1, clear: 6, bare: 0, frame: [16, 15, 24.4, 24.6, 21], finds: {} },
+    bodies: [
+      { ...WIESE, name: "Cormallen, Bäume", make: "buildCormallenTrees", reach: 5.6, high: 2.2, ...LAUB },
+      { ...WIESE, make: "buildCormallenCamp", from: FEST[0], until: FEST[1], reach: 4.4, high: 2.8, // STONE und WALL Zelttuch, ROOF und GREEN Banner, ROCK Holz
+        tones: { STONE: [["WHITE", 0.9], ["WHITE_D", 0.84]], ROCK: ["BARK_L", "BARK_D"], ROOF: [["TOWER_M", 0.8], ["TOWER_D", 0.9]], WALL: [["WHITE_D", 0.88], ["STONE", 0.84]], GREEN: [["HILL_D", 0.7], ["PINE_D", 0.8]] } },
+    ],
+  },
+  Tumladen: { // drei Höfe im Talgrund zwischen den beiden Bächen
+    site: { at: [4009.3, 1941], scale: 1, clear: 7, bare: 5, frame: [-5, -4.6, 5, 4.6, 0], finds: {} },
+    bodies: [
+      { ...TAL, make: "buildTumladen", reach: 5.4, high: 1.4, // WALL Kalkputz, ROOF Schindeln, ROCK Holz
+        tones: { STONE: [["STONE_L", 0.9], ["STONE", 0.86]], ROCK: ["BARK_L", "BARK_D"], ROOF: [["ROCK_D", 0.86], ["BARK", 0.8]], WALL: [["WHITE_D", 0.96], ["SAND", 0.84]] } },
+      { ...TAL, name: "Tumladen, Felder", make: "buildTumladenFields", reach: 5.6, high: 0.3, lawn: 0.04, floor: false, tones: { STONE: ["STONE_L", "STONE"], GREEN: [["SAND_D", 0.84], ["MOSS", 0.72]] } },
+      { ...TAL, name: "Tumladen, Bäume", make: "buildTumladenTrees", reach: 5.6, high: 1.4, ...LAUB },
     ],
   },
 };

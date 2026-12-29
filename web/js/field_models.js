@@ -7,6 +7,7 @@
 import { mulberry32 } from "./hires_art.js";
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { boulderMesh } from "./field_boulder.js";
+import { RELICS } from "./field_relics.js";
 
 /** Stoffe, die es nur hier gibt. Die Farben dazu stehen in field_layer.js. */
 export const SOIL = 9, HAY = 10, GOLD = 11, MIRK = 12, JUNGLE = 13, SNOWY = 14, TURF = 15, CLAY = 16, SLATE = 17, SILVER = 18, NEEDLE = 19, BLADE = 20;
@@ -281,4 +282,5 @@ export const MODELS = {
   spruce: { make: spruce }, mirk: { make: mirk }, mallorn: { make: mallorn }, flet: { make: (plain) => mallorn(plain, true) }, ancient: { make: ancient }, jungle: { make: jungle }, palm: { make: palm }, acacia: { make: acacia }, dead: { make: dead }, tuft: { make: tuft, faint: true },
   log: { make: log },
   hobbit: { make: hobbit }, hall: { make: hall }, cottage: { make: cottage }, clay: { make: clay }, tent: { make: tent }, hut: { make: hut }, elf: { make: elf }, stones: { make: stones },
+  ...RELICS, // Elbentürme, kleine Ruinen und Gräber
 };
