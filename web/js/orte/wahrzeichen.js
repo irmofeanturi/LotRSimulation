@@ -7,6 +7,10 @@ const GATE = { load: () => import("../solid_westgate.js"), plainBelow: 5, reach:
 const MALLORN = { tones: { STONE: [["WHITE", 0.95], ["WHITE_D", 0.88]], ROCK: [["MALL_M", 1.04], ["MALL_M", 0.62]], ROOF: [["MALL_BARK", 0.9], ["SNOW_S", 0.56]], WALL: [["MALL_BARK", 0.96], ["MALL_BARK", 0.66]], GREEN: [["MALL_L", 0.9], ["MALL_M", 0.74]] }, row: 0.08, fray: 0, round: 1, dust: [0, 0, 1] }; // wie das Laub in field_layer.js
 const GALADHON_FRAME = [-8, -17, 8, 1.6, 0]; // zählt vom Namenspunkt südlich der Brücke. Stadt und Spiegel heißen auf der Karte gleich, deshalb derselbe Rahmen
 
+const EAST = { // ROOF ist hier alter dunkler Stein, WALL Platten
+  tones: { STONE: [["STONE_L", 0.86], ["STONE", 0.84]], ROCK: [["ROCK_M", 0.84], ["ROCK_D", 0.86]], ROOF: [["STONE", 0.82], ["ROCK_D", 0.86]], WALL: [["STONE", 0.94], ["ROCK_D", 0.96]], GREEN: [["HILL_D", 0.92], ["PINE_M", 0.95]] }, row: 0.24, fray: 0, dust: [0, 0, 1] };
+const CLIFF = { tones: { STONE: ["ROCK_M", ["ROCK_D", 0.8]] }, row: 60, fray: 0, round: 1, dust: [0, 0, 1] }; // Fels aus solid_crag.js. Er ist STONE, denn nur STONE nimmt je Stil eine eigene Farbe an (tint)
+
 export default {
   Argonath: {
     // Der Strom läuft zwischen den Sockeln hindurch. Name unter der Schlucht
@@ -42,6 +46,33 @@ export default {
       { ...GATE, make: "buildWestGateBroken", from: GATE_FALL },
       { name: "Westtor, Felswand", load: () => import("../solid_westgate.js"), make: "buildGateCliff", plainBelow: 7, reach: 17, high: 21, // bleibt in der Ferne im wahren Maßstab. ROOF ist hier Wasser
         tones: { STONE: ["ROCK_M", "ROCK_D"], ROCK: [["ROCK_M", 0.8], ["ROCK_D", 0.84]], ROOF: [["WATER", 0.74], ["WATER", 0.6]], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["PINE_M", "PINE_D"] }, row: 0.3, fray: 0, dust: [0, 0, 1] },
+    ],
+  },
+  "East Gate": { // Das Tor sitzt in der Wand am Ende der Mulde, die Treppe endet am Weg der Karte
+    site: { at: [3697.6, 1297.5], scale: 1, clear: 7, bare: 5, frame: [-5, -18.5, 5.5, -2.5, 0.3], hit: [0, -9], finds: {} },
+    bodies: [
+      { load: () => import("../solid_eastgate.js"), make: "buildEastGate", plainBelow: 5, reach: 13, high: 19, ...EAST },
+      { name: "Osttor, Fels", load: () => import("../solid_eastgate.js"), make: "buildEastGateRock", plainBelow: 5, reach: 7, high: 20, ...CLIFF, tint: { papier: [0.84, 0.86, 0.9], farbe: [0.79, 0.87, 0.97], nacht: [0.76, 0.84, 0.95] } },,
+    ],
+  },
+  "Paths of the Dead": { // Das Dunkle Tor steckt im Fuß des Dwimorbergs, östlich des Wegs von Dunharg nach Erech
+    site: { at: [3677.5, 1760.1], scale: 1, clear: 7, bare: 3, frame: [-5, -17, 11, 4, 3], hit: [4, -1], finds: { "gondor-baldor": { x: 3677.5, ground: 1761.5, high: 0.4, solid: true } } },
+    bodies: [
+      { load: () => import("../solid_deadpaths.js"), make: "buildDeadDoor", plainBelow: 6, reach: 5.6, high: 4, // ROOF ist hier dunkler Fels
+        tones: { STONE: [["STONE", 0.62], ["ROCK_D", 0.62]], ROOF: [["ROCK_D", 0.62], ["TOWER_M", 0.8]] }, row: 60, fray: 0, dust: [0, 0, 1] },
+      { ...CLIFF, name: "Pfade der Toten, Fels", load: () => import("../solid_deadpaths.js"), make: "buildDeadRock", plainBelow: 6, reach: 7, high: 9, tint: { papier: [0.8, 0.8, 0.82], farbe: [0.68, 0.64, 0.61], nacht: [0.62, 0.6, 0.62] } },
+      { name: "Dimholt", load: () => import("../solid_deadpaths.js"), make: "buildDimholt", plainBelow: 9, reach: 13, high: 5, // STONE sind Tannen
+        tones: { STONE: [["PINE_D", 0.8], ["PINE_D", 0.52]] }, row: 60, fray: 0, dust: [0, 0, 1], tint: { papier: [0.86, 0.9, 1], farbe: [1, 1, 1], nacht: [1, 1, 1] } },
+      { name: "Pfade der Toten, Schimmer", load: () => import("../solid_deadpaths.js"), make: "buildDeadGleam", plainBelow: 1, reach: 2, high: 2,
+        tones: { STONE: [["INK", 0.5], ["INK", 0.5]] }, row: 60, fray: 0, dust: [0, 0, 1], pale: { papier: 0, farbe: 0, nacht: 0.55 } },
+    ],
+  },
+  "Goblin-town": { // im Kessel südlich des Gipfels, gemessen am Gelände: Boden um 11, Wand bis 22
+    site: { at: [3805, 988.5], scale: 1, clear: 7, bare: 5, frame: [-6, -27.5, 6, -9.5, 0], hit: [0, -14], finds: {} },
+    bodies: [
+      { load: () => import("../solid_goblintown.js"), make: "buildGoblinTown", plainBelow: 6, reach: 7, high: 18, // ROCK ist Holz, ROOF rußiger Fels, WALL Geröll
+        tones: { STONE: ["ROCK_M", "ROCK_D"], ROCK: [["BARK_L", 0.72], ["BARK_D", 1]], ROOF: [["BARK", 0.7], ["BARK_D", 0.6]], WALL: [["ROCK_M", 0.8], ["ROCK_D", 0.8]] }, row: 60, fray: 0, dust: [0, 0, 1] },
+      { ...CLIFF, name: "Goblinhöhlen, Fels", load: () => import("../solid_goblintown.js"), make: "buildGoblinRock", plainBelow: 6, reach: 8, high: 21, tint: { papier: [0.92, 0.92, 0.92], farbe: [0.82, 0.83, 0.82], nacht: [0.72, 0.74, 0.78] } },
     ],
   },
 };

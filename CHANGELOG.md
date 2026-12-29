@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.44.0 (2026-12-29) 16 Orte als Körper: Brücken und Furten, Berg und Totenpfad, Ruinen des Nordens
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review und Einbau: Claude Opus 5.6
+- **Wunsch des Nutzers:** Die nächsten Pakete der Prioritätenliste bauen und in die Vorschau übernehmen.
+- **Warum:** Brücken, Furten und Ruinen lagen als Zeichnung flach neben den echten Körpern.
+- **Änderung:**
+  - Brücken und Furten (`solid_fords.js`, `solid_tharbad.js`, `solid_eastroad.js`, `solid_isenfords.js`, `solid_smallfords.js`): Tharbad mit eingestürzter Brücke, Letzte Brücke, Bruinen-Furt, Alte Furt, Sarn-Furt, Furten des Isen, Poros-Furten.
+  - Berg und Totenpfad (`solid_crag.js`, `solid_eastgate.js`, `solid_deadpaths.js`, `solid_erech.js`, `solid_goblintown.js`): Moria-Osttor, Pfade der Toten, Erech, Höhlen des Goblinkönigs.
+  - Ruinen (`solid_ruinen.js`, `solid_fornost.js`, `solid_annuminas.js`, `solid_amonhen.js`, `solid_edhil.js`, `solid_framsburg.js`): Fornost, Annúminas, Amon Hen, Ost-in-Edhil, Framsburg.
+  - Beim Einbau: Die Böschungen an Bruinen und Letzter Brücke laufen weich in den Boden aus, vorher waren sie grelle grüne Flecken.
+- **Entfernt:** die Zeichnungen dieser Orte auf der Karte mit Gelände, dazu die gezeichnete Pforte „Baldors Gebeine“. Sie sah neben dem Dunklen Tor wie ein zweiter Eingang aus, die Entdeckung liegt jetzt am Tor.
+- **Geprüft:** Alle Orte bei 23x und 9x in Farbe, von Norden bei Nacht und von Osten im Stil Papier. Sieben davon auch im Safari-Kern des Mac (WebKit). Fünf Tests bestanden, `tests/leistung.py` 6.76 ms Schieben und 10.08 ms Zoomen (misst nur die Pygame-Version). Alle 16 Prüfseiten, die Datenprüfung aller 16 Gebiete und die Sichtprüfung aller 638 Entdeckungen ohne Fehler.
+- **Offen:** Nicht auf einem echten iPad oder iPhone geprüft. Moria-Osttor und Goblinhöhlen sind von Norden und Osten vom Berg verdeckt. Heere, die den Isen queren, sind neben den neuen Furten nicht angesehen. Die Schattenschar bei Erech zeigt noch ihren eigenen gezeichneten Hügel.
+
 ## v3.43.1 (2026-12-29) iPad: Wald, Höfe und Orte sind wieder zu sehen
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
