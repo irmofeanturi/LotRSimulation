@@ -9,7 +9,7 @@
 
 import { EDGE, STRIDE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
 import { dice, frameAt, opening, rubble, steps, wallRun } from "./solid_parts.js";
-import { Slope, boulder, noiseOf, ribbon } from "./solid_slope.js";
+import { boulder, noiseOf, ribbon } from "./solid_slope.js";
 
 const NEW = STUFF.STONE, OLD = STUFF.ROOF, PAVE = STUFF.WALL;
 /** Die Bergflanke über dem Tor: so weit südlich vom Tor (nach Norden negativ) liegt das Gelände in der Höhe 0, 1, 2 ... bei x = -4.5, -3.5 ... 4.5. */
@@ -81,47 +81,54 @@ function gate(b, plain) {
   }
 }
 
-/** Fels im Licht einer steilen Wand: Sonst läge der Grat über dem Tor als helle, glatte Haube vor dem streifigen Berg. Die Rinnen wechseln in Breite und Lauf. */
-function crag(b, draw, noise) {
-  const first = b.data.length, face = 6 * STRIDE; draw();
-  for (let f = first; f < b.data.length; f += face) {
-    let x = 0, z = 0; for (let o = f; o < f + face; o += STRIDE) { x += b.data[o] / 6; z += b.data[o + 2] / 6; }
-    const u = x + noise(x * 0.7, z * 0.6 + 5) * 0.5, lean = noise(u * 2.1 + 40, z * 0.18) * 1.1 + noise(u * 4.6, z * 0.35 + 80) * 0.7 - 0.3;
-    for (let o = f; o < f + face; o += STRIDE) { const n = [b.data[o + 3] * 1.3 + lean, b.data[o + 4], b.data[o + 5] * 0.36], l = Math.hypot(...n) || 1; for (let c = 0; c < 3; c++) b.data[o + 3 + c] = n[c] / l; }
+/** Was in den Fels gehauen ist: Lage der Öffnung, wie weit die Wand davor steht (front) und wie weit der Fels zur Seite, nach oben und unten ausläuft. */
+const lie = (z) => (x) => flank(x, z + 0.1);
+const LOW = [-3.7, -0.3, 8.4], HIGH = [0.5, 3.1, 11.3], PORCH = [1.35, 8.7]; // Wehrgänge von x bis x auf Höhe z, Terrasse
+const CUTS = [
+  { x0: -WIDE + 0.12, x1: WIDE - 0.12, z0: -0.1, z1: TOP, front: (x, z) => OUT + (z > TOP - 0.1 ? 0.36 : 0.12), side: 1.3, up: 1.35, down: 0 },
+  { x0: LOW[0], x1: LOW[1], z0: LOW[2] - 0.02, z1: LOW[2] + 0.78, front: (x) => lie(LOW[2])(x) + 0.36, side: 0.9, up: 0.8, down: 1.3, plain: true },
+  { x0: PORCH[0] - 0.24, x1: PORCH[0] + 0.24, z0: PORCH[1], z1: PORCH[1] + 0.66, front: (x) => flank(x, PORCH[1] + 0.4) + 0.14, side: 1.0, up: 0.9, down: 1.5 },
+  { x0: HIGH[0], x1: HIGH[1], z0: HIGH[2] - 0.02, z1: HIGH[2] + 0.78, front: (x) => lie(HIGH[2])(x) + 0.36, side: 0.8, up: 0.8, down: 1.2 },
+];
+
+/**
+ * Der rohe Fels um alles Behauene, ein eigener Körper mit weichem Licht. Er folgt der Flanke und tritt nur dort vor, wo Rahmen und Gänge es brauchen.
+ * Schmale Rippen und Rinnen laufen wie im Berg die Wand hinab. Das Licht kommt von einer steilen Wand, auch wo der Fels über dem Tor flach zurückweicht.
+ */
+export function buildEreborRock(plain = false) {
+  const b = new Solid(), rng = dice(2942), noise = noiseOf(rng), step = plain ? 0.42 : 0.12, cuts = plain ? CUTS.filter((c) => c.plain || c.z0 < 0) : CUTS;
+  const near = (c, x, z) => { const side = Math.max(0, c.x0 - x, x - c.x1) / c.side, tall = z > c.z1 ? (z - c.z1) / (c.up * (1 + noise(x * 1.55 + 80, c.z1) * 0.62)) : z < c.z0 ? (c.z0 - z) / (c.down || 1) : 0, t = Math.max(0, 1 - Math.hypot(side, tall) * (1.1 + noise(x * 1.5 + 50, z * 0.4) * 0.6 + noise(x * 4.3, z * 0.8 + 33) * 0.3)); return t * t * (3 - 2 * t); };
+  const base = (x, z) => { const hill = flank(x, z) - 0.3; let y = hill, most = 0; for (const c of cuts) { const w = near(c, x, z); if (w > 0) { most = Math.max(most, w); y = Math.max(y, hill + Math.max(0, c.front(x, z) - hill) * w); } } return [y, most]; };
+  const rib = (x, z, y) => { // run: Weg die Wand hinab, auch wo sie flach zurückweicht. Rinnen gabeln sich, enden und lassen ruhige Stellen frei
+    const run = z * 0.6 - y * 0.7, u = x + noise(x * 0.7 + 3, run * 0.7) * 0.5 + noise(x * 1.9, run * 1.6 + 60) * 0.12, calm = 0.35 + 0.65 * Math.min(1, Math.max(0, 0.6 + noise(x * 0.9 + 11, run * 0.9 + 40) * 1.3));
+    return ((Math.abs(noise(u * 2.3 + 7, run * 0.55)) - 0.3) * 0.6 + (Math.abs(noise(u * 4.7 + 20, run * 0.9 + 9)) - 0.3) * 0.34) * calm;
+  };
+  const edge = (x, z) => Math.min(1, ...cuts.map((c) => 0.3 + 1.4 * Math.max(c.x0 - x, x - c.x1, c.z0 - z, z - c.z1, 0))); // am Behauenen ruhig, sonst zackte der Fels über das Gesims
+  const skin = (x, z) => { const [y, most] = base(x, z); return [y + rib(x, z, y) * (0.25 + 0.75 * most) * edge(x, z) * (plain ? 0.5 : 1), most]; };
+  const light = (x, z) => { const e = 0.07, [y] = base(x, z), slope = (rib(x + e, z, y) - rib(x - e, z, y)) / (2 * e), wall = (flank(x + 0.5, z) - flank(x - 0.5, z)) * 0.5, n = [-slope * 0.85 - wall * 0.8, 1, 0.2], l = Math.hypot(...n); return n.map((v) => v / l); };
+  const line = (from, to, hard) => { // Teilung mit festen Stellen am Rand der Öffnung, dazwischen ungleich
+    const stops = [from, ...hard, to], out = [];
+    for (let i = 0; i + 1 < stops.length; i++) { const d = stops[i + 1] - stops[i], n = Math.max(1, Math.round(d / step)); for (let k = 0; k < n; k++) out.push(stops[i] + (d * (k + (k ? (rng() - 0.5) * 0.45 : 0))) / n); }
+    return [...out, to];
+  };
+  for (const c of cuts) {
+    const xs = line(c.x0 - c.side, c.x1 + c.side, [c.x0, c.x1]), rows = line((c.z0 - (c.down || 0)) / 2, (c.z1 + c.up) / 2, c.down ? [c.z0 / 2, c.z1 / 2] : [c.z1 / 2]).map((z) => z * 2); // Reihen doppelt so weit wie Spalten: längliche Stücke
+    const free = (x, z) => Math.min(1, Math.max(c.x0 - x, x - c.x1, c.z0 - z, z - c.z1, 0) / 0.3);
+    const grid = rows.map((z0) => xs.map((x0) => { const f = free(x0, z0), x = x0 + noise(x0 * 0.8, z0 * 0.7 + 70) * 0.16 * f, z = z0 + (rng() - 0.5) * 0.26 * f, [y, w] = skin(x, z); return { p: [x, y, z], n: light(x, z), w }; }));
+    for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < xs.length; i++) {
+      const q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], x = (xs[i] + xs[i + 1]) / 2, z = (rows[j] + rows[j + 1]) / 2;
+      if ((x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) || q.every((v) => v.w < 0.015)) continue;
+      if (rng() < 0.5) q.push(q.shift()); // Teilung mal so, mal so
+      const grass = Math.abs(x) > WIDE && z < 2.9 + noise(x * 2.6, 90) * 1.3 + noise(x * 7, 91) * 0.7 + (Math.abs(x) - WIDE) * 0.9, first = b.data.length;
+      b.quad(...q.map((v) => v.p), grass ? STUFF.GREEN : STUFF.ROCK, EDGE.NONE);
+      if (b.data.length > first) [0, 1, 2, 0, 2, 3].forEach((k, o) => { for (let a = 0; a < 3; a++) b.data[first + o * STRIDE + 3 + a] = q[k].n[a]; });
+    }
   }
+  return b;
 }
 
-/** Roher Fels rings um den Rahmen. Er liegt am Tor vor dem behauenen Stein und taucht nach außen unter das Gelände. */
-function rock(b, rng, plain) {
-  const noise = noiseOf(rng);
-  const skin = (x, z) => { // Rippen und Rinnen laufen wie am Berg die Wand hinab
-    const dz = Math.max(0, z - TOP), dx = Math.max(0, Math.abs(x) - WIDE * (1 - 0.24 * dz)), // nach oben schmaler: ein Grat, keine Haube
-       away = Math.hypot(dx / 1.7, dz / 2.1), t = Math.max(0, 1 - away), near = t * t * (3 - 2 * t);
-    const rib = (0.4 - Math.abs(noise(x * 1.7 + 7, z * 0.2))) * 0.95 + noise(x * 3.4, z * 0.4 + 30) * 0.26 + noise(x * 0.8, z * 0.9 + 60) * 0.18, hill = flank(x, z) - 0.42;
-    return [x, hill + (Math.max(hill, OUT + 0.12) - hill) * near + rib * (0.5 + 0.5 * near), z];
-  };
-  const meadow = (x, z) => (Math.abs(x) > WIDE + 0.45 && z < 1.8 + noise(x * 1.1, 90) * 1.4 + (Math.abs(x) - WIDE) * 0.9 ? STUFF.GREEN : STUFF.ROCK); // unten Gras, wie am Hang daneben
-  const cols = plain ? 5 : 13, side = plain ? 3 : 9;
-  for (const s of [-1, 1]) {
-    let rows = Array.from({ length: side + 1 }, (_, i) => Array.from({ length: cols }, (_, j) => { const z = -0.1 + ((TOP + 0.4) * j) / (cols - 1), rim = WIDE - 0.12 + noise(z * 1.3, s * 9) * 0.2; return skin(s * (rim + (i / side) ** 1.2 * 2), z); }));
-    rows.unshift(rows[0].map(([x, , z]) => [x, OUT - 0.15, z])); // Kante zum behauenen Stein
-    if (s < 0) rows = rows.reverse();
-    crag(b, () => new Slope(rows).draw(b, (k, n) => meadow(rows[n][k][0], rows[n][k][2])), noise);
-  }
-  // Über dem Tor springt der Fels in groben Bänken zum Berg zurück: steile Stirn, schmaler Absatz, wieder eine Stirn
-  const wide = plain ? 6 : 15, banks = plain ? 2 : 4, brow = [];
-  for (let i = 0; i <= wide; i++) {
-    const x = -3.25 + (6.5 * i) / wide + (i % wide ? noise(i * 3.7, 20) * 0.3 : 0), slope = Math.max(0, Math.abs(x) - WIDE + 0.2), col = [[x, OUT - 0.2, TOP]];
-    let y = Math.min(OUT + 0.3 + noise(x * 1.3, 44) * 0.12, OUT + 0.3 - slope * 1.1), z = TOP + 0.03 - slope * 0.5;
-    col.push([x, y, z]);
-    for (let k = 0; k < banks; k++) {
-      const up = (2.55 / banks) * (1 + noise(x * 1.5 + k * 9, k * 7) * 0.55), back = ((OUT + 3) / banks) * (1 + noise(x * 1.5 + k * 5, k * 11 + 3) * 0.6);
-      z += up; y -= 0.1; col.push([x + noise(x + k, 77) * 0.1, y, z]); y -= back; z += 0.08; col.push([x + noise(x + k, 99) * 0.1, y, z]);
-    }
-    brow.push(col);
-  }
-  for (let i = 0; i < wide; i++) for (let j = 0; j + 1 < brow[0].length; j++) b.quad(brow[i][j], brow[i + 1][j], brow[i + 1][j + 1], brow[i][j + 1], STUFF.ROCK, EDGE.NONE);
-  if (plain) return;
+/** Brocken am Fuß des Tors. */
+function blocks(b, rng) {
   for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1, x = s * (2.2 + rng() * 1.1), y = Math.max(flank(x, 0.3), 0.6) + 0.1 + rng() * 1.1; boulder(b, [x, y, 0.05], 0.1 + rng() * 0.2, rng); }
 }
 
@@ -185,24 +192,24 @@ function court(b, rng, plain) {
 
 /** Wehrgang, in die Wand gehauen: Der Fels bleibt unter der Brüstung und über dem Sturz stehen, dazwischen liegt der Gang mit schmalen Fenstern. */
 function gallery(b, x0, x1, z, windows, plain) {
-  const n = plain ? 2 : Math.max(4, Math.round((x1 - x0) / 0.5)), xs = Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), lie = (x) => flank(x, z + 0.1), edge = plain ? EDGE.NONE : EDGE.ENDS, tall = 0.66;
-  const end = (x) => Math.min(1, Math.min(x - x0, x1 - x) / 0.55 + 0.05), out = (x) => 0.34 * end(x); // an den Enden läuft der Gang in den Fels aus
-  const strip = (y0, h0, y1, h1, stuff, e = EDGE.NONE) => { for (let i = 0; i < n; i++) { const [a, c] = [xs[i], xs[i + 1]]; b.quad([a, lie(a) + y0(a), z + h0(a)], [c, lie(c) + y0(c), z + h0(c)], [c, lie(c) + y1(c), z + h1(c)], [a, lie(a) + y1(a), z + h1(a)], stuff, e); } }, k = (v) => () => v;
-  strip(k(-0.05), (x) => -0.5 - 0.5 * end(x), out, k(-0.02), STUFF.ROCK);
+  const n = plain ? 2 : Math.max(4, Math.round((x1 - x0) / 0.5)), xs = Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), wall = lie(z), edge = plain ? EDGE.NONE : EDGE.ENDS, tall = 0.66;
+  const out = () => 0.34;
+  const strip = (y0, h0, y1, h1, stuff, e = EDGE.NONE) => { for (let i = 0; i < n; i++) { const [a, c] = [xs[i], xs[i + 1]]; b.quad([a, wall(a) + y0(a), z + h0(a)], [c, wall(c) + y0(c), z + h0(c)], [c, wall(c) + y1(c), z + h1(c)], [a, wall(a) + y1(a), z + h1(a)], stuff, e); } }, k = (v) => () => v;
   strip(out, k(-0.02), out, k(0.2), NEW, edge); strip(out, k(0.2), (x) => out(x) - 0.1, k(0.2), NEW);
   strip((x) => out(x) - 0.1, k(0.03), k(-0.3), k(0.03), PAVE);
   strip(k(0.03), k(0), k(0.03), k(tall), OLD);
-  strip((x) => 0.24 * end(x), k(tall), (x) => 0.24 * end(x), k(tall + 0.12), NEW, edge); strip((x) => 0.24 * end(x), k(tall + 0.12), k(-0.5), (x) => tall + 0.2 + 0.5 * end(x), STUFF.ROCK);
+  strip(k(0.24), k(tall), k(0.24), k(tall + 0.12), NEW, edge); strip(k(0.24), k(tall), k(-0.2), k(tall), OLD); strip(k(0.24), k(tall + 0.12), k(0.4), k(tall + 0.12), NEW);
+  for (const x of [x0, x1]) b.quad([x, wall(x) + 0.36, z], [x, wall(x) - 0.3, z], [x, wall(x) - 0.3, z + tall + 0.12], [x, wall(x) + 0.36, z + tall + 0.12], OLD, EDGE.NONE); // Stirnseiten
   if (plain) return;
-  for (let i = 0; i <= windows; i++) { const x = x0 + 0.45 + (i / windows) * (x1 - x0 - 0.9), y = lie(x); b.box([x, y + 0.14, z], Math.PI / 2, 0.13, 0.2, tall, { stuff: NEW, edge: EDGE.SIDES }); } // Pfeiler zwischen den Fenstern
-  for (let i = 0; i < windows; i++) { const x = x0 + 0.45 + ((i + 0.5) / windows) * (x1 - x0 - 0.9), slant = Math.atan2(1, -(lie(x + 0.1) - lie(x - 0.1)) / 0.2); opening(b, frameAt([x, lie(x) + 0.05, z], slant), 0, 0, 0.2, 0.15, 0.4, { stuff: STUFF.WINDOW }); }
+  for (let i = 0; i <= windows; i++) { const x = x0 + 0.45 + (i / windows) * (x1 - x0 - 0.9), y = wall(x); b.box([x, y + 0.14, z], Math.PI / 2, 0.13, 0.2, tall, { stuff: NEW, edge: EDGE.SIDES }); } // Pfeiler zwischen den Fenstern
+  for (let i = 0; i < windows; i++) { const x = x0 + 0.45 + ((i + 0.5) / windows) * (x1 - x0 - 0.9), slant = Math.atan2(1, -(wall(x + 0.1) - wall(x - 0.1)) / 0.2); opening(b, frameAt([x, wall(x) + 0.05, z], slant), 0, 0, 0.2, 0.15, 0.4, { stuff: STUFF.WINDOW }); }
 }
 
 /** Aussichtsterrasse: Halbrund, das aus der Wand tritt, dahinter eine Pforte im Fels. */
 function terrace(b, x, z, r, plain) {
   const y = flank(x, z) - 0.15, n = plain ? 5 : 9, bow = (k, h) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (i / n); return [x + Math.cos(a) * k, y + Math.sin(a) * k * 0.8, h]; });
   const strip = (p, q, stuff, edge = EDGE.NONE) => { for (let i = 0; i < n; i++) b.quad(p[i], p[i + 1], q[i + 1], q[i], stuff, edge); };
-  strip(bow(r * 0.25, z - 1.3), bow(r, z - 0.1), STUFF.ROCK); strip(bow(r, z - 0.1), bow(r, z + 0.2), NEW, plain ? EDGE.NONE : EDGE.ENDS); strip(bow(r, z + 0.2), bow(r - 0.12, z + 0.2), NEW); strip(bow(r - 0.12, z + 0.2), bow(r - 0.12, z + 0.02), NEW);
+  strip(bow(r * 0.45, z - 0.75), bow(r, z - 0.1), OLD); strip(bow(r, z - 0.1), bow(r, z + 0.2), NEW, plain ? EDGE.NONE : EDGE.ENDS); strip(bow(r, z + 0.2), bow(r - 0.12, z + 0.2), NEW); strip(bow(r - 0.12, z + 0.2), bow(r - 0.12, z + 0.02), NEW);
   b.cap(bow(r - 0.12, z + 0.02), PAVE);
   if (plain) return;
   const door = frameAt([x, flank(x, z + 0.4) + 0.2, z], Math.PI / 2), rim = [[-0.34, 0], [-0.34, 0.6], [-0.14, 0.82], [0.14, 0.82], [0.34, 0.6], [0.34, 0]], hole = [[-0.2, 0], [-0.2, 0.46], [-0.09, 0.62], [0.09, 0.62], [0.2, 0.46], [0.2, 0]];
@@ -212,12 +219,12 @@ function terrace(b, x, z, r, plain) {
 
 export function buildErebor(plain = false) {
   const b = new Solid(), rng = dice(2941);
-  rock(b, rng, plain);
+  if (!plain) blocks(b, rng);
   gate(b, plain);
   court(b, rng, plain);
-  gallery(b, -3.7, -0.3, 8.4, 6, plain);
-  terrace(b, 1.35, 8.7, 0.85, plain);
-  if (!plain) gallery(b, 0.5, 3.1, 11.3, 4, plain);
+  gallery(b, ...LOW, 6, plain);
+  terrace(b, ...PORCH, 0.85, plain);
+  if (!plain) gallery(b, ...HIGH, 4, plain);
   return b;
 }
 

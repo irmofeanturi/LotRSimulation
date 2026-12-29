@@ -41,6 +41,16 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.37.1 (2026-12-29) Erebor: Fels um das Haustor neu
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), eigene Sitzung. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Erebor als 3D-Körper, der zum Berg gehört.
+- **Warum:** Der Fels über dem Tor sah aus wie gestapelte Kisten vor dem fein gestreiften Berg.
+- **Änderung:** Flacherer Fels mit schmalen senkrechten Rippen im Ton der Bergflanke, unregelmäßiger Rand, Wehrgänge und Terrasse sitzen darin (`solid_erebor.js`, `orte/wilderland.js`).
+- **Entfernt:** Die waagerechten Felsbänke über dem Tor.
+- **Geprüft:** Die Sitzung hat 24x und 15x in allen drei Stilen angesehen. In der Zusammenführung Farbe bei 6x, 15x und 24x (auch um 45 Grad gedreht) und Papier bei 18x. Prüfseite „Fehler: 0“, rauchtest, befunde, daten, bilder und karte_fest bestanden. leistung (misst nur die Pygame-Karte) lag bei stark ausgelastetem Rechner zweimal über der Grenze, der gemessene Code ist seit v3.37.0 unverändert und bestand dort. Nicht geprüft: Safari, iPhone, iPad.
+- **Offen:** Bei 24x ist die Oberkante über dem Tor noch als Absatz zu erkennen. In der Nacht ist der Fels etwas grauer als die Flanke daneben.
+
 ## v3.37.0 (2026-12-29) Dol Guldur, Erebor und Thranduils Hallen als 3D-Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), drei eigene Sitzungen, je eine für einen Ort. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)
@@ -53,7 +63,7 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
   - `hires_worker.js`: Wege an Thranduils Hallen, keine gezeichnete Quelle, wo Wasser aus einem Körper tritt.
   - Nach der Durchsicht: Ufer und Wasser sind in finsteren Gegenden dunkler (`gloomAt()` in `moods.js`, `water_layer.js`), Spinnennetze und Kokons im Düsterwald deutlich kleiner (`hires_small.js`), Laub auf Thranduils Hügel an den Wald angeglichen.
 - **Geprüft:** Jede Sitzung hat ihren Ort in Farbe aus acht Richtungen angesehen, Papier und Nacht mit weniger Ansichten. In der Zusammenführung alle drei Orte in allen drei Stilen angesehen. 16 Schaukästen und die drei Orte mit „Fehler: 0“, rauchtest, befunde, daten, bilder, karte_fest und leistung bestanden. Nicht geprüft: Safari, iPhone, iPad.
-- **Offen:** Der Fels über dem Haustor des Erebor wirkt grob und wird nachgearbeitet. Thranduils Hügel ist größer als geplant und auf Papier etwas rötlicher als der Wald. Dol Guldur bleibt auch nach Galadriels Sieg heil. Hobbingen (Helium) und die Brandyweinbrücke (Neon) sind gebaut, aber noch nicht enthalten, beide werden nachgearbeitet.
+- **Offen:** Thranduils Hügel ist größer als geplant und auf Papier etwas rötlicher als der Wald. Dol Guldur bleibt auch nach Galadriels Sieg heil. Hobbingen (Helium) und die Brandyweinbrücke (Neon) sind gebaut, aber noch nicht enthalten, beide werden nachgearbeitet.
 
 ## v3.36.0 (2026-12-29) Flüsse mit Ufer und Fließrichtung
 
