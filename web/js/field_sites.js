@@ -12,7 +12,7 @@ import { SITES } from "./solid_sites.js";
 
 /** Ellipse mit eigenem Pflanzplan: Mitte und Halbmesser in Daten-Pixeln. */
 export const FIELD = { at: [4118, 1884], r: [100, 78] };
-export const KINDS = ["oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
+export const KINDS = ["log", "oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
   "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder"];
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
@@ -158,7 +158,7 @@ const FARM_CELL = 15, DEEP_WOOD = /mirkwood|ancient|jungle|mallorn/; // dort sin
 
 /** env wie oben, dazu keep: [x, y, rx, ry] Flächen, die frei bleiben, nameOf(x, y) Gegend, rowOf(x, y) Farbzeile, barren(x, y). */
 export function makePlanter(env) {
-  const { lift, rise = lift, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
+  const { lift, rise = lift, bog = () => 0, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
   const bin = (kind, x, y) => { const k = `${kind}${Math.floor(x / BIN)},${Math.floor(y / BIN)}`; return bins.get(k) ?? bins.set(k, []).get(k); };
   const near = function* (kind, x0, y0, x1, y1) { for (let j = Math.floor(y0 / BIN); j <= Math.floor(y1 / BIN); j++) for (let i = Math.floor(x0 / BIN); i <= Math.floor(x1 / BIN); i++) yield* bins.get(`${kind}${i},${j}`) ?? []; };
   for (const w of ways) if (w.kind) for (let i = 1; i < w.pts.length; i++) {
@@ -224,7 +224,7 @@ export function makePlanter(env) {
       const dice = rng(), x = (b + 0.3 + rng() * 0.4) * FARM_CELL, y = (c + 0.3 + rng() * 0.4) * FARM_CELL;
       if (dice > 0.8 || x < RX + 5 || y < RY + 5 || x > x1 + PAD - 5 || y > y1 + PAD - 5) continue;
       const land = landOf(nameOf(x, y));
-      if (!land.farms || dice > land.farms * (0.5 + patch(x, y, 60, 11)) || !free(x, y, 1) || lift(x, y) > 0.9 || barren(x, y) === "dry" || settled.some((o) => Math.hypot(o.x - x, o.y - y) < 12)) continue;
+      if (!land.farms || dice > land.farms * (0.5 + patch(x, y, 60, 11)) || !free(x, y, 1) || lift(x, y) > 0.9 || bog(x, y) > 0.12 || barren(x, y) === "dry" || settled.some((o) => Math.hypot(o.x - x, o.y - y) < 12)) continue;
       works(land).farm(x, y, dice < land.farms * 0.7);
     }
 
@@ -248,6 +248,17 @@ export function makePlanter(env) {
       // Am Rand Jungwuchs, innen hohe Kronen, dazwischen Gruppen alter und junger Bäume: So wölbt sich der Wald
       const stand = 0.82 + 0.42 * patch(x, y, 9, 3), old = rng();
       put(kind, x, y, tall * (0.55 + 0.42 * deep + rng() * 0.3 + (old > 0.93 ? 0.35 : 0)) * stand, { from, hue: Math.min(1, rng() * 0.6 + p * 0.4) });
+    }
+    // Moor: tote Stämme stehen und liegen im Wasser, an den Rändern Büsche und hohes Gras
+    for (let b = Math.floor(x0 / 2.6); b * 2.6 < x1; b++) for (let c = Math.floor(y0 / 2.6); c * 2.6 < y1; c++) {
+      const h = hashXY(b, c, 0x3b9), x = (b + (h & 255) / 255) * 2.6, y = (c + ((h >>> 8) & 255) / 255) * 2.6, w = bog(x, y);
+      if (w < 0.08 || !free(x, y, 0.2)) continue;
+      rng = mulberry32(h);
+      const dice = rng(), group = patch(x, y, 12, 21);
+      if (w > 0.4 && dice < 0.42 * group) put("dead", x, y, 0.7 + rng() * 0.9, { from: 2.4 + rng() * 5 });
+      else if (w > 0.3 && dice < 0.12) put("log", x, y, 0.8 + rng() * 0.8, { from: 5 + rng() * 5 });
+      else if (dice > 0.45) for (let k = 0; k < 3; k++) put("tuft", x + (rng() - 0.5) * 1.6, y + (rng() - 0.5) * 1.6, 0.4 + rng() * 0.35, { from: 6 + rng() * 7 });
+      else if (w < 0.5 && dice < 0.22) put("bush", x, y, 0.35 + rng() * 0.3, { from: 5 + rng() * 6 });
     }
     // Unterholz, Gras und Felsen
     if (level) for (let b = Math.floor(x0 / 2.2); b * 2.2 < x1; b++) for (let c = Math.floor(y0 / 2.2); c * 2.2 < y1; c++) {

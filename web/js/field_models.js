@@ -264,10 +264,21 @@ function ruin() {
   return b;
 }
 
+/** Umgestürzter Baum: Stamm halb im Boden, Wurzelteller, ein paar Aststümpfe. */
+function log(plain) {
+  const b = new Solid(), rng = mulberry32(47);
+  b.beam([-0.5, 0, 0.05], [0.5, 0.06, 0.09], 0.11, 0.11, DARK);
+  if (plain) return b;
+  for (let k = 0; k < 5; k++) { const a = k * 1.26 + 0.3; b.beam([-0.48, 0, 0.07], [-0.56 - rng() * 0.05, Math.cos(a) * 0.17, 0.09 + Math.sin(a) * 0.17], 0.035, 0.035, DARK); }
+  for (const [x, y, z] of [[0.1, 0.22, 0.26], [0.3, -0.16, 0.24], [0.42, 0.16, 0.3]]) b.beam([x - 0.08, 0.03, 0.08], [x + 0.06, y, z], 0.035, 0.035, DARK);
+  return b;
+}
+
 /** still: wächst in der Ferne nicht mit, weil es am Boden anschließt. flat: liegt am Boden. faint: wirft keinen Schatten. */
 export const MODELS = {
   oak: { make: oak }, poplar: { make: poplar }, pine: { make: pine }, fruit: { make: fruit }, bush: { make: bush }, hedge: { make: hedge, still: true },
   house: { make: house }, barn: { make: barn }, oast: { make: oast }, stack: { make: stack }, rock: { make: rock }, boulder: { make: boulder }, plot: { make: plot, still: true, flat: true }, ruin: { make: ruin },
   spruce: { make: spruce }, mirk: { make: mirk }, mallorn: { make: mallorn }, flet: { make: (plain) => mallorn(plain, true) }, ancient: { make: ancient }, jungle: { make: jungle }, palm: { make: palm }, acacia: { make: acacia }, dead: { make: dead }, tuft: { make: tuft, faint: true },
+  log: { make: log },
   hobbit: { make: hobbit }, hall: { make: hall }, cottage: { make: cottage }, clay: { make: clay }, tent: { make: tent }, hut: { make: hut }, elf: { make: elf }, stones: { make: stones },
 };

@@ -9,7 +9,10 @@ Schreibt .mapcache/web_vectors/gebirge.bin (kleinste Stelle zuerst):
   32 x 22 int16         Nummer der Kachel zu je 256 Daten-Pixeln, -1 ohne Berge
   n x 264 x 264 uint16  Höhe in 1/1000 Daten-Pixeln, 4 Pixel Rand, je Reihe als Unterschied zum linken Nachbarn
   512 x 352 uint8       255, wo ein runder Hügel der Ebene steht, je Feld von 16 Daten-Pixeln
-  2048 x 1408 uint16    Bodenwellen der Ebenen in 1/1000 Daten-Pixeln, siehe wellen.py. Sie kommen zur Höhe dazu
+  2048 x 1408 uint16    Hebung im Land zwischen den Gebirgen in 1/1000 Daten-Pixeln, siehe landschaft.py. Sie kommt zur Höhe dazu
+  2048 x 1408 uint16    Gestalt des Bodens dort in 1/1000, um 4 angehoben
+  2048 x 1408 uint8     Moor, 0 bis 255
+  4096 x 2816 x 2 uint8 Gefälle nach Osten und Süden, 128 ist eben, dazwischen Hochzahl 0,6
   4096 x 2816 uint8     Höhe in 1/8 Daten-Pixeln für hires_worker.js, damit Zeichnungen auf dem Hang stehen
 
 Ein Arbeitsordner (.mapcache ist dort ein Verweis) schreibt nach .gelaende/ im eigenen Ordner, nie in den gemeinsamen
@@ -19,7 +22,7 @@ Cache. web/server.py nimmt diese Datei, wenn es sie gibt. So sieht jede Sitzung 
   python tools/web_export/export_gebirge.py teil x0,y0,x1,y1        nur dieser Ausschnitt, der Rest bleibt
   python tools/web_export/export_gebirge.py probe x0,y0,x1,y1 a.png Testbild ohne Export
   python tools/web_export/export_gebirge.py rundblick x0,y0,x1,y1 a.png  der fertige Ausschnitt aus vier Richtungen
-  python tools/web_export/export_gebirge.py wellen                  nur die Bodenwellen neu, Berge bleiben, wenige Sekunden
+  python tools/web_export/export_gebirge.py land                    nur das Gelände zwischen den Bergen neu, Berge bleiben, wenige Sekunden
   python tools/web_export/export_gebirge.py quellen x0,y0,x1,y1     Bachanfänge im Gebirge mit Richtung und Umgebung
 
 Braucht .mapcache/import und die Dateien aus export_vectors.py und export_world_data.py.
@@ -837,12 +840,14 @@ def rundblick(k, pfad):
     blatt.save(pfad)
 
 
-def bodenwellen(h):
-    """Höhe der Wellen, dazu dieselben Werte als Bytes für die Datei."""
-    from wellen import wellen
+def zwischenland(h):
+    """Das Gelände zwischen den Gebirgen als Bytes für die Datei: Hebung, Gestalt und Moor."""
+    from landschaft import NULL, landschaft
     terrain = gelaende_daten()
-    w = wellen(h, feste_linien(1, DATA_W, DATA_H, spitzen(terrain), terrain), REPO, weich, rauschen)
-    return w, np.clip(np.round(w * 1000), 0, 65535).astype("<u2").tobytes()
+    form, hebung, nass, gefaelle = landschaft(h, feste_linien(1, DATA_W, DATA_H, spitzen(terrain), terrain), REPO, VEC, lnglat_to_data)
+    u2 = lambda a: np.clip(np.round(a * 1000), 0, 65535).astype("<u2").tobytes()
+    g8 = np.round(np.sign(gefaelle) * np.clip(np.abs(gefaelle), 0, 1) ** 0.6 * 127 + 128).astype(np.uint8)  # flache Hänge bekommen mehr Stufen
+    return u2(hebung) + u2(form + NULL) + np.round(nass * 255).astype(np.uint8).tobytes() + g8.tobytes()
 
 
 def schreiben(h):
@@ -862,24 +867,23 @@ def schreiben(h):
         f.write(nr.astype("<i2").tobytes())
         f.write(np.stack(kacheln).astype("<u2").tobytes())
         f.write(huegelmaske(h).tobytes())
-        f.write(bodenwellen(h)[1])
+        f.write(zwischenland(h))
         f.write(np.clip(np.round(halb(h) * 8), 0, 255).astype(np.uint8).tobytes())  # bleibt am Ende: hires_worker.js liest von hinten
     os.replace(neu, OUT)  # nie eine halbe Datei ausliefern
     print(f"[export_gebirge] {OUT} | {os.path.getsize(OUT) / 1e6:.1f} MB | {len(kacheln)} Kacheln")
 
 
-def nur_wellen():
-    """Tauscht in der vorhandenen Datei nur die Bodenwellen aus."""
+def nur_land():
+    """Tauscht in der vorhandenen Datei nur das Gelände zwischen den Gebirgen aus."""
     pfad = OUT if os.path.exists(OUT) else os.path.join(VEC, "gebirge.bin")
     b, ende = open(pfad, "rb").read(), (DATA_H // 2) * (DATA_W // 2)
     n = int(np.frombuffer(b, "<i2", (DATA_H // 256) * (DATA_W // 256)).max()) + 1
     vorn = (DATA_H // 256) * (DATA_W // 256) * 2 + n * 264 * 264 * 2 + (DATA_H // 16) * (DATA_W // 16)
-    w, bytes_ = bodenwellen(lesen())
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT + ".neu", "wb") as f:
-        f.write(b[:vorn] + bytes_ + b[-ende:])
+        f.write(b[:vorn] + zwischenland(lesen()) + b[-ende:])
     os.replace(OUT + ".neu", OUT)
-    print(f"[export_gebirge] {OUT} | Bodenwellen bis {w.max():.1f}, im Mittel {w[w > 0.05].mean():.2f}, auf {(w > 0.05).mean() * 100:.0f} % der Karte")
+    print(f"[export_gebirge] {OUT} | Gelände zwischen den Gebirgen neu")
 
 
 def lesen():
@@ -926,7 +930,7 @@ def quellen(k):
 if __name__ == "__main__":
     was = sys.argv[1] if len(sys.argv) > 1 else "alles"
     k = [int(float(v)) for v in sys.argv[2].split(",")] if len(sys.argv) > 2 else None
-    if was not in ("alles", "teil", "probe", "quellen", "rundblick", "wellen") or (was not in ("alles", "wellen") and not k):
+    if was not in ("alles", "teil", "probe", "quellen", "rundblick", "land") or (was not in ("alles", "land") and not k):
         sys.exit(__doc__)
     if was == "rundblick":
         rundblick(k, sys.argv[3])
@@ -942,7 +946,7 @@ if __name__ == "__main__":
             probebild(h, m, sys.argv[3], 1, 2)
         elif was == "teil":
             teil(k)
-        elif was == "wellen":
-            nur_wellen()
+        elif was == "land":
+            nur_land()
         else:
             schreiben(rechnen()[0])

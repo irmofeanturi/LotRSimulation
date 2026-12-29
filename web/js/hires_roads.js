@@ -6,7 +6,7 @@
  */
 
 import { lngLatToData } from "./proj.js";
-import { besideSite } from "./solid_sites.js";
+import { SITES, besideSite } from "./solid_sites.js";
 import { blob, fx, hashXY, mulberry32, ribbon, TONE as T } from "./hires_art.js";
 
 const CHUNK = 26;      // so viele Stützpunkte hat ein Zeichenstück
@@ -31,10 +31,36 @@ export const readRoads = (features) => features.map((f) => ({
   n: f.properties.wind, props: f.properties, kind: KINDS[f.properties.kind], pts: f.geometry.coordinates.map((c) => lngLatToData(...c)),
 }));
 
+/** Schneidet gezeichnete Straßen an gerichteten 3D-Brücken aus (site.gap = [[x0, y0], [x1, y1]]). */
+function cutBridgeGaps(way) {
+  let list = [way];
+  for (const { gap } of Object.values(SITES)) {
+    if (!gap || !Array.isArray(gap[0])) continue;
+    const [[ax, ay], [bx, by]] = gap, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, l = Math.hypot(dx, dy) || 1;
+    const proj = ([x, y]) => [((x - ax) * dx + (y - ay) * dy) / l2, Math.abs((x - ax) * dy - (y - ay) * dx) / l];
+    const on = (p) => { const [t, d] = proj(p); return t > 0 && t < 1 && d < 1.6; };
+    const hit = (p, q, edge) => { const t0 = proj(p)[0], t1 = proj(q)[0], k = (edge - t0) / (t1 - t0 || 1); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; };
+    list = list.flatMap((w) => {
+      const parts = [[]];
+      w.pts.forEach((p, i) => {
+        const q = w.pts[i - 1], [tp, dp] = proj(p), tq = q ? proj(q)[0] : 0;
+        const jump = q && dp < 1.6 && !on(q) && !on(p) && (tq <= 0 && tp >= 1 || tq >= 1 && tp <= 0);
+        if (q && (jump || on(p) !== on(q))) {
+          if (!on(q)) parts.at(-1).push(hit(q, p, tq < 0.5 ? 0 : 1));
+          if (!on(p)) parts.push([hit(q, p, tp < 0.5 ? 0 : 1)]);
+        }
+        if (!on(p)) parts.at(-1).push(p);
+      });
+      return parts.filter((pts) => pts.length > 1).map((pts) => (pts.length === w.pts.length ? w : { ...w, pts }));
+    });
+  }
+  return list;
+}
+
 /** Zeichenstücke für hires_worker.js. Über offenem Wasser (Bodenkarte ground, 1) wird kein Weg gezeichnet. */
 export function roadObjects(ways, ground) {
   const out = [];
-  for (const w of ways) {
+  for (const w of ways.flatMap(cutBridgeGaps)) {
     if (!w.kind) continue; // Grenzen der Viertel im Auenland sind keine Wege
     const wet = (i) => ground && ground(w.pts[i][0], w.pts[i][1]) === 1, last = w.pts.length - 1;
     for (let i = 0, to; i < last; i = to) {

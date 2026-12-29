@@ -38,7 +38,7 @@ import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
 import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
-import { frontOf, swellAt, swellOf } from "./swell.js";
+import { SH, SW, frontOf, swellAt, swellOf } from "./swell.js";
 import { FROZEN } from "./hires_marsh.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
@@ -335,7 +335,7 @@ async function init(origin, peaks, names) {
     for (const { at, clear, ring } of Object.values(SITES)) if (at) keep.push([...at, (ring ?? clear ?? 3) + 1, (ring ?? clear ?? 3) + 1]);
     for (const q of places) if (!bodyOf(q)) { const [x0, top, x1, low] = frames[q.props.name_de]; keep.push([q.x + (x0 + x1) / 2, q.y + (top + low) / 2 + 1, (x1 - x0) / 2, (low - top) / 2 + 1.5]); }
     for (const o of objects) if (!isReplaced(o)) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) keep.push([o.x, (o.ground ?? o.y) + (b[2] + b[3]) / 2, b[1], (b[3] - b[2]) / 2 + 2]); }
-    planter = makePlanter({ lift, rise, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
+    planter = makePlanter({ lift, rise, bog: lift.bog, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
   }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
@@ -534,9 +534,10 @@ async function loadLift(url) {
   if (!res.ok) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
   const buf = await res.arrayBuffer(), W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
   const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]);
-  const swells = swellOf(buf, frontOf(buf)), wave = swells ? swellAt(swells) : () => 0;
+  const swells = swellOf(buf, frontOf(buf)), wave = swells ? swellAt(swells.rise) : () => 0;
   const high = (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
   high.rise = (x, y) => { const h = high(x, y), w = wave(x, y); return w < 0.02 ? h : h + w; };
+  high.bog = (x, y) => (swells ? swells.wet[Math.max(0, Math.min(SH - 1, Math.floor(y / 4))) * SW + Math.max(0, Math.min(SW - 1, Math.floor(x / 4)))] / 255 : 0);
   return high;
 }
 

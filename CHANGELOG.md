@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.39.0 (2026-12-29) Zusammenhängendes Gelände, Hobbingen und Brandyweinbrücke
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code): Gelände, Moore, Zusammenführung. Gemini „Helium“ (Antigravity): Hobbingen. Gemini „Neon“ (Antigravity): Brandyweinbrücke. Review beider Orte: Claude Opus 5.6
+- **Wunsch des Nutzers:** Das Land soll sich natürlich aufbauen, von der Ebene über kleine und große Hügel und Täler bis ins Gebirge. Flüsse sollen die Landschaft formen, Moore in Senken liegen und Wasser und tote Bäume haben.
+- **Warum:** Die Bodenwellen aus v3.38.0 waren zufällig verteilt und wurden an jedem Weg und Fluss flach gezogen. Nichts hing zusammen.
+- **Änderung:**
+  - Gelände (`tools/web_export/landschaft.py`): Ausgang sind die Höhen der Kartendaten. Das Land hebt sich zum Gebirge hin stärker, Wasser trägt es in zwei Durchgängen ab, alle Täler münden in die Flüsse der Karte. Neben breiten Flüssen liegen Auen, in der Wüste Dünen, auch Ebenen haben einzelne Rücken. Runde Hügel stehen in einem Hügelland statt allein.
+  - Vorbilder für die Formen: Vorberge mit Schwemmfächern, Kreidehügel mit Trockentälern, Moore in flachen Becken.
+  - Licht und Farbe (`swell_layer.js`, `swell.js`): Schatten aus dem Gefälle auf 2 Daten-Pixel, satte Talgründe, trockene Rücken.
+  - Moore: Torf, Tümpel, tote und umgestürzte Bäume, hohes Gras (`field_sites.js`, neues Modell `log` in `field_models.js`).
+  - Hobbingen (`solid_hobbiton.js`, `solid_auenland.js`) und Brandyweinbrücke (`solid_brandywine.js`, Straßenlücke in `hires_roads.js`) als Körper. Der Bühl ist beim Zusammenführen dunkler geworden.
+- **Entfernt:** `wellen.py`, ersetzt durch `landschaft.py`.
+- **Geprüft:** Eregion, Breeland, Eriador, Rohan, Wold, Anduintal, Harad, Schwertelfelder und Totensümpfe angesehen, die meisten in Farbe, Eriador und Sümpfe auch auf Papier, Rohan und Sümpfe auch bei Nacht, die Wold um 90 Grad gedreht. Hobbingen bei 15x bis 24x von Süden und Norden, die Brücke bei 10x und 24x, auch um 60 Grad gedreht. 16 Schaukästen und beide Orte „Fehler: 0“. rauchtest, befunde, daten, bilder und karte_fest bestanden. Nicht geprüft: Safari, iPhone, iPad.
+- **Offen:** `gebirge.bin` ist auf 92 MB gewachsen. Aus der Nähe (ab etwa 7x) bleibt der Boden weich, sehr kleine Rinnen fehlen. Die Fronten in Hobbingen sind bei 15x noch klein.
+
 ## v3.38.0 (2026-12-29) Ebenen, Hügel und Wälder mit Höhe
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
