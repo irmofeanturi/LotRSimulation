@@ -71,7 +71,7 @@ function makeFarm({ put, free, block, lift, rng, tree, land }) {
 }
 
 /** Der Pelennor mit Ithilien und Lossarnach. env: lift(x, y), wet(x, y), ways, details, replaced. */
-function plantPelennor({ lift, wet, ways, details, replaced, rowOf }) {
+function plantPelennor({ lift, rise = lift, wet, ways, details, replaced, rowOf }) {
   const rng = mulberry32(3019), out = KINDS.map(() => []), full = new Uint8Array(W * H), wood = new Uint8Array(W * H);
   const { walls } = SITES.Rammas, home = [...walls[0], ...walls[1], [4094, 1890], [4094, 1864], [4104, 1862]];
   const each = (x, y, r, f) => { for (let j = Math.max(0, Math.floor((y - r - Y0) / STEP)); j <= Math.min(H - 1, (y + r - Y0) / STEP); j++) for (let i = Math.max(0, Math.floor((x - r - X0) / STEP)); i <= Math.min(W - 1, (x + r - X0) / STEP); i++) if (Math.hypot(X0 + (i + 0.5) * STEP - x, Y0 + (j + 0.5) * STEP - y) <= r) f(j * W + i); };
@@ -96,7 +96,7 @@ function plantPelennor({ lift, wet, ways, details, replaced, rowOf }) {
   }
 
   const put = (kind, x, y, size, { rot = rng() * 6.283, hue = rng(), from = 0, long = 1 } = {}) => {
-    const z = Math.max(0, lift(x, y));
+    const z = Math.max(0, rise(x, y));
     out[K[kind]].push(x, y, z < 0.05 ? 0 : z, size, rot, hue, from, rng(), long, rowOf(x, y));
   };
   const tree = (kind, x, y, size, opt) => { if (!free(x, y, 0.2)) return false; block(x, y, size * 0.2); put(kind, x, y, size, opt); return true; };
@@ -153,12 +153,12 @@ function plantPelennor({ lift, wet, ways, details, replaced, rowOf }) {
 
 /** Kacheln: grob von Weitem mit dem, was früh erscheint, fein für alles Weitere. */
 export const TILES = [{ size: 128, from: 0, to: 5 }, { size: 64, from: 5, to: 99 }];
-const PAD = 16, BIN = 32, THICK = 13; // so weit wird über den Rand mitgerechnet; Fächer der Ablage; ab dieser Vergrößerung stehen alle Bäume da
+const PAD = 16, BIN = 32, THICK = 10; // so weit wird über den Rand mitgerechnet; Fächer der Ablage; ab dieser Vergrößerung stehen alle Bäume da
 const FARM_CELL = 15, DEEP_WOOD = /mirkwood|ancient|jungle|mallorn/; // dort sind Lichtungen selten
 
 /** env wie oben, dazu keep: [x, y, rx, ry] Flächen, die frei bleiben, nameOf(x, y) Gegend, rowOf(x, y) Farbzeile, barren(x, y). */
 export function makePlanter(env) {
-  const { lift, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
+  const { lift, rise = lift, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
   const bin = (kind, x, y) => { const k = `${kind}${Math.floor(x / BIN)},${Math.floor(y / BIN)}`; return bins.get(k) ?? bins.set(k, []).get(k); };
   const near = function* (kind, x0, y0, x1, y1) { for (let j = Math.floor(y0 / BIN); j <= Math.floor(y1 / BIN); j++) for (let i = Math.floor(x0 / BIN); i <= Math.floor(x1 / BIN); i++) yield* bins.get(`${kind}${i},${j}`) ?? []; };
   for (const w of ways) if (w.kind) for (let i = 1; i < w.pts.length; i++) {
@@ -180,7 +180,7 @@ export function makePlanter(env) {
   const rows = new Map(), rowAt = (x, y) => { const k = Math.floor(x / 5) * 4096 + Math.floor(y / 5); let r = rows.get(k); if (r === undefined) { if (rows.size > 60000) rows.clear(); rows.set(k, r = rowOf(x, y)); } return r; };
 
   /** Alles, was in Kachel (i, j) der Stufe level steht: eine Liste je Modell, nach dem Erscheinen geordnet. */
-  return function plant(level, i, j) {
+  function plant(level, i, j) {
     const { size, from: first, to: last } = TILES[level], x0 = i * size, y0 = j * size, x1 = x0 + size, y1 = y0 + size, out = KINDS.map(() => []);
     const RX = x0 - PAD, RY = y0 - PAD, N = (size + PAD * 2) / STEP, full = new Uint8Array(N * N);
     const each = (x, y, rx, ry, f) => { const a = Math.max(0, Math.floor((x - rx - RX) / STEP)), b = Math.min(N - 1, Math.floor((x + rx - RX) / STEP)), d = Math.min(N - 1, Math.floor((y + ry - RY) / STEP)); for (let v = Math.max(0, Math.floor((y - ry - RY) / STEP)); v <= d; v++) for (let u = a; u <= b; u++) { const p = (RX + (u + 0.5) * STEP - x) / rx, q = (RY + (v + 0.5) * STEP - y) / ry; if (p * p + q * q <= 1 && f(v * N + u) === false) return false; } return true; };
@@ -194,7 +194,7 @@ export function makePlanter(env) {
     const put = (kind, x, y, scale, { rot = rng() * 6.283, hue = rng(), from = 0, long = 1 } = {}) => {
       const seed = rng();
       if (from < first || from >= last || x < x0 || x >= x1 || y < y0 || y >= y1) return;
-      const z = Math.max(0, lift(x, y));
+      const z = Math.max(0, rise(x, y));
       out[K[kind]].push([x, y, z < 0.05 ? 0 : z, scale, rot, hue, from, seed, long, rowAt(x, y)]);
     };
     const tree = (kind, x, y, scale, opt) => { if (!free(x, y, 0.2)) return false; block(x, y, scale * 0.2); put(kind, x, y, scale, opt); return true; };
@@ -245,7 +245,9 @@ export function makePlanter(env) {
       if (!free(x, y, 0.25)) continue;
       rng = mulberry32(h);
       const deep = count < 4 ? 0.3 : Math.min(1, count / 9) * Math.min(1, (p - 0.2) * 2.5), [kind, tall] = treeOf(best.sprite, rng, deep, DRY_WOOD.has(nameOf(best.x, best.y)));
-      put(kind, x, y, tall * (0.72 + 0.3 * deep + rng() * 0.32), { from, hue: Math.min(1, rng() * 0.6 + p * 0.4) });
+      // Am Rand Jungwuchs, innen hohe Kronen, dazwischen Gruppen alter und junger Bäume: So wölbt sich der Wald
+      const stand = 0.82 + 0.42 * patch(x, y, 9, 3), old = rng();
+      put(kind, x, y, tall * (0.55 + 0.42 * deep + rng() * 0.3 + (old > 0.93 ? 0.35 : 0)) * stand, { from, hue: Math.min(1, rng() * 0.6 + p * 0.4) });
     }
     // Unterholz, Gras und Felsen
     if (level) for (let b = Math.floor(x0 / 2.2); b * 2.2 < x1; b++) for (let c = Math.floor(y0 / 2.2); c * 2.2 < y1; c++) {
@@ -268,7 +270,28 @@ export function makePlanter(env) {
     let o = 0;
     for (const l of out) for (const v of l.sort((a, b) => a[6] - b[6])) { data.set(v, o); o += PER; }
     return { counts, data };
+  }
+
+  /** Waldboden: wo geschlossener Wald steht, je 4 Daten-Pixel 0 bis 255. Dieselbe Regel wie oben bei den Wäldern. */
+  plant.floor = () => {
+    const S = 4, w = 2048, h = 1408, out = new Uint8Array(w * h), done = new Uint8Array(w * h);
+    const all = [...bins].filter(([k]) => k.startsWith("tree")).flatMap(([, l]) => l);
+    for (const t of all) for (let b = Math.floor((t.y - 8.6) / S); b <= (t.y + 8.6) / S; b++) for (let a = Math.floor((t.x - 8.6) / S); a <= (t.x + 8.6) / S; a++) {
+      const o = b * w + a, x = (a + 0.5) * S, y = (b + 0.5) * S;
+      if (a < 0 || b < 0 || a >= w || b >= h || done[o]) continue;
+      done[o] = 1;
+      let d = 99, count = 0, best = null;
+      for (const q of near("tree", x - 14, y - 14, x + 14, y + 14)) { const e = Math.hypot(q.x - x, q.y - y); if (e < 14) count++; if (e < d) { d = e; best = q; } }
+      const p = patch(x, y, 11, 1) * 0.6 + patch(x, y, 4, 2) * 0.4;
+      if (count < 4 || d > 3.6 + p * 5 || p < 0.24 || lift(x, y) > 5 || wet(x, y) || edgeOf(x, y) < 1) continue;
+      if ([...near("keep", x - 24, y - 24, x + 24, y + 24)].some(([u, v, rx, ry]) => Math.hypot((x - u) / rx, (y - v) / ry) < 1)) continue;
+      out[o] = /mallorn/.test(best.sprite) ? 105 : /mirkwood/.test(best.sprite) ? 88 : Math.min(255, 130 + count * 14);
+    }
+    const soft = new Uint8Array(w * h);
+    for (let b = 1; b < h - 1; b++) for (let a = 1; a < w - 1; a++) { const o = b * w + a; if (done[o] || done[o - 1] || done[o + 1] || done[o - w] || done[o + w]) soft[o] = (4 * out[o] + 2 * (out[o - 1] + out[o + 1] + out[o - w] + out[o + w]) + out[o - w - 1] + out[o - w + 1] + out[o + w - 1] + out[o + w + 1]) / 16; }
+    return soft;
   };
+  return plant;
 }
 
 /** Modell und Höhe zu einem gezeichneten Baum. deep: wie tief im Wald, 0 bis 1. */

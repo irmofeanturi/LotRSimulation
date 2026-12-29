@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.38.0 (2026-12-29) Ebenen, Hügel und Wälder mit Höhe
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Wälder, Hügel und flache Ebenen weiter dreidimensional modellieren, damit die Karte insgesamt nicht so flach wirkt.
+- **Warum:** Neben den Bergen und Orten war der Boden überall eben. Einzelne Hügel standen wie Kegel darauf, in den Wäldern waren alle Bäume etwa gleich hoch.
+- **Änderung:**
+  - Bodenwellen: Der Boden hat jetzt Rücken und Mulden, je Landschaft verschieden hoch (`tools/web_export/wellen.py`, neuer Teil in `.gelaende/gebirge.bin`). An Wasser, Straßen, Orten und Körpern läuft die Höhe auf null aus. Bäume, Höfe und Funde stehen auf der gehobenen Höhe (`hires_worker.js`, `field_sites.js`).
+  - Licht, Schatten und feine Federstriche auf den Wellen (`swell.js`, `swell_layer.js`, `relief_layer.js`).
+  - Runde Hügel nehmen Farbe und Licht vom Boden der Karte statt eines eigenen Anstrichs.
+  - Wälder: niedriger Jungwuchs am Rand, hohe Kronen innen, einzelne alte Bäume, dichterer Stand. Darunter liegt dunkler Waldboden, gerechnet aus den Bäumen, die dort stehen.
+  - `export_gebirge.py wellen` rechnet nur die Bodenwellen neu, die Berge bleiben dabei gleich.
+- **Entfernt:** Der eigene Grasanstrich der runden Hügel.
+- **Geprüft:** Rohan, Wold, Auenland, Breeland, Fangorn, Düsterwald, Lórien, Ithilien, Harad und Mordor in Farbe angesehen, die Wold auch um 45, 90 und 180 Grad gedreht. Papier und Nacht nur an Wold und Fangorn. 16 Schaukästen sowie Dol Guldur, Thranduils Hallen und Erebor „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest und leistung bestanden (leistung misst nur die Pygame-Karte). Voller Export und Teil-Export: Berge gleich, Wellen bis auf Rundung von 0,001 gleich.
+- **Tempo der Web-Karte:** Schieben um ein Bild, Median, gegen v3.35.1 am selben Rechner: Rohan 5x 44,6 statt 41 ms, Fangorn 6x 47,5 statt 36,1 ms, Alter Wald 12x 31,1 statt 29,7 ms. Der Vergleich enthält auch die Änderungen aus v3.36 und v3.37, der Rechner war nebenbei ausgelastet. Nicht geprüft: Safari, iPhone, iPad.
+- **Offen:** Dichte Wälder wie Fangorn kosten spürbar Zeit. Steile runde Hügel wirken von der Seite noch etwas wie einzelne Kuppen. Der Düsterwald bleibt sehr dunkel. Die Wellen brauchen die neue `gebirge.bin`, mit einer alten Datei fehlen sie.
+
 ## v3.37.1 (2026-12-29) Erebor: Fels um das Haustor neu
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), eigene Sitzung. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)

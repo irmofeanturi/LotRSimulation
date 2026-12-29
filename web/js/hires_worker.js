@@ -38,6 +38,7 @@ import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
 import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
 import { roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
+import { frontOf, swellAt, swellOf } from "./swell.js";
 import { FROZEN } from "./hires_marsh.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
@@ -118,7 +119,8 @@ let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
 let sources = [];        // Quellen
 let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
 let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
-let lift = () => 0;      // so weit rückt das Gelände hier nach oben, in Daten-Pixeln
+let lift = () => 0;      // so hoch liegen Berge und Hügel hier, in Daten-Pixeln. Danach richtet sich, was wo stehen darf
+let rise = () => 0;      // so weit rückt der Boden nach oben: lift und dazu die sanften Wellen der Ebenen (swell.js)
 const scratch = new Uint32Array(4096);
 const grid = new Map();
 let figures = [];       // Entdeckungen, die in der Ferne für ihre Gegend stehen
@@ -148,7 +150,7 @@ async function init(origin, peaks, names) {
     getJSON(`${origin}/data/symbols.geojson`),
     getJSON(`${origin}/data/symbols_detail.geojson`),
   ]);
-  if (heights) { lift = heights; sight.hills = heights(DOOM_AXIS[0], DOOM_AXIS[1] - 6) > 12; // neues Gelände: Hügel, Wetterspitze und Schicksalsberg stehen darin
+  if (heights) { lift = heights; rise = heights.rise; sight.hills = heights(DOOM_AXIS[0], DOOM_AXIS[1] - 6) > 12; // neues Gelände: Hügel, Wetterspitze und Schicksalsberg stehen darin
     rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water && rockHeight) water.features = leadBrook(water.features, lngLatToData, dataToLngLat);
@@ -333,7 +335,7 @@ async function init(origin, peaks, names) {
     for (const { at, clear, ring } of Object.values(SITES)) if (at) keep.push([...at, (ring ?? clear ?? 3) + 1, (ring ?? clear ?? 3) + 1]);
     for (const q of places) if (!bodyOf(q)) { const [x0, top, x1, low] = frames[q.props.name_de]; keep.push([q.x + (x0 + x1) / 2, q.y + (top + low) / 2 + 1, (x1 - x0) / 2, (low - top) / 2 + 1.5]); }
     for (const o of objects) if (!isReplaced(o)) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) keep.push([o.x, (o.ground ?? o.y) + (b[2] + b[3]) / 2, b[1], (b[3] - b[2]) / 2 + 2]); }
-    planter = makePlanter({ lift, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
+    planter = makePlanter({ lift, rise, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
   }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
@@ -362,6 +364,7 @@ async function init(origin, peaks, names) {
     return { ...f, geometry: { type: "Point", coordinates: o.far && !o.far.ground ? dataToLngLat(o.x, o.far.y) : dataToLngLat(o.x + dx, foot + dy) }, properties };
   })));
   postMessage({ type: "ready", count: objects.length, ms: Math.round(performance.now()) });
+  if (planter) setTimeout(() => { const t0 = performance.now(), floor = planter.floor(); postMessage({ type: "floor", floor, ms: Math.round(performance.now() - t0) }, [floor.buffer]); }, 1200); // erst, wenn die Karte steht
   if (water) {
     const sea = await getJSON(`${origin}/data/coastline.geojson`).catch(() => null);
     if (sea) postMessage({ type: "coastline", url: toBlobUrl(wavesWithLand(sea.features, wet)) });
@@ -531,7 +534,10 @@ async function loadLift(url) {
   if (!res.ok) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
   const buf = await res.arrayBuffer(), W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
   const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]);
-  return (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
+  const swells = swellOf(buf, frontOf(buf)), wave = swells ? swellAt(swells) : () => 0;
+  const high = (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
+  high.rise = (x, y) => { const h = high(x, y), w = wave(x, y); return w < 0.02 ? h : h + w; };
+  return high;
 }
 
 /** Verdeckt ein Berg weiter vorn diese Stelle? up: so hoch ragt auf, was hier steht. Verdeckt heißt: auch davon ist nichts zu sehen. */
@@ -608,7 +614,7 @@ function placeFinds(finds, features) {
   }
   return list.map((d, i) => {
     if (BUILT_IN.has(d.id)) { const { x, ground, high } = BUILT_IN.get(d.id); return { ...d, x, y: ground - high, ground }; } // steckt in einem Körper
-    const [x, y] = out[i], h = lift(x, y);
+    const [x, y] = out[i], h = d.flat ? lift(x, y) : rise(x, y);
     return h < 0.3 && x === d.x && y === d.y ? { ...d, ground: y } : { ...d, x, y: y - h, ground: y };
   });
 }
@@ -644,7 +650,8 @@ function liftObjects(objects, gone, details) {
       const h = lift(o.x, foot);
       if (keep && !named) keep = !hidden(o.x, foot, o.draw ? 2 : (o.h ?? 4) * 0.7) && !(tree && h > 5) && !(o.d && NOT_ON_ROCK.test(o.d.id) && (h > 3 || hashXY(o.x, foot) & 3));
       if (!keep) { if (o.f) gone.add(o.f); continue; }
-      o.y = foot - dy - (h > 0.3 ? h : 0);
+      const up = rise(o.x, foot);
+      o.y = foot - dy - (up > 0.1 ? up : 0);
       if (h > 0.3) o.moved = true;
       o.ground = foot;
       if (tree && !named && o.w && blocks(o)) { if (o.f) gone.add(o.f); continue; }
