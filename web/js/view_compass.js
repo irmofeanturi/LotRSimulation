@@ -43,15 +43,13 @@ export function initViewCompass(map) {
   let goal = null; // Ziel der laufenden Drehung, damit zwei schnelle Klicks zwei Schritte sind
   const step = (n) => { goal = (Math.round((goal ?? map.getBearing()) / 45) + n) * 45; to(goal); };
   const left = button("pill-z-btn", "↺", () => step(-1));
-  const north = button("pill-z-btn view-needle", '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 1 13.4 10H6.6Z" fill="#a8321f"/><path d="M10 19 6.6 10h6.8Z" fill="currentColor" opacity=".45"/></svg>', () => { goal = null; to(0); });
-  const label = document.createElement("span");
-  box.append(label);
+  const north = button("pill-z-btn view-needle", '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 1 13.4 10H6.6Z" fill="#a8321f"/><path d="M10 19 6.6 10h6.8Z" fill="currentColor" opacity=".45"/></svg>', () => { goal = null; to(0); });
   const right = button("pill-z-btn", "↻", () => step(1));
   pill.before(box);
   const show = () => {
     const lang = appState.lang === "en" ? "en" : "de", t = TEXT[lang], b = map.getBearing();
     north.firstChild.style.transform = `rotate(${-b}deg)`;
-    label.textContent = `${t.look} ${facing(b, lang)}`;
+    box.setAttribute("aria-label", `${t.look} ${facing(b, lang)}`); // für Vorlesehilfen
     for (const [el, text] of [[left, t.left], [right, t.right], [north, t.north]]) { el.title = text; el.setAttribute("aria-label", text); }
   };
   map.on("rotate", show);
@@ -67,7 +65,7 @@ export function initViewCompass(map) {
   const scale = document.getElementById("scale-bar"), sit = () => {
     if (!pill.offsetParent) return;
     box.style.left = `${pill.offsetLeft}px`;
-    const place = (over) => { box.style.bottom = `${pill.offsetParent.clientHeight - over + 6}px`; };
+    const place = (over) => { box.style.bottom = `${pill.offsetParent.clientHeight - over + 5}px`; };
     place(pill.offsetTop);
     // Auf dem Telefon steht dort schon der Maßstab: dann eine Zeile höher
     const a = box.getBoundingClientRect(), b = scale?.getBoundingClientRect();

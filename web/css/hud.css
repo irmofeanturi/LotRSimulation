@@ -467,93 +467,48 @@ body[data-style="nacht"] #map-stage::after {
 }
 
 /* Always-Visible Map Zoom Pill (above Scale Bar) */
-#map-zoom-pill {
-  position: absolute;
-  left: calc(14px + var(--safe-l));
-  bottom: 72px;
-  z-index: 12;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  border-radius: 999px;
-  background: var(--card-bg, var(--surface));
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 16px rgba(24, 14, 4, 0.18);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--ink);
-}
-
+#map-zoom-pill,
 #view-compass {
   position: absolute;
   left: calc(14px + var(--safe-l));
-  bottom: 114px;
+  bottom: 66px;
   z-index: 12;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
+  padding: 1px;
   border-radius: 999px;
   background: var(--card-bg, var(--surface));
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 16px rgba(24, 14, 4, 0.18);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 5px rgba(24, 14, 4, 0.16);
   color: var(--ink);
-  font: 700 11px var(--font-ui);
-}
-
-#view-compass .view-needle {
-  padding: 0 3px;
-}
-
-#view-compass span {
-  min-width: 104px;
-  padding: 0 5px;
-  text-align: center;
-}
-
-@media (max-width: 480px) {
-  #view-compass span {
-    display: none; /* die Nadel genügt, die Karte braucht den Platz */
-  }
-}
-
-#pill-zoom-readout {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 0 7px;
-  color: var(--ink);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .pill-z-btn {
-  min-width: 26px;
-  height: 26px;
-  padding: 0 7px;
+  position: relative;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-alt, var(--surface-muted));
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s, border-color 0.14s;
+  transition: background 0.14s;
 }
 
 .pill-z-btn.pill-z-txt {
-  font-size: 10.5px;
-  padding: 0 8px;
+  font-size: 9.5px;
+  padding: 0 6px;
 }
 
 .pill-z-btn:hover {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
 }
 
 /* Zen / Map-Only Mode */
@@ -2078,13 +2033,6 @@ body[data-style="nacht"] .tl-circle-btn.lg.is-playing {
     flex-wrap: nowrap;
   }
 
-  #pill-zoom-readout {
-    font-size: 10px;
-    padding: 0 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   #pill-zoom-world {
     display: none;
   }
@@ -2144,10 +2092,26 @@ body[data-style="nacht"] .tl-circle-btn.lg.is-playing {
   #info-focus-btn,
   #shortcuts-close,
   #btn-zen,
-  #btn-zen-exit,
-  .pill-z-btn {
+  #btn-zen-exit {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  /* schlank gezeichnet, die Tippfläche ragt oben und unten hinaus */
+  .pill-z-btn {
+    min-width: 40px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .pill-z-btn.pill-z-txt {
+    font-size: 11px;
+  }
+
+  .pill-z-btn::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
   }
 
   /* Tippflächen bleiben 44 px groß, ragen aber in den Rand der kleinen Karte */
@@ -2251,7 +2215,7 @@ body[data-style="nacht"] .tl-circle-btn.lg.is-playing {
   }
 
   #scale-bar {
-    bottom: 134px;
+    bottom: 110px;
   }
 }
 
@@ -2273,8 +2237,7 @@ body[data-style="nacht"] .tl-circle-btn.lg.is-playing {
   #lbl-layers,
   #tl-speed-lbl,
   #tl-film-row,
-  #scale-bar,
-  #pill-zoom-readout {
+  #scale-bar {
     display: none;
   }
 

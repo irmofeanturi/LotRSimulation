@@ -41,6 +41,15 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.35.1 (2026-12-29) Schlanke Knöpfe für Zoom und Blickrichtung
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Knöpfe für Zoom und Perspektive sollen deutlich kleiner und schlanker sein, ohne Beschriftung in der Mitte.
+- **Warum:** Die beiden Leisten verdeckten zu viel Karte.
+- **Änderung:** `web/css/hud.css`, `web/index.html`, `web/js/hud.js`, `web/js/view_compass.js`: Die Leisten sind am Computer gut 20 statt 35 Bildpunkte hoch, die Knöpfe haben keinen eigenen Rahmen mehr. Auf Handy und Tablet sind sie 28 statt 44 hoch gezeichnet, die Tippfläche ist etwas größer. Die Blickrichtung steht weiter in der Beschreibung für Vorlesehilfen.
+- **Entfernt oder reduziert:** Die Texte „Blick nach Norden“ und „1.0× · Übersicht (Stufe 1)“ auf der Karte.
+- **Geprüft:** Größer, 1×, Welt, Drehen nach rechts und Nadel angeklickt, Ansicht am Computer und in Handygröße hoch und quer. `tools/pruefen.py` 6 von 6. Ein früherer Lauf überschritt beim Zoomen die Zeitgrenze, während im Browser die Karte lud, ungestört bestand er. Nicht geprüft: echtes iPhone und iPad.
+
 ## v3.35.0 (2026-12-29) Räumliches Wasser auf der ganzen Karte
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

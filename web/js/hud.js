@@ -488,10 +488,6 @@ function updateZoomReadout() {
   if (tierBadge) {
     tierBadge.textContent = `${tierWord} ${tier.level}`;
   }
-  const pillReadout = document.getElementById("pill-zoom-readout");
-  if (pillReadout) {
-    pillReadout.textContent = `${k.toFixed(1)}× · ${tier.label} (${tierWord} ${tier.level})`;
-  }
   updateScaleBar();
 }
 
