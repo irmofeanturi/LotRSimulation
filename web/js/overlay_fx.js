@@ -22,7 +22,8 @@ import { DOOM_AXIS, DOOM_POOL, doomAt, doomMarks, doomSees } from "./hires_doom.
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
 import { dirOf, standing, turn } from "./view_dir.js";
-import { growAt } from "./far_marks.js";
+import { growAt, growOf } from "./far_marks.js";
+import { SITES } from "./solid_sites.js";
 
 // 12 Haupt-Reisestationen in der Übersicht (< 1.35x)
 const OVERVIEW_1X_CITIES = new Set([
@@ -1078,6 +1079,17 @@ function hasVisibleMondschrift(day, kZoom) {
   return false;
 }
 
+const SIGNS = new Map(Object.entries(SITES).filter(([, s]) => s.signs).map(([name, s]) => [s.signs.entry, { name, foot0: s.at, ...s.signs }]));
+/** Mondschrift auf einem Körper (solid_sites.js): Mitte und Größe auf dem Bildschirm, x-Achse der Wand. null: kein Körper oder die Wand schaut weg. */
+function signOnBody(e, sizeOf) {
+  const s = appState.relief && SIGNS.get(e.id);
+  if (!s) return { at: projectLngLat(e.lngLat), sz: sizeOf(0), axis: [1, 0] };
+  const zoom = mapRef.getZoom(), px = cssPxPerDataUnit(zoom), dir = dirOf(mapRef.getBearing()), grow = growAt(growOf(s.name, 2 * s.reach, s.top), zoom);
+  if (turn(dir, Math.cos(s.face), Math.sin(s.face))[1] < 0.2) return null;
+  const [x, y] = projectLngLat(dataToLngLat(s.foot0[0] + (s.at[0] - s.foot0[0]) * grow, s.foot0[1] + (s.at[1] - s.foot0[1]) * grow)), sz = sizeOf((s.tall * grow * px) / 0.62);
+  return { at: [x, y - (grow > 1.05 ? s.farFoot : s.foot) * grow * px - sz * 0.34], sz, axis: turn(dir, Math.sin(s.face), -Math.cos(s.face)) };
+}
+
 /**
  * Liefert das minimale Animations-Intervall in ms:
  *   0  -> keine Animation nötig (RAF stoppt komplett, 0% Idle-Last)
@@ -1734,8 +1746,9 @@ function drawMondschrift(day, kZoom, style, now) {
 
   for (const e of prepared.mondEntries) {
     if (day < e.startDay || day > e.endDay) continue;
-    const [sx, sy] = projectLngLat(e.lngLat);
-    const sz = clamp(Number(e.size_px || 88) * (0.62 + Math.min(kZoom, 4.5) * 0.14), 50, 128);
+    const spot = signOnBody(e, (door) => (door ? Math.max(44, door) : clamp(Number(e.size_px || 88) * (0.62 + Math.min(kZoom, 4.5) * 0.14), 50, 128)));
+    if (!spot) continue;
+    const { at: [sx, sy], sz, axis } = spot;
     if (sx < -sz || sx > viewW + sz || sy < -sz || sy > viewH + sz) continue;
 
     // Sanftes Ein-/Ausblenden an den Rändern des Zeitfensters
@@ -1749,6 +1762,7 @@ function drawMondschrift(day, kZoom, style, now) {
 
     ctx.save();
     ctx.translate(sx, sy);
+    ctx.transform(axis[0], axis[1], 0, 1, 0, 0);
 
     // Zarter dunkelblauer Mondnacht-Halo (in papier/farbe für Kontrast, in nacht als sanfter Lichthof)
     const r = sz * 0.46;

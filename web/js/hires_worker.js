@@ -290,7 +290,7 @@ async function init(origin, peaks, names) {
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   if (rockHeight) liftObjects(objects, gone, details);
-  const found = detailObjects(details).filter((o) => !(rockHeight && o.d.id === "gondor-rammas")), herd = figures.find((g) => g.d.id === HERD.id);
+  const found = detailObjects(details).filter((o) => !(rockHeight && BUILT_IN.get(o.d.id)?.solid)), herd = figures.find((g) => g.d.id === HERD.id);
   if (herd) found.push(...detailObjects([herd.d]));
   for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
     const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };

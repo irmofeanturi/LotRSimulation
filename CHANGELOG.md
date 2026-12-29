@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.33.0 (2026-12-29) Argonath und Westtor von Moria als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Nach dem Fundament sollen die ersten beiden neuen Orte als Körper entstehen.
+- **Warum:** Beide waren flache Zeichnungen, die sich mit der Kamera mitdrehten. An ihnen soll der Stil für die weiteren Orte entschieden werden.
+- **Änderung:**
+  - `web/js/solid_argonath.js`: zwei Könige auf Sockeln am Wasser, die linke Hand abwehrend erhoben, in der rechten die Axt, dahinter die Felswände der Schlucht. Sie blicken nach Norden.
+  - `web/js/solid_westgate.js`: Felswand mit Tor, Bogen und silbernen Linien, zwei Stechpalmen und der dunkle See. Nach dem Einzug der Gefährten ist das Tor zerschlagen und verschüttet, die Bäume sind entwurzelt.
+  - `web/js/overlay_fx.js`: Die Mondschrift leuchtet auf der Tür, wächst mit ihr und verschwindet, wenn die Wand vom Betrachter wegschaut.
+  - `web/js/solid_slope.js`: Felsbausteine aus `solid_rivendell.js`, jetzt für alle Orte nutzbar.
+  - `web/js/solid_layer.js`, `web/js/solid_sites.js`, `web/js/hires_details.js`, `web/js/hires_worker.js`: Rundes wird ohne Körnung schattiert (`round`), ein Ort kann gezeichnete Streu fernhalten (`bare`) und eine gezeichnete Entdeckung ersetzen (`solid`).
+- **Entfernt oder reduziert:** Die Zeichnungen beider Orte entfallen in der Nahansicht. Das gezeichnete zertrümmerte Westtor entfällt, der Körper zeigt es selbst.
+- **Geprüft:** Beide Orte in Papier, Farbe und Nacht und aus mehreren Richtungen, das Tor auch nach der Zerstörung, dazu die Mondschrift von vorn, schräg und von hinten. Beide sind anklickbar. Bruchtal hat nach dem Auslagern dieselben Eckpunkte wie vorher. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Das Tor schaut nach Süden zum See, weil das Gelände dort so liegt, im Buch schaut es nach Westen. In der normalen Ansicht sieht man die Könige von hinten. Die Wege laufen als Linien über den See.
+
 ## v3.32.0 (2026-12-29) Fundament für alle Orte als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

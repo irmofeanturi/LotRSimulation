@@ -10,6 +10,7 @@ import { Pen } from "./hires_kit.js";
 import { around, layDown, lying } from "./hires_space.js";
 import { stoneAt } from "./ranges.js";
 import { shoreOf } from "./shore.js";
+import { bareOf } from "./solid_sites.js";
 
 /** Kartenzoom, ab dem Stufe 1 bis 6 eingeblendet wird. */
 export const STAGE_ZOOM = Object.freeze([3, 4.5, 6.5, 8.5, 11, 16]);
@@ -99,7 +100,7 @@ export function scatterObjects(entries, ground, taken, takenInWood = taken) {
           const h = hashXY(gx * 7 + 3, gy * 11 + 5, 0x1f35 + n * 977), key = gx * 100000 + gy;
           const x = (gx + 0.15 + (0.7 * (h & 255)) / 255) * every, y = (gy + 0.15 + (0.7 * ((h >>> 8) & 255)) / 255) * every;
           const edge = Math.hypot((x - cx) / rx, (y - cy) / ry);
-          if (seen.has(key) || edge > 1 || (!d.under && (1 - edge) * 2.5 < ((h >>> 16) & 255) / 255)) continue; // zum Rand hin lichter, Boden bleibt lückenlos
+          if (seen.has(key) || edge > 1 || bareOf(x, y) || (!d.under && (1 - edge) * 2.5 < ((h >>> 16) & 255) / 255)) continue; // zum Rand hin lichter, Boden bleibt lückenlos
           const w = (d.half ?? 2) * scale;
           if (d.under ? ground(x, y) === 1 : ground(x, y) !== want || ground(x - w, y) !== want || ground(x + w, y) !== want || (d.wood ? takenInWood : taken)(x, y, w)) continue;
           if (d.apart && (patchy(x, y, 0x2b17 + n * 131) < 0.42 + 0.0008 * (h & 255) || near(x, y, w * 0.8))) continue;

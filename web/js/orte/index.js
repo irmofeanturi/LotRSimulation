@@ -4,11 +4,12 @@
  * load, wenn der Ort ins Bild kommt.
  *
  *   "<name_en des Orts>": {
- *     site: { at: [x, y], scale: 1, frame: [links, oben, rechts, unten, Mitte], finds: {}, ring, gate, clear }, // siehe solid_sites.js
+ *     site: { at: [x, y], scale: 1, frame: [links, oben, rechts, unten, Mitte], finds: {}, ring, gate, clear, bare }, // siehe solid_sites.js
+ *     // finds: { "<Kennung>": { x, ground, high, solid } }: Entdeckung am Körper. solid: Der Körper zeigt sie selbst, ihre Zeichnung fällt weg
  *     bodies: [{ load: () => import("../solid_<ort>.js"), make: "build<Ort>", // Baufunktion(plain), gibt ein Solid zurück
  *       reach, high,       // Halbmesser und Höhe, die der Körper höchstens braucht
  *       plainBelow,        // unter so vielen Bildpunkten je Daten-Pixel steht die ruhige Fassung
- *       tones: { STONE: [hell, dunkel], ROCK, ROOF, WALL, GREEN }, row, fray, lawn, dust, tint, // Aussehen
+ *       tones: { STONE: [hell, dunkel], ROCK, ROOF, WALL, GREEN }, row, fray, lawn, dust, tint, // Aussehen. round: 1 für Rundes mit weichen Kanten (rounded)
  *       from, until }],    // wahlweise: steht erst ab oder nur bis zu diesem Tag
  *   },
  */

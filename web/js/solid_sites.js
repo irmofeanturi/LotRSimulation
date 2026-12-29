@@ -40,7 +40,7 @@ export const SITES = {
     trails: { oststrasse: [[3636.4, 1076.6], [3639.6, 1077.6], [3643.2, 1077.7]], hulsten: [[3643.2, 1077.8]], hoher_pass: [[3667.2, 1060.9]] }, // letzte Punkte des Wegs, der Rest fällt weg
   },
   Rammas: { // walls: Verlauf der Mauer, gates: Tore mit der Richtung der Straße. Das Tor im Osten sind die Dammfesten
-    at: [4109, 1879], scale: 1, finds: { "gondor-rammas": { x: 4119.4, ground: 1886, high: 0 } },
+    at: [4109, 1879], scale: 1, finds: { "gondor-rammas": { x: 4119.4, ground: 1886, high: 0, solid: true } },
     walls: Object.assign([
       [[4112, 1863], [4115, 1865.6], [4117.2, 1869], [4118.4, 1873], [4118.4, 1877.4], [4117.4, 1881.4], [4117.5, 1884.4], [4119.4, 1886], [4121.4, 1887.4], [4122.4, 1889.6], [4122.2, 1892]],
       [[4102.3, 1899.4], [4099.7, 1898], [4096.4, 1895.4], [4094, 1892.6]],
@@ -111,6 +111,9 @@ export function leadToValley(way) {
 
 /** Große Bäume, Ruinen und Meilensteine wären neben einem Ort im wahren Maßstab Riesen. */
 export const besideSite = (x, y) => Object.values(SITES).some(({ at, clear }) => clear && Math.hypot(x - at[0], y - at[1]) < clear);
+
+/** Wo ein Körper Fels und Boden selbst mitbringt, liegt keine gezeichnete Streu darauf. bare: Halbmesser um den Ort. */
+export const bareOf = (x, y) => Object.values(SITES).some(({ at, bare }) => bare && Math.hypot(x - at[0], y - at[1]) < bare);
 
 /** Vor Osgiliath läuft der Wall der Rammas unter der Straße, am Harlond über den Kai: Dort setzt er aus. */
 export function wallBesideRoad(way, ways) {

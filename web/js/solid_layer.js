@@ -126,6 +126,7 @@ uniform vec3 u_tint; // färbt den Stein
 uniform float u_row; // Höhe einer Quaderlage
 uniform float u_fray; // so hoch franst der Fels am Fuß aus
 uniform float u_lawn; // bis zu dieser Höhe geht Gras in den Boden der Karte über
+uniform float u_round; // 1: Körper mit weichen Rundungen
 uniform vec4 u_pale; // Leichenlicht: Farbe und Stärke
 uniform vec3 u_dust; // Staub auf Absätzen, am Fuß, bis zu dieser Höhe
 uniform vec3 u_fire[2];
@@ -166,7 +167,7 @@ void main() {
   if (!stone && v_kind.x < 1.5 && v_pos.z < u_fray * (noise(v_pos.xy * 1.3) + 0.47 * noise(v_pos.xy * 4.0))) discard; // der Fels läuft ungleich in den Boden aus
   int pair = pairOf(v_kind.x);
   vec3 tint = v_kind.x < 0.5 ? u_tint : vec3(1.0), light_ = u_tone[pair] * tint, dark_ = u_tone[pair + 1] * tint;
-  vec2 lie = vec2(dot(v_pos.xy, normalize(vec2(-n.y, n.x) + 1e-5)), v_pos.z); // Lage auf der Wand: entlang, hoch
+  vec2 lie = vec2(u_round > 0.5 ? dot(v_pos.xy, vec2(1.0, 0.7)) : dot(v_pos.xy, normalize(vec2(-n.y, n.x) + 1e-5)), v_pos.z); // Lage auf der Wand: entlang, hoch. Auf Rundungen dreht sich n von Punkt zu Punkt, dort zählt eine feste Richtung
   float spot = noise(lie * vec2(0.55, 0.30) + n.xy * 9.0) - 0.5, speck = noise(lie * 3.1 + 17.0) - 0.5;
   float sun = dot(n, normalize(vec3(-0.80, 0.20, 0.56))) + spot * 0.16, hidden = castAt(big + n * 0.35 * u_grow.z);
   sun = min(sun, mix(1.0, 0.12, hidden));
@@ -251,7 +252,7 @@ export class SolidPainter {
   constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_round", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -428,6 +429,7 @@ export class SolidPainter {
     gl.uniform1f(this.u.u_row, o.row);
     gl.uniform1f(this.u.u_fray, o.fray);
     gl.uniform1f(this.u.u_lawn, o.lawn ?? 0);
+    gl.uniform1f(this.u.u_round, o.round ?? 0);
     gl.uniform3f(this.u.u_dust, ...o.dust);
     gl.uniform3fv(this.u.u_fire, ["LAVA", "LAVA_H"].flatMap(rgb));
     gl.uniform3fv(this.u.u_ink, rgb("INK"));
