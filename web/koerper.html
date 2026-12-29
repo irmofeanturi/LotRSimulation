@@ -51,6 +51,7 @@ async function check(spec) {
   if (fresh && far > spec.reach * 1.02) faults.push(`reicht ${far.toFixed(1)} weit, reach ist ${spec.reach}`);
   if (fresh && top > spec.high * 1.02) faults.push(`ist ${top.toFixed(1)} hoch, high ist ${spec.high}`);
   const site = ORTE[spec.name]?.site;
+  if (!spec.tones?.STONE) faults.push("tones braucht STONE, sonst bleibt die Karte stehen, sobald der Ort ins Bild kommt");
   if (site && !(site.frame?.length === 5 && site.at?.length === 2 && site.finds)) faults.push("site braucht at, frame mit fünf Zahlen und finds");
   return { faults, text: `${spec.name}: ${size.full} Dreiecke${size.plain ? `, ruhig ${size.plain}` : ""}, Halbmesser ${far.toFixed(1)}, Höhe ${top.toFixed(1)}` };
 }

@@ -57,8 +57,9 @@ function paint(canvas, parts, box, style, row) {
   }
 }
 
-/** Fragt den Zeichen-Prozess der Karte, was die Entdeckungen verdeckt. */
-function askCover() {
+/** Fragt den Zeichen-Prozess der Karte, was die Entdeckungen verdeckt. Er wartet auf die Höhen, sonst kommt nie eine Antwort. */
+async function askCover() {
+  const heights = await fetch("/data/gebirge.bin").then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   return new Promise((resolve, reject) => {
     const worker = new Worker("./js/hires_worker.js", { type: "module" });
     worker.onerror = (e) => reject(new Error(e.message || "Zeichen-Prozess startet nicht"));
@@ -69,7 +70,8 @@ function askCover() {
       resolve(data.rows);
     };
     worker.postMessage({ type: "init", origin: location.origin });
-    worker.postMessage({ type: "cover" });
+    worker.postMessage({ type: "raw", buf: heights }, heights ? [heights] : []);
+    worker.postMessage({ type: "cover", ids: DETAILS.filter((d) => belongs(d, area)).map((d) => d.id) });
   });
 }
 

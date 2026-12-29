@@ -24,6 +24,7 @@ import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
 import { DEEP, SITES, besideSite, breakBridge, leadBrook, leadToGate, leadToValley, wallBesideRoad, withSpur } from "./solid_sites.js";
 import { pathsToHalls, roadToHavens } from "./orte/elbenhaefen.js";
+import { roadToPelargir } from "./orte/gondor.js";
 import { DOOM_GROW, FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
@@ -285,7 +286,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).map(roadToHavens).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).map(roadToHavens).flatMap(roadToPelargir).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -894,7 +895,7 @@ function forgetParts() {
 const COVER_REACH = 260; // so weit reichen die größten Berge (Daten-Pixel)
 
 /** Wie viel ist von jeder Entdeckung zu sehen, wenn ganz hineingezoomt ist? */
-function cover(part = 0, parts = 1) { // parts: auf mehrere Prozesse aufgeteilt
+function cover(part = 0, parts = 1, ids = null) { // parts: auf mehrere Prozesse aufgeteilt, ids: nur diese Entdeckungen
   const near = (d) => {
     const out = [];
     for (let cx = Math.floor((d.x - COVER_REACH) / CELL); cx <= Math.floor((d.x + COVER_REACH) / CELL); cx++) {
@@ -914,7 +915,7 @@ function cover(part = 0, parts = 1) { // parts: auf mehrere Prozesse aufgeteilt
   let n = 0;
   for (const cell of grid.values()) {
     for (const o of cell) {
-      if (o.sprite !== "entdeckung" || n++ % parts !== part) continue;
+      if (o.sprite !== "entdeckung" || (ids && !ids.includes(o.d.id)) || n++ % parts !== part) continue;
       const { seen, by } = visibility(o, near(o), eachPart);
       const mountain = rockHeight && [-8, 0, 8].some((dx) => [-8, 0, 8].some((dy) => rockHeight(Math.round(o.x + dx), Math.round(o.y + dy)) > 0)) ? 0 : mountains.reduce((m, q) => Math.min(m, Math.hypot(q.x - o.x, q.y - o.y)), Infinity);
       rows.push({ id: o.d.id, mountain, seen, by: by && (by.d?.id ?? by.props?.name_de ?? by.sprite), place: by?.props?.name_en });
@@ -1150,7 +1151,7 @@ onmessage = async ({ data }) => {
     if (data.type === "face") { await pause(); if (turnedTo === data) catchUp(); }
     if (data.type === "stamps") await stamps(data.style, data.eighth);
     if (data.type === "plant" && planter) { const idle = !beds; beds = data.tiles; if (idle) await plantBeds(); }
-    if (data.type === "cover") cover(data.part, data.parts);
+    if (data.type === "cover") cover(data.part, data.parts, data.ids);
   } catch (err) {
     postMessage({ type: "error", message: String(err?.message || err) });
   }

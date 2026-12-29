@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.43.0 (2026-12-29) Acht Orte in Gondor, am Erebor und in Mordor als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review und Einbau: Claude Opus 5.6
+- **Wunsch des Nutzers:** Die ganze Karte durchsehen, eine Prioritätenliste schreiben und die ersten Pakete bauen lassen.
+- **Warum:** Dol Amroth, Pelargir und Seestadt lagen flach auf dem Wasser, Thal stand als gezeichnete Burg vor dem Haustor des Erebor, Carach Angren und Durthang als große Zeichnungen in Mordor.
+- **Änderung:**
+  - Gondor (`solid_gondorsea.js`, `solid_dolamroth.js`, `solid_pelargir.js`, `solid_cairandros.js`): Burg auf der Klippe mit Schwanenhafen, Hafenstadt beiderseits des Sirith, die Insel als Schiff mit Feste. Die Küstenstraße endet an Pelargirs Toren und läuft in der Stadt weiter.
+  - Wilderland (`solid_dale.js`, `solid_laketown.js`): Thal als runde Steinstadt mit Weg und Brücke zum Haustor, Seestadt auf Pfählen mit Marktbecken und Steg. Thal steht etwas südlich seines Punkts, weil vor dem Tor kein Platz ist.
+  - Dunkle Festungen (`solid_hang.js`, `solid_carachangren.js`, `solid_durthang.js`, `solid_carndum.js`): Sperrwall mit Graben und einer Brücke, alte Bergburg mit Anbauten der Orks, vereiste Ruine im Sattel.
+  - Dol Amroths Wiesenhügel läuft weich aus. Neues Feld `floor: false` in `orte/index.js`: Der Körper wirft keinen Schatten auf den Boden unter sich.
+  - Schaukasten (`bereich.html`): Die Sichtprüfung der Entdeckungen lief seit v3.39.1 nie zu Ende, ihr fehlten die Geländehöhen. Sie prüft jetzt wieder, und nur noch das eigene Gebiet.
+  - Prüfseite (`koerper.html`): meldet einen fehlenden Farbton STONE, der die Karte anhalten würde.
+- **Entfernt:** die acht Zeichnungen dieser Orte auf der Karte mit Gelände.
+- **Geprüft:** Alle acht Orte in drei Stilen bei 20x, in Farbe auch von Norden, bei 6x und in der Übersicht. Heer aus Gorgoroth, Besatzung von Udûn und Heer der Toten an ihren Tagen neben den neuen Orten angesehen. 16 Schaukästen samt Sichtprüfung und die Prüfseiten für Thal und Seestadt „Fehler: 0“. Die Prüfseite Dol Amroth meldet nur Bauzeiten dreier älterer Orte. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py (nur Pygame): Schieben 6,98 ms, Zoomen 10,36 ms. In den drei Sitzungen war dieser Test bei ausgelastetem Rechner durchgefallen. Nicht geprüft: Safari, iPhone, iPad, Bildrate im Browser.
+- **Offen:** Durthang ist von Süden gesehen fast ganz verdeckt. Seestadt ist bei 1x kaum zu erkennen und trägt dort keinen Namen. Um Carn Dûm stehen noch gezeichnete Turmreste.
+
 ## v3.42.0 (2026-12-29) Stadel, Schlucht und Archet als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

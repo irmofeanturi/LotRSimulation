@@ -433,7 +433,7 @@ export class SolidPainter {
     gl.uniform2f(this.fu.u_dir, ...dir);
     this.bindCasts(gl, this.fu, [o]);
     gl.uniform3fv(this.fu.u_ink, rgb("INK"));
-    if (o.layer >= 0) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (o.layer >= 0 && o.floor !== false) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.useProgram(this.prog);
