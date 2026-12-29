@@ -42,6 +42,7 @@ import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
+import { isReplaced, plantField } from "./field_sites.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { sight } from "./hires_space.js";
 import { DOOM_AXIS } from "./hires_doom.js";
@@ -275,7 +276,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -289,7 +290,7 @@ async function init(origin, peaks, names) {
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   if (rockHeight) liftObjects(objects, gone, details);
-  const found = detailObjects(details), herd = figures.find((g) => g.d.id === HERD.id);
+  const found = detailObjects(details).filter((o) => !(rockHeight && o.d.id === "gondor-rammas")), herd = figures.find((g) => g.d.id === HERD.id);
   if (herd) found.push(...detailObjects([herd.d]));
   for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
     const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
@@ -308,6 +309,7 @@ async function init(origin, peaks, names) {
   }
   if (ground && names.labels) lateLabels = () => postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
   for (const o of objects) {
+    if (rockHeight && isReplaced(o)) continue;
     // Bäume bleiben grün: die stehen nicht in Mordor, sondern am Rand in Ithilien
     if (/^(hill|bush|grass|rock)/.test(o.sprite)) {
       o.wasteland = !o.f?.properties.green && close(mordor, o, WASTE_RADIUS); // Emyn Arnen bleibt grün
@@ -320,6 +322,10 @@ async function init(origin, peaks, names) {
     grid.get(k).push(o);
   }
   for (const o of objects) o.row = rowAt(o.x, o.y);
+  if (rockHeight) { // Rund um den Pelennor steht die Landschaft als Körper (field_layer.js), die Bilder gelten nur für die Übersicht
+    const lists = plantField({ lift, wet, ways, details, replaced: objects.filter(isReplaced) });
+    postMessage({ type: "field", lists }, lists.map((l) => l.buffer));
+  }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
     o.row = rowAt(o.x, o.y);

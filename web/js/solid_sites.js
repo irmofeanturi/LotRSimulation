@@ -37,6 +37,14 @@ export const SITES = {
     // Wege enden am Rand des Tals und führen jenseits der Terrasse weiter: Der Rest steckt im Körper
     trails: { oststrasse: [[3636.4, 1076.6], [3639.6, 1077.6], [3643.2, 1077.7]], hulsten: [[3643.2, 1077.8]], hoher_pass: [[3667.2, 1060.9]] }, // letzte Punkte des Wegs, der Rest fällt weg
   },
+  Rammas: { // walls: Verlauf der Mauer, gates: Tore mit der Richtung der Straße. Das Tor im Osten sind die Dammfesten
+    at: [4109, 1879], scale: 1, finds: { "gondor-rammas": { x: 4119.4, ground: 1886, high: 0 } },
+    walls: Object.assign([
+      [[4112, 1863], [4115, 1865.6], [4117.2, 1869], [4118.4, 1873], [4118.4, 1877.4], [4117.4, 1881.4], [4117.5, 1884.4], [4119.4, 1886], [4121.4, 1887.4], [4122.4, 1889.6], [4122.2, 1892]],
+      [[4102.3, 1899.4], [4099.7, 1898], [4096.4, 1895.4], [4094, 1892.6]],
+    ], { out: 1 }),
+    gates: [{ at: [4119.4, 1886], angle: 2.13, big: true }, { at: [4099.7, 1898], angle: 1.97 }],
+  },
   "Helm's Deep": { at: [3567, 1645.5], scale: 1, ring: 7, frame: [-10, -10, 10, 8, 0], finds: { "gondor-grotten": { x: 3573.75, ground: 1647.15, high: 0.4 } }, clear: 14 },
 };
 

@@ -20,6 +20,7 @@ import { buildDeepRock, buildHelmsDeep } from "./solid_helmsdeep.js";
 import { buildOsgiliath } from "./solid_ruins.js";
 import { buildRivendell, buildValley } from "./solid_rivendell.js";
 import { SITES } from "./solid_sites.js";
+import { buildRammas } from "./solid_rammas.js";
 import { buildTower } from "./solid_tower.js";
 
 const DEEP_LOOK = {
@@ -34,6 +35,8 @@ const SOLIDS = [
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["LEAF_L", "LEAF_D"] }, row: 0.24, fray: 0.3, dust: [0.10, 0.22, 0.9] },
   { name: "Osgiliath", ...SITES.Osgiliath, make: buildOsgiliath, plainBelow: 9, reach: 13.5, high: 4,
     tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["WHITE", "WHITE_D"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["MOSS", "LEAF_D"] }, row: 0.11, fray: 0, dust: [0, 0, 1] },
+  { name: "Rammas Echor", ...SITES.Rammas, make: buildRammas, plainBelow: 12, reach: 23, high: 2, // WALL ist der Wehrgang
+    tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["STONE", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["GRASS", "LEAF_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
   { name: "Harlond", ...SITES.Harlond, make: buildHarlond, plainBelow: 9, reach: 9, high: 3, // ROCK ist hier Holz, GREEN ist Tuch
     tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["ROCK_M", "ROCK_D"], WALL: ["WHITE_D", "STONE"], GREEN: ["SAND", "SAND_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
   { name: "Minas Morgul", ...SITES["Minas Morgul"], make: buildMorgul, plainBelow: 8, reach: 12.3, high: 15, // GREEN sind hier die Blumen
@@ -51,7 +54,7 @@ const SOLIDS = [
   { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], make: buildDeepRock, plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
-const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
+export const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
 const CAST_SIZE = 1024, TALL = 40, MANY = 8; // so viele Körper werfen höchstens zugleich Schatten
 
 /** GLSL: Liegt der Punkt (x, y, Höhe) im Schatten eines Körpers? 0 bis 1. Jeder Körper hat eine Lage in u_castMap. */

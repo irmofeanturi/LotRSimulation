@@ -16,6 +16,8 @@ import { landAt } from "./gebirge/index.js";
 import { DOOM_GROW, growAt } from "./far_marks.js";
 import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
+import { FIELD } from "./field_sites.js";
+import { FieldPainter } from "./field_layer.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
 
@@ -484,6 +486,7 @@ export function initReliefLayer(map) {
       gl.bindVertexArray(null);
       this.noise = noiseTexture(gl);
       this.solids = new SolidPainter(gl, program, PEAK);
+      this.field = new FieldPainter(gl, program, PEAK);
       this.lands = {}; this.meshes = {};
     },
     onRemove(_map, gl) {
@@ -493,7 +496,7 @@ export function initReliefLayer(map) {
       this.bedMap = this.none = this.paint = null;
       for (const t of [this.noise, this.height, ...Object.values(this.lands)]) gl.deleteTexture(t);
       gl.deleteProgram(this.sheet); gl.deleteVertexArray(this.empty);
-      this.solids.remove(gl);
+      this.solids.remove(gl); this.field.remove(gl);
       this.drop(gl);
       this.height = null;
     },
@@ -555,12 +558,12 @@ export function initReliefLayer(map) {
       };
       const b = this.buffer = { w, h, image: make(), geo: make(), depth: gl.createRenderbuffer(), fb: gl.createFramebuffer() };
       gl.bindRenderbuffer(gl.RENDERBUFFER, b.depth);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, w, h);
       gl.bindRenderbuffer(gl.RENDERBUFFER, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, b.image, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, b.geo, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, b.depth);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, b.depth);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
       Object.assign(terrain, { geo: b.geo, image: b.image });
       return b;
@@ -607,8 +610,8 @@ export function initReliefLayer(map) {
       const doom = data.volcano ? growAt(DOOM_GROW, map.getZoom()) : 1, peak = 32 * doom, sheet = DOOM_AXIS.map((v, i) => v + (DOOM_SHEET[i] - v) * doom);
       const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
-      if (!seen.length) return;
-      const solids = this.solids.seen(box, dir, map.getZoom());
+      const solids = this.solids.seen(box, dir, map.getZoom()), field = this.field.seen(box, dir, map.getZoom());
+      if (!seen.length && !solids.length && !field) return;
       this.solids.shadows(gl, solids);
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
@@ -617,7 +620,8 @@ export function initReliefLayer(map) {
       gl.colorMask(true, true, true, true);
       gl.clearColor(0, 0, 0, 0);
       gl.depthMask(true); gl.clearDepth(1); gl.depthRange(0, 1); gl.depthFunc(gl.LEQUAL);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.stencilMask(0xff); gl.clearStencil(0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       const n = s > 5 && !matchMedia("(pointer: coarse)").matches ? 176 : s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
@@ -645,16 +649,17 @@ export function initReliefLayer(map) {
       gl.uniform3f(this.u.u_sheet, ...(data.volcano ? [...sheet, DOOM_SHEET[2] * doom] : [-9, -9, 1]));
       gl.uniform3f(this.u.u_doom, ...DOOM_AXIS, doom);
       this.solids.bindCasts(gl, this.u, solids);
-      gl[solids.length ? "enable" : "disable"](gl.DEPTH_TEST);
+      gl[solids.length || field ? "enable" : "disable"](gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       gl.bindVertexArray(null);
+      if (field) this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(paletteRow(style, rowNear(...FIELD.at)), rgbOf) });
       for (const o of solids) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
       gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0, ready: true });
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || Boolean(field), ready: true });
     },
     render(gl) { this.draw(gl, 0); },
     draw(gl, cover) {

@@ -20,6 +20,8 @@ import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
 import { growAt } from "./far_marks.js";
+import { setField } from "./field_layer.js";
+import { PER } from "./field_sites.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, SPRITES_END_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
@@ -706,6 +708,10 @@ export function initHiresLayer(map) {
       stoodAt = NaN;
       standHeroes();
       map.getSource("hires-landmarks")?.setData(placesUrl);
+    } else if (data.type === "field") {
+      setField(data.lists);
+      stats.field = data.lists.map((l) => l.length / PER);
+      map.triggerRepaint();
     } else if (data.type === "frames") {
       stats.placeFrames = data.frames;
       map.triggerRepaint();

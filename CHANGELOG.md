@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.29.0 (2026-12-29) Proberegion Pelennor: die Landschaft als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** die 3D-Technik der Städte auf die ganze Karte ausweiten, zuerst als Probe am Pelennor
+- **Warum:** Beim Hineinzoomen standen gezeichnete Bäume und Höfe viel zu groß neben Minas Tirith und zeigten beim Drehen immer dieselbe Seite.
+- **Änderung:**
+  - `web/js/field_models.js`: zwölf einfache Modelle (Laubbaum, Pappel, Nadelbaum, Obstbaum, Busch, Hecke, Haus, Scheune, Rundturm, Heuhaufen, Fels, Acker), jeweils fein und schlicht.
+  - `web/js/field_sites.js`: der Pflanzplan. Wälder, Höfe mit Äckern und Obstgärten, Bäume an den Straßen und Felsen, frei von Wasser, Wegen, Fundstücken und Städten.
+  - `web/js/field_layer.js`: zeichnet jedes Modell vielfach aus einem Speicher, nur im sichtbaren Ausschnitt, mit Schatten. Ab etwa 3x wachsen die Körper aus dem Boden, bis 9x schrumpfen sie auf das Maß der Städte.
+  - `web/js/solid_rammas.js`: die Rammas Echor als Mauer mit Türmen, eingefallenen Stellen, Dammfesten und zwei Toren.
+  - `web/js/hires_labels.js`: Der Name „Rammas Echor“ steht an der Mauer statt auf dem Berg.
+- **Entfernt oder reduziert:** In der Proberegion fallen ab etwa 3x die gezeichneten Bäume, Felder und Dörfer sowie die gezeichnete Rammas weg. In der Übersicht bleiben sie.
+- **Geprüft:** Papier, Farbe und Nacht von 2,2x bis 24x, sechs Blickrichtungen, die Belagerung, Klick auf die Rammas, Handyformat im Browser. Je Bild mit und ohne Landschaft gleich schnell, die Unterschiede liegen in der Streuung (Schieben 24 bis 28 ms, Drehen 29 bis 34 ms). Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Nicht geprüft: Safari, echtes iPhone und iPad, der Film-Modus mit laufender Kamera.
+- **Offen:** Am Rand der Proberegion stehen große gezeichnete Bäume neben kleinen Körpern. Fundstücke und Steinbrücken sind weiter gezeichnet. Der Rest der Karte folgt erst nach dem Ja des Nutzers.
+
 ## v3.28.1 (2026-12-29) Keine alten Berge beim Laden
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
