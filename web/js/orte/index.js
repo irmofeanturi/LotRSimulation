@@ -1,0 +1,28 @@
+/**
+ * Orte als Körper, nach Paketen (orte/index.js). Je Paket eine Datei, damit mehrere zugleich bauen können, ohne sich in die
+ * Quere zu kommen. solid_sites.js nimmt daraus die Lage, solid_layer.js die Körper. Reine Zahlen: Das Modell selbst holt erst
+ * load, wenn der Ort ins Bild kommt.
+ *
+ *   "<name_en des Orts>": {
+ *     site: { at: [x, y], scale: 1, frame: [links, oben, rechts, unten, Mitte], finds: {}, ring, gate, clear }, // siehe solid_sites.js
+ *     bodies: [{ load: () => import("../solid_<ort>.js"), make: "build<Ort>", // Baufunktion(plain), gibt ein Solid zurück
+ *       reach, high,       // Halbmesser und Höhe, die der Körper höchstens braucht
+ *       plainBelow,        // unter so vielen Bildpunkten je Daten-Pixel steht die ruhige Fassung
+ *       tones: { STONE: [hell, dunkel], ROCK, ROOF, WALL, GREEN }, row, fray, lawn, dust, tint, // Aussehen
+ *       from, until }],    // wahlweise: steht erst ab oder nur bis zu diesem Tag
+ *   },
+ */
+import auenland from "./auenland.js";
+import breeland from "./breeland.js";
+import rohan from "./rohan.js";
+import wilderland from "./wilderland.js";
+import bruecken from "./bruecken.js";
+import ruinen from "./ruinen.js";
+import festungen from "./festungen.js";
+import wahrzeichen from "./wahrzeichen.js";
+import elbenhaefen from "./elbenhaefen.js";
+import gondor from "./gondor.js";
+import natur from "./natur.js";
+
+export const PACKS = { auenland, breeland, rohan, wilderland, bruecken, ruinen, festungen, wahrzeichen, elbenhaefen, gondor, natur };
+export const ORTE = Object.assign({}, ...Object.values(PACKS));

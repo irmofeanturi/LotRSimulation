@@ -484,7 +484,7 @@ export function initReliefLayer(map) {
       gl.vertexAttribDivisor(0, 1);
       gl.bindVertexArray(null);
       this.noise = noiseTexture(gl);
-      this.solids = new SolidPainter(gl, program, PEAK);
+      this.solids = new SolidPainter(gl, program, PEAK, () => map.triggerRepaint());
       this.field = new FieldPainter(gl, program, PEAK);
       this.lands = {}; this.meshes = {};
     },
@@ -609,7 +609,7 @@ export function initReliefLayer(map) {
       const doom = data.volcano ? growAt(DOOM_GROW, map.getZoom()) : 1, peak = 32 * doom, sheet = DOOM_AXIS.map((v, i) => v + (DOOM_SHEET[i] - v) * doom);
       const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
-      const solids = this.solids.seen(box, dir, map.getZoom()), field = this.field.seen(box, dir, map.getZoom());
+      const solids = this.solids.seen(gl, box, dir, map.getZoom(), px), field = this.field.seen(box, dir, map.getZoom());
       if (!seen.length && !solids.length && !field) return;
       this.solids.shadows(gl, solids);
       const b = this.target(gl);
@@ -647,7 +647,7 @@ export function initReliefLayer(map) {
       gl.uniform1i(this.u.u_paint, 3);
       gl.uniform3f(this.u.u_sheet, ...(data.volcano ? [...sheet, DOOM_SHEET[2] * doom] : [-9, -9, 1]));
       gl.uniform3f(this.u.u_doom, ...DOOM_AXIS, doom);
-      this.solids.bindCasts(gl, this.u, solids);
+      this.solids.bindCasts(gl, this.u, [...solids].sort((p, q) => p.away / p.grow - q.away / q.grow));
       gl[solids.length || field ? "enable" : "disable"](gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);

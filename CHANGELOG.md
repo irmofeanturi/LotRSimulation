@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.32.0 (2026-12-29) Fundament für alle Orte als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Alle 69 noch gezeichneten Orte sollen nach und nach zu Körpern werden, gebaut von mehreren Modellen zugleich.
+- **Warum:** Bisher lagen alle Körper von Anfang an auf der Grafikkarte, und jeder neue Ort griff in dieselben Dateien ein. Mit 69 weiteren Orten wäre beides zu viel geworden.
+- **Änderung:**
+  - `web/js/orte/`: je Paket eine Datei mit Lage und Aussehen der Orte. `index.js` erklärt den Aufbau.
+  - `web/js/solid_layer.js`: Ein Modell wird erst geholt, wenn sein Ort ins Bild kommt, das nächste zuerst. Lange nicht gesehene Modelle werden geräumt, sobald mehr als 420.000 Dreiecke geladen sind, auf Handy und Tablet ab 220.000. Es gibt 24 Schattenbilder, die sich die Orte teilen. Lässt sich ein Ort nicht bauen, läuft die Karte ohne ihn weiter.
+  - `web/js/solid_parts.js`: gemeinsame Bauteile wie Hügel, Haus, Turm, Mauer, Palisade, Bogenbrücke, Steg, Treppe, Trümmer und Baum.
+  - `web/koerper.html`: Prüfseite, die jeden Körper aus acht Richtungen in allen drei Stilen zeigt und Größe und Umfang neuer Orte prüft. `web/js/solid_muster.js` zeigt dort alle Bauteile.
+- **Entfernt oder reduziert:** nichts Sichtbares.
+- **Geprüft:** Die vorhandenen Orte sehen aus wie vorher. In der Übersicht sind statt 165.000 nur noch 67.000 Dreiecke geladen. Belastungstest mit 90 zusätzlichen Probekörpern: 19 bis 30 ms je Bild, die Grenze wird eingehalten. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Beim ersten Sprung an einen Ort erscheint sein Körper einen Augenblick später als das Gelände.
+
 ## v3.31.0 (2026-12-29) Edoras und das Schwarze Tor als Körper
 
 - **Gebaut von:** Edoras: Gemini Helium (Antigravity). Schwarzes Tor: Gemini Neon (Antigravity). Felsblock: Netz aus TripoSR in Google Colab nach einem eigenen Foto des Nutzers, Werkzeuge dafür von Gemini Neon (Antigravity). Review, Einbau und Feinschliff: Claude Opus 5.6 (Claude Code)

@@ -1,8 +1,10 @@
 /**
  * Orte, die im Gelände als echte Körper stehen (solid_sites.js). Reine Zahlen ohne Grafikkarte: hires_worker.js lässt dafür die
  * Zeichnung weg, führt die Wege ans Tor und rückt Namen und Entdeckungen mit. Das Modell steht in solid_<ort>.js, eingetragen in
- * solid_layer.js. Winkel im Bogenmaß von Osten über Süden.
+ * solid_layer.js. Neue Orte kommen paketweise nach orte/. Winkel im Bogenmaß von Osten über Süden.
  */
+
+import { ORTE } from "./orte/index.js";
 
 const GATE = 0.42; // Das Große Tor schaut nach Osten, etwas zum Harlond hin: Dort kommt die Straße an
 /** Osgiliath und der Harlond stehen in Daten-Pixeln, die Kais folgen der Uferlinie. */
@@ -48,6 +50,7 @@ export const SITES = {
   "Helm's Deep": { at: [3567, 1645.5], scale: 1, ring: 7, frame: [-10, -10, 10, 8, 0], finds: { "gondor-grotten": { x: 3573.75, ground: 1647.15, high: 0.4 } }, clear: 14 },
   Edoras: { at: [3680.8, 1698.5], scale: 1, gate: Math.PI / 2, ring: 5.4, frame: [-5.8, -5.2, 5.8, 6.4, 0], finds: {}, clear: 9 },
   "Black Gate": { at: [4215.6, 1705.2], scale: 1, ring: 11.5, frame: [-17, -12, 14, 7, 0], finds: {}, clear: 15 },
+  ...Object.fromEntries(Object.entries(ORTE).map(([name, { site }]) => [name, site])),
 };
 
 /** Der Morgulduin beginnt am Berg hinter der Stadt und fließt unter der Brücke hindurch. */

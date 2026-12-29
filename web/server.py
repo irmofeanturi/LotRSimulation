@@ -381,7 +381,7 @@ class LotRVectorHandler(BaseHTTPRequestHandler):
             return
 
         # 1. Startseite
-        if raw_path in ("/", "/index.html", "/bereich.html", "/modelle.html"):
+        if raw_path in ("/", "/index.html", "/bereich.html", "/koerper.html", "/modelle.html"):
             target = _safe_join(_REAL_WEB_DIR, raw_path.lstrip("/") or "index.html")
             if not target:
                 self._send_error_clean(403, "Forbidden")

@@ -2,7 +2,7 @@
  * Echte Körper im Gelände (solid_layer.js). Sie kommen in dasselbe Zwischenbild wie die Berge (relief_layer.js) und teilen
  * sich mit ihnen die Tiefe: Vorn ist, was weiter unten auf der Karte steht. So verdeckt ein Berg den Turm und der Turm den
  * Berg, Bildpunkt für Bildpunkt. Der Schatten wird einmal aus Sicht der Sonne gerechnet und fällt auf Boden, Fels und den
- * Körper selbst. Neue Bauten kommen in SOLIDS, ihr Modell baut solid_kit.js.
+ * Körper selbst. Neue Bauten kommen nach orte/, ihr Modell baut solid_kit.js. Auf der Grafikkarte liegt nur, was in der Nähe ist.
  */
 
 import { appState } from "./bus.js";
@@ -12,60 +12,56 @@ import { BARAD_DUR_FALL_DAY } from "./map_styles.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
-import { buildBlackGate, buildBlackGateRuins } from "./solid_blackgate.js";
-import { buildCity } from "./solid_city.js";
-import { buildEdoras } from "./solid_edoras.js";
-import { buildHarlond } from "./solid_harbour.js";
-import { buildMorgul } from "./solid_morgul.js";
-import { buildIsengard } from "./solid_isengard.js";
-import { buildDeepRock, buildHelmsDeep } from "./solid_helmsdeep.js";
-import { buildOsgiliath } from "./solid_ruins.js";
-import { buildRivendell, buildValley } from "./solid_rivendell.js";
+import { ORTE } from "./orte/index.js";
 import { SITES } from "./solid_sites.js";
-import { buildRammas } from "./solid_rammas.js";
-import { buildTower } from "./solid_tower.js";
 
 const DEEP_LOOK = {
   tones: { STONE: ["STONE_L", "STONE"], ROCK: ["STONE", "MORD_M"], ROOF: ["THATCH_D", "BARK"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["HILL_D", "LEAF_D"] }, row: 0.13, fray: 0.35, dust: [0, 0, 1],
   tint: { papier: [0.64, 0.64, 0.68], farbe: [0.68, 0.70, 0.78], nacht: [0.84, 0.84, 0.88] }, // graue Quader, dunkler als Minas Tirith
 };
-const SOLIDS = [
-  { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, make: buildTower, reach: 9.5, high: 21, until: BARAD_DUR_FALL_DAY,
+/** Baufunktion make aus der Datei file. Geladen wird sie erst, wenn der Ort ins Bild kommt. */
+const from = (file, make) => ({ load: () => import(`./${file}.js`), make });
+export const SOLIDS = [
+  { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, ...from("solid_tower", "buildTower"), reach: 9.5, high: 21, until: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"] }, row: 0.28, fray: 0.5, dust: [0.55, 0.45, 2.0],
     tint: { papier: [0.66, 0.60, 0.57], farbe: [0.60, 0.57, 0.60], nacht: [0.60, 0.57, 0.60] } }, // schwarzer Stein, dunkler als der Fels ringsum
-  { name: "Minas Tirith", ...SITES["Minas Tirith"], make: buildCity, plainBelow: 7, reach: 9, west: 3, high: 14,
+  { name: "Minas Tirith", ...SITES["Minas Tirith"], ...from("solid_city", "buildCity"), plainBelow: 7, reach: 9, west: 3, high: 14,
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["LEAF_L", "LEAF_D"] }, row: 0.24, fray: 0.3, dust: [0.10, 0.22, 0.9] },
-  { name: "Osgiliath", ...SITES.Osgiliath, make: buildOsgiliath, plainBelow: 9, reach: 13.5, high: 4,
+  { name: "Osgiliath", ...SITES.Osgiliath, ...from("solid_ruins", "buildOsgiliath"), plainBelow: 9, reach: 13.5, high: 4,
     tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["WHITE", "WHITE_D"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["MOSS", "LEAF_D"] }, row: 0.11, fray: 0, dust: [0, 0, 1] },
-  { name: "Rammas Echor", ...SITES.Rammas, make: buildRammas, plainBelow: 12, reach: 23, high: 2, // WALL ist der Wehrgang
+  { name: "Rammas Echor", ...SITES.Rammas, ...from("solid_rammas", "buildRammas"), plainBelow: 12, reach: 23, high: 2, // WALL ist der Wehrgang
     tones: { STONE: ["WHITE_D", "STONE"], ROCK: ["STONE", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["GRASS", "LEAF_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
-  { name: "Harlond", ...SITES.Harlond, make: buildHarlond, plainBelow: 9, reach: 9, high: 3, // ROCK ist hier Holz, GREEN ist Tuch
+  { name: "Harlond", ...SITES.Harlond, ...from("solid_harbour", "buildHarlond"), plainBelow: 9, reach: 9, high: 3, // ROCK ist hier Holz, GREEN ist Tuch
     tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK_L", "BARK_D"], ROOF: ["ROCK_M", "ROCK_D"], WALL: ["WHITE_D", "STONE"], GREEN: ["SAND", "SAND_D"] }, row: 0.12, fray: 0, dust: [0, 0, 1] },
-  { name: "Minas Morgul", ...SITES["Minas Morgul"], make: buildMorgul, plainBelow: 8, reach: 12.3, high: 15, // GREEN sind hier die Blumen
+  { name: "Minas Morgul", ...SITES["Minas Morgul"], ...from("solid_morgul", "buildMorgul"), plainBelow: 8, reach: 12.3, high: 15, // GREEN sind hier die Blumen
     tones: { STONE: ["STONE", "ASH"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["MORD_M", "MORD_D"], WALL: ["ASH", "MORD_M"], GREEN: ["WHITE_D", "GHOST_D"] }, row: 0.22, fray: 0.5, dust: [0.06, 0.12, 0.8],
     tint: { papier: [0.96, 0.99, 0.93], farbe: [0.93, 1.02, 0.96], nacht: [0.95, 1.03, 0.98] },
     pale: { papier: 0.3, farbe: 0.4, nacht: 0.62 } }, // der Stein leuchtet fahl aus sich selbst und erhellt nichts ringsum
-  { name: "Isengard", ...SITES.Isengard, make: buildIsengard, plainBelow: 7, reach: 11, west: 7, high: 9, // ROOF ist hier der schwarze Stein des Orthanc, GREEN der nackte Boden
+  { name: "Isengard", ...SITES.Isengard, ...from("solid_isengard", "buildIsengard"), plainBelow: 7, reach: 11, west: 7, high: 9, // ROOF ist hier der schwarze Stein des Orthanc, GREEN der nackte Boden
     tones: { STONE: ["ROCK_D", "ASH"], ROCK: ["ASH", "CAIRN"], ROOF: [["TOWER_M", 0.62], ["TOWER_D", 0.6]], WALL: ["ASH", "CAIRN"], GREEN: ["ROCK_M", "ROCK_D"] }, row: 0.16, fray: 0.25, dust: [0, 0, 1] },
-  { name: "Rivendell", ...SITES.Rivendell, make: buildRivendell, plainBelow: 9, reach: 10.5, high: 7, // WALL ist hier Laub, GREEN Rasen
+  { name: "Rivendell", ...SITES.Rivendell, ...from("solid_rivendell", "buildRivendell"), plainBelow: 9, reach: 10.5, high: 7, // WALL ist hier Laub, GREEN Rasen
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_D", "TOWER_M"], ROOF: ["BARK", "BARK_D"], WALL: ["LEAF_M", "LEAF_D"], GREEN: ["HILL_D", "PINE_M"] }, row: 0.12, fray: 0.2, dust: [0, 0, 1] },
-  { name: "Tal von Bruchtal", ...SITES.Rivendell.valley, make: buildValley, plainBelow: 9, reach: 20, high: 8, // STONE sind hier Kiefern, ROOF Wasser, WALL Laub, GREEN Grashang
+  { name: "Tal von Bruchtal", ...SITES.Rivendell.valley, ...from("solid_rivendell", "buildValley"), plainBelow: 9, reach: 20, high: 8, // STONE sind hier Kiefern, ROOF Wasser, WALL Laub, GREEN Grashang
     tones: { STONE: ["PINE_D", "MIRK_D"], ROCK: [["ROCK_M", 0.82], ["ROCK_D", 0.8]], ROOF: [["FOAM", 0.9], "WATER_L"], WALL: ["LEAF_M", "LEAF_D"], GREEN: ["HILL_D", "PINE_D"] }, row: 0.12, fray: 0.3, dust: [0, 0, 1] },
   // Burg und Wall wachsen in der Ferne, Fels und Damm bleiben am Gelände. GREEN ist Gras, WALL Pflaster und Geröll
-  { name: "Helm's Deep", ...SITES["Helm's Deep"], make: buildHelmsDeep, plainBelow: 2.2, reach: 9.5, high: 10, ...DEEP_LOOK },
-  { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], make: buildDeepRock, plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
-  { name: "Edoras", ...SITES.Edoras, make: buildEdoras, plainBelow: 9, reach: 8.5, high: 6, // ROCK ist hier goldenes Reetdach
+  { name: "Helm's Deep", ...SITES["Helm's Deep"], ...from("solid_helmsdeep", "buildHelmsDeep"), plainBelow: 2.2, reach: 9.5, high: 10, ...DEEP_LOOK },
+  { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], ...from("solid_helmsdeep", "buildDeepRock"), plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
+  { name: "Edoras", ...SITES.Edoras, ...from("solid_edoras", "buildEdoras"), plainBelow: 9, reach: 8.5, high: 6, // ROCK ist hier goldenes Reetdach
     tones: { STONE: ["STONE", "ROCK_D"], ROCK: [["GOLD", 0.9], ["GOLD_D", 0.82]], ROOF: [["THATCH", 0.8], ["THATCH_D", 0.78]], WALL: ["BARK", "BARK_D"], GREEN: [["HILL_M", 0.92], ["HILL_D", 0.94]] }, row: 0.14, fray: 0.5, lawn: 0.3, dust: [0, 0, 1] },
-  { name: "Black Gate", ...SITES["Black Gate"], make: buildBlackGate, plainBelow: 7, reach: 16, west: 3, high: 9, until: BARAD_DUR_FALL_DAY,
+  { name: "Black Gate", ...SITES["Black Gate"], ...from("solid_blackgate", "buildBlackGate"), plainBelow: 7, reach: 16, west: 3, high: 9, until: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["ASH", "TOWER_D"], WALL: ["ROCK_D", "TOWER_D"] }, row: 0.22, fray: 0.45, dust: [0.08, 0.14, 1.0],
     tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
-  { name: "Black Gate", ...SITES["Black Gate"], make: buildBlackGateRuins, plainBelow: 7, reach: 16, west: 3, high: 9, from: BARAD_DUR_FALL_DAY,
+  { name: "Black Gate", ...SITES["Black Gate"], ...from("solid_blackgate", "buildBlackGateRuins"), plainBelow: 7, reach: 16, west: 3, high: 9, from: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["ASH", "TOWER_D"], WALL: ["ROCK_D", "TOWER_D"] }, row: 0.22, fray: 0.45, dust: [0.08, 0.14, 1.0],
     tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
+  ...Object.entries(ORTE).flatMap(([name, { site, bodies }]) => bodies.map((b) => ({ name, ...site, ...b }))),
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 export const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
-const CAST_SIZE = 1024, TALL = 40, MANY = 8; // so viele Körper werfen höchstens zugleich Schatten
+const CAST_SIZE = 1024, TALL = 40, MANY = 8, // auf einen Punkt fällt der Schatten von höchstens so vielen Körpern
+  SHEETS = 24, // so viele Schattenbilder liegen zugleich bereit
+  SMALL = 5,   // kleiner als so viele Bildpunkte wird kein Körper gezeichnet
+  STORE = matchMedia("(pointer: coarse)").matches ? 220000 : 420000; // so viele Dreiecke bleiben höchstens geladen
 
 /** GLSL: Liegt der Punkt (x, y, Höhe) im Schatten eines Körpers? 0 bis 1. Jeder Körper hat eine Lage in u_castMap. */
 export const CAST_GLSL = `
@@ -251,7 +247,8 @@ ${CAST_GLSL}
 void main() { float a = castAt(vec3(v_pos, 0.0)) * 0.42; o_col = vec4(u_ink * a, a); o_geo = vec4(0.0); }`;
 
 export class SolidPainter {
-  constructor(gl, program, peak) {
+  /** wake: bittet um ein neues Bild, wenn ein Modell fertig ist. */
+  constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
     this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
@@ -260,11 +257,45 @@ export class SolidPainter {
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
     this.fu = uniforms(this.floorProg, ["u_box", "u_dir", "u_ink", "u_casts", "u_castN", "u_castMap"]);
     this.none = gl.createVertexArray();
-    this.items = SOLIDS.map((spec, layer) => {
-      const full = this.load(gl, spec.make().build(spec.scale, [...spec.at, 0])), plain = spec.plainBelow && this.load(gl, spec.make(true).build(spec.scale, [...spec.at, 0]));
+    this.wake = wake;
+    this.items = SOLIDS.map((spec) => {
       const r = spec.reach, size = 2 * r + (spec.west ?? 0) + spec.high * LEAN[0] + 2, cast = [spec.at[0] - r - 1 - (spec.west ?? 0), spec.at[1] - r - 1 - (size - 2 * r - 2 - spec.high * LEAN[1]) / 2, size];
-      return { ...spec, full, plain, cast, home: cast, layer, eye: full.eye, far: growOf(spec.name, 2 * r, spec.high), grow: 1 };
+      return { ...spec, shapes: {}, cast, home: cast, layer: -1, far: growOf(spec.name, 2 * r, spec.high), grow: 1, last: 0 };
     });
+    this.frame = 0;
+    this.sheets = Array(SHEETS).fill(null); // welcher Körper welches Schattenbild hat
+  }
+
+  /** Holt das nächste Modell, immer eines nach dem anderen. Auf die Grafikkarte kommt es im nächsten Bild. */
+  async fetch({ o, kind }) {
+    this.busy = true;
+    try {
+      const { [o.make]: make } = await o.load();
+      this.fresh = { o, kind, verts: make(kind === "plain").build(o.scale, [...o.at, 0]) };
+    } catch (e) {
+      o.broken = true; // die Karte läuft ohne diesen Ort weiter
+      console.error(`Körper ${o.name} lässt sich nicht bauen:`, e);
+    }
+    this.busy = false;
+    this.wake?.();
+  }
+
+  /** Am längsten nicht gesehene Modelle räumen, wenn zu viele geladen sind. */
+  tidy(gl) {
+    const held = this.items.flatMap((o) => Object.keys(o.shapes).map((kind) => ({ o, kind, count: o.shapes[kind].count / 3, last: o.shapes[kind].last })));
+    let sum = held.reduce((n, h) => n + h.count, 0);
+    for (const h of held.sort((a, b) => a.last - b.last)) {
+      if (sum <= STORE || h.last >= this.frame - 1) break;
+      this.free(gl, h.o, h.kind);
+      sum -= h.count;
+    }
+    appState.solidStats = { bodies: this.items.filter((o) => Object.keys(o.shapes).length).length, of: this.items.length, triangles: Math.round(sum) };
+  }
+
+  free(gl, o, kind) {
+    const s = o.shapes[kind];
+    gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.buf);
+    delete o.shapes[kind];
   }
 
   load(gl, verts) {
@@ -277,14 +308,37 @@ export class SolidPainter {
     return { vao, buf, count: verts.length / STRIDE, eye: eyeOf(verts) };
   }
 
-  /** Körper, der heute steht und im Bild ist. */
-  seen(box, dir, zoom) {
-    const day = Number(appState.day ?? 0);
+  /** Körper, die heute stehen, im Bild sind und schon ein Modell haben. Was fehlt, wird geholt, das Nächste zuerst. px: Bildpunkte je Daten-Pixel. */
+  seen(gl, box, dir, zoom, px) {
+    const day = Number(appState.day ?? 0), mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], ahead = [(box[2] - box[0]) / 2, (box[3] - box[1]) / 2], want = [], list = [];
+    this.frame++;
+    if (this.fresh) {
+      const { o, kind, verts } = this.fresh;
+      this.fresh = null;
+      o.shapes[kind] = { ...this.load(gl, verts), last: this.frame };
+      this.tidy(gl);
+    }
     for (const o of this.items) {
       const g = o.grow = growAt(o.far, zoom), [x, y] = o.at, [cx, cy, size] = o.home;
       o.cast = [x + (cx - x) * g, y + (cy - y) * g, size * g];
+      if (day < (o.from ?? -Infinity) || day >= (o.until ?? Infinity) || (2 * o.reach + o.high) * g * px < SMALL) continue;
+      const [a, b] = turn(dir, x, y), far = (o.reach + o.high) * g, off = [Math.abs(a - mid[0]) - ahead[0] - far, Math.abs(b - mid[1]) - ahead[1] - far];
+      if (off[0] > ahead[0] || off[1] > ahead[1]) continue; // auch nicht gleich nebenan
+      const kind = o.plainBelow && px * g < o.plainBelow ? "plain" : "full", inside = off[0] < 0 && off[1] < 0;
+      o.away = Math.hypot(a - mid[0], b - mid[1]);
+      if (!o.shapes[kind] && !o.broken) want.push({ o, kind, first: inside ? 0 : 1 });
+      o.shape = o.shapes[kind] ?? o.shapes.full ?? o.shapes.plain;
+      if (o.shape) { o.shape.last = this.frame; if (inside) { o.last = this.frame; list.push(o); } }
     }
-    return this.items.filter((o) => { const [a, b] = turn(dir, ...o.at), far = (o.reach + o.high) * o.grow; return day >= (o.from ?? -Infinity) && day < (o.until ?? Infinity) && a > box[0] - far && a < box[2] + far && b > box[1] - far && b < box[3] + far; });
+    if (want.length && !this.busy) this.fetch(want.sort((p, q) => p.first - q.first || p.o.away - q.o.away)[0]);
+    return list;
+  }
+
+  /** Bis zu MANY Körper, deren Schatten auf o fallen kann, o selbst zuerst. */
+  around(o, list) {
+    const [x, y, s] = o.cast, hits = ({ cast: [a, b, t] }) => a < x + s && b < y + s && a + t > x && b + t > y;
+    const gap = (q) => Math.hypot(q.at[0] - o.at[0], q.at[1] - o.at[1]);
+    return [o, ...list.filter((q) => q !== o && hits(q)).sort((p, q) => gap(p) - gap(q))];
   }
 
   /** Schatten der Körper im Bild, einmal gerechnet. Braucht ein eigenes Ziel, also vor dem Zwischenbild. */
@@ -293,16 +347,25 @@ export class SolidPainter {
       this.map = gl.createTexture();
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, CAST_SIZE, CAST_SIZE, this.items.length);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, CAST_SIZE, CAST_SIZE, SHEETS);
       for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, f, gl.LINEAR);
       for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, f, gl.CLAMP_TO_EDGE);
     }
-    for (const o of list) if (!o.thrown) this.shadow(gl, o);
+    for (const o of [...list].sort((p, q) => q.home[2] * q.grow - p.home[2] * p.grow)) { // die größten zuerst
+      if (o.layer < 0) {
+        const free = this.sheets.indexOf(null), k = free >= 0 ? free : this.sheets.reduce((best, q, i) => (q.last < (this.sheets[best]?.last ?? this.frame) && q.last < this.frame ? i : best), -1);
+        if (k < 0) continue;
+        if (this.sheets[k]) Object.assign(this.sheets[k], { layer: -1, thrown: null });
+        this.sheets[k] = o; o.layer = k;
+      }
+      const shape = o.shapes.full ?? o.shape;
+      if (o.thrown !== shape.vao) this.shadow(gl, o, shape);
+    }
   }
 
   /** Schattenbild an ein Programm geben, das CAST_GLSL benutzt. u: seine Plätze für u_casts, u_castN und u_castMap. */
   bindCasts(gl, u, list) {
-    const many = list.slice(0, MANY);
+    const many = list.filter((o) => o.layer >= 0).slice(0, MANY);
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map);
     gl.uniform1i(u.u_castMap, 4);
@@ -310,8 +373,8 @@ export class SolidPainter {
     if (many.length) gl.uniform4fv(u.u_casts, many.flatMap((o) => [...o.cast, o.layer + o.grow / 64]));
   }
 
-  shadow(gl, o) {
-    o.thrown = true;
+  shadow(gl, o, shape) {
+    o.thrown = shape.vao;
     const fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.map, 0, o.layer);
@@ -324,8 +387,8 @@ export class SolidPainter {
     gl.blendEquation(gl.MAX); // es zählt der höchste Punkt auf dem Weg des Lichts
     gl.useProgram(this.castProg);
     gl.uniform3f(this.cu.u_cast, ...o.home);
-    gl.bindVertexArray(o.full.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, o.full.count);
+    gl.bindVertexArray(shape.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, shape.count);
     gl.bindVertexArray(null);
     gl.blendEquation(gl.FUNC_ADD);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -342,16 +405,16 @@ export class SolidPainter {
     gl.uniform2f(this.fu.u_dir, ...dir);
     this.bindCasts(gl, this.fu, [o]);
     gl.uniform3fv(this.fu.u_ink, rgb("INK"));
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (o.layer >= 0) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.useProgram(this.prog);
-    const near = px * o.grow, shape = o.plain && near < o.plainBelow ? o.plain : o.full;
+    const near = px * o.grow, { shape } = o, { eye } = shape;
     gl.bindVertexArray(shape.vao);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, noise);
     gl.uniform1i(this.u.u_noise, 1);
-    this.bindCasts(gl, this.u, all);
+    this.bindCasts(gl, this.u, this.around(o, all));
     gl.uniform4f(this.u.u_box, ...box);
     gl.uniform2f(this.u.u_dir, ...dir);
     gl.uniform1f(this.u.u_px, near);
@@ -368,14 +431,15 @@ export class SolidPainter {
     gl.uniform3f(this.u.u_dust, ...o.dust);
     gl.uniform3fv(this.u.u_fire, ["LAVA", "LAVA_H"].flatMap(rgb));
     gl.uniform3fv(this.u.u_ink, rgb("INK"));
-    gl.uniform4f(this.u.u_eye, ...(o.eye ?? [0, 0, 0]), o.eye ? 9 : 0);
+    gl.uniform4f(this.u.u_eye, ...(eye ?? [0, 0, 0]), eye ? 9 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, shape.count);
     gl.bindVertexArray(null);
     gl.enable(gl.BLEND);
   }
 
   remove(gl) {
-    for (const o of this.items) for (const s of [o.full, o.plain]) if (s) { gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.buf); }
+    this.wake = null;
+    for (const o of this.items) for (const kind of Object.keys(o.shapes)) this.free(gl, o, kind);
     if (this.map) gl.deleteTexture(this.map);
     this.map = null;
     for (const p of [this.prog, this.castProg, this.floorProg]) gl.deleteProgram(p);
