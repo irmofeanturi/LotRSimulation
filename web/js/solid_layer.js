@@ -15,10 +15,17 @@ import { STRIDE } from "./solid_kit.js";
 import { buildCity } from "./solid_city.js";
 import { buildHarlond } from "./solid_harbour.js";
 import { buildMorgul } from "./solid_morgul.js";
+import { buildIsengard } from "./solid_isengard.js";
+import { buildDeepRock, buildHelmsDeep } from "./solid_helmsdeep.js";
 import { buildOsgiliath } from "./solid_ruins.js";
+import { buildRivendell, buildValley } from "./solid_rivendell.js";
 import { SITES } from "./solid_sites.js";
 import { buildTower } from "./solid_tower.js";
 
+const DEEP_LOOK = {
+  tones: { STONE: ["STONE_L", "STONE"], ROCK: ["STONE", "MORD_M"], ROOF: ["THATCH_D", "BARK"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["HILL_D", "LEAF_D"] }, row: 0.13, fray: 0.35, dust: [0, 0, 1],
+  tint: { papier: [0.64, 0.64, 0.68], farbe: [0.68, 0.70, 0.78], nacht: [0.84, 0.84, 0.88] }, // graue Quader, dunkler als Minas Tirith
+};
 const SOLIDS = [
   { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, make: buildTower, reach: 9.5, high: 21, until: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"] }, row: 0.28, fray: 0.5, dust: [0.55, 0.45, 2.0],
@@ -33,6 +40,15 @@ const SOLIDS = [
     tones: { STONE: ["STONE", "ASH"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["MORD_M", "MORD_D"], WALL: ["ASH", "MORD_M"], GREEN: ["WHITE_D", "GHOST_D"] }, row: 0.22, fray: 0.5, dust: [0.06, 0.12, 0.8],
     tint: { papier: [0.96, 0.99, 0.93], farbe: [0.93, 1.02, 0.96], nacht: [0.95, 1.03, 0.98] },
     pale: { papier: 0.3, farbe: 0.4, nacht: 0.62 } }, // der Stein leuchtet fahl aus sich selbst und erhellt nichts ringsum
+  { name: "Isengard", ...SITES.Isengard, make: buildIsengard, plainBelow: 7, reach: 11, west: 7, high: 9, // ROOF ist hier der schwarze Stein des Orthanc, GREEN der nackte Boden
+    tones: { STONE: ["ROCK_D", "ASH"], ROCK: ["ASH", "CAIRN"], ROOF: [["TOWER_M", 0.62], ["TOWER_D", 0.6]], WALL: ["ASH", "CAIRN"], GREEN: ["ROCK_M", "ROCK_D"] }, row: 0.16, fray: 0.25, dust: [0, 0, 1] },
+  { name: "Rivendell", ...SITES.Rivendell, make: buildRivendell, plainBelow: 9, reach: 10.5, high: 7, // WALL ist hier Laub, GREEN Rasen
+    tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_D", "TOWER_M"], ROOF: ["BARK", "BARK_D"], WALL: ["LEAF_M", "LEAF_D"], GREEN: ["HILL_D", "PINE_M"] }, row: 0.12, fray: 0.2, dust: [0, 0, 1] },
+  { name: "Tal von Bruchtal", ...SITES.Rivendell.valley, make: buildValley, plainBelow: 9, reach: 20, high: 8, // STONE sind hier Kiefern, ROOF Wasser, WALL Laub, GREEN Grashang
+    tones: { STONE: ["PINE_D", "MIRK_D"], ROCK: [["ROCK_M", 0.82], ["ROCK_D", 0.8]], ROOF: [["FOAM", 0.9], "WATER_L"], WALL: ["LEAF_M", "LEAF_D"], GREEN: ["HILL_D", "PINE_D"] }, row: 0.12, fray: 0.3, dust: [0, 0, 1] },
+  // Burg und Wall wachsen in der Ferne, Fels und Damm bleiben am Gelände. GREEN ist Gras, WALL Pflaster und Geröll
+  { name: "Helm's Deep", ...SITES["Helm's Deep"], make: buildHelmsDeep, plainBelow: 2.2, reach: 9.5, high: 10, ...DEEP_LOOK },
+  { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], make: buildDeepRock, plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
@@ -323,7 +339,7 @@ export class SolidPainter {
     gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);
     gl.uniform1f(this.u.u_paper, style === "papier" ? 1 : 0);
     gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
-    gl.uniform3fv(this.u.u_tone, KINDS.flatMap((k) => (o.tones[k] ?? o.tones.STONE).flatMap(rgb)));
+    gl.uniform3fv(this.u.u_tone, KINDS.flatMap((k) => (o.tones[k] ?? o.tones.STONE).flatMap((t) => (Array.isArray(t) ? rgb(t[0]).map((v) => v * t[1]) : rgb(t)))));
     gl.uniform3f(this.u.u_tint, ...(o.tint?.[style] ?? [1, 1, 1]));
     gl.uniform4f(this.u.u_pale, ...(o.pale ? rgb("GHOST").map((v, i) => v * 0.38 + rgb("WHITE_D")[i] * 0.62) : [0, 0, 0]), (o.pale?.[style] ?? 0) * (1 + 0.6 * Math.min(1, (o.grow - 1) / 2))); // von Weitem heller, sonst geht die Stadt im Fels unter
     gl.uniform1f(this.u.u_row, o.row);

@@ -8,7 +8,15 @@ const GATE = 0.42; // Das Große Tor schaut nach Osten, etwas zum Harlond hin: D
 /** Osgiliath und der Harlond stehen in Daten-Pixeln, die Kais folgen der Uferlinie. */
 const place = ({ at, scale }, r, a, z) => ({ x: at[0] + Math.cos(a) * r * scale, ground: at[1] + Math.sin(a) * r * scale, high: z * scale });
 
+/** Helms Klamm: der Klammbach vom Quelltopf hinten in der Klamm durch Wall und Damm bis zum Bach der Westfold, dazu die Lücke im Damm [x, y, halbe Breite]. */
+export const DEEP = {
+  culvert: 0.46, // Lage des Durchlasses auf der Länge des Walls
+  brook: [[3568.9, 1650.2], [3568.8, 1649.2], [3568.8, 1648.4], [3569.1, 1647.5], [3569.5, 1646.7], [3569.9, 1645.8], [3570.2, 1644.9], [3570.4, 1643.9], [3570.4, 1642.9], [3570.2, 1642.0], [3570.0, 1641.3], [3569.7, 1640.3], [3570.2, 1639.4], [3570.8, 1638.7], [3571.6, 1638.1], [3572.2, 1637.3], [3572.6, 1636.3], [3573.0, 1635.2], [3573.2, 1633.9], [3573.6, 1632.8], [3574.2, 1632.0], [3575.2, 1631.5], [3576.5, 1631.4], [3578.0, 1631.7], [3578.7, 1632.0], [3579.5, 1632.4], [3580.2, 1632.9], [3581.0, 1633.4], [3581.8, 1634.0], [3582.6, 1634.6], [3583.4, 1635.3], [3584.2, 1636.0], [3585.0, 1636.7], [3585.8, 1637.5], [3586.6, 1638.2], [3587.5, 1638.9], [3588.4, 1639.5], [3589.2, 1640.1], [3590.2, 1640.7], [3591.1, 1641.3], [3592.1, 1641.9], [3593.2, 1642.6], [3593.9, 1643.0], [3594.7, 1643.5]],
+  track: [[3561.1, 1635.1], [3560.8, 1633.9], [3560.6, 1632.9], [3560.3, 1631.8], [3559.7, 1630.6], [3559.1, 1629.6], [3558.3, 1628.5], [3557.4, 1627.5], [3556.3, 1626.5], [3555.5, 1625.8], [3554.6, 1625.1], [3553.6, 1624.4], [3552.5, 1623.6], [3551.4, 1622.9], [3550.4, 1622.3], [3549.3, 1621.8], [3548.2, 1621.3], [3547.2, 1621.0], [3546.2, 1620.7], [3544.8, 1620.5], [3543.6, 1620.4], [3542.7, 1620.4]], // vom Fuß der Rampe am Damm vorbei zur Straße bei Grimslade
+  breaches: [[3573.4, 1632.9, 0.7]],
+};
 const CITY = { at: [4100.3, 1887.4], scale: 0.37 };
+const HOUSE = { at: [3656.2, 1059.5], scale: 1 };
 export const SITES = {
   "Minas Tirith": {
     ...CITY, gate: GATE, ring: 8.1, // Halbmesser samt Felsfuß in Daten-Pixeln
@@ -22,6 +30,14 @@ export const SITES = {
     brook: [[4216.2, 1854.6], [4214.8, 1855.2], [4213.2, 1855.7], [4211.4, 1856.5], [4209.6, 1856.9], [4207.8, 1856.8], [4206, 1857], [4204.2, 1857.1], [4202.4, 1856.9], [4200.8, 1856.4], [4199.2, 1856], [4197.7, 1855.9]], // der Morgulduin läuft vor der Stadt vorbei, die Karte ließ ihn mitten darin entspringen
     spur: [[4200.6, 1861.5], [4201.8, 1861.1], [4202.8, 1860.5], [4203.5, 1859.6], [4203.9, 1858.5]], // Abzweig von der Morgul-Straße zur Brücke
   },
+  Isengard: { at: [3527.6, 1543], scale: 1, gate: Math.PI / 2, ring: 9.6, frame: [-11.6, -1, 9.2, 22.4, -1.3], finds: {}, clear: 13, hit: [-1.3, 9.5] }, // auf dem flachen Talboden südlich des Punkts, der Isen fließt östlich vorbei. hit: so weit rückt die Klickfläche mit
+  Rivendell: {
+    ...HOUSE, ring: 7.5, frame: [-5, -6, 16, 11, 1], clear: 21, valley: { at: [3652, 1061], scale: 1 }, // valley: Talwände, Pfad und Brücke
+    finds: { "eriador-ratsrund-bruchtal": { x: 3660.8, ground: 1060.05, high: 2.4 }, "eriador-elbenlaternen-bruchtal": { x: 3653.7, ground: 1064.3, high: 2.4 } },
+    // Wege enden am Rand des Tals und führen jenseits der Terrasse weiter: Der Rest steckt im Körper
+    trails: { oststrasse: [[3636.4, 1076.6], [3639.6, 1077.6], [3643.2, 1077.7]], hulsten: [[3643.2, 1077.8]], hoher_pass: [[3667.2, 1060.9]] }, // letzte Punkte des Wegs, der Rest fällt weg
+  },
+  "Helm's Deep": { at: [3567, 1645.5], scale: 1, ring: 7, frame: [-10, -10, 10, 8, 0], finds: { "gondor-grotten": { x: 3573.75, ground: 1647.15, high: 0.4 } }, clear: 14 },
 };
 
 /** Der Morgulduin beginnt am Berg hinter der Stadt und fließt unter der Brücke hindurch. */
@@ -69,6 +85,15 @@ export function breakBridge(way) {
     if (!over(p)) parts.at(-1).push(p);
   });
   return parts.length === 1 && parts[0].length === way.pts.length ? [way] : parts.filter((l) => l.length > 1).map((pts) => ({ ...way, pts }));
+}
+
+/** Nach Bruchtal: Der Weg endet, wo der Pfad des Körpers beginnt, und führt jenseits der Terrasse weiter. */
+export function leadToValley(way) {
+  const end = SITES.Rivendell.trails[way.props.id];
+  if (!end) return way;
+  const [hx, hy] = SITES.Rivendell.at, home = ([x, y]) => Math.hypot(x - hx, y - hy), back = home(way.pts[0]) < home(way.pts.at(-1)), pts = back ? [...way.pts].reverse() : way.pts;
+  const n = pts.findIndex((p) => home(p) < home(end[0]) + 0.8), cut = [...pts.slice(0, n < 0 ? pts.length : n), ...end];
+  return { ...way, pts: back ? cut.reverse() : cut };
 }
 
 /** Große Bäume, Ruinen und Meilensteine wären neben einem Ort im wahren Maßstab Riesen. */

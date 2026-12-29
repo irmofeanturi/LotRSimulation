@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.28.0 (2026-12-29) Isengart, Bruchtal und Helms Klamm als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), drei Sitzungen, eine je Ort. Zusammenführung, Review und Nachbesserung: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Drei weitere Sitzungen sollen Isengart, Bruchtal und Helms Klamm als 3D-Körper zeichnen, danach alles in die Hauptkarte.
+- **Warum:** Die drei Orte waren noch Zeichnungen und standen beim Drehen nicht fest im Gelände.
+- **Änderung:**
+  - Isengart (`solid_isengard.js`): Felsring mit Tor im Süden, acht Wege, Schächte mit Glut, in der Mitte Orthanc aus schwarzem Stein.
+  - Bruchtal (`solid_rivendell.js`): das Haus auf einer Felsterrasse zwischen zwei Flussarmen, darum das Tal mit Felswänden, Wasserfällen, Brücke und Pfad. Die Wege enden am Talrand (`leadToValley`).
+  - Helms Klamm (`solid_helmsdeep.js`): Hornburg, Klammwall mit Durchlass, Helms Damm mit Graben, Eingang zu den Grotten. Neu sind der Klammbach und ein Weg zur Rampe (`DEEP`).
+  - Nachgebessert: Orthanc war braun und ist jetzt schwarz. Die Wasserfälle fallen in Stufen und teilen sich in Adern statt als gerade Streifen. Der Fels von Bruchtal hat den Ton der Berge ringsum. Die Namen von Bruchtal und Helms Klamm stehen näher am Ort. Die Größen in der Übersicht folgen dem Maßstab aus v3.27.1.
+  - Ein Farbton in `solid_layer.js` darf jetzt abgedunkelt werden: `["TOWER_M", 0.62]`.
+- **Entfernt oder reduziert:** Die alten Zeichnungen der drei Orte erscheinen nur noch ohne Geländedaten.
+- **Geprüft:** Die drei Orte von 1× bis 14× in Papier, dazu 1× und 8× in Farbe und Nacht, mehrere Blickrichtungen, Klick auf jeden Ort. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` bestanden, alle 16 Schaukästen ohne Fehler. Tempo in der Web-Karte: Drehen 26 ms, Zoomfahrt 24 ms je Bild, während andere Programme rechneten. Nicht geprüft: Safari, iPad.
+- **Offen:** Isengart bleibt nach dem Sturm der Ents heil, der Klammwall bekommt keine Bresche. Reiserouten laufen über die Körper hinweg und enden am alten Ortspunkt. Zwei Entdeckungen bei Bruchtal liegen noch an der alten Stelle.
+
 ## v3.27.1 (2026-12-29) Ein Maßstab für Orte und Berge
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
