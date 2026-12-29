@@ -128,6 +128,7 @@ uniform vec3 u_tint; // färbt den Stein
 uniform float u_row; // Höhe einer Quaderlage
 uniform float u_fray; // so hoch franst der Fels am Fuß aus
 uniform float u_lawn; // bis zu dieser Höhe geht Gras in den Boden der Karte über
+uniform float u_rim; // 1: nur dieser Übergang, über den Boden gelegt
 uniform float u_bank; // 1: Schluchtwand, der Fels liegt in Bänken
 uniform float u_round; // 1: Körper mit weichen Rundungen
 uniform vec4 u_pale; // Leichenlicht: Farbe und Stärke
@@ -174,6 +175,7 @@ void main() {
     o_col = vec4(mix(wet * (0.80 + 0.3 * strand), white, max(lit * 0.86, max(smoothstep(0.10, 0.0, down) * 0.55, smoothstep(0.72, 1.0, down) * 0.8))), 1.0);
     return;
   }
+  if (u_rim > 0.5 && abs(v_kind.x - 7.0) > 0.5) discard; // nur Gras läuft in den Boden aus
   if (v_kind.x > 8.5) { // Wasser an Körpern. v_face: Abstand vom Ufer, Gischt
     o_geo = vec4(o_geo.rg, 0.0, 0.72); // über alten Uferlinien, anders als das Wasser der Karte (0.65)
     o_col = vec4(clamp(waterLook(v_pos.xy, v_face.x, 6.0, vec2(-v_pos.y, 1.0), v_face.y, u_px, u_time), 0.0, 1.0), 1.0);
@@ -230,9 +232,8 @@ void main() {
   o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
   if (u_lawn > 0.0 && pair == 8) {
     float whole = smoothstep(0.0, u_lawn, v_pos.z + (noise(v_pos.xy * 1.7) - 0.5) * u_lawn * 0.7);
-    if (whole < 0.02) discard;
-    o_col *= whole;
-    if (whole < 0.9) o_geo = vec4(0.0); // hier bleibt der Boden, wie er ist
+    if (whole < 0.02 || (whole < 0.9) != (u_rim > 0.5)) discard;
+    if (u_rim > 0.5) { o_col *= whole / 0.9; o_geo = vec4(0.0); } // Licht und Schatten des Bodens bleiben darunter stehen
   }
 }`;
 /** Schatten aus Sicht der Sonne: Jeder Punkt rückt entlang des Lichts auf die Ebene, die Höhe bleibt stehen. */
@@ -278,7 +279,7 @@ export class SolidPainter {
   constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_round", "u_dust", "u_pale", "u_grow", "u_wet", "u_bank", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_rim", "u_round", "u_dust", "u_pale", "u_grow", "u_wet", "u_bank", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -463,7 +464,15 @@ export class SolidPainter {
     gl.uniform1f(this.u.u_bank, o.pit ? 1 : 0);
     if (o.pit) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 0, 3); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); } // liegt tiefer als das Land: nur durch die Schablone aus water_layer.js zu sehen
     gl.uniform4f(this.u.u_eye, ...(eye ?? [0, 0, 0]), eye ? 9 : 0);
+    gl.uniform1f(this.u.u_rim, 0);
     gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+    if (o.lawn) { // der Rand des Grases in einem zweiten Gang: überblendet, sonst löscht er das Licht des Bodens und lässt einen hellen Ring
+      gl.uniform1f(this.u.u_rim, 1);
+      gl.enable(gl.BLEND); gl.depthMask(false);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+      gl.depthMask(true);
+    }
     gl.disable(gl.STENCIL_TEST);
     gl.bindVertexArray(null);
     gl.enable(gl.BLEND);

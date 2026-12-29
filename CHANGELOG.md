@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.42.0 (2026-12-29) Stadel, Schlucht und Archet als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die drei Dörfer rund um Bree ebenfalls in 3D bauen.
+- **Warum:** Stadel war ein gezeichnetes Haus mit Mühle und wirkte neben Bree viel zu groß. Archet war gezeichnet, Schlucht fehlte ganz.
+- **Änderung:**
+  - Neu `solid_breeland.js`, Einträge in `orte/breeland.js`: Stadel beiderseits der Oststraße mit Hobbithöhlen im Hang, Schlucht in einer nach Süden offenen Mulde, Archet um einen Anger mit Brunnen am Rand des Chetwalds. Häuser, Schuppen und Höhlen kommen aus Bree und dem Auenland.
+  - Neue Entdeckung „Schlucht“ (`nah_ost.js`). Schlucht und Archet haben in den Kartendaten kein Ortszeichen, ihre Entdeckung macht sie anklickbar.
+  - Alle Orte (`solid_layer.js`): Der weiche Grasrand wird jetzt überblendet. Bisher löschte er Licht und Schatten des Bodens, daher kamen die hellen Ringe um Hügel und Wälle.
+- **Entfernt:** die gezeichnete Mühle von Stadel und die Zeichnung von Archet auf der Karte mit Gelände.
+- **Geprüft:** Alle drei Dörfer bei 24x aus mehreren Richtungen in Farbe, dazu auf Papier und bei Nacht, das Gebiet bei 8x und 14x. Klickflächen aller drei Dörfer abgefragt. Neun weitere Orte in Farbe wegen des Grasrands angesehen. 16 Schaukästen und die drei Prüfseiten „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py: Schieben 9,07 ms, Zoomen 13,56 ms (nur Pygame). Nicht geprüft: Safari, iPhone, iPad, Bildrate im Browser.
+- **Offen:** Schlucht und Archet tragen keinen Namen auf der Karte. Die Felder östlich von Stadel sind noch gezeichnet. Die genaue Lage von Schlucht ist ergänzt.
+
 ## v3.41.0 (2026-12-29) Bree und Wetterspitze als Körper
 
 - **Gebaut von:** Gemini „Helium“ (Antigravity): Bree. Gemini „Neon“ (Antigravity): Wetterspitze. Review, Höhenkorrektur und Zusammenführung: Claude Opus 5.6 (Claude Code)
