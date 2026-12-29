@@ -20,7 +20,7 @@ import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
 import { growAt } from "./far_marks.js";
-import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, setRoadsDrawn } from "./map_styles.js";
+import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, SPRITES_END_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
 const LAYER_ID = "hires-gl";
@@ -653,13 +653,17 @@ export function initHiresLayer(map) {
     },
   };
 
-  /** Übersicht auf die gebackenen Bilder umstellen. Bis dahin zeigt sie die Bilder aus dem Export. */
+  /** Die Bilder aus dem Export passen nicht zum Gelände, ihre alten Berge lägen darüber. Sie stehen nur da, wenn der Zeichner ausfällt. */
+  const showTerrain = (on) => { if (map.getLayer("sym-terrain")) map.setLayerZoomRange("sym-terrain", on ? 2 : 23, on ? SPRITES_END_ZOOM : 24); };
+  const onSymbols = () => { if (shown && map.isSourceLoaded("symbols")) { map.off("sourcedata", onSymbols); showTerrain(true); } };
+  /** Übersicht auf die gebackenen Bilder umstellen. Bis sie da sind, bleibt die Ebene leer. */
   function useStamps() {
     const { style } = appState, eighth = eighthNow(), key = `${style}@${eighth}`, set = stampSets[key];
     if (shown === key || !map.getSource("symbols")) return;
     const base = stampSets[`${style}@0`]; // Bäume und Berge sehen von überall gleich aus, ihre Bilder stecken nur hier
     if (!base || !set) return askStamps(style, base ? eighth : 0);
     addImages(map, eighth ? [...base.images, ...set.images] : set.images);
+    if (!shown) map.on("sourcedata", onSymbols);
     map.getSource("symbols").setData(set.url);
     shown = key;
     stats.looks = set.images.length;
@@ -677,6 +681,8 @@ export function initHiresLayer(map) {
 
   function attach() {
     shown = null; // der neue Stil bringt seine eigenen Daten und keine Bilder mit
+    map.off("sourcedata", onSymbols);
+    showTerrain(Boolean(stats.error));
     useStamps();
     if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
@@ -729,6 +735,7 @@ export function initHiresLayer(map) {
       useStamps();
     } else if (data.type === "error") {
       stats.error = data.message;
+      if (!shown) showTerrain(true);
       requested = null;
       setRoadsDrawn(map, false);
       console.warn("[hires_art] Vektor-Kunst nicht verfügbar:", data.message);
@@ -743,6 +750,7 @@ export function initHiresLayer(map) {
   waterWorker.onerror = (e) => console.warn("[hires_water] Hintergrund-Prozess fehlgeschlagen:", e.message);
   worker.onerror = (e) => {
     stats.error = e.message || "Worker-Fehler";
+    if (!shown) showTerrain(true);
     console.warn("[hires_art] Hintergrund-Prozess fehlgeschlagen:", stats.error);
   };
 

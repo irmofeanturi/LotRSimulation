@@ -41,6 +41,16 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.28.1 (2026-12-29) Keine alten Berge beim Laden
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Der ganze Stand soll in die Hauptkarte und dort noch einmal geprüft werden, auch im Filmmodus.
+- **Warum:** Nach dem Öffnen lagen die alten, hellen Bergsymbole aus dem Export über dem Gelände, bis die neuen Bilder fertig waren. Am deutlichsten war das, wenn man gleich den Filmmodus startete.
+- **Änderung:** Die Ebene `sym-terrain` bleibt leer, bis ihre neuen Bilder da sind (`showTerrain` in `hires_layer.js`). Fällt der Zeichner aus, erscheinen die alten Symbole weiter als Ersatz.
+- **Entfernt oder reduziert:** Bäume, Hügel und Dörfer erscheinen beim Laden einen Moment später als das Gelände.
+- **Geprüft:** Laden und Stilwechsel in Einzelbildern, Ausfall des Zeichners nachgestellt. Vor der Korrektur Filmmodus an drei Stellen (Aufmarsch, Belagerung, Vernichtung des Rings), danach nicht noch einmal. Übersicht und Mordor im Handyformat des Browsers. Mit einem älteren `gebirge.bin` läuft die Karte, zeigt aber die alten Gebirge und den alten Schicksalsberg. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` bestanden, alle 16 Schaukästen ohne Fehler. Nicht geprüft: Safari, iPhone und iPad als Gerät oder Simulator.
+- **Offen:** Wer die Kartendaten als Paket bekommen hat, braucht für die neuen Gebirge ein neues `gebirge.bin`.
+
 ## v3.28.0 (2026-12-29) Isengart, Bruchtal und Helms Klamm als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), drei Sitzungen, eine je Ort. Zusammenführung, Review und Nachbesserung: Claude Opus 5.6 (Claude Code)

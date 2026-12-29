@@ -607,7 +607,7 @@ const TRUE_WORLD_ICON_SIZE = [
 export const HIRES_MIN_ZOOM = 6.1;
 export const HIRES_FULL_ZOOM = 6.55;
 const ROADS_END_ZOOM = 7.1; // bis hier ist der gezeichnete Weg breit genug, um allein zu stehen
-const SPRITES_END_ZOOM = 6.56; // gleich nach dem vollen Einblenden, die Formen sind dieselben
+export const SPRITES_END_ZOOM = 6.56; // gleich nach dem vollen Einblenden, die Formen sind dieselben
 
 // Benannte Orte (hires_places.js): Die Vektoren blenden über den Übersichts-Symbolen ein, danach fallen diese weg.
 export const PLACES_MIN_ZOOM = HIRES_MIN_ZOOM;
