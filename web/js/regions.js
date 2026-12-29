@@ -88,6 +88,9 @@ export function rowAt(x, y) {
   return a * SHADE.length + ((h >>> 16) % SHADE.length);
 }
 
+/** Name der Gegend, mit denselben unregelmäßigen Grenzen wie die Farben, oder null. */
+export const nameAt = (x, y) => nearest(placed, ...wander(x, y), REACH)[0]?.[1].name ?? null;
+
 /** Farbzeile ohne Abstufung und ohne Zungen, für weiche Übergänge im Gelände der Gebirge. */
 export function rowNear(x, y) {
   const first = nearest(placed, x, y, REACH)[0];

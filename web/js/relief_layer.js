@@ -16,7 +16,6 @@ import { landAt } from "./gebirge/index.js";
 import { DOOM_GROW, growAt } from "./far_marks.js";
 import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
-import { FIELD } from "./field_sites.js";
 import { FieldPainter } from "./field_layer.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
@@ -655,7 +654,7 @@ export function initReliefLayer(map) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       gl.bindVertexArray(null);
-      if (field) this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(paletteRow(style, rowNear(...FIELD.at)), rgbOf) });
+      if (field && this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(pal, rgbOf), rgbOf })) map.triggerRepaint(); // Neues wächst noch
       for (const o of solids) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
       gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

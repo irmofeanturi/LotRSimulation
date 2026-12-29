@@ -20,8 +20,7 @@ import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
 import { growAt } from "./far_marks.js";
-import { setField } from "./field_layer.js";
-import { PER } from "./field_sites.js";
+import { addTile, fieldStats, setPlanter } from "./field_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, SPRITES_END_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
 const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
@@ -708,9 +707,9 @@ export function initHiresLayer(map) {
       stoodAt = NaN;
       standHeroes();
       map.getSource("hires-landmarks")?.setData(placesUrl);
-    } else if (data.type === "field") {
-      setField(data.lists);
-      stats.field = data.lists.map((l) => l.length / PER);
+    } else if (data.type === "planted") {
+      addTile(data);
+      stats.field = fieldStats;
       map.triggerRepaint();
     } else if (data.type === "frames") {
       stats.placeFrames = data.frames;
@@ -769,6 +768,7 @@ export function initHiresLayer(map) {
     map.triggerRepaint();
   }).catch((err) => console.warn("[hires_art] Gegenden nicht geladen:", err.message));
   waterWorker.postMessage({ origin: window.location.origin });
+  setPlanter((tiles) => worker.postMessage({ type: "plant", tiles }));
   worker.postMessage({ type: "init", origin: window.location.origin, peaks: beaconPeaks(appState.world), labels: appState.world?.labels, cities: appState.world?.cities });
   let turned = 0;
   map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });

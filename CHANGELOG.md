@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.30.0 (2026-12-29) Die Landschaft als Körper auf der ganzen Karte
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** nach der Probe am Pelennor die 3D-Landschaft auf alle Gebiete ausweiten, jedes mit eigenem Charakter
+- **Warum:** Außerhalb der Proberegion standen weiter große gezeichnete Bäume und Dörfer, die sich mit der Kamera drehten.
+- **Änderung:**
+  - `web/js/field_models.js`: neue Modelle, darunter Mallorn mit und ohne Plattform, Bäume für Düsterwald, Fangorn und den fernen Süden, verschneite Fichte, Palme, Akazie, toter Baum, Hobbithöhle, Halle für Rohan, Bauernhaus, Lehmhaus, Zelt, Rundhütte, Elbenhaus und Steinkreis.
+  - `web/js/field_lands.js`: neu. Legt je Gegend fest, wie gebaut wird, wie dicht die Höfe stehen und wie viel Gras, Busch und Fels es gibt. Eregion, Ithilien und die Braunen Lande bleiben ohne Höfe.
+  - `web/js/field_sites.js`: Der Pflanzplan arbeitet in Kacheln und pflanzt erst, wenn man hinsieht. Wälder folgen den gezeichneten Bäumen samt Baumart, Dörfer und Felder stehen an ihrem alten Platz. Der Pelennor behält seinen eigenen Plan.
+  - `web/js/field_layer.js`: sammelt die sichtbaren Kacheln zu einer Liste je Modell, nimmt die Farben der jeweiligen Gegend und lässt Neues kurz aus dem Boden wachsen.
+  - `web/js/hires_worker.js`, `web/js/hires_layer.js`, `web/js/relief_layer.js`, `web/js/regions.js`: bestellen, liefern und zeichnen der Kacheln.
+- **Entfernt oder reduziert:** Ab etwa 3x fallen auf der ganzen Karte die gezeichneten Bäume, Felder, Büsche und namenlosen Dörfer weg, dazu Bäume und Hecken aus der Streu. In der Übersicht bleiben sie.
+- **Geprüft:** 15 Gebiete in Farbe von 2x bis 24x, eine Auswahl davon in Papier und Nacht und aus vier weiteren Richtungen. Im Düsterwald, dem dichtesten Gebiet, liegt der mittlere Bildabstand beim Schieben bei 20 bis 22 ms, beim Drehen bei 25 bis 29 ms. Ein neuer Ausschnitt ist in 0,3 bis 0,9 s bepflanzt. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Nicht geprüft: Safari, echtes iPhone und iPad, der Film-Modus mit laufender Kamera, der Speicherbedarf über längere Zeit.
+- **Offen:** Benannte Orte ohne eigenen Körper, etwa Hobbingen, Bree und Caras Galadhon, sind weiter gezeichnet und größer als die Körper daneben. Das gilt auch für Fundstücke, Steinbrücken, Sümpfe und Dünen.
+
 ## v3.29.0 (2026-12-29) Proberegion Pelennor: die Landschaft als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

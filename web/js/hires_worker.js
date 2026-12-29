@@ -15,7 +15,7 @@
 
 import { dataToLngLat, lngLatToData } from "./proj.js";
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, DOOM_FOOT, buildHero, buildObject, hashXY, isVectorSprite, MOUNT_DOOM_CRATER, MTN_FOOT, TONE } from "./hires_art.js";
-import { loadRegions, paletteRow, regionOf, rowAt } from "./regions.js";
+import { isBarren, loadRegions, nameAt, paletteRow, regionOf, rowAt } from "./regions.js";
 import { offset } from "./hires_kit.js";
 import { triangulate } from "./triangulate.js";
 import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFrames, placeHits } from "./hires_places.js";
@@ -42,7 +42,7 @@ import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
-import { isReplaced, plantField } from "./field_sites.js";
+import { isReplaced, makePlanter } from "./field_sites.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { sight } from "./hires_space.js";
 import { DOOM_AXIS } from "./hires_doom.js";
@@ -322,9 +322,13 @@ async function init(origin, peaks, names) {
     grid.get(k).push(o);
   }
   for (const o of objects) o.row = rowAt(o.x, o.y);
-  if (rockHeight) { // Rund um den Pelennor steht die Landschaft als Körper (field_layer.js), die Bilder gelten nur für die Übersicht
-    const lists = plantField({ lift, wet, ways, details, replaced: objects.filter(isReplaced) });
-    postMessage({ type: "field", lists }, lists.map((l) => l.buffer));
+  if (rockHeight) { // die Landschaft steht als Körper (field_layer.js), ihre Bilder gelten nur für die Übersicht
+    const keep = peaks.map(([x, y]) => [x, y, 3, 3]);
+    keep.push([BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY, 11, 9]);
+    for (const { at, clear, ring } of Object.values(SITES)) if (at) keep.push([...at, (ring ?? clear ?? 3) + 1, (ring ?? clear ?? 3) + 1]);
+    for (const q of places) if (!bodyOf(q)) { const [x0, top, x1, low] = frames[q.props.name_de]; keep.push([q.x + (x0 + x1) / 2, q.y + (top + low) / 2 + 1, (x1 - x0) / 2, (low - top) / 2 + 1.5]); }
+    for (const o of objects) if (!isReplaced(o)) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) keep.push([o.x, (o.ground ?? o.y) + (b[2] + b[3]) / 2, b[1], (b[3] - b[2]) / 2 + 2]); }
+    planter = makePlanter({ lift, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
   }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
@@ -1092,6 +1096,16 @@ function build(id, [x0, y0, x1, y1], zoom, tower, day, k, budget) {
 
 let ready = null;
 let latest = 0;
+let planter = null, beds = null; // Landschaft: Pflanzplan und bestellte Kacheln, die wichtigsten zuerst
+async function plantBeds() {
+  while (beds?.length) {
+    const { id, level, i, j } = beds.shift();
+    await pause(); // Zeichnungen und neue Bestellungen vorlassen
+    const { counts, data } = planter(level, i, j);
+    postMessage({ type: "planted", id, counts, data }, [data.buffer]);
+  }
+  beds = null;
+}
 let turnedTo = null; // neueste Blickrichtung, die noch nicht übernommen ist. Überholte entfallen, sonst stauen sie sich
 function catchUp() {
   if (!turnedTo) return;
@@ -1120,6 +1134,7 @@ onmessage = async ({ data }) => {
     }
     if (data.type === "face") { await pause(); if (turnedTo === data) catchUp(); }
     if (data.type === "stamps") await stamps(data.style, data.eighth);
+    if (data.type === "plant" && planter) { const idle = !beds; beds = data.tiles; if (idle) await plantBeds(); }
     if (data.type === "cover") cover(data.part, data.parts);
   } catch (err) {
     postMessage({ type: "error", message: String(err?.message || err) });
