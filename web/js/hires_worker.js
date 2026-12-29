@@ -47,6 +47,7 @@ import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
 import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { isReplaced, makePlanter } from "./field_sites.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
+import { onlyFar, shireFeatures } from "./hires_overview.js";
 import { sight } from "./hires_space.js";
 import { DOOM_AXIS } from "./hires_doom.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
@@ -142,6 +143,9 @@ function toBlobUrl(features) {
 
 let gotHeights;
 const heightFile = new Promise((ok) => { gotHeights = ok; }); // gebirge.bin, geladen von relief_worker.js
+/** Hängt ganze Listen an. Nicht mit push(...liste): Safari bricht in einem Hintergrundprozess bei langen Listen mit einem Stapelüberlauf ab. */
+function append(to, ...lists) { for (const list of lists) for (const one of list) to.push(one); }
+
 async function init(origin, peaks, names) {
   const [, heights, ground, dims, roads, water, ...files] = await Promise.all([
     loadRegions(),
@@ -181,7 +185,7 @@ async function init(origin, peaks, names) {
   const heroes = {}; // Platz für die Schrift über und unter den großen Bergen
   const cleared = clearedBy(DETAILS);
   const gone = new Set();
-  files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature));
+  files[0].features.push(...EXTRA_MOUNTAINS.map(mountainFeature), ...PEAKS.map(peakFeature), ...EXTRA_HILLS.map(hillFeature), ...shireFeatures());
   const all = files.flatMap((gj) => gj.features);
   const nestled = nestle(DETAILS, all), details = rockHeight ? placeFinds(nestled, all) : nestled;
   const crowds = crowding(all);
@@ -210,8 +214,8 @@ async function init(origin, peaks, names) {
     const elven = isElven(sprite); // wer hier wirklich wohnt
     if (p.cat === "hero_mountain" && p.name_de) heroes[p.name_de] = { up: dim.height * size * 0.5 + 2, down: 3 };
     if (/^(village|elven)/.test(p.sprite) && settled.some(({ box: [x0, y0, x1, y1] }) => x > x0 && x < x1 && y > y0 && y < y1)) { gone.add(f); continue; }
-    if (crowds(x, y, p, dim.width * size, dim.height * size)) { gone.add(f); continue; }
-    if (cleared({ x, y, sprite: p.sprite, w: dim.width * size, h: dim.height * size })) { gone.add(f); continue; }
+    if (!p.onlyFar && crowds(x, y, p, dim.width * size, dim.height * size)) { gone.add(f); continue; }
+    if (!p.onlyFar && cleared({ x, y, sprite: p.sprite, w: dim.width * size, h: dim.height * size })) { gone.add(f); continue; }
     objects.push({
       f, x, y, small, elven, sprite, own: small ? SMALL_BY_AREA[areaAt(x, y)] : undefined, scale: p.scale, dir: p.dir, side: p.side, span: p.span, ring: p.ring, crop: p.crop, w: elven ? ELVEN_WIDTH : dim.width * size, h: dim.height * size,
       sort: Math.round(FLAT.test(p.sprite) ? y : 20000 + y + footDy(p.sprite, dim.height * size)), tier: p.tier, big: p.cat === "hero_mountain",
@@ -294,25 +298,25 @@ async function init(origin, peaks, names) {
     const streu = strewn.filter(belongs([...objects, ...strewn], ways));
     const crowded = occupied(streu.filter((o) => !o.d.under).map((o) => ({ ...o, w: (o.d.half ?? 2) * 2 * o.scale, h: (o.d.up ?? 3) * o.scale })), []);
     const free = (x, y, r) => [-r, 0, r].every((d) => ground(x + d, y) === 0 && !(rockHeight?.(Math.round(x + d), Math.round(y)) > TREE_LINE * 0.7)) && !taken(x, y, r) && !crowded(x, y, r);
-    const young = growForest(objects, free).filter((t) => !(rockHeight && besideSite(t.x, t.y))).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
+    const young = growForest(objects.filter((o) => !onlyFar(o)), free).filter((t) => !(rockHeight && besideSite(t.x, t.y))).map((t) => ({ ...t, sort: Math.round(20000 + t.y + footDy(t.sprite, t.h)), late: 2 + t.stage }));
     if (water) { drain(young); drain(streu); }
-    objects.push(...young, ...streu);
+    append(objects, young, streu);
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   if (rockHeight) liftObjects(objects, gone, details);
   const found = detailObjects(details).filter((o) => !(rockHeight && BUILT_IN.get(o.d.id)?.solid)), herd = figures.find((g) => g.d.id === HERD.id);
-  if (herd) found.push(...detailObjects([herd.d]));
+  if (herd) append(found, detailObjects([herd.d]));
   for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
     const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
     Object.assign(o, { far, f, late: 0 });
     files[0].features.push(f);
   }
-  objects.push(...found, ...roadObjects(ways, ground), ...shipObjects());
+  append(objects, found, roadObjects(ways, ground), shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet).filter((s) => !(rockHeight && [...BUILT_IN.values()].some((f) => f.solid && Math.hypot(f.x - s.x, f.ground - s.y) < 1.5))); // Wasser, das aus einem Körper tritt, hat keine Quelle am Hang
     if (rockHeight) raiseSprings(springs, lift);
-    objects.push(...falls.map(fallObject));
+    append(objects, falls.map(fallObject));
     sources = springs;
     for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
     postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(springs, facing))) });
@@ -338,7 +342,7 @@ async function init(origin, peaks, names) {
     for (const { at, clear, ring } of Object.values(SITES)) if (at) keep.push([...at, (ring ?? clear ?? 3) + 1, (ring ?? clear ?? 3) + 1]);
     for (const q of places) if (!bodyOf(q)) { const [x0, top, x1, low] = frames[q.props.name_de]; keep.push([q.x + (x0 + x1) / 2, q.y + (top + low) / 2 + 1, (x1 - x0) / 2, (low - top) / 2 + 1.5]); }
     for (const o of objects) if (!isReplaced(o)) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) keep.push([o.x, (o.ground ?? o.y) + (b[2] + b[3]) / 2, b[1], (b[3] - b[2]) / 2 + 2]); }
-    planter = makePlanter({ lift, rise, bog: lift.bog, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter(isReplaced), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
+    planter = makePlanter({ lift, rise, bog: lift.bog, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter((o) => isReplaced(o) && !onlyFar(o)), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
   }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {

@@ -41,6 +41,17 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.43.1 (2026-12-29) iPad: Wald, Höfe und Orte sind wieder zu sehen
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Auf dem iPad fehlen beim Zoomen der Wald, das Auenland und viele Elemente. Bei 1x steht Minas Tirith doppelt, und im Auenland ist fast nichts zu sehen.
+- **Warum:** Der Hintergrundprozess, der die Landschaft zeichnet, hängte sehr lange Listen in einem einzigen Aufruf an. Chrome verträgt das, Safari bricht mit einem Stapelüberlauf ab. Danach blieben nur Karte, Berge und die alten Ersatzsymbole, daher auch das zweite Minas Tirith. Alle früheren Prüfungen liefen in Chrome.
+- **Änderung:**
+  - `hires_worker.js` hängt Listen Stück für Stück an (`append`).
+  - Neu ist `hires_overview.js`: Wäldchen und Dörfer im Auenland zwischen 1x und 2.3x. Näher dran machen sie den echten Körpern Platz und beeinflussen deren Wald und Höfe nicht.
+- **Geprüft:** Im Safari-Kern des Mac (WebKit, als Touch-Gerät mit 1180 × 820) trat der Fehler vorher auf und danach nicht mehr, angesehen bei 1x bis 10x im Stil Farbe. `tools/pruefen.py` 6 von 6 bestanden.
+- **Offen:** Nicht auf einem echten iPad oder iPhone geprüft, Speicher und Bildrate dort sind unbekannt. Die Übersicht außerhalb des Auenlands ist unverändert.
+
 ## v3.43.0 (2026-12-29) Acht Orte in Gondor, am Erebor und in Mordor als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review und Einbau: Claude Opus 5.6
