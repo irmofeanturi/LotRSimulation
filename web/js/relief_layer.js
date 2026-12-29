@@ -13,7 +13,8 @@ import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { landAt } from "./gebirge/index.js";
-import { DOOM_AXIS, DOOM_SHEET, doomPaint } from "./hires_doom.js";
+import { DOOM_GROW, growAt } from "./far_marks.js";
+import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
@@ -21,25 +22,26 @@ import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette";
 const TILE = 256, PAD = 4, SIDE = TILE + 2 * PAD, COLS = DATA_W / TILE, ROWS = DATA_H / TILE; // Kacheln des Höhenmodells
 const BLOCK = 64;     // so viele Daten-Pixel breit ist ein Stück des Gitters
-const PEAK = 32;      // höher ragt kein Gipfel, in Daten-Pixeln
+const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
 const CELL = 16, GW = DATA_W / CELL, GH = DATA_H / CELL; // Raster der Stoffe
 const LAYERS = 7;
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
 
-const HEIGHT = `
+const HEIGHT = `${DOOM_GLSL}
 uniform highp sampler2DArray u_height;
 uniform float u_lod;
 uniform float u_px;
 flat ${"IO"} vec3 v_tile; // linke obere Ecke der Kachel, Lage
 float bump(vec2 p) { return textureLod(u_height, vec3((p - v_tile.xy + ${PAD}.0) / ${SIDE}.0, v_tile.z), u_lod).r; }
 // Weich zwischen den Stützstellen (kubisch aus vier Griffen), sonst sähe man nah dran Dreiecke
-float height(vec2 p) {
+float model(vec2 p) {
   if (u_px < 3.0) return bump(p);                                     // von Weitem bleiben die Kämme so scharf wie im Modell
   vec2 q = p - 0.5, i = floor(q), f = q - i;
   vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
   vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, a = i - 0.5 + w1 / g0, b = i + 1.5 + w3 / g1;
   return g0.y * (g0.x * bump(a) + g1.x * bump(vec2(b.x, a.y))) + g1.y * (g0.x * bump(vec2(a.x, b.y)) + g1.x * bump(b));
-}`;
+}
+float height(vec2 p) { return u_doom.z > 1.001 ? max(model(p), doomAt(p)) : model(p); }`;
 /**
  * Feine Rinnen und Rippen, die erst beim Heranzoomen aufgehen. Sie laufen immer den Hang hinab: Streifen längs der
  * Falllinie, in Zellen gemischt, jede Stufe halb so groß wie die vorige. xy Neigung, z Höhe.
@@ -396,17 +398,17 @@ async function reliefData() {
   const buf = await res.arrayBuffer(), nr = new Int16Array(buf, 0, COLS * ROWS), count = nr.reduce((n, v) => n + (v >= 0), 0);
   const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = new Float32Array(raw.length), blocks = [];
   for (let o = 0; o < raw.length; o += SIDE) for (let i = 0, v = 0; i < SIDE; i++) { v = (v + raw[o + i]) & 0xffff; height[o + i] = v / 1000; }
-  const per = TILE / BLOCK;
+  const per = TILE / BLOCK, [ax, ay] = DOOM_AXIS, foot = 28 * DOOM_GROW ** 1.1 + BLOCK / 2; // so weit reicht der Schicksalsberg in der Ferne
   for (let j = 0; j < ROWS * per; j++) for (let i = 0; i < COLS * per; i++) {
     const t = nr[Math.floor(j / per) * COLS + Math.floor(i / per)];
     if (t < 0) continue;
     const x0 = PAD + (i % per) * BLOCK, y0 = PAD + (j % per) * BLOCK;
-    let any = false;
+    let any = Math.abs((i + 0.5) * BLOCK - ax) < foot && Math.abs((j + 0.5) * BLOCK - ay) < foot;
     for (let y = y0; !any && y <= y0 + BLOCK; y += 2) for (let x = x0; !any && x <= x0 + BLOCK; x += 2) any = height[t * SIDE * SIDE + y * SIDE + x] > 0.05;
     if (any) blocks.push([i * BLOCK, j * BLOCK, t]);
   }
   const seen = (COLS * ROWS + count * SIDE * SIDE) * 2, knolls = buf.byteLength >= seen + GW * GH + (DATA_W / 2) * (DATA_H / 2) ? new Uint8Array(buf, seen, GW * GH) : null; // runde Hügel der Ebene
-  const [ax, ay] = DOOM_AXIS, t = nr[Math.floor(ay / TILE) * COLS + Math.floor(ax / TILE)];
+  const t = nr[Math.floor(ay / TILE) * COLS + Math.floor(ax / TILE)];
   const volcano = t >= 0 && height[t * SIDE * SIDE + (PAD + (ay % TILE)) * SIDE + PAD + (ax % TILE)] > 15; // steht der Schicksalsberg schon im Gelände?
   return { height, count, blocks, volcano, knolls };
 }
@@ -471,7 +473,7 @@ export function initReliefLayer(map) {
       this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir", "u_solid"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
-      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet", "u_casts", "u_castN", "u_castMap"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
+      this.u = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_noise", "u_height", "u_land", "u_night", "u_paper", "u_snow", "u_snowShade", "u_ink", "u_paint", "u_sheet", "u_doom", "u_casts", "u_castN", "u_castMap"].map((k) => [k, gl.getUniformLocation(this.prog, k)]));
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
       this.blocks = gl.createBuffer();
@@ -602,7 +604,8 @@ export function initReliefLayer(map) {
       const style = appState.style, land = this.landOf(gl, style), pal = paletteRow(style, 0);
       const v = viewOf(map), { s, dir, box } = v, px = s * (gl.drawingBufferWidth / v.w), wide = (BLOCK / 2) * (Math.abs(dir[0]) + Math.abs(dir[1]));
       const flipX = dir[1] > 0, flipY = dir[0] < 0; // unten auf dem Schirm ist (-s, c), dort steht das Vordere
-      const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + PEAK + wide && b > box[1] - wide; });
+      const doom = data.volcano ? growAt(DOOM_GROW, map.getZoom()) : 1, peak = 32 * doom, sheet = DOOM_AXIS.map((v, i) => v + (DOOM_SHEET[i] - v) * doom);
+      const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       if (!seen.length) return;
       const solids = this.solids.seen(box, dir, map.getZoom());
@@ -639,7 +642,8 @@ export function initReliefLayer(map) {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, this.painted(gl));
       gl.uniform1i(this.u.u_paint, 3);
-      gl.uniform3f(this.u.u_sheet, ...(data.volcano ? DOOM_SHEET : [-9, -9, 1]));
+      gl.uniform3f(this.u.u_sheet, ...(data.volcano ? [...sheet, DOOM_SHEET[2] * doom] : [-9, -9, 1]));
+      gl.uniform3f(this.u.u_doom, ...DOOM_AXIS, doom);
       this.solids.bindCasts(gl, this.u, solids);
       gl[solids.length ? "enable" : "disable"](gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);

@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.27.1 (2026-12-29) Ein Maßstab für Orte und Berge
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Größen der Orte passen nicht zueinander, Barad-dûr wirkt riesig neben dem Schicksalsberg.
+- **Warum:** In der Übersicht wuchsen die Orte, die Berge nicht. Bei 1× stand der Turm auf das 3,6-Fache vergrößert neben einem Berg in wahrer Größe. Auch aus der Nähe war er fast so hoch wie der Schicksalsberg.
+- **Änderung:**
+  - Der Schicksalsberg wächst in der Ferne nach derselben Regel wie die Orte, bei 1× auf das Doppelte (`DOOM_GROW` in `far_marks.js`). Der Shader des Geländes rechnet dafür dieselbe Formel wie das Höhenmodell (`DOOM_GLSL` in `hires_doom.js`). Lava, Straße, Rauch, Ausbruch und Name wachsen mit.
+  - Barad-dûr ist um ein Drittel kleiner (`BARAD_DUR_SCALE` 0,4 → 0,27) und bleibt in jeder Zoomstufe bei gut zwei Dritteln der Höhe des Berges.
+  - Alle anderen Wahrzeichen stehen in der Übersicht rund ein Viertel bis ein Drittel kleiner da, das Schwarze Tor etwas weniger, weil es einen Pass schließt.
+  - Das bewegte Auge im Film richtet sich nach der Größe des Turms (`overlay_fx.js`). Der Horst der Flugtiere neben dem Turm ist fast halbiert.
+- **Geprüft:** Schicksalsberg und Turm von 1× bis 16× in Papier, 1× und 2× auch in Farbe und Nacht, fünf Blickrichtungen, Ausbruch am 25. März. Die übrigen Wahrzeichen bei 1× und 5× in Papier. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest`, `leistung` bestanden, alle 16 Schaukästen ohne Fehler. Hineinzoomen über Gorgoroth während des Ausbruchs in der Web-Karte: im Mittel 22 ms je Bild, höchstens 61 ms. Nicht geprüft: Safari, iPhone, iPad, Filmmodus.
+- **Offen:** Berge in den Ketten wachsen in der Übersicht nicht mit.
+
 ## v3.27.0 (2026-12-29) Minas Morgul als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

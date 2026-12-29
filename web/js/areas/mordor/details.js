@@ -363,7 +363,7 @@ export const DETAILS = [
     canon: "frei", source: "Frei ergänzt: Alltag am Meer von Rhûn, das Tolkien nennt, dessen Bewohner er aber kaum beschreibt", draw: pileVillage,
   },
   {
-    id: "mordor-flugtier", x: 4406, y: 1825, stage: 2, scale: 0.74, up: 28, down: 3.5, half: 14, clear: true,
+    id: "mordor-flugtier", x: 4406, y: 1825, stage: 2, scale: 0.42, up: 28, down: 3.5, half: 14, clear: true,
     name_de: "Horst der Flugtiere", name_en: "Eyrie of the fell beasts",
     text_de: "Nackt und ohne Federn, mit Häuten zwischen den Fingern der Schwingen: Sauron zog diese Tiere aus einer älteren Zeit groß und gab sie den Nazgûl, als deren Pferde in der Furt ertrunken waren.",
     text_en: "Naked and featherless, with hide stretched between the fingers of its wings: Sauron reared these creatures of an older world for the Nazgûl after their horses drowned at the ford.",

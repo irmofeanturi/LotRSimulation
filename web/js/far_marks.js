@@ -13,13 +13,18 @@ const CLEAR = 0.85; // so viel der halben Breite bleibt frei von Bäumen und Hä
 
 /** So groß stehen die Orte bei 1x da, in Bildschirm-Pixeln. Je Region eines, zwei bis drei, wo die Handlung spielt. */
 const SIZE = {
-  "Minas Tirith": 46, "Barad-dûr": 48, "Hobbiton": 42, "Grey Havens": 52, "Rivendell": 48, "Caras Galadhon": 48, "Isengard": 46, "Edoras": 44,
-  "Helm's Deep": 42, "Black Gate": 46, "Minas Morgul": 46, "Dol Guldur": 46, "Elvenking's Halls": 42, "Dale": 42, "Bree": 36,
-  "Dol Amroth": 44, "Umbar": 44, "Carn Dûm": 44, "West Gate": 34, "Argonath": 36,
+  "Minas Tirith": 34, "Barad-dûr": 21, "Hobbiton": 29, "Grey Havens": 40, "Rivendell": 33, "Caras Galadhon": 32, "Isengard": 30, "Edoras": 29,
+  "Helm's Deep": 29, "Black Gate": 40, "Minas Morgul": 34, "Dol Guldur": 31, "Elvenking's Halls": 29, "Dale": 28, "Bree": 26,
+  "Dol Amroth": 32, "Umbar": 34, "Carn Dûm": 30, "West Gate": 22, "Argonath": 25,
 };
+/**
+ * Ein einzeln stehender Berg wächst wie die Orte, sonst überragt ihn der Turm nebenan. Barad-dûr (oben) bleibt in jeder Stufe
+ * bei gut zwei Dritteln seiner Höhe.
+ */
+export const DOOM_GROW = 2;
 
 /** Gegenden ohne Stadt zeigen eine Entdeckung, die für sie steht: Kennung und Größe bei 1x. */
-export const FIGURES = { "mordor-mumak": 44, "rohan-herde": 46 };
+export const FIGURES = { "mordor-mumak": 30, "rohan-herde": 34 };
 /** Rohans Pferde: dieselbe Zeichnung wie die Wildpferde der Ostebene, auf einer freien Weide. */
 export const HERD = { id: "rohan-herde", like: "landschaft-ostebene-wildpferde", x: 3868, y: 1556 };
 const share = (zoom) => Math.max(0, Math.min(MOST, (FULL_ZOOM - zoom) / SPAN));

@@ -20,8 +20,8 @@ import { SITES } from "./solid_sites.js";
 import { buildTower } from "./solid_tower.js";
 
 const SOLIDS = [
-  { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, make: buildTower, reach: 14, high: 31, until: BARAD_DUR_FALL_DAY,
-    tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"] }, row: 0.42, fray: 0.75, dust: [0.55, 0.45, 3.0],
+  { name: "Barad-dûr", at: [BARAD_DUR_POS[0], BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY], scale: BARAD_DUR_SCALE, make: buildTower, reach: 9.5, high: 21, until: BARAD_DUR_FALL_DAY,
+    tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"] }, row: 0.28, fray: 0.5, dust: [0.55, 0.45, 2.0],
     tint: { papier: [0.66, 0.60, 0.57], farbe: [0.60, 0.57, 0.60], nacht: [0.60, 0.57, 0.60] } }, // schwarzer Stein, dunkler als der Fels ringsum
   { name: "Minas Tirith", ...SITES["Minas Tirith"], make: buildCity, plainBelow: 7, reach: 9, west: 3, high: 14,
     tones: { STONE: ["WHITE", "WHITE_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: ["ROOF_B", "ROOF_BD"], WALL: ["STONE_L", "STONE"], GREEN: ["LEAF_L", "LEAF_D"] }, row: 0.24, fray: 0.3, dust: [0.10, 0.22, 0.9] },

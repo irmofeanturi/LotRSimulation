@@ -23,7 +23,7 @@ import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
 import { SITES, besideSite, breakBridge, leadBrook, leadToGate, wallBesideRoad, withSpur } from "./solid_sites.js";
-import { FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
+import { DOOM_GROW, FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
 import { clearedBy, detailBox, detailHits, detailObjects, inDays, loadGround, scatterObjects, STAGE_ZOOM } from "./hires_details.js";
@@ -232,7 +232,8 @@ async function init(origin, peaks, names) {
     farMarks.push({ name: q.props.name_de, x: at[0], y: at[1], grow, r: body ? body.ring : clearOf(x1 - x0) });
     if (!body) q.far = { y: at[1], grow, mark: farMarks.length };
   }
-  if (rockHeight) farMarks.push({ name: "Barad-dûr", x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY, grow: growOf("Barad-dûr", 28, 31), r: 12 });
+  if (rockHeight) farMarks.push({ name: "Barad-dûr", x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY, grow: growOf("Barad-dûr", 19, 21), r: 8 });
+  if (sight.hills) farMarks.push({ name: "Schicksalsberg", x: DOOM_AXIS[0], y: DOOM_AXIS[1], grow: DOOM_GROW, r: 20 });
   const like = DETAILS.find((d) => d.id === HERD.like);
   figures = [...details.filter((d) => FIGURES[d.id]), ...(like ? [{ ...like, ...HERD, ground: undefined }] : [])].map((d) => {
     const k = d.scale ?? 1, w = 2 * d.half * k, h = (d.up + (d.down ?? 0)) * k, grow = figureGrow(FIGURES[d.id], w, h), ground = d.ground ?? d.y;
@@ -249,7 +250,7 @@ async function init(origin, peaks, names) {
   const frames = placeFrames(list);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
   if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-15, -20, 15, 21, 0]; // Name unter den Fuß des Bergs
-  if (rockHeight) frames["Barad-dûr"] = [-12, -20, 12, 12, 0]; // Name unter den Felssockel des Körpers
+  if (rockHeight) frames["Barad-dûr"] = [-8, -11, 8, 12, 0]; // Name unter den Felssockel des Körpers
   if (rockHeight) for (const { props } of list) if (SITES[props.name_en]) frames[props.name_de] = SITES[props.name_en].frame;
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -4, 0, 5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei

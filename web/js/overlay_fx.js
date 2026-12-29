@@ -17,7 +17,7 @@ import {
   DATA_W,
   DATA_H,
 } from "./proj.js";
-import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS } from "./hires_art.js";
+import { BARAD_DUR_CROWN_DY, BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE } from "./hires_art.js";
 import { DOOM_AXIS, DOOM_POOL, doomAt, doomMarks, doomSees } from "./hires_doom.js";
 import { MORIA_MIN_K, moriaOpen } from "./map_styles.js";
 import { bus, appState, EV } from "./bus.js";
@@ -1437,9 +1437,9 @@ function drawMountDoom(day, kZoom, style, pxPerData, now) {
 
   const vivid = style === "farbe" || style === "nacht";
   // Punkt am Berg: vom Fuß aus x nach Osten, y nach Süden, z hoch. Das Gelände rückt ihn auf dem Schirm nach oben
-  const dir = dirOf(mapRef.getBearing()), at = ([x, y, z]) => projectData(...standing(dir, [DOOM_AXIS[0] + x, DOOM_AXIS[1] + y], DOOM_AXIS[0] + x, DOOM_AXIS[1] + y - z));
+  const dir = dirOf(mapRef.getBearing()), big = grownNow("Schicksalsberg"), at = (p) => { const [x, y, z] = p.map((v) => v * big); return projectData(...standing(dir, [DOOM_AXIS[0] + x, DOOM_AXIS[1] + y], DOOM_AXIS[0] + x, DOOM_AXIS[1] + y - z)); };
   const [sx, sy] = at([0, 0, DOOM_POOL]);
-  const u = Math.max(0.55, pxPerData); // eine Einheit der Zeichnung in Bildschirm-Punkten
+  const u = Math.max(0.55, pxPerData * big); // eine Einheit der Zeichnung in Bildschirm-Punkten
   if (sx < -90 * u || sx > viewW + 90 * u || sy < -90 * u || sy > viewH + 110 * u) return;
   const s = eruptStrength, ink = vivid ? 1 : 0.6, breath = breathe(now);
 
@@ -1684,8 +1684,9 @@ function drawEyeOfSauron(kZoom, now) {
 
   // 2. Das Auge zwischen den Hörnern: Flammenkranz, der sich langsam windet
   if (bdX > -120 && bdX < viewW + 120 && bdY > -120 && bdY < viewH + 120) {
-    const w = 10.5 * scaleZ, h = 5.2 * scaleZ;
-    drawRadialGlow(bdX, bdY, (27 + 2 * breath) * scaleZ, emberAt(0.55), 0.62 * strength, emberAt(0.22), 0.34 * strength);
+    // So breit wie das Auge am Turm, in der Übersicht etwas größer, damit der Blick auffällt
+    const w = clamp(10.4 * BARAD_DUR_SCALE * cssPxPerDataUnit(mapRef.getZoom()) * grownNow("Barad-dûr"), 6, 30), h = w * 0.5;
+    drawRadialGlow(bdX, bdY, (2.6 + 0.2 * breath) * w, emberAt(0.55), 0.62 * strength, emberAt(0.22), 0.34 * strength);
     ctx.save();
     ctx.globalAlpha = Math.min(1, env * 1.1);
     for (const [ring, tone, reach] of [[0, 0.22, 0.78], [1, 0.45, 0.5]]) {

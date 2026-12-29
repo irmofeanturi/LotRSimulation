@@ -27,6 +27,19 @@ export function doomHeight(x, y) {
   const h = DOOM_HIGH * (1 - t) ** 2 + rim + rib * (1 - 0.4 * t);
   return r < RIM ? lerp(DOOM_POOL, h, Math.min(1, r / RIM) ** 3) : Math.max(0, h);
 }
+/** Dieselbe Gestalt für den Shader des Geländes. In der Ferne steht der Berg größer da (far_marks.js), u_doom: Achse, Vergrößerung. */
+export const DOOM_GLSL = `
+uniform vec3 u_doom;
+float doomAt(vec2 at) {
+  vec2 p = (at - u_doom.xy) / u_doom.z;
+  float r = length(p);
+  if (r > 28.0) return 0.0;
+  float a = atan(p.y, p.x), s = p.y / max(r, 1e-4), reach = 28.0 - (s > 0.0 ? 13.0 : 4.0) * s * s, t = clamp((r - ${RIM}) / (reach - ${RIM}), 0.0, 1.0);
+  float rim = (0.9 * sin(3.0 * a + 0.5) + 0.6 * sin(7.0 * a + 2.0)) * pow(1.0 - t, 8.0);
+  float rib = cos(9.0 * a + 1.4 * sin(2.0 * a + 0.6) + 2.2 * t) * 1.5 * sin(3.14159 * pow(t, 0.7));
+  float h = ${DOOM_HIGH}.0 * (1.0 - t) * (1.0 - t) + rim + rib * (1.0 - 0.4 * t);
+  return u_doom.z * (r < ${RIM} ? mix(${DOOM_POOL}.0, h, pow(r / ${RIM}, 3.0)) : max(0.0, h));
+}`;
 /** Stelle am Hang -> [nach Osten, nach Süden, Höhe]. */
 export const doomAt = (a, t) => { const r = lerp(RIM, reach(a), t), x = Math.cos(a) * r, y = Math.sin(a) * r; return [x, y, doomHeight(x, y)]; };
 /** Liegt die Stelle auf unserer Seite? Am steilen Rand verdeckt der Berg die Rückseite, am flachen Fuß sieht man rundum. */
