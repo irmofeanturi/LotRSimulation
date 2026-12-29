@@ -51,7 +51,7 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
   - Neue Entdeckung „Schlucht“ (`nah_ost.js`). Schlucht und Archet haben in den Kartendaten kein Ortszeichen, ihre Entdeckung macht sie anklickbar.
   - Alle Orte (`solid_layer.js`): Der weiche Grasrand wird jetzt überblendet. Bisher löschte er Licht und Schatten des Bodens, daher kamen die hellen Ringe um Hügel und Wälle.
 - **Entfernt:** die gezeichnete Mühle von Stadel und die Zeichnung von Archet auf der Karte mit Gelände.
-- **Geprüft:** Alle drei Dörfer bei 24x aus mehreren Richtungen in Farbe, dazu auf Papier und bei Nacht, das Gebiet bei 8x und 14x. Klickflächen aller drei Dörfer abgefragt. Neun weitere Orte in Farbe wegen des Grasrands angesehen. 16 Schaukästen und die drei Prüfseiten „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py: Schieben 9,07 ms, Zoomen 13,56 ms (nur Pygame). Nicht geprüft: Safari, iPhone, iPad, Bildrate im Browser.
+- **Geprüft:** Alle drei Dörfer bei 24x aus mehreren Richtungen in Farbe, dazu auf Papier und bei Nacht, das Gebiet bei 8x und 14x. Klickflächen aller drei Dörfer abgefragt. Neun weitere Orte in Farbe wegen des Grasrands angesehen. 16 Schaukästen und die drei Prüfseiten „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py (nur Pygame) in drei Läufen: Schieben 8,61, 9,07 und 8,74 ms bei einem Ziel unter 9,0, ein Lauf lag also knapp darüber. Zoomen 13,02 bis 13,56 ms, Ziel unter 16. Nicht geprüft: Safari, iPhone, iPad, Bildrate im Browser.
 - **Offen:** Schlucht und Archet tragen keinen Namen auf der Karte. Die Felder östlich von Stadel sind noch gezeichnet. Die genaue Lage von Schlucht ist ergänzt.
 
 ## v3.41.0 (2026-12-29) Bree und Wetterspitze als Körper
