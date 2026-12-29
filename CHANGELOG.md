@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.34.0 (2026-12-29) Argonath im Berg, räumliches Wasser am Rauros
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Argonath sollen in einen Berg eingebaut sein. Wasserfälle, Seen und Flüsse sollen räumlich werden, damit sie sich besser in die Karte einfügen.
+- **Warum:** Die Könige standen frei auf der Wiese. Das Wasser lag als flache Farbe auf dem Land, und der gezeichnete Rauros stimmte nur im Blick nach Norden.
+- **Änderung:**
+  - `tools/web_export/export_gebirge.py`, `web/js/gebirge/rand/gebirge.js`: neue Geländeformen `schlucht` (senkrechte Wände zu beiden Seiten eines Flusses) und `insel` (steiler Fels im Wasser). An den Argonath steht jetzt auf beiden Seiten ein Berg, im Nen Hithoel Tol Brandir, neben dem Rauros je eine Schulter.
+  - `web/js/water_layer.js`, `web/js/water_look.js`, `web/js/water_sites.js`: Das Wasser liegt tiefer als das Land, mit Uferwänden, hellerem Saum und Glanzstrichen quer zum Blick. Vorerst nur als Probe vom Anduin nördlich der Argonath bis unter den Rauros.
+  - `web/js/solid_rauros.js`: Der Rauros stürzt über das Südufer in eine eingetiefte Schlucht mit Felswänden, Blöcken, Gischt und der alten Treppe im Westen.
+  - `web/js/relief_layer.js`: Berge, Inseln und Körper spiegeln sich im räumlichen Wasser und verdecken es, wo sie davor stehen.
+  - `web/js/solid_layer.js`: Körper dürfen tiefer als das Land liegen (`pit`), neue Stoffe für Wasser und Wasserfall, Schluchtfels in Bänken.
+- **Entfernt oder reduziert:** Die Felswände an den Argonath aus v3.33.0, das Gelände bildet sie jetzt selbst. Die Zeichnung des Rauros in der Nahansicht.
+- **Geprüft:** Argonath, Nen Hithoel und Rauros in Papier, Farbe und Nacht, aus acht Richtungen und von 1× bis 24×. Der Rauros ist anklickbar. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Beim Schieben kostet das Wasser im Ausschnitt etwa 5 ms je Bild. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Außerhalb des Ausschnitts ist das Wasser noch flach, der Übergang ist weich. Bewegung zeigt das Wasser nur, wenn die Karte ohnehin neu zeichnet. Die Geländedatei `gebirge.bin` hat sich geändert und muss für andere Rechner neu gerechnet oder kopiert werden.
+
 ## v3.33.0 (2026-12-29) Argonath und Westtor von Moria als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

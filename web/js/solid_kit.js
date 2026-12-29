@@ -6,7 +6,7 @@
  * Eine Ecke hat 12 Zahlen: Ort (3), Richtung der Fläche (3), Lage auf der Fläche 0 bis 1 (2), Breite und Höhe (2), Stoff, Kanten.
  */
 
-export const STUFF = Object.freeze({ STONE: 0, ROCK: 1, FIRE: 2, DARK: 3, EYE: 4, ROOF: 5, WALL: 6, GREEN: 7, WINDOW: 8 });
+export const STUFF = Object.freeze({ STONE: 0, ROCK: 1, FIRE: 2, DARK: 3, EYE: 4, ROOF: 5, WALL: 6, GREEN: 7, WINDOW: 8, WATER: 9, FALL: 10 });
 /** Kanten mit Tusche: SIDES senkrecht, ENDS waagrecht. */
 export const EDGE = Object.freeze({ NONE: 0, SIDES: 1, ENDS: 2, ALL: 3 });
 export const STRIDE = 12;

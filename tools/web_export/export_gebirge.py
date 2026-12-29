@@ -84,7 +84,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -93,7 +93,7 @@ def formen(hoehe, mask, d, terrain):
     H, W = hoehe.shape
     for t in terrain:
         k = t["kind"]
-        if k in ("spitze", "ruecken", "hoch", "art", "gestalt"):
+        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel"):
             continue  # wirken erst auf die fertige Ausgangsform, siehe rechnen()
         pts = t.get("pts") or [t["at"]]
         r = t.get("r", t.get("w"))
@@ -279,6 +279,40 @@ def klippen(h, fest):
         a, q = np.arctan2(jj, ii), np.hypot(ii, jj * 1.1) / r
         q = q * (1 + 0.16 * np.cos(a * 5 + n) + 0.08 * np.cos(a * 9 + 2 * n))
         h[s] = np.where((fest[s] == 1) | (fest[s] == 2), h[s], np.maximum(h[s], hoch * np.clip(1 - q, 0, 1) ** 1.1))
+    return h
+
+
+def schluchten(h, fest, terrain):
+    """Steilwände am Wasser: pts ist ihre Höhe längs von Nord nach Süd [[y, Höhe, Abstand vom Ufer], ...]. Sie gehen ohne Naht in
+    die Berge dahinter über. frei: [[x, y, Radius], ...], dort bleibt Platz für das, was am Wasser steht."""
+    for t in terrain:
+        if t["kind"] == "insel":
+            (x, y), r, hoch = t["at"], t["r"], t["h"]
+            s = (slice(int(y - r * 2), int(y + r * 2) + 1), slice(int(x - r * 2), int(x + r * 2) + 1))
+            jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+            wuerfel = np.random.default_rng(int(x))
+            a, q = np.arctan2(jj - y, ii - x), np.hypot(ii - x, (jj - y) * 1.1) / r
+            q = q * (1 + 0.14 * np.cos(a * 3 + 1) + 0.10 * np.cos(a * 5 + x)) + 0.10 * rauschen(jj.shape, 2, wuerfel)
+            h[s] = np.maximum(h[s], hoch * np.clip((1 - q) * 1.12, 0, 1) ** 0.8)
+        if t["kind"] != "schlucht":
+            continue
+        x, breit = t["at"][0], t["r"]
+        ys = np.array(t["pts"], np.float32)
+        s = (slice(int(ys[0, 0]), int(ys[-1, 0]) + 1), slice(int(x - breit - 8), int(x + breit + 9)))
+        jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+        wj, wi = np.nonzero(fest[s] == 1)
+        weit = np.full(jj.shape, 99, np.float32)
+        for a, b in zip(wj + s[0].start, wi + s[1].start):
+            np.minimum(weit, np.hypot(jj - a, ii - b), out=weit)
+        hoch, ab = np.interp(jj, ys[:, 0], ys[:, 1]), np.interp(jj, ys[:, 0], ys[:, 2])
+        wuerfel = np.random.default_rng(int(x))
+        rippe = rauschen(jj.shape, 5, wuerfel) * 1.1 + rauschen(jj.shape, 3, wuerfel) * 0.6  # Pfeiler und Kerben in der Wand
+        d = weit - ab + rippe * np.clip(weit / 3, 0, 1)
+        wand = 0.62 * np.clip(d / 1.9, 0, 1) + 0.38 * np.clip((d - 1.6) / 4.2, 0, 1) ** 0.8
+        wand *= hoch * (1 + 0.10 * rauschen(jj.shape, 6, wuerfel)) * np.clip((breit - weit) / (breit * 0.55), 0, 1) ** 0.8
+        for a, b, r in t.get("frei", []):
+            wand *= np.clip((np.hypot(ii - a, jj - b) - r) / 1.6, 0, 1)
+        h[s] = np.where(weit < 0.8, h[s], np.maximum(h[s], wand))
     return h
 
 
@@ -706,7 +740,7 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
-    h = klippen(vulkan(leuchtberge(huegelland(h, fest), fest)), fest)
+    h = schluchten(klippen(vulkan(leuchtberge(huegelland(h, fest), fest)), fest), fest, terrain)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 

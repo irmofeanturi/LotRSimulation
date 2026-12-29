@@ -11,8 +11,6 @@ export default {
     bodies: [
       { load: () => import("../solid_argonath.js"), make: "buildArgonath", plainBelow: 6, reach: 6.8, high: 10.6, // ROOF ist hier der Stein der Könige
         tones: { STONE: ["STONE", "ROCK_D"], ROCK: ["ROCK_M", "ROCK_D"], ROOF: [["STONE_L", 1.0], ["STONE", 0.86]], WALL: ["STONE_L", "STONE"], GREEN: ["MOSS", "LEAF_D"] }, row: 0.4, fray: 0, round: 1, dust: [0, 0, 1] },
-      { name: "Argonath, Schlucht", load: () => import("../solid_argonath.js"), make: "buildGorge", plainBelow: 7, reach: 19, high: 7.6, // bleibt in der Ferne im wahren Maßstab. WALL ist hier Laub
-        tones: { STONE: ["STONE", "ROCK_D"], ROCK: [["ROCK_M", 0.9], ["ROCK_D", 0.92]], ROOF: ["ROCK_M", "ROCK_D"], WALL: ["LEAF_M", "LEAF_D"], GREEN: ["HILL_M", "HILL_D"] }, row: 0.3, fray: 0.3, lawn: 0.5, dust: [0, 0, 1] },
     ],
   },
   "West Gate": {

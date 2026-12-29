@@ -8,12 +8,13 @@
 import { appState } from "./bus.js";
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE } from "./hires_art.js";
 import { growAt, growOf } from "./far_marks.js";
-import { BARAD_DUR_FALL_DAY } from "./map_styles.js";
+import { BARAD_DUR_FALL_DAY, waterTones } from "./map_styles.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
 import { ORTE } from "./orte/index.js";
 import { SITES } from "./solid_sites.js";
+import { WATER_GLSL } from "./water_look.js";
 
 const DEEP_LOOK = {
   tones: { STONE: ["STONE_L", "STONE"], ROCK: ["STONE", "MORD_M"], ROOF: ["THATCH_D", "BARK"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["HILL_D", "LEAF_D"] }, row: 0.13, fray: 0.35, dust: [0, 0, 1],
@@ -69,6 +70,7 @@ uniform mediump sampler2DArray u_castMap;
 uniform vec4 u_casts[${MANY}]; // linke obere Ecke, Kantenlänge, Lage und dahinter die Vergrößerung in Vierundsechzigsteln
 uniform int u_castN;
 float castAt(vec3 p) {
+  p.z = max(p.z, 0.0); // unter der Höhe des Landes gibt es keinen Schattenplan
   float most = 0.0;
   for (int k = 0; k < u_castN; k++) {
     vec4 c = u_casts[k];
@@ -126,6 +128,7 @@ uniform vec3 u_tint; // färbt den Stein
 uniform float u_row; // Höhe einer Quaderlage
 uniform float u_fray; // so hoch franst der Fels am Fuß aus
 uniform float u_lawn; // bis zu dieser Höhe geht Gras in den Boden der Karte über
+uniform float u_bank; // 1: Schluchtwand, der Fels liegt in Bänken
 uniform float u_round; // 1: Körper mit weichen Rundungen
 uniform vec4 u_pale; // Leichenlicht: Farbe und Stärke
 uniform vec3 u_dust; // Staub auf Absätzen, am Fuß, bis zu dieser Höhe
@@ -135,6 +138,7 @@ uniform vec4 u_eye; // Ort des Auges, Reichweite seines Scheins
 ${DIR_GLSL}
 ${NOISE_TEX}
 ${CAST_GLSL}
+${WATER_GLSL}
 int pairOf(float kind) { return kind < 0.5 ? 0 : kind < 1.5 ? 2 : kind < 5.5 ? 4 : kind < 6.5 ? 6 : 8; }
 /** Das lidlose Auge: Flammenkranz, dunkler Rand, Iris, Schlitz. p von -1 bis 1. */
 void eye(vec2 p) {
@@ -162,9 +166,22 @@ void main() {
     return;
   }
   vec3 n = normalize(v_n); n = dot(n, vec3(-u_dir.y, u_dir.x, 1.0)) < 0.0 ? -n : n; // immer die Seite, die uns ansieht
+  if (v_kind.x > 9.5) { // Wasserfall. v_face: Lage längs der Kante, Weg nach unten 0 bis 1
+    float along = v_face.x, down = v_face.y, slip = down * down * 2.2 - u_time * 0.5;
+    float strand = noise(vec2(along * 3.1, slip * 0.5 + 9.0)) * 0.55 + noise(vec2(along * 8.3 + 40.0, slip)) * 0.45, tear = noise(vec2(along * 1.4 + 90.0, down * 1.3));
+    vec3 white = foamTone(), wet = mix(u_wet[0], u_wet[1], 0.35);
+    float lit = smoothstep(0.34, 0.66, strand + down * 0.16 + (tear - 0.5) * 0.3);
+    o_col = vec4(mix(wet * (0.80 + 0.3 * strand), white, max(lit * 0.86, max(smoothstep(0.10, 0.0, down) * 0.55, smoothstep(0.72, 1.0, down) * 0.8))), 1.0);
+    return;
+  }
+  if (v_kind.x > 8.5) { // Wasser an Körpern. v_face: Abstand vom Ufer, Gischt
+    o_geo = vec4(o_geo.rg, 0.0, 0.65);
+    o_col = vec4(clamp(waterLook(v_pos.xy, v_face.x, v_face.y, u_px, u_time), 0.0, 1.0), 1.0);
+    return;
+  }
   if (v_kind.x > 7.5) { o_col = vec4(mix(mix(u_ink, u_tone[1], 0.22), u_fire[1], u_night * 0.85), 1.0); return; } // Fenster: tags dunkel, nachts Licht
   bool stone = v_kind.x < 0.5 || abs(v_kind.x - 6.0) < 0.5;
-  if (!stone && v_kind.x < 1.5 && v_pos.z < u_fray * (noise(v_pos.xy * 1.3) + 0.47 * noise(v_pos.xy * 4.0))) discard; // der Fels läuft ungleich in den Boden aus
+  if (!stone && u_fray > 0.0 && v_kind.x < 1.5 && v_pos.z < u_fray * (noise(v_pos.xy * 1.3) + 0.47 * noise(v_pos.xy * 4.0))) discard; // der Fels läuft ungleich in den Boden aus
   int pair = pairOf(v_kind.x);
   vec3 tint = v_kind.x < 0.5 ? u_tint : vec3(1.0), light_ = u_tone[pair] * tint, dark_ = u_tone[pair + 1] * tint;
   vec2 lie = vec2(u_round > 0.5 ? dot(v_pos.xy, vec2(1.0, 0.7)) : dot(v_pos.xy, normalize(vec2(-n.y, n.x) + 1e-5)), v_pos.z); // Lage auf der Wand: entlang, hoch. Auf Rundungen dreht sich n von Punkt zu Punkt, dort zählt eine feste Richtung
@@ -184,10 +201,19 @@ void main() {
     float block = noise(vec2(floor(up) * 5.7, id * 3.3)) - 0.5;
     col *= 1.0 + (block * 0.22 - gap * 0.20) * smoothstep(3.8, 7.6, u_px * u_row) * smoothstep(0.25, 0.6, noise(lie * 0.5 + 60.0) + 0.1);
   }
+  bool bank = u_bank > 0.5 && abs(v_kind.x - 1.0) < 0.5 && n.z < 0.9;
+  if (bank) { // Bänke wie im Fels des Geländes: helle Stirn, dunkle Fuge, hier und da Gras auf dem Absatz
+    float lay = v_pos.z * 0.62 + (noise(lie * vec2(0.22, 0.10) + 3.0) - 0.5) * 2.4 + (noise(lie * 0.9) - 0.5) * 0.5, id = floor(lay), in_ = fract(lay);
+    col *= 0.90 + 0.26 * noise(vec2(id * 5.1, 2.0)) + 0.10 * in_;
+    col = mix(col, dark_ * 0.52, smoothstep(0.16, 0.02, in_) * smoothstep(0.30, 0.5, noise(vec2(lie.x * 0.4 + id * 9.0, id))) * 0.75);
+    col = mix(col, light_ * 1.1, smoothstep(0.80, 0.96, in_) * 0.30);
+    float moss = smoothstep(0.56, 0.70, noise(vec2(lie.x * 0.5 + 11.0, id * 4.3))) * smoothstep(0.55, 0.95, in_) + smoothstep(-0.9, 0.0, v_pos.z + noise(lie * 1.7) * 0.8 - 0.5) * 0.9;
+    col = mix(col, u_tone[8] * (0.85 + 0.4 * spot), clamp(moss, 0.0, 0.85));
+  }
   // Federstriche im Schatten, sie laufen die Wand hinab
   float pitch = max(0.34, 3.4 / u_px), lane = lie.x / pitch + (noise(lie * vec2(0.5, 0.2)) - 0.5) * 0.7, thin = clamp(1.25 / u_px, 0.03, 0.3) / pitch;
   float pen = smoothstep(thin, thin * 0.3, abs(fract(lane) - 0.5)) * smoothstep(0.38, 0.55, noise(vec2(floor(lane) * 7.3, lie.y * 0.35)) + 0.10);
-  col = mix(col, u_ink, pen * smoothstep(0.26, 0.10, sun) * smoothstep(1.6, 3.4, u_px) * (stone ? 0.42 : 0.55));
+  col = mix(col, u_ink, pen * smoothstep(0.26, 0.10, sun) * smoothstep(1.6, 3.4, u_px) * (stone ? 0.42 : bank ? 0.16 : 0.55));
   // Asche liegt auf Absätzen und am Fuß
   col = mix(col, u_tone[2], clamp(smoothstep(0.75, 0.95, n.z) * u_dust.x + smoothstep(u_dust.z, 0.1, v_pos.z) * u_dust.y, 0.0, 0.8) * (0.7 + 0.6 * spot));
   // Schein des Auges auf Hörnern und Zinnen
@@ -252,7 +278,7 @@ export class SolidPainter {
   constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_round", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_round", "u_dust", "u_pale", "u_grow", "u_wet", "u_bank", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -433,8 +459,12 @@ export class SolidPainter {
     gl.uniform3f(this.u.u_dust, ...o.dust);
     gl.uniform3fv(this.u.u_fire, ["LAVA", "LAVA_H"].flatMap(rgb));
     gl.uniform3fv(this.u.u_ink, rgb("INK"));
+    gl.uniform3fv(this.u.u_wet, waterTones(style));
+    gl.uniform1f(this.u.u_bank, o.pit ? 1 : 0);
+    if (o.pit) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 0, 3); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); } // liegt tiefer als das Land: nur durch die Schablone aus water_layer.js zu sehen
     gl.uniform4f(this.u.u_eye, ...(eye ?? [0, 0, 0]), eye ? 9 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+    gl.disable(gl.STENCIL_TEST);
     gl.bindVertexArray(null);
     gl.enable(gl.BLEND);
   }

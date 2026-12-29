@@ -10,6 +10,7 @@
  *       reach, high,       // Halbmesser und Höhe, die der Körper höchstens braucht
  *       plainBelow,        // unter so vielen Bildpunkten je Daten-Pixel steht die ruhige Fassung
  *       tones: { STONE: [hell, dunkel], ROCK, ROOF, WALL, GREEN }, row, fray, lawn, dust, tint, // Aussehen. round: 1 für Rundes mit weichen Kanten (rounded)
+ *       pit: 1,            // liegt tiefer als das Land, nur durch die Öffnung aus water_sites.js zu sehen
  *       from, until }],    // wahlweise: steht erst ab oder nur bis zu diesem Tag
  *   },
  */

@@ -254,6 +254,8 @@ const STYLE_PALETTES = Object.freeze({
   },
 });
 
+/** Farben für räumliches Wasser (water_look.js), 0 bis 1: Wasser, flaches Wasser, Glanz, Ufer. */
+export const waterTones = (style) => { const p = getPalette(style); return [p.lakeFill, p.shallow, p.ripple === undefined || style === "papier" ? p.sand : p.ripple, mixHex(p.bankShade, p.bankLight, 0.6)].flatMap((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)); };
 const STRONG = {}; // die Farben oben, je Stil gekräftigt
 function getPalette(styleName) {
   const name = STYLE_PALETTES[styleName] ? styleName : "papier";

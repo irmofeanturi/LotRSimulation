@@ -1,16 +1,15 @@
 /**
  * Die Argonath als Körper (solid_argonath.js): Isildur und Anárion, gut zehn Daten-Pixel hoch, auf Sockeln, die im Wasser des
  * Anduin gründen. Beide schauen nach Norden, den Booten entgegen: die linke Hand mit der Fläche nach außen erhoben, in der
- * rechten die Axt, auf dem Haupt Helm und Krone, vom Wetter zerfressen. Dazu, als eigener Körper im wahren Maßstab, die
- * Schlucht mit ihren Steilwänden. Maße in Daten-Pixeln um den Ort aus orte/wahrzeichen.js.
+ * rechten die Axt, auf dem Haupt Helm und Krone, vom Wetter zerfressen. Die Schlucht
+ * mit ihren Steilwänden gehört zum Gelände (gebirge/rand/gebirge.js). Maße in Daten-Pixeln um den Ort aus orte/wahrzeichen.js.
  *
- * Stoffe: ROOF Stein der Könige (glatt, ohne Quaderlagen), STONE Sockel, ROCK Fels, GREEN Gras, WALL Laub.
+ * Stoffe: ROOF Stein der Könige (glatt, ohne Quaderlagen), STONE Sockel, ROCK Fels.
  */
 
-import { EDGE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
-import { TAU, dice, frameAt, tree } from "./solid_parts.js";
-import { boulder, cliffWall, noiseOf, rounded } from "./solid_slope.js";
-import { SITES } from "./solid_sites.js";
+import { EDGE, STUFF, Solid, lerp3 } from "./solid_kit.js";
+import { TAU, dice, frameAt } from "./solid_parts.js";
+import { boulder, noiseOf, rounded } from "./solid_slope.js";
 
 const FIGURE = STUFF.ROOF, NORTH = -Math.PI / 2, K = 0.74; // K: eine Einheit der Figur in Daten-Pixeln, sie ist 10 Einheiten hoch
 const PLINTH = 2.7; // Höhe der Sockel
@@ -79,7 +78,7 @@ function king(b, { x, y, seed, crown }, plain) {
   rounded(b, from, 0.55);
   // Sockel: zwei Stufen aus großen Quadern, unten vom Wasser ausgewaschen
   const tier = (w, d, z) => [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => { const [px, py] = frameAt([x, y], NORTH)(u, v); return [px, py, z]; });
-  b.loft([tier(1.86, 1.75, -0.2), tier(1.76, 1.65, 1.9), tier(1.82, 1.71, 1.95), tier(1.82, 1.71, 2.15), tier(1.78, 1.6, 2.2), tier(1.76, 1.58, PLINTH)], { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ALL }).cap(tier(1.76, 1.58, PLINTH), STUFF.STONE);
+  b.loft([tier(1.86, 1.75, -0.8), tier(1.76, 1.65, 1.9), tier(1.82, 1.71, 1.95), tier(1.82, 1.71, 2.15), tier(1.78, 1.6, 2.2), tier(1.76, 1.58, PLINTH)], { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ALL }).cap(tier(1.76, 1.58, PLINTH), STUFF.STONE);
   if (plain) return;
   for (let i = 0; i < 9; i++) { const a = rng() * TAU, [px, py] = frameAt([x, y], NORTH)(Math.cos(a) * 2.05, Math.sin(a) * 1.95); boulder(b, [px, py, 0], 0.16 + rng() * 0.22, rng); } // Blöcke im Wasser um den Fuß
 }
@@ -88,42 +87,5 @@ function king(b, { x, y, seed, crown }, plain) {
 export function buildArgonath(plain = false) {
   const b = new Solid();
   for (const k of KINGS) king(b, k, plain);
-  return b;
-}
-
-/** Ufer von Norden nach Süden: Fuß am Wasser, Kante, Rücken im Gelände, Höhe. Hinter den Königen steht der Fels am höchsten. */
-const WEST = [
-  { foot: [4045.7, 1586.4], edge: [4045.0, 1586.2], back: [4043.2, 1585.8], h: 0.1 },
-  { foot: [4045.2, 1589.6], edge: [4043.9, 1589.2], back: [4039.6, 1588.2], h: 1.9 },
-  { foot: [4044.6, 1593.0], edge: [4043.0, 1592.8], back: [4036.0, 1592.2], h: 3.4 },
-  { foot: [4044.5, 1596.4], edge: [4042.0, 1596.4], back: [4034.6, 1596.2], h: 3.7, wild: 1.6 },
-  { foot: [4043.9, 1600.2], edge: [4041.2, 1600.4], back: [4033.6, 1600.8], h: 4.3, wild: 1.5 },
-  { foot: [4045.2, 1604.0], edge: [4042.8, 1604.4], back: [4034.6, 1605.4], h: 3.4, wild: 1.5 },
-  { foot: [4045.2, 1607.2], edge: [4043.4, 1607.2], back: [4036.4, 1609.0], h: 2.9 },
-  { foot: [4043.2, 1609.8], edge: [4041.8, 1609.4], back: [4037.2, 1611.2], h: 1.6 },
-  { foot: [4040.4, 1612.2], edge: [4039.8, 1612.0], back: [4038.0, 1612.6], h: 0.1 },
-];
-const EAST = [
-  { foot: [4050.4, 1586.0], edge: [4051.2, 1585.9], back: [4053.2, 1585.4], h: 0.1 },
-  { foot: [4049.9, 1589.4], edge: [4051.4, 1589.0], back: [4056.0, 1588.2], h: 1.8 },
-  { foot: [4049.2, 1593.0], edge: [4051.0, 1592.8], back: [4058.4, 1592.4], h: 3.6 },
-  { foot: [4049.2, 1596.6], edge: [4051.8, 1596.6], back: [4059.8, 1596.4], h: 4.0, wild: 1.6 },
-  { foot: [4050.6, 1600.6], edge: [4053.2, 1600.8], back: [4061.0, 1601.0], h: 4.6, low: 0.8, wild: 1.5 },
-  { foot: [4050.6, 1604.2], edge: [4052.9, 1604.6], back: [4060.4, 1605.4], h: 3.7, low: 0.4, wild: 1.5 },
-  { foot: [4050.4, 1607.0], edge: [4052.2, 1607.6], back: [4058.4, 1609.6], h: 3.4, low: 1.4 },
-  { foot: [4049.4, 1609.6], edge: [4050.8, 1610.4], back: [4054.8, 1612.6], h: 2.2, low: 1.6 },
-  { foot: [4047.0, 1612.4], edge: [4047.8, 1613.0], back: [4050.4, 1614.6], h: 0.5, low: 1.8 },
-];
-
-/** Die Schlucht: Steilwände zu beiden Seiten des Stroms, oben Gras und Gestrüpp, am Fuß Blöcke. */
-export function buildGorge(plain = false) {
-  const b = new Solid(), rng = dice(1340), patch = noiseOf(dice(77)), at = SITES.Argonath.at, per = plain ? 1 : 2;
-  const green = (j, i) => (j / per > 9 + patch(i * 0.16 * per, 3) * 1.5 + patch(i * 0.6 * per, 8) * 0.7 ? STUFF.GREEN : STUFF.ROCK);
-  const walls = [WEST, EAST].map((side) => cliffWall(at, side, plain ? 34 : 96, rng, per).draw(b, green));
-  if (plain) return b;
-  for (const wall of walls) {
-    for (let i = 0; i < 22; i++) { const p = wall.at(0.08 + rng() * 0.84, 0.01 + rng() * 0.04); boulder(b, [p[0], p[1], 0], 0.12 + rng() * 0.24, rng); }
-    for (let i = 0; i < 26; i++) { const p = wall.at(0.1 + rng() * 0.8, 0.66 + rng() * 0.3); if (p[2] > 0.6) tree(b, p, 0.55 + rng() * 0.5, rng, { stuff: STUFF.WALL, plain: true }); }
-  }
   return b;
 }

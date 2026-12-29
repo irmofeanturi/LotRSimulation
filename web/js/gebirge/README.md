@@ -51,6 +51,8 @@ Maße in Daten-Pixeln, `h` in Tausend Höheneinheiten: Ein hoher Gipfel des Nebe
 { kind: "kar",    at: [x, y], r: 8, h: 4 }        // runde Mulde, etwa für einen Bergsee
 { kind: "frei",   at: [x, y], r: [30, 18] }       // hier liegt kein Gebirge, weicher Rand
 { kind: "spitze", at: [x, y], r: 25, h: 23, e: 1.15 }  // benannter Berg. at = Mitte am Boden, r = halbe Breite, h = feste Höhe in Daten-Pixeln
+{ kind: "schlucht", at: [x, y], r: 19, pts: [[y, h, d], ...], frei: [[x, y, r]] }  // Steilwände am Fluss: je Breite y Höhe und Abstand vom Ufer. frei = Platz für Bauten
+{ kind: "insel", at: [x, y], r: 4.6, h: 13 }      // steiler Fels im Wasser, r = halbe Breite am Fuß. Nur wo das Wasser räumlich ist (water_sites.js)
 { kind: "hoch",   at: [x, y], r: [130, 430], k: 1.45 } // Gegend höher (über 1) oder niedriger
 { kind: "art",    at: [x, y], r: [200, 90], steil: 1.2, dicht: 0.8, rau: 1.3, tal: 0.8 } // Eigenart, fehlende Felder bleiben normal (1)
 ```

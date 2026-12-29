@@ -144,6 +144,13 @@ export const TERRAIN = [
   // geteilt: vorn der niedrige Uferkamm, hinten die hohe Wand über den Sümpfen, dazwischen ein leeres Hochtal
   { kind: "art", at: [4085, 1610], r: [46, 78], steil: 1.7, dicht: 1.35, rau: 1.8, tal: 0.8 },
   { kind: "art", at: [3998, 1636], r: [36, 56], steil: 1.05, dicht: 0.9, rau: 1.1, tal: 0.9 },
+  // Argonath: Zu beiden Seiten des Stroms steht ein Berg, zwischen ihnen bleibt nur die Schlucht. Die Könige aus solid_argonath.js stehen vor der Wand
+  { kind: "spitze", at: [4028, 1600], r: 17, h: 15.5, e: 1.0 }, { kind: "spitze", at: [4065, 1600], r: 17, h: 17.5, e: 1.0 },
+  { kind: "spitze", at: [4031, 1586], r: 11, h: 9.5 }, { kind: "spitze", at: [4062, 1586], r: 11, h: 10.5 },
+  { kind: "schlucht", at: [4047.2, 1600], r: 19, pts: [[1581, 0, 0.4], [1586, 6, 0.4], [1591, 9.5, 0.8], [1597, 12, 1.4], [1602, 11, 1.6], [1606, 6.5, 1.4], [1610, 3.6, 1], [1615, 0, 0.6]], frei: [[4043.4, 1601.8, 2], [4051, 1602, 2]] },
+  { kind: "insel", at: [4028.4, 1649.6], r: 4.6, h: 13 }, // Tol Brandir
+  { kind: "spitze", at: [4011, 1668], r: 9, h: 6.5 }, { kind: "spitze", at: [4047, 1665], r: 9, h: 7.5 }, // Schultern des Rauros
+  { kind: "spitze", at: [4020, 1611], r: 11, h: 9 }, { kind: "spitze", at: [4061, 1613], r: 10, h: 8 },
   { kind: "grat", w: 4, pts: [[4058, 1688, 1], [4058, 1677, 7], [4061, 1667, 11]] },                                  // Uferkamm
   { kind: "grat", w: 5, pts: [[4061, 1667, 11], [4060, 1655, 9], [4064, 1643, 14], [4062, 1631, 8]] },
   { kind: "grat", w: 5, pts: [[4062, 1631, 8], [4067, 1621, 12], [4065, 1609, 15], [4071, 1598, 10]] },
