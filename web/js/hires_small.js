@@ -319,7 +319,7 @@ const SMALL = [
   ["marsh_fallen", marshFallen, 0.55, 0], ["marsh_", marsh, 0.62, 0], ["dune", dune, 1.45, 1], ["ice_floe", iceFloe, 0.9, 0], ["oasis", oasis, 0.6, 1],
   ["mordor_crack", mordorCrack, 0.72, 0], ["mordor_pit", mordorPit, 0.72, 0], ["orc_camp", orcCamp, 0.6, 3],
   ["ruin_arnor", ruinArnor, 0.56, 3], ["ruin_elven", ruinElven, 0.58, 3], ["barrow_eriador", barrowEriador, 0.62, 3], ["barrow_rohan", barrowRohan, 0.55, 2],
-  ["angmar_spire", angmarSpire, 0.65, 5], ["elven_spire", elvenSpire, 0.62, 6], ["spiderweb", spiderweb, 0.7, 2],
+  ["angmar_spire", angmarSpire, 0.65, 5], ["elven_spire", elvenSpire, 0.62, 6], ["spiderweb", spiderweb, 0.42, 2],
   ["detail_standing_stones", stoneCircle, 0.6, 2],
   ["detail_stone_bridge", bridgeSymbol, 0.5, 0], ["detail_watermill", watermill, 0.5, 0],
 ];

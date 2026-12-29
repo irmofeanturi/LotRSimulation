@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.37.0 (2026-12-29) Dol Guldur, Erebor und Thranduils Hallen als 3D-Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), drei eigene Sitzungen, je eine für einen Ort. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die drei 3D-Sitzungen sollen mit Dol Guldur, Erebor und Thranduils Hallen weitermachen.
+- **Warum:** Weitere Hauptorte sollen als Körper im Gelände stehen statt als Zeichnung darauf.
+- **Änderung:**
+  - Dol Guldur (`solid_dolguldur.js`, `orte/festungen.js`): kahler Felsberg Amon Lanc, Festung auf drei Stufen, Aufstieg mit Brücke, vergitterte Schächte, eigener Waldrand.
+  - Thranduils Hallen (`solid_elvenking.js`, `orte/elbenhaefen.js`): bewaldeter Hügel mit Felsstirn, Tor, Steinbrücke, Wassertor mit Steg. Der Elbenpfad endet jetzt vor der Brücke, ein Uferweg führt um den Hügel.
+  - Erebor (`solid_erebor.js`, `orte/wilderland.js`): Haustor mit Vorplatz, der Eilend fließt daraus hervor, Wehrgänge am Hang, verfallener Wachposten auf dem Rabenberg.
+  - `hires_worker.js`: Wege an Thranduils Hallen, keine gezeichnete Quelle, wo Wasser aus einem Körper tritt.
+  - Nach der Durchsicht: Ufer und Wasser sind in finsteren Gegenden dunkler (`gloomAt()` in `moods.js`, `water_layer.js`), Spinnennetze und Kokons im Düsterwald deutlich kleiner (`hires_small.js`), Laub auf Thranduils Hügel an den Wald angeglichen.
+- **Geprüft:** Jede Sitzung hat ihren Ort in Farbe aus acht Richtungen angesehen, Papier und Nacht mit weniger Ansichten. In der Zusammenführung alle drei Orte in allen drei Stilen angesehen. 16 Schaukästen und die drei Orte mit „Fehler: 0“, rauchtest, befunde, daten, bilder, karte_fest und leistung bestanden. Nicht geprüft: Safari, iPhone, iPad.
+- **Offen:** Der Fels über dem Haustor des Erebor wirkt grob und wird nachgearbeitet. Thranduils Hügel ist größer als geplant und auf Papier etwas rötlicher als der Wald. Dol Guldur bleibt auch nach Galadriels Sieg heil. Hobbingen (Helium) und die Brandyweinbrücke (Neon) sind gebaut, aber noch nicht enthalten, beide werden nachgearbeitet.
+
 ## v3.36.0 (2026-12-29) Flüsse mit Ufer und Fließrichtung
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

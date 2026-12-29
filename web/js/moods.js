@@ -56,6 +56,13 @@ export const MOODS = Object.freeze([
   { name: "Ferner Süden", at: [[4800, 4150, 1250, 660]], light: [0.88, 0.93, 0.84], mist: [186, 200, 164, 0.3] },
 ]);
 
+/** Wie dunkel eine Gegend ist, 1 = unverändert: für helle Flächen am Boden, die sonst aus einem finsteren Wald leuchten (water_layer.js). */
+export function gloomAt(x, y) {
+  let g = 1;
+  for (const { at, light } of MOODS) for (const [cx, cy, rx, ry] of at) { const t = Math.min(1, Math.max(0, (1.25 - Math.hypot((x - cx) / rx, (y - cy) / ry)) / 0.5)); g = Math.min(g, 1 - (1 - Math.min(1, light[1])) * t * t * (3 - 2 * t)); }
+  return g * g;
+}
+
 /** Feld der ganzen Karte in Texturen: Licht (128 = unverändert), Nebel (rgb, Dichte), Luft (Asche, Schnee, Wolken, Staub). */
 export const FIELD = { cell: 16, w: 512, h: 352 };
 export function bakeMoods() {

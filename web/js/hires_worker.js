@@ -23,6 +23,7 @@ import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
 import { DEEP, SITES, besideSite, breakBridge, leadBrook, leadToGate, leadToValley, wallBesideRoad, withSpur } from "./solid_sites.js";
+import { pathsToHalls } from "./orte/elbenhaefen.js";
 import { DOOM_GROW, FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
 import { DETAILS, SCATTER, SMALL_BY_AREA } from "./areas/index.js";
 import { areaAt } from "./areas/list.js";
@@ -280,7 +281,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -304,7 +305,7 @@ async function init(origin, peaks, names) {
   objects.push(...found, ...roadObjects(ways, ground), ...shipObjects());
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
-    const springs = springsOf(lines, wet);
+    const springs = springsOf(lines, wet).filter((s) => !(rockHeight && [...BUILT_IN.values()].some((f) => f.solid && Math.hypot(f.x - s.x, f.ground - s.y) < 1.5))); // Wasser, das aus einem Körper tritt, hat keine Quelle am Hang
     if (rockHeight) raiseSprings(springs, lift);
     objects.push(...falls.map(fallObject));
     sources = springs;

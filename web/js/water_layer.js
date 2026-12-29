@@ -12,6 +12,7 @@ import { DIR_GLSL, turn } from "./view_dir.js";
 import { CAST_GLSL, DEPTH_GLSL } from "./solid_layer.js";
 import { WATER_GLSL } from "./water_look.js";
 import { waterTones } from "./map_styles.js";
+import { gloomAt } from "./moods.js";
 import { DEEP, FAR, FINE, NEAR, PITS, TILE } from "./water_sites.js";
 
 export const OPEN = 1, PIT = 2; // Stellen der Schablone: Wasserfläche, Grube
@@ -49,10 +50,12 @@ uniform float u_rim;      // 1: Uferstreifen auf dem Land
 uniform float u_px;
 uniform float u_time;
 uniform vec3 u_ink;
+uniform vec4 u_gloom; // Dunkelheit der Gegend an den vier Ecken der Kachel
 ${DIR_GLSL}
 ${NOISE_TEX}
 ${CAST_GLSL}
 ${WATER_GLSL}
+float gloom(vec2 p) { vec2 q = (p - u_tile) / ${TILE}.0; return mix(mix(u_gloom.x, u_gloom.y, q.x), mix(u_gloom.z, u_gloom.w, q.x), q.y); }
 /** Ufer auf dem Land. river, brook: Abstand zum Fluss oder See und zum Bach, half_: halbe Breite des Bachs. */
 void rim(vec2 p, float river, float brook, float half_, vec2 run) {
   float slim = brook < river ? clamp(half_ * 0.8, 0.10, 0.5) : 1.0, off = min(river, brook), sandy = gravelAt(p), rough = noise(p * 2.9 + 7.0) - 0.5;
@@ -65,7 +68,7 @@ void rim(vec2 p, float river, float brook, float half_, vec2 run) {
   vec3 dark = mix(u_wet[4], u_ink, 0.80), earth = mix(u_wet[4], u_ink, 0.42 + 0.24 * smoothstep(0.9, 0.1, q)) * (1.0 + 0.22 * rough), sand = u_wet[4] * (0.94 + 0.16 * rough);
   sand = mix(sand, u_wet[3], 0.6 * smoothstep(0.66, 0.74, noise(p * 5.0 + 2.0 * vec2(noise(p * 3.7), noise(p * 3.7 + 40.0)))) * smoothstep(5.0, 9.0, u_px)); // Steine
   vec3 col = mix(mix(earth, sand, max(sandy, 0.25 * smoothstep(0.3, 0.7, q))), dark, max(mix(0.62, 0.9, slim) * smoothstep(ink * 1.5, ink * 0.6, off), tick * 0.75));
-  o_col = vec4(mix(col, u_ink, 0.34 * castAt(vec3(p, 0.0))), 1.0);
+  o_col = vec4(mix(col, u_ink, 0.34 * castAt(vec3(p, 0.0))) * gloom(p), 1.0);
 }
 void main() {
   vec2 p = v_pos.xy;
@@ -83,7 +86,7 @@ void main() {
   float breadth = 6.0;
   if (v_pos.w < -0.001 && bed.b > 0.02) { breadth = -v_pos.w; shore = max(shore - breadth, breadth - abs(v_run.y)); run = vec2(v_run.x, 1.0); } // im Fluss selbst zählt nur dessen Ufer
   vec3 col = waterLook(p, shore, breadth, run, 0.0, u_px, u_time);
-  col = mix(col, u_ink, 0.34 * castAt(vec3(p, 0.0)));
+  col = mix(col, u_ink, 0.34 * castAt(vec3(p, 0.0))) * mix(1.0, gloom(p), 0.5);
   o_col = vec4(clamp(col, 0.0, 1.0), 1.0) * whole;
 }`;
 const MASK_FS = `#version 300 es
@@ -112,7 +115,7 @@ export class WaterPainter {
   constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_shift", "u_tile", "u_shore", "u_flow", "u_from", "u_rim", "u_px", "u_time", "u_ink", "u_wet", "u_noise", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_shift", "u_tile", "u_shore", "u_flow", "u_from", "u_rim", "u_gloom", "u_px", "u_time", "u_ink", "u_wet", "u_noise", "u_casts", "u_castN", "u_castMap"]);
     this.maskProg = program(VS(peak), MASK_FS);
     this.mu = uniforms(this.maskProg, ["u_box", "u_dir", "u_shift"]);
     wakeUp = wake;
@@ -148,7 +151,7 @@ export class WaterPainter {
     soft();
     const run = flow && gl.createTexture();
     if (flow) { gl.bindTexture(gl.TEXTURE_2D, run); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, flow.side, flow.side, 0, gl.RG, gl.FLOAT, flow.data); soft(); }
-    this.tiles.set(key, { ...rest, ...this.mesh(gl, data, 6), tex, run, base: flow?.base ?? 0, at: [i * TILE, j * TILE] });
+    this.tiles.set(key, { ...rest, ...this.mesh(gl, data, 6), tex, run, base: flow?.base ?? 0, at: [i * TILE, j * TILE], gloom: [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => gloomAt((i + a) * TILE, (j + b) * TILE)) });
   }
 
   free(gl, key) {
@@ -217,7 +220,7 @@ export class WaterPainter {
     for (const t of tiles) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(this.u.u_shore, 0);
       if (t.run) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t.run); } gl.uniform1i(this.u.u_flow, 5); gl.uniform2f(this.u.u_from, t.base, t.run ? 1 : 0);
-      gl.uniform2f(this.u.u_tile, ...t.at);
+      gl.uniform2f(this.u.u_tile, ...t.at); gl.uniform4f(this.u.u_gloom, ...t.gloom);
       if (t.polys.length || t.strips[1]) { gl.uniform2f(this.u.u_shift, ...t.at); gl.bindVertexArray(this.grid.vao); gl.drawArrays(gl.TRIANGLES, 0, this.grid.count); }
       gl.uniform2f(this.u.u_shift, 0, 0);
       gl.bindVertexArray(t.vao);
