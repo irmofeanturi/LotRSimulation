@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.31.0 (2026-12-29) Edoras und das Schwarze Tor als Körper
+
+- **Gebaut von:** Edoras: Gemini Helium (Antigravity). Schwarzes Tor: Gemini Neon (Antigravity). Felsblock: Netz aus TripoSR in Google Colab nach einem eigenen Foto des Nutzers, Werkzeuge dafür von Gemini Neon (Antigravity). Review, Einbau und Feinschliff: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Helium und Neon sollen Orte in 3D bauen und nach der Prüfung nacharbeiten. Colab soll an kleinen Dingen wie Steinen getestet werden.
+- **Änderung:**
+  - `web/js/solid_edoras.js`: Hügel mit Palisade und Südtor, Weg mit Bach, Holzhäuser, Meduseld mit dem Giebel zum Tor, davor neun und sieben Grabhügel.
+  - `web/js/solid_blackgate.js`: Mauer über den Pass, Torbau mit Bögen, zwei Türme. Nach Saurons Fall stehen Turmstümpfe, Mauerreste und ein Bogen.
+  - `web/js/solid_layer.js`: Körper können ab einem Tag erscheinen (`from`). Gras kann am Fuß in den Boden der Karte übergehen (`lawn`), Hänge dürfen weich schattiert sein.
+  - `web/js/field_boulder.js`: der Felsblock aus dem Foto. Er mischt sich unter die Felsen der Landschaft.
+  - Feinschliff an Edoras: weicher Hügelfuß, rundere und deutlichere Grabhügel, ruhigeres und dunkleres Dach.
+- **Entfernt oder reduziert:** Die Zeichnungen von Edoras und dem Schwarzen Tor entfallen ab etwa 3x.
+- **Geprüft:** Edoras und das Tor in Papier, Farbe und Nacht, von 3x bis 24x und aus mehreren Richtungen, das Tor auch nach dem Fall. Beide Orte sind anklickbar, vorhandene Körper sehen aus wie vorher. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Neben Edoras liegen weiter gezeichnete Grabhügel mit Blumen, größer als die neuen am Weg.
+
 ## v3.30.0 (2026-12-29) Die Landschaft als Körper auf der ganzen Karte
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

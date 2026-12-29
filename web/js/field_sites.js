@@ -13,7 +13,7 @@ import { SITES } from "./solid_sites.js";
 /** Ellipse mit eigenem Pflanzplan: Mitte und Halbmesser in Daten-Pixeln. */
 export const FIELD = { at: [4118, 1884], r: [100, 78] };
 export const KINDS = ["oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
-  "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones"];
+  "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder"];
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
@@ -253,7 +253,7 @@ export function makePlanter(env) {
       if (dice > 0.62 || !free(x, y, 0.2)) continue;
       rng = mulberry32(h);
       const z = lift(x, y), land = landOf(nameOf(x, y)), waste = barren(x, y), stony = z > 0.25 ? 0.4 : land.rocks;
-      if (rng() < stony * (0.3 + patch(x, y, 13, 7))) { const big = rng() ** 3; put("rock", x, y, 0.24 + big * 0.7, { from: big > 0.4 ? 5 : 7 + rng() * 7 }); block(x, y, 0.3 + big * 0.5); }
+      if (rng() < stony * (0.3 + patch(x, y, 13, 7))) { const big = rng() ** 3, tall = rng() < 0.3; put(tall ? "boulder" : "rock", x, y, (0.24 + big * 0.7) * (tall ? 0.8 : 1), { from: big > 0.4 ? 5 : 7 + rng() * 7 }); block(x, y, 0.3 + big * 0.5); }
       else if (waste) continue;
       else if (dice < land.bushes && patch(x, y, 11, 8) > 0.42) put("bush", x, y, 0.3 + rng() * 0.25, { from: 7 + rng() * 7 });
       else if (rng() < land.grass && z < 1.5 && patch(x, y, 7, 9) > 0.36) put("tuft", x, y, 0.3 + rng() * 0.22, { from: 9 + rng() * 9 });

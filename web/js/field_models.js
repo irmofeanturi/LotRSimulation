@@ -6,6 +6,7 @@
 
 import { mulberry32 } from "./hires_art.js";
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
+import { boulderMesh } from "./field_boulder.js";
 
 /** Stoffe, die es nur hier gibt. Die Farben dazu stehen in field_layer.js. */
 export const SOIL = 9, HAY = 10, GOLD = 11, MIRK = 12, JUNGLE = 13, SNOWY = 14, TURF = 15, CLAY = 16, SLATE = 17, SILVER = 18, NEEDLE = 19, BLADE = 20;
@@ -168,6 +169,16 @@ function oast() {
 }
 const stack = () => { const b = new Solid(), rng = mulberry32(2); ball(b, [0, 0, 0.25], 0.5, { n: 7, m: 4, flat: 1.5, wild: 0.08, stuff: HAY, rng, low: -0.35 }); return b; };
 const rock = (plain) => { const b = new Solid(), rng = mulberry32(21); ball(b, [0, 0, 0.12], 0.55, { n: plain ? 5 : 7, m: 3, flat: 0.8, wild: 0.42, stuff: ROCK, rng, low: -0.4 }); if (!plain) ball(b, [0.5, 0.22, 0.02], 0.26, { n: 5, m: 3, wild: 0.4, stuff: ROCK, rng, low: -0.3 }); return b; };
+/** Felsblock aus einem Foto (field_boulder.js). Richtungen je Ecke gemittelt, damit er rund wirkt wie die übrigen Felsen. */
+function boulder(plain) {
+  const b = new Solid(), { v, f } = boulderMesh(plain), n = new Float32Array(v.length), at = (i) => v.slice(i * 3, i * 3 + 3);
+  for (let t = 0; t < f.length; t += 3) {
+    const [p, q, r] = [at(f[t]), at(f[t + 1]), at(f[t + 2])], u = q.map((x, i) => x - p[i]), w = r.map((x, i) => x - p[i]), c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) n[f[t + k] * 3 + i] += c[i];
+  }
+  for (const i of f) { const m = n.subarray(i * 3, i * 3 + 3), l = Math.hypot(...m) || 1; b.data.push(...at(i), m[0] / l, m[1] / l, m[2] / l, 0.5, 0.5, 1, 1, ROCK, EDGE.NONE); }
+  return b;
+}
 /** Acker, 1 mal 1, liegt flach. */
 const plot = () => new Solid().quad([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0], SOIL, EDGE.NONE);
 /** Hobbithöhle: grasbewachsener Hügel, runde Tür und runde Fenster nach vorn, Schornstein. */
@@ -256,7 +267,7 @@ function ruin() {
 /** still: wächst in der Ferne nicht mit, weil es am Boden anschließt. flat: liegt am Boden. faint: wirft keinen Schatten. */
 export const MODELS = {
   oak: { make: oak }, poplar: { make: poplar }, pine: { make: pine }, fruit: { make: fruit }, bush: { make: bush }, hedge: { make: hedge, still: true },
-  house: { make: house }, barn: { make: barn }, oast: { make: oast }, stack: { make: stack }, rock: { make: rock }, plot: { make: plot, still: true, flat: true }, ruin: { make: ruin },
+  house: { make: house }, barn: { make: barn }, oast: { make: oast }, stack: { make: stack }, rock: { make: rock }, boulder: { make: boulder }, plot: { make: plot, still: true, flat: true }, ruin: { make: ruin },
   spruce: { make: spruce }, mirk: { make: mirk }, mallorn: { make: mallorn }, flet: { make: (plain) => mallorn(plain, true) }, ancient: { make: ancient }, jungle: { make: jungle }, palm: { make: palm }, acacia: { make: acacia }, dead: { make: dead }, tuft: { make: tuft, faint: true },
   hobbit: { make: hobbit }, hall: { make: hall }, cottage: { make: cottage }, clay: { make: clay }, tent: { make: tent }, hut: { make: hut }, elf: { make: elf }, stones: { make: stones },
 };

@@ -12,7 +12,9 @@ import { BARAD_DUR_FALL_DAY } from "./map_styles.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
+import { buildBlackGate, buildBlackGateRuins } from "./solid_blackgate.js";
 import { buildCity } from "./solid_city.js";
+import { buildEdoras } from "./solid_edoras.js";
 import { buildHarlond } from "./solid_harbour.js";
 import { buildMorgul } from "./solid_morgul.js";
 import { buildIsengard } from "./solid_isengard.js";
@@ -52,6 +54,14 @@ const SOLIDS = [
   // Burg und Wall wachsen in der Ferne, Fels und Damm bleiben am Gelände. GREEN ist Gras, WALL Pflaster und Geröll
   { name: "Helm's Deep", ...SITES["Helm's Deep"], make: buildHelmsDeep, plainBelow: 2.2, reach: 9.5, high: 10, ...DEEP_LOOK },
   { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], make: buildDeepRock, plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
+  { name: "Edoras", ...SITES.Edoras, make: buildEdoras, plainBelow: 9, reach: 8.5, high: 6, // ROCK ist hier goldenes Reetdach
+    tones: { STONE: ["STONE", "ROCK_D"], ROCK: [["GOLD", 0.9], ["GOLD_D", 0.82]], ROOF: [["THATCH", 0.8], ["THATCH_D", 0.78]], WALL: ["BARK", "BARK_D"], GREEN: [["HILL_M", 0.92], ["HILL_D", 0.94]] }, row: 0.14, fray: 0.5, lawn: 0.3, dust: [0, 0, 1] },
+  { name: "Black Gate", ...SITES["Black Gate"], make: buildBlackGate, plainBelow: 7, reach: 16, west: 3, high: 9, until: BARAD_DUR_FALL_DAY,
+    tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["ASH", "TOWER_D"], WALL: ["ROCK_D", "TOWER_D"] }, row: 0.22, fray: 0.45, dust: [0.08, 0.14, 1.0],
+    tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
+  { name: "Black Gate", ...SITES["Black Gate"], make: buildBlackGateRuins, plainBelow: 7, reach: 16, west: 3, high: 9, from: BARAD_DUR_FALL_DAY,
+    tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["ASH", "TOWER_D"], WALL: ["ROCK_D", "TOWER_D"] }, row: 0.22, fray: 0.45, dust: [0.08, 0.14, 1.0],
+    tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 export const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
@@ -90,7 +100,7 @@ ${DIR_GLSL}
 ${DEPTH_GLSL}
 out vec3 v_pos;
 out vec4 v_face;
-flat out vec3 v_n;
+out vec3 v_n;
 flat out vec2 v_kind;
 void main() {
   vec3 p = a_pos;
@@ -105,7 +115,7 @@ const FS = (peak) => `#version 300 es
 precision highp float;
 in vec3 v_pos;
 in vec4 v_face;
-flat in vec3 v_n;
+in vec3 v_n;
 flat in vec2 v_kind;
 layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo;
@@ -119,6 +129,7 @@ uniform vec3 u_tone[10]; // Paare aus hell und dunkel: Stein, Fels, Dach, Außen
 uniform vec3 u_tint; // färbt den Stein
 uniform float u_row; // Höhe einer Quaderlage
 uniform float u_fray; // so hoch franst der Fels am Fuß aus
+uniform float u_lawn; // bis zu dieser Höhe geht Gras in den Boden der Karte über
 uniform vec4 u_pale; // Leichenlicht: Farbe und Stärke
 uniform vec3 u_dust; // Staub auf Absätzen, am Fuß, bis zu dieser Höhe
 uniform vec3 u_fire[2];
@@ -153,7 +164,7 @@ void main() {
     o_col = vec4(mix(u_fire[1], u_fire[0], smoothstep(0.1, 0.9, abs(v_face.x - 0.5) * 1.6 + v_face.y * 0.3)) * mix(0.92, 1.05, u_night), 1.0);
     return;
   }
-  vec3 n = dot(v_n, vec3(-u_dir.y, u_dir.x, 1.0)) < 0.0 ? -v_n : v_n; // immer die Seite, die uns ansieht
+  vec3 n = normalize(v_n); n = dot(n, vec3(-u_dir.y, u_dir.x, 1.0)) < 0.0 ? -n : n; // immer die Seite, die uns ansieht
   if (v_kind.x > 7.5) { o_col = vec4(mix(mix(u_ink, u_tone[1], 0.22), u_fire[1], u_night * 0.85), 1.0); return; } // Fenster: tags dunkel, nachts Licht
   bool stone = v_kind.x < 0.5 || abs(v_kind.x - 6.0) < 0.5;
   if (!stone && v_kind.x < 1.5 && v_pos.z < u_fray * (noise(v_pos.xy * 1.3) + 0.47 * noise(v_pos.xy * 4.0))) discard; // der Fels läuft ungleich in den Boden aus
@@ -194,6 +205,12 @@ void main() {
   col = mix(col, u_ink, edge * smoothstep(1.2, 3.2, u_px * max(u_row, 0.24) / 0.42) * (0.45 + 0.5 * noise(lie * 1.3 + 7.0)));
   if (abs(v_kind.x - 3.0) < 0.5) col = u_ink * 0.7;
   o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
+  if (u_lawn > 0.0 && pair == 8) {
+    float whole = smoothstep(0.0, u_lawn, v_pos.z + (noise(v_pos.xy * 1.7) - 0.5) * u_lawn * 0.7);
+    if (whole < 0.02) discard;
+    o_col *= whole;
+    if (whole < 0.9) o_geo = vec4(0.0); // hier bleibt der Boden, wie er ist
+  }
 }`;
 /** Schatten aus Sicht der Sonne: Jeder Punkt rückt entlang des Lichts auf die Ebene, die Höhe bleibt stehen. */
 const CAST_VS = `#version 300 es
@@ -237,7 +254,7 @@ export class SolidPainter {
   constructor(gl, program, peak) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_dust", "u_pale", "u_grow", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
     this.cu = uniforms(this.castProg, ["u_cast"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
@@ -267,7 +284,7 @@ export class SolidPainter {
       const g = o.grow = growAt(o.far, zoom), [x, y] = o.at, [cx, cy, size] = o.home;
       o.cast = [x + (cx - x) * g, y + (cy - y) * g, size * g];
     }
-    return this.items.filter((o) => { const [a, b] = turn(dir, ...o.at), far = (o.reach + o.high) * o.grow; return day < (o.until ?? Infinity) && a > box[0] - far && a < box[2] + far && b > box[1] - far && b < box[3] + far; });
+    return this.items.filter((o) => { const [a, b] = turn(dir, ...o.at), far = (o.reach + o.high) * o.grow; return day >= (o.from ?? -Infinity) && day < (o.until ?? Infinity) && a > box[0] - far && a < box[2] + far && b > box[1] - far && b < box[3] + far; });
   }
 
   /** Schatten der Körper im Bild, einmal gerechnet. Braucht ein eigenes Ziel, also vor dem Zwischenbild. */
@@ -347,6 +364,7 @@ export class SolidPainter {
     gl.uniform4f(this.u.u_pale, ...(o.pale ? rgb("GHOST").map((v, i) => v * 0.38 + rgb("WHITE_D")[i] * 0.62) : [0, 0, 0]), (o.pale?.[style] ?? 0) * (1 + 0.6 * Math.min(1, (o.grow - 1) / 2))); // von Weitem heller, sonst geht die Stadt im Fels unter
     gl.uniform1f(this.u.u_row, o.row);
     gl.uniform1f(this.u.u_fray, o.fray);
+    gl.uniform1f(this.u.u_lawn, o.lawn ?? 0);
     gl.uniform3f(this.u.u_dust, ...o.dust);
     gl.uniform3fv(this.u.u_fire, ["LAVA", "LAVA_H"].flatMap(rgb));
     gl.uniform3fv(this.u.u_ink, rgb("INK"));
