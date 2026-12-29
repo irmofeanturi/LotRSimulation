@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.41.0 (2026-12-29) Bree und Wetterspitze als Körper
+
+- **Gebaut von:** Gemini „Helium“ (Antigravity): Bree. Gemini „Neon“ (Antigravity): Wetterspitze. Review, Höhenkorrektur und Zusammenführung: Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Helium und Neon mit neuen Orten versorgen und das Ergebnis nach der Durchsicht übernehmen.
+- **Warum:** Beide Orte waren noch gezeichnete Bilder und drehten sich mit der Kamera mit.
+- **Änderung:**
+  - Bree (`solid_bree.js`, `orte/breeland.js`): Breeberg, Hecke mit Graben, zwei Tore über den Straßen, das Tänzelnde Pony, Steinhäuser und Hobbithöhlen. Haus, Hecke, Tor und Schuppen sind für Stadel, Schlucht und Archet wiederverwendbar.
+  - Wetterspitze (`solid_weathertop.js`, `orte/ruinen.js`): gebrochener Mauerring von Amon Sûl auf dem Gipfel, Turmfundament, Steinhaufen mit Gandalfs Zeichen, Säulentrommeln, Aufgang und Mulde.
+  - Beim Review: Die Höhentabelle der Wetterspitze lag an der Flanke bis zu 3,7 Einheiten daneben, der Aufgang schwebte. Sie stammt jetzt aus den gezeichneten Geländekacheln, der Pfad ist schmaler.
+- **Entfernt:** nichts.
+- **Geprüft:** Beide Orte bei 24x in Farbe aus drei Richtungen, dazu bei 8x (Wetterspitze dort noch vor der Korrektur), auf Papier und bei Nacht. 16 Schaukästen und beide Orte „Fehler: 0“. rauchtest, befunde, daten, bilder, karte_fest bestanden, leistung.py: Schieben 7,89 ms, Zoomen 11,88 ms (nur Pygame). Nicht geprüft: Safari, iPhone, iPad, Klicks auf beide Orte.
+- **Offen:** Stadel ist noch gezeichnet, seine Mühle wirkt neben Bree viel zu groß.
+
 ## v3.40.0 (2026-12-29) Cirith Ungol, Caras Galadhon und Graue Anfurten als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), drei eigene Sitzungen, je eine für einen Ort. Review und Zusammenführung: Claude Opus 5.6 (Claude Code)
