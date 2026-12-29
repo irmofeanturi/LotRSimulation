@@ -282,6 +282,27 @@ def klippen(h, fest):
     return h
 
 
+def wasserbetten(h):
+    """Flüsse und Seen mit eigener Fläche liegen eben: Unter ihnen ist kein Gelände, daneben steigt der Hang steil an."""
+    nass = np.zeros(h.shape, bool)
+    for f in json.load(open(os.path.join(VEC, "water.geojson"), encoding="utf-8"))["features"]:
+        if f["geometry"]["type"] != "Polygon" or f["properties"]["kind"] not in ("river_body", "sea", "lake", "bitter"):
+            continue
+        ringe = [[lnglat_to_data(*c) for c in r] for r in f["geometry"]["coordinates"]]
+        xs, ys = zip(*ringe[0])
+        x0, y0, x1, y1 = max(0, int(min(xs))), max(0, int(min(ys))), min(h.shape[1], int(max(xs)) + 2), min(h.shape[0], int(max(ys)) + 2)
+        im = Image.new("1", (x1 - x0, y1 - y0), 0)
+        for i, r in enumerate(ringe):
+            ImageDraw.Draw(im).polygon([(x - x0, y - y0) for x, y in r], fill=int(i == 0))  # die weiteren Ringe sind Inseln
+        nass[y0:y1, x0:x1] |= np.asarray(im)
+    weit = np.where(nass, 0, 99).astype(np.float32)
+    for _ in range(7):
+        for achse in (0, 1):
+            for schritt in (1, -1):
+                weit = np.minimum(weit, np.roll(weit, schritt, achse) + 1)
+    return np.where(weit < 7, np.minimum(h, np.clip(weit - 0.6, 0, None) ** 1.25 * 1.5), h).astype(np.float32)
+
+
 def schluchten(h, fest, terrain):
     """Steilwände am Wasser: pts ist ihre Höhe längs von Nord nach Süd [[y, Höhe, Abstand vom Ufer], ...]. Sie gehen ohne Naht in
     die Berge dahinter über. frei: [[x, y, Radius], ...], dort bleibt Platz für das, was am Wasser steht."""
@@ -740,7 +761,7 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
-    h = schluchten(klippen(vulkan(leuchtberge(huegelland(h, fest), fest)), fest), fest, terrain)
+    h = schluchten(klippen(wasserbetten(vulkan(leuchtberge(huegelland(h, fest), fest))), fest), fest, terrain)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 

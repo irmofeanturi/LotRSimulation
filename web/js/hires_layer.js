@@ -17,6 +17,7 @@ import { initPaperGrain, NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { FINE_GLSL, materials } from "./hires_fine.js";
 import { initGroundLayer } from "./ground_layer.js";
 import { GROUND_AT, initReliefLayer, terrain } from "./relief_layer.js";
+import { setBeds } from "./water_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
 import { growAt } from "./far_marks.js";
@@ -719,6 +720,8 @@ export function initHiresLayer(map) {
     } else if (["water", "springs", "coastline"].includes(data.type)) {
       waterUrls[data.type] = data.url;
       joinWater();
+    } else if (data.type === "beds") {
+      setBeds(data.url);
     } else if (data.type === "labels") {
       stats.labelSpots = data;
       map.triggerRepaint();

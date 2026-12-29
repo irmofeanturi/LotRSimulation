@@ -175,7 +175,7 @@ void main() {
     return;
   }
   if (v_kind.x > 8.5) { // Wasser an Körpern. v_face: Abstand vom Ufer, Gischt
-    o_geo = vec4(o_geo.rg, 0.0, 0.65);
+    o_geo = vec4(o_geo.rg, 0.0, 0.72); // über alten Uferlinien, anders als das Wasser der Karte (0.65)
     o_col = vec4(clamp(waterLook(v_pos.xy, v_face.x, v_face.y, u_px, u_time), 0.0, 1.0), 1.0);
     return;
   }
@@ -300,7 +300,7 @@ export class SolidPainter {
       const { [o.make]: make } = await o.load();
       this.fresh = { o, kind, verts: make(kind === "plain").build(o.scale, [...o.at, 0]) };
     } catch (e) {
-      o.broken = true; // die Karte läuft ohne diesen Ort weiter
+      o.failed = true; // die Karte läuft ohne diesen Ort weiter
       console.error(`Körper ${o.name} lässt sich nicht bauen:`, e);
     }
     this.busy = false;
@@ -353,7 +353,7 @@ export class SolidPainter {
       if (off[0] > ahead[0] || off[1] > ahead[1]) continue; // auch nicht gleich nebenan
       const kind = o.plainBelow && px * g < o.plainBelow ? "plain" : "full", inside = off[0] < 0 && off[1] < 0;
       o.away = Math.hypot(a - mid[0], b - mid[1]);
-      if (!o.shapes[kind] && !o.broken) want.push({ o, kind, first: inside ? 0 : 1 });
+      if (!o.shapes[kind] && !o.failed) want.push({ o, kind, first: inside ? 0 : 1 });
       o.shape = o.shapes[kind] ?? o.shapes.full ?? o.shapes.plain;
       if (o.shape) { o.shape.last = this.frame; if (inside) { o.last = this.frame; list.push(o); } }
     }

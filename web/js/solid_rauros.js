@@ -9,9 +9,9 @@
 import { EDGE, STUFF, Solid } from "./solid_kit.js";
 import { dice } from "./solid_parts.js";
 import { Slope, boulder, cliffWall, noiseOf, smooth } from "./solid_slope.js";
-import { RAUROS, WATERS } from "./water_sites.js";
+import { DEEP, RAUROS } from "./water_sites.js";
 
-const { at: [X, Y], lip, east, west, fall } = RAUROS, LEVEL = -WATERS.find((w) => w.name === "Nen Hithoel").deep;
+const { at: [X, Y], lip, east, west, fall } = RAUROS, LEVEL = -DEEP;
 const ease = (t) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
 /** Höhe des Wassers in der Schlucht: am Fuß des Sturzes ganz unten, am Südende so hoch wie der Fluss. */
 const level = (y) => LEVEL - fall * (1 - ease((y - 1665) / 29));

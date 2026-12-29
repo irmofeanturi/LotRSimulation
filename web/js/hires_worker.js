@@ -163,6 +163,10 @@ async function init(origin, peaks, names) {
       postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tides]) });
     };
     streams(facing);
+    const low = (c) => !rockHeight || lift(...lngLatToData(...c)) < 0.12; // Betten nur in der Ebene, im Gebirge hebt flowing() den Bach
+    const level = (l) => { const runs = [[]]; l.forEach((c, i) => { const p = l[i - 1], mid = p && [(p[0] + c[0]) / 2, (p[1] + c[1]) / 2]; if (p && !(low(c) && low(p) && low(mid))) runs.push([]); if (low(c)) runs.at(-1).push(c); }); return runs.filter((r) => r.length > 1); };
+    const beds = open.filter((f) => f.geometry.type === "Polygon" || f.properties.kind === "stream").map((f) => (f.properties.kind === "stream" ? { ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.flatMap(level) } } : f));
+    postMessage({ type: "beds", url: toBlobUrl(beds) });
   }
   const mordor = [];
   const dunes = [];

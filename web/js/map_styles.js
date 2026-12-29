@@ -678,15 +678,6 @@ function waterLayers(pal) {
       id: "sea-fill", type: "fill", source: "water", filter: ofKind("sea"),
       paint: { "fill-color": pal.lakeFill, "fill-opacity": ["interpolate", ["linear"], ["zoom"], ...pal.seaOpacity], "fill-antialias": false },
     },
-    // 5 gestaffelte Kupferstich-Küstenwellen im Meer
-    ...COAST_WAVES.map((w) => ({
-      id: w.id, type: "line", source: "coastline", filter: ["==", ["get", "kind"], w.kind], layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": pal.waveColor,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 3.0, w.w0, 6.2, (w.w0 + w.w1) * 0.52, 9.8, w.w1],
-        "line-opacity": Number((w.opacity * pal.waveAlphaScale).toFixed(3)),
-      },
-    })),
     saltShore(pal, 0),
     {
       id: "lakes-fill", type: "fill", source: "water", filter: ofKind("lake", "river_body", "bitter", "mouth"),
@@ -699,6 +690,15 @@ function waterLayers(pal) {
       id: "river-ripples", type: "line", source: "water", minzoom: 6.2, filter: ofKind("ripple"), layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": pal.ripple, "line-width": ["interpolate", ["linear"], ["zoom"], 6.2, 0.5, 8.5, 1.1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.2, 0, 7, ["match", ["get", "n"], 1, 0.55, 0.4]] },
     },
+    // 5 gestaffelte Kupferstich-Küstenwellen im Meer. Davor legt relief_layer.js das räumliche Wasser
+    ...COAST_WAVES.map((w) => ({
+      id: w.id, type: "line", source: "coastline", filter: ["==", ["get", "kind"], w.kind], layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": pal.waveColor,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3.0, w.w0, 6.2, (w.w0 + w.w1) * 0.52, 9.8, w.w1],
+        "line-opacity": Number((w.opacity * pal.waveAlphaScale).toFixed(3)),
+      },
+    })),
     // Heller Kiesrand auf der Sonnenseite, Tinte und Böschung auf der Schattenseite
     shoreLayer("bank-sand", { "line-color": pal.sand, "line-width": worldWidth(0.55), "line-blur": worldWidth(0.3), "line-offset": worldWidth(-0.36), "line-opacity": ["*", RIVER, ["-", 0.85, ["*", 0.75, ["get", "s"]]]] }, 6),
     shoreLayer("coast-line-outer", { "line-color": pal.coastLineOuter, "line-width": ["interpolate", ["linear"], ["zoom"], 3.0, 1.8, 5.5, 2.9, 8.5, 4.2], "line-opacity": ["get", "t"] }),

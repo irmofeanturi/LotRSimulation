@@ -21,12 +21,13 @@ import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { OPEN, PIT, WaterPainter } from "./water_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
 
-const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette";
+const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", WET_BEFORE = "coast-wave-5";
 const TILE = 256, PAD = 4, SIDE = TILE + 2 * PAD, COLS = DATA_W / TILE, ROWS = DATA_H / TILE; // Kacheln des Höhenmodells
 const BLOCK = 64;     // so viele Daten-Pixel breit ist ein Stück des Gitters
 const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
 const CELL = 16, GW = DATA_W / CELL, GH = DATA_H / CELL; // Raster der Stoffe
 const LAYERS = 7;
+const LOW = 0.7; // was flacher ist, verdeckt kein Wasser
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
 
 const HEIGHT = `${DOOM_GLSL}
@@ -321,6 +322,7 @@ ${NOISE_TEX}
 ${GROUND_AT}
 float kindAt(ivec2 p) { return texelFetch(u_geo, clamp(p, ivec2(0), textureSize(u_geo, 0) - 1), 0).a; }
 bool solidAt(ivec2 p) { float a = kindAt(p); return a > 0.6 && a < 0.9; } // Körper oder Wasser
+bool wetAt(ivec2 p) { return abs(kindAt(p) - 0.65) < 0.05; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 c = texelFetch(u_image, p, 0);
@@ -328,11 +330,12 @@ void main() {
   bool solid = u_solid > 0.5 && solidAt(p);
   if (u_solid > 0.5) { // Kanten der Körper glätten
     vec4 sum = c * 2.0; float near = solid ? 1.0 : 0.0;
-    for (int i = 0; i < 4; i++) { ivec2 q = p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0); sum += texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0); near += solidAt(q) ? 1.0 : 0.0; }
+    for (int i = 0; i < 4; i++) { ivec2 q = p + ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0); sum += texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0); near += solidAt(q) && (u_cover < 0.5 || u_cover > 2.5 || !wetAt(clamp(q, ivec2(0), textureSize(u_geo, 0) - 1))) ? 1.0 : 0.0; }
     if (near > 0.5) c = mix(c, sum / 6.0, 0.6);
-    if (u_cover > 1.5 && near < 0.5) discard;
+    if (u_cover > 1.5 && u_cover < 2.5 && near < 0.5) discard;
   }
-  bool wet = u_solid > 0.5 && abs(kindAt(p) - 0.65) < 0.05;
+  bool wet = u_solid > 0.5 && wetAt(p);
+  if (u_cover > 2.5 ? !wet : u_cover > 0.5 && wet) discard; // das Wasser hat seinen eigenen Durchgang unter Wellen, Ufer- und Grenzlinien
   if (wet && u_px > 2.5) { // Spiegelung: Was am Ufer steht, liegt um seine Höhe nach unten geklappt im Wasser
     float row = u_span.x + (1.0 - (gl_FragCoord.y) / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0);
     int sway = int((noise(vec2(gl_FragCoord.x / u_px * 0.5, row * 2.6)) - 0.5) * 0.9 * u_px);
@@ -340,7 +343,7 @@ void main() {
       float tall = float(k) * 0.5;
       ivec2 q = p + ivec2(sway, int(2.0 * tall * u_px));
       vec2 g = groundAt(q);
-      if (g.y > 0.3 && abs(g.x + g.y - row) < 0.6 + 0.05 * tall && abs(kindAt(q) - 0.65) > 0.05) { c.rgb = mix(c.rgb, texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0).rgb * 0.82, 0.46 * smoothstep(13.0, 5.0, tall)); break; }
+      if (g.y > 0.3 && abs(g.x + g.y - row) < 0.6 + 0.05 * tall && abs(kindAt(q) - 0.65) > 0.05) { c.rgb = mix(c.rgb, texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0).rgb * 0.82, 0.42 * smoothstep(8.0, 1.0, tall)); break; }
     }
   }
   float fold = 2.5 + 2.0 / u_px, ink = 0.0, mist = 0.0;
@@ -412,7 +415,7 @@ async function reliefData() {
   const res = await fetch("/data/gebirge.bin");
   if (!res.ok) throw new Error(`HTTP ${res.status}. Abhilfe: tools/web_export/export_gebirge.py`);
   const buf = await res.arrayBuffer(), nr = new Int16Array(buf, 0, COLS * ROWS), count = nr.reduce((n, v) => n + (v >= 0), 0);
-  const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = new Float32Array(raw.length), blocks = [];
+  const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = new Float32Array(raw.length), blocks = [], tall = new Set(); // tall: Stücke, die über Wasser ragen können
   for (let o = 0; o < raw.length; o += SIDE) for (let i = 0, v = 0; i < SIDE; i++) { v = (v + raw[o + i]) & 0xffff; height[o + i] = v / 1000; }
   const per = TILE / BLOCK, [ax, ay] = DOOM_AXIS, foot = 28 * DOOM_GROW ** 1.1 + BLOCK / 2; // so weit reicht der Schicksalsberg in der Ferne
   for (let j = 0; j < ROWS * per; j++) for (let i = 0; i < COLS * per; i++) {
@@ -421,12 +424,16 @@ async function reliefData() {
     const x0 = PAD + (i % per) * BLOCK, y0 = PAD + (j % per) * BLOCK;
     let any = Math.abs((i + 0.5) * BLOCK - ax) < foot && Math.abs((j + 0.5) * BLOCK - ay) < foot;
     for (let y = y0; !any && y <= y0 + BLOCK; y += 2) for (let x = x0; !any && x <= x0 + BLOCK; x += 2) any = height[t * SIDE * SIDE + y * SIDE + x] > 0.05;
-    if (any) blocks.push([i * BLOCK, j * BLOCK, t]);
+    if (!any) continue;
+    blocks.push([i * BLOCK, j * BLOCK, t]);
+    let high = false;
+    for (let y = y0; !high && y <= y0 + BLOCK; y += 2) for (let x = x0; !high && x <= x0 + BLOCK; x += 2) high = height[t * SIDE * SIDE + y * SIDE + x] > LOW;
+    if (high) tall.add(blocks.at(-1));
   }
   const seen = (COLS * ROWS + count * SIDE * SIDE) * 2, knolls = buf.byteLength >= seen + GW * GH + (DATA_W / 2) * (DATA_H / 2) ? new Uint8Array(buf, seen, GW * GH) : null; // runde Hügel der Ebene
   const t = nr[Math.floor(ay / TILE) * COLS + Math.floor(ax / TILE)];
   const volcano = t >= 0 && height[t * SIDE * SIDE + (PAD + (ay % TILE)) * SIDE + PAD + (ax % TILE)] > 15; // steht der Schicksalsberg schon im Gelände?
-  return { height, count, blocks, volcano, knolls };
+  return { height, count, blocks, tall, volcano, knolls };
 }
 
 function texture(gl, unit, wrap = gl.CLAMP_TO_EDGE) {
@@ -669,30 +676,24 @@ export function initReliefLayer(map) {
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform1f(this.u.u_low, 0); gl.uniform1i(this.u.u_open, 7);
-      if (!water.length) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.noise); }
+      gl.uniform1f(this.u.u_low, 0);
       if (water.length) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.stencilFunc(gl.EQUAL, 0, OPEN | PIT); }
       gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
       if (water.length) { // über den Wasserflächen nur, was herausragt: Inseln und Berge davor
-        gl.stencilFunc(gl.NOTEQUAL, 0, OPEN | PIT); gl.disable(gl.BLEND); gl.uniform1f(this.u.u_low, 0.7);
-        const half = n > 64 ? n / 2 : n; // für die Umrisse über dem Wasser reicht das halbe Gitter
+        gl.stencilFunc(gl.NOTEQUAL, 0, OPEN | PIT); gl.disable(gl.BLEND); gl.uniform1f(this.u.u_low, LOW);
+        const half = n > 64 ? n / 2 : n, over = seen.filter((b) => data.tall.has(b)); // für die Umrisse über dem Wasser reicht das halbe Gitter
         this.mesh(gl, half, flipX, flipY); gl.uniform1f(this.u.u_n, half);
-        for (const { box: area, shape } of water) {
-          const near = seen.filter(([x, y]) => x < area[2] + PEAK && x + BLOCK > area[0] - PEAK && y < area[3] + PEAK && y + BLOCK > area[1] - PEAK);
-          gl.bindBuffer(gl.ARRAY_BUFFER, this.blocks); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(near.flat()), gl.STREAM_DRAW);
-          gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, shape.tex);
-          gl.uniform4f(this.u.u_area, ...area);
-          gl.drawElementsInstanced(gl.TRIANGLES, half * half * 6, gl.UNSIGNED_SHORT, 0, near.length);
-        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.blocks); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(over.flat()), gl.STREAM_DRAW);
+        if (over.length) gl.drawElementsInstanced(gl.TRIANGLES, half * half * 6, gl.UNSIGNED_SHORT, 0, over.length);
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND);
       }
       gl.bindVertexArray(null);
       if (field && this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(pal, rgbOf), rgbOf })) map.triggerRepaint(); // Neues wächst noch
       if (water.length) this.water.draw(gl, water, { box, dir, px, style, noise: this.noise, solids: this.solids, near: [...solids].sort((p, q) => p.away / p.grow - q.away / q.grow), ink: rgbOf(pal[TONE.INK]).map((v) => v / 255) });
-      for (const o of solids) if (!o.pit || water.length) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
+      for (const o of solids) if (!o.pit || water.pits.length) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
       gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || Boolean(field) || water.length > 0, ready: true });
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || Boolean(field) || water.length > 0, wet: water.tiles.length > 0, ready: true });
     },
     render(gl) { this.draw(gl, 0); },
     draw(gl, cover) {
@@ -723,9 +724,11 @@ export function initReliefLayer(map) {
   };
   /** Von Süden hält das Gelände Flüsse und Wege frei. Aus anderen Richtungen stehen Berge davor, sie kommen noch einmal darüber. */
   const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999) layer.draw(gl, 1); else if (terrain.solid) layer.draw(gl, 2); } };
+  const wet = { id: WET_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.wet) layer.draw(gl, 3); } };
   map.on("style.load", () => {
-    for (const id of [LAYER_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of [LAYER_ID, WET_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
+    if (map.getLayer(WET_BEFORE)) map.addLayer(wet, WET_BEFORE);
     if (map.getLayer(FRONT_BEFORE)) map.addLayer(front, FRONT_BEFORE);
     hideDrawn();
   });

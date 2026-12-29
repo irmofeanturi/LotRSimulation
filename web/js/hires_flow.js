@@ -68,12 +68,24 @@ export function raiseSprings(springs, lift) {
 /** Dieselben Quellen, für eine andere Blickrichtung angehoben. */
 export const turnSprings = (springs, dir) => springs.map((s) => ({ ...s, rills: s.rills.map((r) => ({ ...r, pts: r.raw ? r.raw.map(([x, y, h]) => onSheet(x, y, h, dir)) : r.pts })) }));
 
-/** Schleier, helle Fäden und Gischt am Fuß. Fels zeigt das Gelände selbst. */
+/** Vorhang aus Strähnen, Felskanten daneben und Gischt am Fuß, im Ton der Fälle des Rauros. Den Hang dahinter zeigt das Gelände selbst. */
 export function buildFall(o, out) {
   const rng = mulberry32(hashXY(o.x, o.y, 0x7a11)), base = o.sort * 1024, add = (l, tone, ring, f) => out.raw(base + l, tone, [ring], f);
-  const w = 0.3 + o.w * 0.26, up = Math.max(1.4, o.up), side = (t) => o.dx * t;
-  const veil = (l, tone, a, b, f) => add(l, tone, [[side(1) + a * w, -up], [side(1) + b * w, -up], [side(0.4) + b * w * 1.15, -up * 0.45], [b * w * 1.3, 0], [a * w * 1.3, 0], [side(0.4) + a * w * 1.15, -up * 0.45]].map(([x, y]) => [o.x + x, o.y + y]), f);
-  veil(0, T.WATER, -1, 1, null);
-  for (let i = 0; i < 3; i++) { const a = -0.75 + i * 0.52 + rng() * 0.15; veil(1 + i, i === 1 ? T.WHITE : T.WATER_L, a, a + 0.24, VEIL); }
-  add(6, T.WHITE, blob(o.x, o.y + 0.1, w * 2.3, w * 0.9, 12, rng, 0.2), HAZE);
+  const w = 0.34 + o.w * 0.26, up = Math.max(1.4, o.up), wide = (t) => w * (1 + 0.32 * t), mid = (t) => o.dx * (1 - t) ** 1.4; // t: 0 an der Kante, 1 am Fuß
+  const band = (l, tone, a, b, t0, t1, f) => {
+    const ts = [0, 0.3, 0.65, 1].map((k) => t0 + (t1 - t0) * k), side = (e, t) => [o.x + mid(t) + e * wide(t), o.y - up * (1 - t)];
+    add(l, tone, [...ts.map((t) => side(a, t)), ...ts.reverse().map((t) => side(b, t))], f);
+  };
+  for (const s of [-1, 1]) add(0, T.CAIRN, blob(o.x + mid(0.08) + s * w * 1.25, o.y - up * 0.94, w * 0.55, w * 0.42, 7, rng, 0.3), null);
+  band(1, T.WATER, -1, 1, 0, 1, null);
+  band(2, T.WATER_L, -0.92, 0.92, 0.06, 1, VEIL);
+  const n = 4 + Math.round(Math.min(3, w * 2));
+  for (let i = 0; i < n; i++) {
+    const at = -0.86 + ((i + 0.15 + rng() * 0.5) * 1.72) / n, thick = 0.1 + rng() * 0.14, from = rng() * 0.22;
+    band(3, i % 3 === 1 ? T.WATER : T.FOAM, at, at + thick, from, i % 3 === 1 ? 0.7 + rng() * 0.2 : 1, i % 3 === 1 ? HAZE : VEIL);
+  }
+  add(4, T.WHITE, blob(o.x + mid(0), o.y - up, w * 0.95, w * 0.14, 9, rng, 0.2), VEIL); // Kante, über die das Wasser kippt
+  add(5, T.WHITE, blob(o.x, o.y + 0.1, w * 2.5, w * 0.95, 12, rng, 0.2), HAZE);
+  for (let i = 0; i < 5; i++) add(6, T.FOAM, blob(o.x + (rng() - 0.5) * w * 3, o.y + (rng() - 0.35) * w * 0.8, w * (0.3 + rng() * 0.35), w * (0.2 + rng() * 0.18), 8, rng, 0.3), VEIL);
+  for (const s of [-1, 1]) add(7, T.CAIRN, blob(o.x + s * w * (1.7 + rng() * 0.4), o.y + w * 0.25, w * 0.42, w * 0.3, 7, rng, 0.3), null);
 }

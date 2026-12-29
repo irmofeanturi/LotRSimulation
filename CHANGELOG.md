@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.35.0 (2026-12-29) Räumliches Wasser auf der ganzen Karte
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Das räumliche Wasser vom Rauros soll auf die ganze Karte ausgeweitet werden.
+- **Warum:** Nur der Anduin bei den Argonath lag tiefer als das Land, alle anderen Gewässer waren flache Farbe.
+- **Änderung:**
+  - `web/js/bed_worker.js` (neu), `web/js/water_layer.js`, `web/js/water_sites.js`: Flüsse, Seen, Küsten und die Bäche der Ebene bekommen ein Bett mit Ufer und Spiegel. Ein Hintergrund-Prozess rechnet es Kachel für Kachel, sobald die Stelle ins Bild kommt. Weit vor der Küste geht das Meer in die gezeichnete Fläche über. Unter etwa 2,8× bleibt alles Wasser gezeichnet.
+  - `web/js/relief_layer.js`, `web/js/map_styles.js`: Das Wasser hat eine eigene Ebene unter Küstenwellen, Ufer- und Grenzlinien. Spiegelungen laufen mit dem Abstand weich aus.
+  - `tools/web_export/export_gebirge.py`: Flüsse und Seen mit eigener Fläche liegen im Gebirge eben, daneben steigt der Hang steil an. Vorher lagen Hügel mitten im Flussbett.
+  - `web/js/hires_flow.js`: Die Wasserfälle der Bergbäche haben Strähnen, Kante, Fels und Gischt im Ton des Rauros.
+  - `web/js/field_layer.js`: Baumschatten und Wasser teilen sich die Schablone, jeder hat jetzt seine eigene Stelle.
+- **Behoben:** Osgiliath fehlte als Körper ganz. Ein Feld in `solid_sites.js` hieß wie das Kennzeichen für fehlgeschlagene Modelle, deshalb wurde es nie geladen. Die Namen sind jetzt getrennt (`gap`, `failed`).
+- **Entfernt oder reduziert:** Der feste Ausschnitt aus v3.34.0.
+- **Geprüft:** Flüsse, Seen, Küsten, Mündungen, Inseln, Häfen und Bergbäche an gut 40 Stellen, in Farbe aus mehreren Richtungen, in Papier und Nacht an je drei Stellen. Alle 19 Körper lassen sich bauen. Die sechs Tests und die 16 Schaubilder laufen fehlerfrei. Verschieben kostet an fünf Stellen 21 bis 31 ms je Bild, gemessen mit Warten auf die Grafikkarte. Nicht geprüft: Safari, echtes iPhone und iPad.
+- **Offen:** Bäche im Gebirge liegen weiter als gehobene Linien auf dem Hang. Das Meer von Núrnen bleibt flach, seine Salzkruste ist gezeichnet. Kleine Teiche an Orten sind noch Zeichnung. Bewegung zeigt das Wasser nur, wenn die Karte ohnehin neu zeichnet. `gebirge.bin` hat sich geändert und muss für andere Rechner neu gerechnet oder kopiert werden.
+
 ## v3.34.0 (2026-12-29) Argonath im Berg, räumliches Wasser am Rauros
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

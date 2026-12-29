@@ -322,12 +322,13 @@ export class FieldPainter {
     paint(true); // Äcker liegen unter den Schatten
     gl.enable(gl.BLEND);
     gl.enable(gl.STENCIL_TEST);
-    gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.stencilMask(0xff);
+    gl.stencilFunc(gl.EQUAL, 0, 8); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT); gl.stencilMask(8); // eigene Stelle, die unteren gehören dem Wasser (water_layer.js)
     gl.depthMask(false);
     gl.useProgram(this.shadeProg);
     const a = style === "nacht" ? 0.45 : 0.36;
     gl.uniform4f(this.su.u_shade, ...rgb("INK").map((v) => v * a), a);
     this.run(gl, this.su, view, px, (o) => !o.flat && !o.faint);
+    gl.stencilMask(0xff);
     gl.disable(gl.STENCIL_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

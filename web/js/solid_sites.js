@@ -25,7 +25,7 @@ export const SITES = {
     frame: [-10, -9.4, 6.8, 13, -1.7], // Platz der Zeichnung vom Punkt des Ortes aus: links, oben, rechts, unten, Mitte
     finds: { "gondor-weisser-baum": place(CITY, 3.6, GATE, 17.6), "gondor-kraeutergarten": place(CITY, 6.9, GATE + 1.15, 14.9) },
   },
-  Osgiliath: { at: [4135, 1877.5], scale: 1, frame: [-11, -9, 13, 17.5, 3], finds: {}, clear: 18, broken: [4131.7, 4138.3] }, // zwischen diesen x liegt kein Weg, dort ist die Brücke fort
+  Osgiliath: { at: [4135, 1877.5], scale: 1, frame: [-11, -9, 13, 17.5, 3], finds: {}, clear: 18, gap: [4131.7, 4138.3] }, // zwischen diesen x liegt kein Weg, dort ist die Brücke fort
   Harlond: { at: [4120.4, 1896], scale: 1, frame: [3, -13, 17, -1.6, 10], finds: {} },
   "Minas Morgul": {
     at: [4206.3, 1846.8], scale: 0.36, gate: 1.88, ring: 7.4, tip: 1830.5, frame: [-6.5, -23.5, 9, 4.5, 1.3], finds: {},
@@ -87,7 +87,7 @@ export function leadToGate(pts) {
 
 /** Über die gebrochene Brücke führt kein Weg mehr: Er endet zu beiden Seiten an der Bruchkante. */
 export function breakBridge(way) {
-  const { at: [cx, cy], broken: [x0, x1] } = SITES.Osgiliath, over = ([x, y]) => x > x0 && x < x1 && Math.abs(y - cy) < 5, cut = (a, b, x) => [x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1)];
+  const { at: [cx, cy], gap: [x0, x1] } = SITES.Osgiliath, over = ([x, y]) => x > x0 && x < x1 && Math.abs(y - cy) < 5, cut = (a, b, x) => [x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1)];
   const parts = [[]];
   way.pts.forEach((p, i) => {
     const q = way.pts[i - 1], near = q && Math.abs(p[1] - cy) < 5 && Math.abs(p[0] - cx) < 12, jump = near && !over(q) && !over(p) && (q[0] - cx) * (p[0] - cx) < 0;

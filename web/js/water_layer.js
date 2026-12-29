@@ -3,30 +3,32 @@
  * Zwischenbild wie Berge und Körper (relief_layer.js) und teilt mit ihnen die Tiefe. Was davon zu sehen ist, sagt eine
  * Schablone aus dem Umriss des Wassers: Durch sie blickt man in das Bett wie durch ein Fenster. So stimmt aus jeder Richtung,
  * welches Ufer man sieht und welches das Land verdeckt. Spiegelungen legt relief_layer.js darüber, sobald das Bild steht.
+ * Die Betten kommen Kachel für Kachel aus bed_worker.js. Weit vor der Küste geht das Meer in die gezeichnete Fläche über.
  */
 
-import { lngLatToData } from "./proj.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { DIR_GLSL, turn } from "./view_dir.js";
 import { CAST_GLSL, DEPTH_GLSL } from "./solid_layer.js";
 import { WATER_GLSL } from "./water_look.js";
 import { waterTones } from "./map_styles.js";
-import { WATERS } from "./water_sites.js";
+import { DEEP, FAR, FINE, PITS, TILE } from "./water_sites.js";
 
 export const OPEN = 1, PIT = 2; // Stellen der Schablone: Wasserfläche, Grube
-const FINE = 3, FAR = 6, SMALL = 0.8; // Bildpunkte der Uferkarte je Daten-Pixel, weiteste Entfernung darin, darunter bleibt das Wasser flach
+const DRAFT = 4, STEP = 4, MANY = 160; // Hilfsstelle der Schablone, Feld des Spiegels, so viele Kacheln bleiben geladen
+const SMALL = 2.4, SMALL_PIT = 0.8;    // ab so vielen Bildpunkten je Daten-Pixel ist Wasser räumlich, Gruben schon früher
 
 const VS = (peak) => `#version 300 es
 precision highp float;
-layout(location = 0) in vec4 a_pos; // Ort, dahinter: 1 Wand, 0 Spiegel
+layout(location = 0) in vec4 a_pos; // Ort, dahinter: 0 Spiegel, 1 Oberkante der Wand bis 2 Unterkante
 uniform vec4 u_box;
+uniform vec2 u_shift;
 ${DIR_GLSL}
 ${DEPTH_GLSL}
 out vec4 v_pos;
 void main() {
-  vec2 s = sheet(a_pos.xy), c = (s - vec2(0.0, a_pos.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  vec2 at = a_pos.xy + u_shift, s = sheet(at), c = (s - vec2(0.0, a_pos.z) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0), 1.0);
-  v_pos = a_pos;
+  v_pos = vec4(at, a_pos.zw);
 }`;
 const FS = (peak) => `#version 300 es
 precision highp float;
@@ -34,30 +36,29 @@ in vec4 v_pos;
 layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo;
 uniform vec4 u_box;
-uniform vec4 u_area;
+uniform vec2 u_tile;
 uniform sampler2D u_shore;
 uniform float u_px;
 uniform float u_time;
-uniform float u_deep;
 uniform vec3 u_ink;
 ${DIR_GLSL}
 ${NOISE_TEX}
 ${CAST_GLSL}
 ${WATER_GLSL}
 void main() {
-  vec2 p = v_pos.xy, rim = min(p - u_area.xy, u_area.zw - p);
-  if (min(rim.x, rim.y) < 5.0 * noise(p * 1.9)) discard; // am Rand des Ausschnitts geht es ungleich in das flache Wasser über
+  vec2 p = v_pos.xy;
   float at = clamp((sheet(p).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, 0.0, 0.65); // 0.65: Wasser
   if (v_pos.w > 0.5) { // Uferwand: oben Erde und Kies, unten nass
-    float down = -v_pos.z / u_deep, grit = noise(p * 2.7) - 0.5;
+    float down = v_pos.w - 1.0, grit = noise(p * 2.7) - 0.5;
     o_col = vec4(mix(u_wet[3], mix(u_wet[3], u_ink, 0.55), smoothstep(0.1, 0.9, down + grit * 0.7)) * (1.0 + 0.3 * grit), 1.0);
     return;
   }
-  float shore = texture(u_shore, (p - u_area.xy) / (u_area.zw - u_area.xy)).r * ${FAR}.0;
+  vec2 bed = texture(u_shore, ((p - u_tile) * ${FINE}.0 + 1.0) / ${TILE * FINE + 2}.0).rg;
+  float shore = bed.r * ${FAR}.0, whole = 1.0 - bed.g * smoothstep(${FAR * 0.4}, ${FAR * 0.94}, shore);
   vec3 col = waterLook(p, shore, 0.0, u_px, u_time);
-  col = mix(col, u_ink, 0.34 * castAt(vec3(p, -u_deep)));
-  o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
+  col = mix(col, u_ink, 0.34 * castAt(vec3(p, 0.0)));
+  o_col = vec4(clamp(col, 0.0, 1.0), 1.0) * whole;
 }`;
 const MASK_FS = `#version 300 es
 precision highp float;
@@ -65,142 +66,141 @@ layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo;
 void main() { o_col = o_geo = vec4(0.0); }`;
 
-/** Vieleck auf ein Rechteck beschneiden. */
-function clip(ring, [x0, y0, x1, y1]) {
-  for (const [k, edge, sign] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
-    const out = [];
-    ring.forEach((p, i) => {
-      const q = ring[(i + ring.length - 1) % ring.length], a = (q[k] - edge) * sign >= 0, b = (p[k] - edge) * sign >= 0;
-      if (a !== b) { const t = (edge - q[k]) / (p[k] - q[k]), m = [q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]; m[k] = edge; out.push(m); }
-      if (b) out.push(p);
-    });
-    ring = out;
-    if (!ring.length) break;
-  }
-  return ring;
+let worker = null, ready = null, wakeUp = null; // Kacheln mit Ufer, sobald der Hintergrund-Prozess die Gewässer kennt
+const fresh = new Map();
+/** Gewässer übergeben (hires_layer.js), url: GeoJSON aus hires_worker.js ohne gehobene Bäche. */
+export function setBeds(url) {
+  if (worker) return;
+  worker = new Worker(new URL("./bed_worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }) => {
+    if (data.error) console.warn("[water_layer] Wasser bleibt flach:", data.error);
+    else if (data.ready) ready = new Set(data.ready);
+    else fresh.set(data.key, data);
+    wakeUp?.();
+  };
+  worker.onerror = (e) => console.warn("[water_layer] Hintergrund-Prozess fehlgeschlagen:", e.message);
+  worker.postMessage({ url });
 }
-
-/** Ecken rund schneiden, sonst sieht man dem Ufer aus der Nähe seine Strecken an. Am Rand des Ausschnitts bleibt es stehen. */
-const rounder = (ring) => ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length], at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; return [at(0.25), at(0.75)]; });
-
-/** Rot: Abstand jedes Punkts im Wasser zum Ufer, 0 bis 255 für 0 bis FAR. Grün: hier oder dicht daneben ist Wasser oder eine Grube. */
-function shoreMap(rings, pits, [x0, y0, x1, y1]) {
-  const w = Math.round((x1 - x0) * FINE), h = Math.round((y1 - y0) * FINE), c = new OffscreenCanvas(w, h), ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.beginPath();
-  for (const r of rings) { r.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"]((x - x0) * FINE, (y - y0) * FINE)); ctx.closePath(); }
-  ctx.fill("evenodd");
-  const px = ctx.getImageData(0, 0, w, h).data;
-  ctx.lineWidth = 5; ctx.stroke();
-  for (const r of pits) { ctx.beginPath(); r.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"]((x - x0) * FINE, (y - y0) * FINE)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  const wide = ctx.getImageData(0, 0, w, h).data, d = new Float32Array(w * h), far = FAR * FINE, D = Math.SQRT2;
-  for (let i = 0; i < d.length; i++) d[i] = px[i * 4 + 3] > 127 ? far : 0;
-  const look = (o, q, step) => { if (d[q] + step < d[o]) d[o] = d[q] + step; };
-  for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) { const o = y * w + x; if (d[o]) { look(o, o - 1, 1); look(o, o - w, 1); look(o, o - w - 1, D); look(o, o - w + 1, D); } }
-  for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) { const o = y * w + x; if (d[o]) { look(o, o + 1, 1); look(o, o + w, 1); look(o, o + w + 1, D); look(o, o + w - 1, D); } }
-  const data = new Uint8Array(w * h * 2);
-  for (let i = 0; i < d.length; i++) { data[i * 2] = Math.min(255, (d[i] / far) * 255); data[i * 2 + 1] = wide[i * 4 + 3]; }
-  return { w, h, data };
-}
-
-let outlines = null; // Umrisse aller Gewässer, einmal geholt
-const loadOutlines = () => (outlines ??= fetch("/data/water.geojson").then((r) => r.json()).then(({ features }) => features.filter((f) => f.geometry.type === "Polygon").flatMap((f) => f.geometry.coordinates.map((r) => r.map((c) => lngLatToData(...c)).slice(0, -1)))));
 
 export class WaterPainter {
   constructor(gl, program, peak, wake) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_area", "u_shore", "u_px", "u_time", "u_deep", "u_ink", "u_wet", "u_noise", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_shift", "u_tile", "u_shore", "u_px", "u_time", "u_ink", "u_wet", "u_noise", "u_casts", "u_castN", "u_castMap"]);
     this.maskProg = program(VS(peak), MASK_FS);
-    this.mu = uniforms(this.maskProg, ["u_box", "u_dir"]);
-    this.wake = wake;
-    this.items = WATERS.map((w) => ({ ...w }));
+    this.mu = uniforms(this.maskProg, ["u_box", "u_dir", "u_shift"]);
+    wakeUp = wake;
+    this.tiles = new Map();
+    this.asked = new Set();
+    const grid = [], pits = [], rows = TILE / STEP; // kleine Felder: depthOf() kappt am Bildrand, ein großes Rechteck stünde dadurch schief im Raum
+    for (let j = 0; j < rows; j++) for (let i = 0; i < rows; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) grid.push((i + a) * STEP, (j + b) * STEP, -DEEP, 0);
+    this.grid = { ...this.mesh(gl, new Float32Array(grid)), count: grid.length / 4 };
+    this.pits = PITS.map(({ box, ring }) => { const first = pits.length / 4; for (const p of ring) pits.push(...p, 0, 0); return { box, fan: [first, ring.length] }; });
+    this.pitMesh = this.mesh(gl, new Float32Array(pits));
   }
 
-  /** Umrisse zuschneiden, Ufer und Spiegel als Dreiecke ablegen. */
-  async build(o) {
-    o.busy = true;
-    try {
-      const all = await loadOutlines(), [x0, y0, x1, y1] = o.box, edge = ([x, y]) => x === x0 || x === x1 || y === y0 || y === y1;
-      const rings = all.filter((r) => r.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)).map((r) => clip(rounder(rounder(r)), o.box)).filter((r) => r.length > 2);
-      const data = [], put = (x, y, z, wall) => data.push(x, y, z, wall), fans = [];
-      for (const [list, bit] of [[rings, OPEN], [o.pits ?? [], PIT]]) for (const r of list) { fans.push([data.length / 4, r.length, bit]); for (const [x, y] of r) put(x, y, 0, 0); }
-      const from = data.length / 4;
-      for (const r of rings) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; if (edge(p) && edge(q)) return; for (const [c, z] of [[p, 0], [q, 0], [q, -1], [p, 0], [q, -1], [p, -1]]) put(...c, z * o.deep, 1); });
-      const walls = [from, data.length / 4 - from], z = -o.deep;
-      const plane = data.length / 4, STEP = 3; // kleine Felder: depthOf() kappt am Bildrand, ein großes Rechteck stünde dadurch schief im Raum
-      for (let y = y0; y < y1; y += STEP) for (let x = x0; x < x1; x += STEP) { const u = Math.min(x1, x + STEP), v = Math.min(y1, y + STEP); for (const c of [[x, y], [u, y], [u, v], [x, y], [u, v], [x, v]]) put(...c, z, 0); }
-      o.fresh = { data: new Float32Array(data), fans, walls, plane: [plane, data.length / 4 - plane], shore: shoreMap(rings, o.pits ?? [], o.box) };
-    } catch (e) { console.warn(`[water_layer] ${o.name} bleibt flach:`, e.message); o.broken = true; }
-    this.wake?.();
-  }
-
-  load(gl, o) {
-    const { data, shore, ...rest } = o.fresh, vao = gl.createVertexArray(), buf = gl.createBuffer(), tex = gl.createTexture();
-    o.fresh = null;
+  mesh(gl, data) {
+    const vao = gl.createVertexArray(), buf = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+    return { vao, buf };
+  }
+
+  load(gl, key, { data, shore, ...rest }) {
+    const tex = gl.createTexture(), [i, j] = key.split(",").map(Number);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, shore.w, shore.h, 0, gl.RG, gl.UNSIGNED_BYTE, shore.data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, shore.side, shore.side, 0, gl.RG, gl.UNSIGNED_BYTE, shore.data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
     for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
-    o.shape = { vao, buf, tex, ...rest };
+    this.tiles.set(key, { ...rest, ...this.mesh(gl, data), tex, at: [i * TILE, j * TILE] });
   }
 
-  /** Gewässer im Bild, die schon ein Bett haben. px: Bildpunkte je Daten-Pixel. */
+  free(gl, key) {
+    const t = this.tiles.get(key);
+    gl.deleteVertexArray(t.vao); gl.deleteBuffer(t.buf); gl.deleteTexture(t.tex);
+    this.tiles.delete(key); this.asked.delete(key);
+  }
+
+  /** Wasser im Bild, das schon ein Bett hat: { tiles, pits, length }. px: Bildpunkte je Daten-Pixel. */
   seen(gl, box, dir, px) {
-    if (px < SMALL) return [];
-    return this.items.filter((o) => {
-      const [x0, y0, x1, y1] = o.box, [a, b] = turn(dir, (x0 + x1) / 2, (y0 + y1) / 2), r = Math.hypot(x1 - x0, y1 - y0) / 2;
-      if (a + r < box[0] || a - r > box[2] || b + r < box[1] || b - r > box[3] || o.broken) return false;
-      if (o.fresh) this.load(gl, o);
-      if (!o.shape && !o.busy) this.build(o);
-      return Boolean(o.shape);
-    });
+    for (const [key, bed] of fresh) this.load(gl, key, bed);
+    fresh.clear();
+    const inside = ([x0, y0, x1, y1], more) => { const [a, b] = turn(dir, (x0 + x1) / 2, (y0 + y1) / 2), [w, h] = [(x1 - x0) / 2, (y1 - y0) / 2], [c, s] = dir.map(Math.abs), u = w * c + h * s + more, v = w * s + h * c + more; return a + u > box[0] && a - u < box[2] && b + v > box[1] && b - v < box[3]; };
+    const pits = px < SMALL_PIT ? [] : this.pits.filter((p) => inside(p.box, 2)), tiles = [];
+    if (ready && px >= SMALL) {
+      const corners = [[0, 1], [2, 1], [2, 3], [0, 3]].map(([x, y]) => [box[x] * dir[0] - box[y] * dir[1], box[y] * dir[0] + box[x] * dir[1]]), span = (k, f) => Math.floor(f(...corners.map((p) => p[k])) / TILE);
+      const want = [];
+      for (let j = span(1, Math.min); j <= span(1, Math.max); j++) for (let i = span(0, Math.min); i <= span(0, Math.max); i++) {
+        const key = `${i},${j}`;
+        if (!ready.has(key) || !inside([i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE], 8)) continue;
+        const t = this.tiles.get(key);
+        if (t) { this.tiles.delete(key); this.tiles.set(key, t); tiles.push(t); } else if (!this.asked.has(key)) want.push([key, Math.hypot(...turn(dir, (i + 0.5) * TILE, (j + 0.5) * TILE).map((v, k) => v - (box[k] + box[k + 2]) / 2))]);
+      }
+      for (const [key] of want.sort((a, b) => a[1] - b[1])) { this.asked.add(key); worker.postMessage({ key }); }
+      for (const key of this.tiles.keys()) { if (this.tiles.size <= Math.max(MANY, tiles.length)) break; this.free(gl, key); }
+    }
+    return { tiles, pits, length: tiles.length + pits.length };
   }
 
   /** Die Schablone, noch vor dem Gelände. Sie bleibt stehen: Auch Körper mit `pit` brauchen sie. */
-  mask(gl, list, box, dir) {
+  mask(gl, { tiles, pits }, box, dir) {
     gl.enable(gl.STENCIL_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.colorMask(false, false, false, false);
-    gl.useProgram(this.maskProg); gl.uniform4f(this.mu.u_box, ...box); gl.uniform2f(this.mu.u_dir, ...dir);
-    gl.stencilFunc(gl.ALWAYS, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
-    for (const { shape } of list) { gl.bindVertexArray(shape.vao); for (const [first, n, bit] of shape.fans) { gl.stencilMask(bit); gl.drawArrays(gl.TRIANGLE_FAN, first, n); } } // jede zweite Überdeckung hebt sich auf, so entstehen auch Inseln
+    gl.useProgram(this.maskProg); gl.uniform4f(this.mu.u_box, ...box); gl.uniform2f(this.mu.u_dir, ...dir); gl.uniform2f(this.mu.u_shift, 0, 0);
+    const flip = (bit) => { gl.stencilMask(bit); gl.stencilFunc(gl.ALWAYS, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT); }; // jede zweite Überdeckung hebt sich auf, so entstehen auch Inseln
+    for (const t of tiles) {
+      gl.bindVertexArray(t.vao);
+      for (const fans of t.polys) { // Fluss und Meer dürfen sich überlappen: jede Fläche erst für sich, dann dazu
+        flip(DRAFT);
+        for (const [first, n] of fans) gl.drawArrays(gl.TRIANGLE_FAN, first, n);
+        gl.stencilMask(OPEN | DRAFT); gl.stencilFunc(gl.NOTEQUAL, OPEN, DRAFT); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+        gl.drawArrays(gl.TRIANGLES, t.frame, 6);
+      }
+      if (!t.strips[1]) continue;
+      gl.stencilMask(OPEN); gl.stencilFunc(gl.ALWAYS, OPEN, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+      gl.drawArrays(gl.TRIANGLES, ...t.strips);
+    }
+    flip(PIT);
+    gl.bindVertexArray(this.pitMesh.vao);
+    for (const { fan } of pits) gl.drawArrays(gl.TRIANGLE_FAN, ...fan);
     gl.stencilMask(0xff); gl.colorMask(true, true, true, true);
     gl.bindVertexArray(null);
     gl.disable(gl.STENCIL_TEST);
   }
 
   /** Ufer und Spiegel. */
-  draw(gl, list, { box, dir, px, style, ink, noise, solids, near }) {
-    const place = (u) => { gl.uniform4f(u.u_box, ...box); gl.uniform2f(u.u_dir, ...dir); };
+  draw(gl, { tiles }, { box, dir, px, style, ink, noise, solids, near }) {
     gl.enable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.stencilFunc(gl.EQUAL, OPEN, OPEN | PIT); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    gl.useProgram(this.prog); place(this.u);
+    gl.useProgram(this.prog);
+    gl.uniform4f(this.u.u_box, ...box); gl.uniform2f(this.u.u_dir, ...dir);
     gl.uniform1f(this.u.u_px, px); gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
     gl.uniform3fv(this.u.u_ink, ink); gl.uniform3fv(this.u.u_wet, waterTones(style));
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(this.u.u_noise, 1);
     solids.bindCasts(gl, this.u, near);
-    for (const { shape, box: area, deep } of list) {
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shape.tex); gl.uniform1i(this.u.u_shore, 0);
-      gl.uniform4f(this.u.u_area, ...area); gl.uniform1f(this.u.u_deep, deep);
-      gl.bindVertexArray(shape.vao);
-      gl.drawArrays(gl.TRIANGLES, ...shape.plane);
-      gl.drawArrays(gl.TRIANGLES, ...shape.walls);
+    for (const t of tiles) {
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(this.u.u_shore, 0);
+      gl.uniform2f(this.u.u_tile, ...t.at);
+      if (t.polys.length || t.strips[1]) { gl.uniform2f(this.u.u_shift, ...t.at); gl.bindVertexArray(this.grid.vao); gl.drawArrays(gl.TRIANGLES, 0, this.grid.count); }
+      gl.uniform2f(this.u.u_shift, 0, 0);
+      gl.bindVertexArray(t.vao);
+      for (const part of [t.sheets, t.walls]) if (part[1]) gl.drawArrays(gl.TRIANGLES, ...part);
     }
     gl.bindVertexArray(null);
     gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND);
   }
 
   remove(gl) {
-    this.wake = null;
-    for (const { shape } of this.items) if (shape) { gl.deleteVertexArray(shape.vao); gl.deleteBuffer(shape.buf); gl.deleteTexture(shape.tex); }
+    wakeUp = null;
+    for (const key of [...this.tiles.keys()]) this.free(gl, key);
+    for (const m of [this.grid, this.pitMesh]) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }
     gl.deleteProgram(this.prog); gl.deleteProgram(this.maskProg);
   }
 }
