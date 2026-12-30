@@ -10,7 +10,7 @@ import { EDGE, STRIDE, STUFF, Solid } from "./solid_kit.js";
 import { dice, frameAt, house, opening, steps, tree } from "./solid_parts.js";
 import { boulder, ribbon } from "./solid_slope.js";
 import { banner, gondorTower } from "./solid_gondorsea.js";
-import { shallows, spill, stepStone } from "./solid_fords.js";
+import { riffle, spill, stepStone } from "./solid_fords.js";
 import { fanHill } from "./solid_southparts.js";
 
 const HUB = [-0.9, -6.2], TURN = 1.36, LEVEL = [0, 0.62, 1.3, 2.0]; // Mitte der Bögen, Achse zur Furt, Höhen der Terrassen
@@ -29,7 +29,7 @@ export function buildCalembelHill(plain = false) {
 export function buildCalembelFord(plain = false) {
   const b = new Solid();
   spill(b, [2.4, 5.6], (a) => 1.25 + 0.3 * Math.cos(2 * (a - 0.95)) + 0.12 * Math.sin(5 * a), { high: 0.05, sink: 0.01, n: plain ? 12 : 26 });
-  shallows(b, [[3.75, 4.65], [3.05, 5.15], [2.4, 5.65], [1.2, 6.5]], (t) => 0.4 + 0.3 * Math.sin(Math.PI * t), { z: 0.075, n: plain ? 6 : 14, foamy: (t) => (Math.abs(t - 0.5) < 0.16 ? 0.4 : 0.05) });
+  riffle(b, [[3.75, 4.65], [3.05, 5.15], [2.4, 5.65], [1.2, 6.5]], (t, side) => 0.38 + 0.28 * Math.sin(Math.PI * t) + 0.05 * Math.sin(t * 9 + side * 2) * Math.sin(Math.PI * t), { z: 0.075, n: plain ? 6 : 18, deep: 0.8, plain, foamy: (t) => (Math.abs(t - 0.5) < 0.08 ? 0.16 : 0.03) });
   return b;
 }
 

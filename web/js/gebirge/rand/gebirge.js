@@ -151,7 +151,7 @@ export const TERRAIN = [
   { kind: "insel", at: [4028.4, 1649.6], r: 4.6, h: 13 }, // Tol Brandir
   { kind: "spitze", at: [4011, 1668], r: 9, h: 6.5 }, { kind: "spitze", at: [4047, 1665], r: 9, h: 7.5 }, // Schultern des Rauros
   { kind: "spitze", at: [4020, 1611], r: 11, h: 9 }, { kind: "spitze", at: [4061, 1613], r: 10, h: 8 },
-  { kind: "grat", w: 4, pts: [[4058, 1688, 1], [4058, 1677, 7], [4061, 1667, 11]] },                                  // Uferkamm
+  { kind: "grat", w: 4, pts: [[4058, 1688, 1], [4058, 1677, 7], [4061, 1667, 9]] },                                  // Uferkamm
   { kind: "grat", w: 5, pts: [[4061, 1667, 11], [4060, 1655, 9], [4064, 1643, 14], [4062, 1631, 8]] },
   { kind: "grat", w: 5, pts: [[4062, 1631, 8], [4067, 1621, 12], [4065, 1609, 15], [4071, 1598, 10]] },
   { kind: "grat", w: 4, pts: [[4071, 1598, 10], [4069, 1587, 13], [4075, 1576, 7]] },
@@ -179,7 +179,9 @@ export const TERRAIN = [
   { kind: "grat", w: 3, pts: [[4016, 1608, 7], [4007, 1602, 4], [4002, 1595, 1]] },
   { kind: "grat", w: 3, pts: [[3997, 1656, 6], [3987, 1660, 4], [3980, 1667, 1]] },
   { kind: "spitze", at: [4004, 1653], r: 11, h: 10, e: 0.95 },   // Amon Hen
-  { kind: "spitze", at: [4055, 1655], r: 9, h: 9, e: 1.1 },      // Amon Lhaw
+  { kind: "spitze", at: [4056, 1655], r: 9, h: 4, e: 1.1 },      // Schulter hinter Amon Lhaw, der Hügel selbst steht in solid_amonlhaw.js
+  { kind: "grund", h: 1.8, saum: 5, rand: [[4047, 1652], [4052, 1642], [4061, 1641], [4063, 1650], [4060, 1656], [4049, 1656]] }, // sanfter Hang dahinter
+  { kind: "grund", h: 0.5, saum: 2, rand: [[4044.5, 1641.5], [4050.5, 1641], [4052, 1645], [4051.5, 1652], [4044.5, 1652]] }, // flaches Ufer davor
 
   // Düsterwald: ein langer Rücken, im Osten höher, nach Süden und Norden kurze Rippen. Alt und rund, die Bäche haben breite Mulden
   { kind: "art", at: [4215, 1035], r: [130, 60], steil: 0.85, dicht: 0.75, rau: 1, tal: 1.25 },

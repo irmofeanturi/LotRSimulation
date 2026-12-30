@@ -8,10 +8,9 @@
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt, rubble, steps } from "./solid_parts.js";
-import { shrub } from "./solid_harbour.js";
 import { noiseOf } from "./solid_slope.js";
 import { fell, soft } from "./solid_hang.js";
-import { column, fallen, freeArch, stump } from "./solid_ruinen.js";
+import { bush, column, fallen, freeArch, stump } from "./solid_ruinen.js";
 
 const SOUTH = Math.PI / 2, LOW = 0.3, PLAZA = [-0.5, 1.7], STAGE = 0.62;
 
@@ -56,6 +55,7 @@ export function buildEdhil(plain = false) {
   if (plain) return b;
   fallen(b, [1.1, 2.6, LOW], 0.7, 1.7, 0.1, rng); fallen(b, [-3.3, 4.0, LOW], 5.6, 1.3, 0.1, rng); fallen(b, [3.7, 0.9, LOW], 2.6, 1.5, 0.12, rng);
   rubble(b, [2.0, 0.4, LOW], 0.6, 8, rng, { size: 0.16 }); rubble(b, [-2.6, -1.6, LOW], 0.5, 8, rng, { size: 0.18 });
-  for (let i = 0; i < 12; i++) { const a = rng() * TAU, r = 5.3 + rng() * 0.6; shrub(b, [Math.cos(a) * r, Math.sin(a) * r], 0.1 + rng() * 0.1, rng); }
+  for (let i = 0; i < 24; i++) { const a = rng() * TAU, r = 5.2 + rng() * 1.4; bush(b, [Math.cos(a) * r, Math.sin(a) * r, 0], 0.09 + rng() * 0.1, rng, STUFF.ROCK); }
+  for (let i = 0; i < 18; i++) { const a = rng() * TAU, r = 5.1 + rng() ** 1.6 * 1.6, s = 0.12 + rng() * 0.14; b.box([Math.cos(a) * r, Math.sin(a) * r, -0.05], rng() * 6, s * 1.5, s, s * 0.8, { stuff: STUFF.STONE, edge: EDGE.NONE }); } // Steine im Gras
   return b;
 }

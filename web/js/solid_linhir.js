@@ -10,7 +10,7 @@ import { EDGE, STRIDE, STUFF, Solid } from "./solid_kit.js";
 import { TAU, dice, frameAt, house, opening, ship, tower, tree, wallRun } from "./solid_parts.js";
 import { ribbon } from "./solid_slope.js";
 import { WATER, banner, inside, seaQuay, toLine } from "./solid_gondorsea.js";
-import { shallows, spill, stepStone } from "./solid_fords.js";
+import { riffle, spill, stepStone } from "./solid_fords.js";
 import { lift, pave } from "./solid_southparts.js";
 
 const GROUND = 0.1, QUAY = 0.2, SOUTH = Math.PI / 2;
@@ -23,7 +23,7 @@ export function buildLinhirFord(plain = false) {
   spill(b, [2.1, 3.35], (a) => 2.15 + 0.7 * Math.cos(2 * (a + 0.32)) + 0.12 * Math.sin(5 * a), { high: 0.05, sink: 0.01, n: plain ? 10 : 28 });
   spill(b, [0.75, 5.35], (a) => 1.35 + 0.35 * Math.cos(2 * (a + 0.4)) + 0.12 * Math.sin(5 * a + 1), { high: 0.05, sink: 0.01, n: plain ? 9 : 24 });
   ribbon(b, [[2.2, 4.3, 0.055], [2.15, 5.0, 0.05], [1.9, 5.7, 0.03], [1.5, 6.3, 0.01]], 0.5, { stuff: STUFF.GREEN });
-  shallows(b, FORD, (t) => 0.3 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)) - 0.02 * t, { z: 0.075, n: plain ? 5 : 18, foamy: (t, s) => (Math.abs(t - 0.52) < 0.12 ? 0.35 + 0.2 * Math.abs(s) : 0.05) });
+  riffle(b, FORD, (t, side) => 0.3 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)) - 0.02 * t + 0.05 * Math.sin(t * 11 + side * 2) * Math.sin(Math.PI * t), { z: 0.075, n: plain ? 6 : 22, deep: 0.6, swing: 0.6, plain, foamy: (t) => (Math.abs(t - 0.52) < 0.07 ? 0.16 : 0.03) });
   return b;
 }
 

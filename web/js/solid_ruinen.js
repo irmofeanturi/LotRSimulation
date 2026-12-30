@@ -5,7 +5,7 @@
  * Maße in Daten-Pixeln, z ist die Höhe über der Ebene.
  */
 
-import { EDGE, STUFF, lerp3, ring } from "./solid_kit.js";
+import { EDGE, STRIDE, STUFF, lerp3, ring } from "./solid_kit.js";
 import { TAU, frameAt } from "./solid_parts.js";
 
 const { STONE, DARK, WALL } = STUFF, clamp = (t) => Math.max(0, Math.min(1, t));
@@ -78,6 +78,72 @@ export function ragged(b, line, { thick = 0.46, step = 0.5, course = 0.16, jag =
 }
 
 /**
+ * Quadermauer längs [x, y, Fuß, Krone], Lage für Lage gesetzt: Jede Lage ist ein eigenes Band mit waagrechter Fuge, die Stöße springen um einen
+ * halben Stein, und die Krone bricht in ganzen Steinen ab. crown(x, y): Krone statt der Werte in line. holes: [{ i, u, wide, from, to }], offen im Stück i um
+ * die Stelle u (Strecke). ink: jede zweite Lage bekommt getuschte Fugen. batter: Böschung außen, das ist rechts der Laufrichtung (y zeigt nach Süden), both: auch innen.
+ */
+export function ashlar(b, line, { thick = 0.5, row = 0.4, block = 0.84, jag = 0.3, batter = 0.1, both = false, sink = 0.3, closed = false, crown = null, holes = [], ink = true, stuff = STONE, lid = WALL, rng, plain = false } = {}) {
+  const n = line.length, m = closed ? n : n - 1, w = thick / 2, high = plain ? row * 2 : row, long = plain ? block * 2 : block, shake = Array.from({ length: 24 }, () => (rng() - 0.5) * 2 * jag);
+  const right = (i) => { const p = line[(i + n) % n], q = line[(i + 1 + n) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; };
+  const mitre = line.map((_, i) => { const p = right(!closed && i === 0 ? 0 : i - 1), q = right(!closed && i === n - 1 ? n - 2 : i), k = Math.max(0.5, 1 + p[0] * q[0] + p[1] * q[1]); return [(p[0] + q[0]) / k, (p[1] + q[1]) / k]; });
+  const legs = Array.from({ length: m }, (_, i) => {
+    const p = line[i], q = line[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return { p, q, l, tip: (s) => (crown ? crown(p[0] + ((q[0] - p[0]) * s) / l, p[1] + ((q[1] - p[1]) * s) / l) : p[3] + ((q[3] - p[3]) * s) / l) + shake[(i * 7 + Math.floor((s / long) * 2)) % 24] * (plain ? 0 : 1) };
+  });
+  const meets = (i, end, z) => { const o = legs[closed ? (i + m) % m : i]; return !!o && o.tip(end ? o.l - 0.1 : 0.1) > z + high / 2; }; // an der Ecke steht die Nachbarmauer, dort braucht es keine Stirn
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % n, { p, q, l, tip } = legs[i], foot = Math.min(p[2], q[2]);
+    let most = foot; for (let k = 0; k <= 12; k++) most = Math.max(most, tip((l * k) / 12));
+    const off = (side, z) => side * (w + (side > 0 || both ? batter * clamp(1 - (z - foot) / (most - foot || 1)) : 0));
+    const at = (s, side, z) => { const d = off(side, z), t = s / l; return [p[0] + mitre[i][0] * d + (q[0] + mitre[j][0] * d - p[0] - mitre[i][0] * d) * t, p[1] + mitre[i][1] * d + (q[1] + mitre[j][1] * d - p[1] - mitre[i][1] * d) * t, z]; };
+    const own = holes.filter((h) => h.i === i), runs = (k) => { // stehende Stücke einer Lage
+      const z = (k + 0.5) * high, cuts = [0, l, ...own.flatMap((h) => [h.u - h.wide / 2, h.u + h.wide / 2])], out = [];
+      for (let s = (k % 2 ? 0.5 : 1) * long; s < l - 0.12; s += long) if (s > 0.12) cuts.push(s);
+      cuts.sort((x, y) => x - y);
+      for (let c = 0; c + 1 < cuts.length; c++) {
+        const [s0, s1] = [cuts[c], cuts[c + 1]], mid = (s0 + s1) / 2;
+        if (s1 - s0 < 1e-3 || z > tip(mid) || own.some((h) => Math.abs(mid - h.u) < h.wide / 2 && z > h.from && z < h.to)) continue;
+        if (out.length && Math.abs(out.at(-1)[1] - s0) < 1e-6) out.at(-1)[1] = s1; else out.push([s0, s1]);
+      }
+      return out;
+    };
+    const first = Math.floor(foot / high);
+    for (let k = first, now = runs(k), next; now.length || k * high < most; k++, now = next) {
+      next = runs(k + 1);
+      const z0 = k === first ? foot - sink : k * high, z1 = (k + 1) * high;
+      for (const [s0, s1] of now) {
+        for (const side of [-1, 1]) b.quad(at(s0, side, z0), at(s1, side, z0), at(s1, side, z1), at(s0, side, z1), stuff, plain || !ink || k % 2 ? EDGE.NONE : EDGE.ENDS);
+        for (const s of [s0, s1]) if (!(s === 0 && meets(i - 1, true, z1)) && !(s === l && meets(i + 1, false, z1))) b.quad(at(s, -1, z0), at(s, 1, z0), at(s, 1, z1), at(s, -1, z1), stuff, EDGE.NONE);
+        let from = s0; // Auflager, soweit die nächste Lage fehlt
+        const cap = (s, e) => { if (e - s > 0.01) b.quad(at(s, -1, z1), at(e, -1, z1), at(e, 1, z1), at(s, 1, z1), lid, EDGE.NONE); };
+        for (const [e0, e1] of next) if (e1 > from && e0 < s1) { cap(from, e0); from = Math.max(from, e1); }
+        cap(from, s1);
+      }
+    }
+  }
+  return b;
+}
+
+/**
+ * Turmstumpf aus Quadern, innen offen und zugewachsen. r: Abstand der Mauer von der Mitte. Die Krone steht zur Seite turn hoch (high) und fällt
+ * gegenüber in Steinlagen auf low. slits: Schlitze [Winkel, Höhe, Breite, Höhe des Fensters]. belts: Gesimse in Höhen über dem Fuß.
+ */
+export function keep(b, [x, y, z], r, high, { low = high * 0.4, turn = 0, sides = 4, face = Math.PI / 2, wall = 0.4, row = 0.4, block = 0.84, batter = r * 0.1, jag = 0.22, sink = 0.6, slits = [], belts = [], floor = STUFF.GREEN, rng, plain = false } = {}) {
+  const rot = face + Math.PI / sides, mid = r - wall / 2, line = ring(sides, mid / Math.cos(Math.PI / sides), z, { cx: x, cy: y, rot }).reverse().map(([p, q]) => [p, q, z, 0]);
+  const crown = (p, q) => { const t = 0.5 + 0.5 * Math.cos(Math.atan2(q - y, p - x) - turn); return z + low + (high - low) * clamp(t * 1.25 - 0.2) ** 1.5; };
+  ashlar(b, line, { thick: wall, row, block, jag, batter, sink, closed: true, crown, rng, plain });
+  b.cap(ring(sides, (r - wall) / Math.cos(Math.PI / sides), z + low * 0.6, { cx: x, cy: y, rot }), floor);
+  if (plain) return b;
+  const outer = (h) => r + batter * clamp(1 - h / high);
+  for (const h of belts) { const at = (k, t) => ring(sides, (outer(h) + k) / Math.cos(Math.PI / sides), z + h + t, { cx: x, cy: y, rot }); b.loft([at(0, 0), at(0.07, 0.03), at(0.07, 0.13), at(0, 0.17)], { stuff: STONE, edge: EDGE.NONE }); }
+  for (const [a, h, wide, tall] of slits) {
+    const f = frameAt([x, y, z + h], a), v = outer(h) + 0.025, pts = [[-wide / 2, 0], [wide / 2, 0], ...Array.from({ length: 5 }, (_, k) => { const u = (wide / 2) * Math.cos((k / 4) * Math.PI); return [u, archAt(u, wide, tall)]; })].map(([u, q]) => f(u, v, q));
+    for (let k = 1; k + 1 < pts.length; k++) b.quad(pts[0], pts[k], pts[k + 1], lerp3(pts[0], pts[k + 1], 0.01), DARK, EDGE.NONE);
+  }
+  return b;
+}
+
+/**
  * Turmstumpf, innen hohl. sides: Ecken (4 für eckige Türme). Die Krone steht zur Seite turn hoch (high) und fällt gegenüber auf low ab.
  * slits: Fenster [Seite oder Winkel, Höhe, Breite, Höhe des Fensters]. belts: Gesimse als Anteil von low.
  */
@@ -94,6 +160,22 @@ export function stump(b, [x, y, z], r, high, { low = high * 0.4, turn = 0, sides
   const flat = Math.cos(Math.PI / sides);
   for (const [a, h, wd, hi, spitz] of slits) { const f = frameAt([x, y, z + h], a), v = wide(h) * flat + 0.02, m = 7, pts = [[-wd / 2, 0], [wd / 2, 0], ...Array.from({ length: m }, (_, k) => { const u = (wd / 2) * Math.cos((k / (m - 1)) * Math.PI); return [u, archAt(u, wd, hi, spitz)]; })].map(([u, q]) => f(u, v, q)); for (let k = 1; k + 1 < pts.length; k++) b.quad(pts[0], pts[k], pts[k + 1], lerp3(pts[0], pts[k + 1], 0.01), DARK, EDGE.NONE); }
   return b;
+}
+
+/** Nimmt Grashängen ab der Stelle first die Härte: Ihre Schattenseite bleibt Wiese, sonst liefen gleichmäßige Federstriche wie Ackerfurchen darüber. */
+export function mild(b, first = 0, k = 0.5) {
+  const d = b.data;
+  for (let o = first; o < d.length; o += STRIDE) if (d[o + 10] === STUFF.GREEN) { const x = d[o + 3] * k, y = d[o + 4] * k, z = d[o + 5], l = Math.hypot(x, y, z); d[o + 3] = x / l; d[o + 4] = y / l; d[o + 5] = z / l; }
+  return b;
+}
+
+/** Busch auf jeder Höhe. Steht er auf dem Boden der Karte und hat der Körper ein hohes lawn, braucht er einen anderen Stoff als GREEN, sonst löst er sich auf. */
+export function bush(b, [x, y, z = 0], r, rng, stuff = STUFF.GREEN) { const rot = rng() * 6, at = (k, h) => ring(6, r * k * (0.9 + rng() * 0.2), z + h * r, { cx: x, cy: y, rot }); b.loft([at(0.85, 0), at(1, 0.7), at(0.06, 1.4)], { stuff, edge: EDGE.NONE }); }
+
+/** Schlanke Tanne wie in den Wäldern ringsum, damit ein Hang nicht kahl zwischen ihnen steht. */
+export function fir(b, [x, y, z], high, rng, stuff = STUFF.ROCK) {
+  const rot = rng() * 6, at = (r, h) => ring(6, r * high, z + h * high, { cx: x, cy: y, rot });
+  return b.loft([at(0.04, -0.1), at(0.04, 0.12), at(0.21, 0.14), at(0.09, 0.55), at(0.14, 0.56), at(0.01, 1)], { stuff, edge: EDGE.NONE });
 }
 
 /** Säule auf Sockel. cap: Kapitell, sonst schräg abgebrochen. sink: so tief reicht der Fuß, im Wasser unter den Spiegel. */

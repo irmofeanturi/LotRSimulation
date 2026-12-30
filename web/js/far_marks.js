@@ -16,6 +16,7 @@ const SIZE = {
   "Minas Tirith": 34, "Barad-dûr": 14, "Hobbiton": 29, "Grey Havens": 40, "Rivendell": 34, "Caras Galadhon": 32, "Isengard": 25, "Edoras": 29,
   "Helm's Deep": 38, "Black Gate": 40, "Minas Morgul": 34, "Dol Guldur": 31, "Elvenking's Halls": 29, "Dale": 28, "Bree": 26,
   "Dol Amroth": 32, "Umbar": 34, "Carn Dûm": 30, "West Gate": 22, "Argonath": 25,
+  "Lake-town": 16,
 };
 /**
  * Ein einzeln stehender Berg wächst wie die Orte, sonst überragt ihn der Turm nebenan. Barad-dûr (oben) bleibt in jeder Stufe

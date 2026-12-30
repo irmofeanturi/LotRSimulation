@@ -8,10 +8,9 @@
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt, rubble, tree } from "./solid_parts.js";
-import { shrub } from "./solid_harbour.js";
 import { noiseOf } from "./solid_slope.js";
 import { along, fell, soft } from "./solid_hang.js";
-import { graph, panel } from "./solid_ruinen.js";
+import { bush, graph, mild, panel } from "./solid_ruinen.js";
 
 const { WALL, ROOF, STONE, ROCK, GREEN, DARK } = STUFF, SOUTH = Math.PI / 2, KNOLL = [-0.1, -0.9], HILL = 1.0, FACE = SOUTH - 0.45;
 const GATE = 1.45, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), CREST = (a) => 4.0 + 0.18 * Math.cos(a * 2 + 0.6); // GATE: Winkel des Tors
@@ -28,6 +27,7 @@ export function buildFramsburg(plain = false) {
     return h > 0.05 ? h : -1;
   };
   fell(b, { at: [0, 0], box: [-5.4, -5.4, 5.4, 5.4], step: plain ? 0.72 : 0.33, ground: () => 0, height, stuffOf: (x, y) => (along(PATH, x, y)[0] < 0.36 + noise(x * 2, y * 2) * 0.1 ? ROCK : GREEN) });
+  mild(b, 0, 0.7);
   const lay = (x, y) => Math.max(0, height(x, y));
   // Pfahlwand auf dem Wall: in Gruppen stehen geblieben, unterschiedlich hoch abgefault
   const stake = (x, y, z, high, r, lean = 0, dir = 0) => { const at = (q, h) => ring(plain ? 3 : 5, q, z + h, { cx: x + Math.cos(dir) * lean * h, cy: y + Math.sin(dir) * lean * h }); b.loft([at(r, -0.2), at(r * 0.95, high * 0.86), at(0.015, high)], { stuff: WALL, edge: EDGE.NONE }); };
@@ -74,6 +74,6 @@ export function buildFramsburg(plain = false) {
   rubble(b, at(1.6, 1.7, -0.15), 0.6, 10, rng, { size: 0.17 }); rubble(b, [2.3, 1.3, 0.1], 0.4, 6, rng, { size: 0.16 });
   tree(b, at(1.1, -0.35, 0), 1.9, rng); // im Saal ist ein Baum aufgegangen
   for (const [x, y, h] of [[-3.6, -2.9, 1.3], [4.3, 1.9, 1.15]]) tree(b, [x, y, lay(x, y) - 0.05], h, rng);
-  for (let i = 0; i < 12; i++) { const a = rng() * TAU, r = 2.9 + rng() * 1.9, x = Math.cos(a) * r, y = Math.sin(a) * r; if (along(PATH, x, y)[0] > 0.6) shrub(b, [x, y, lay(x, y) - 0.03], 0.1 + rng() * 0.1, rng); }
+  for (let i = 0; i < 12; i++) { const a = rng() * TAU, r = 2.9 + rng() * 1.9, x = Math.cos(a) * r, y = Math.sin(a) * r; if (along(PATH, x, y)[0] > 0.6) bush(b, [x, y, lay(x, y) - 0.03], 0.1 + rng() * 0.1, rng); }
   return b;
 }

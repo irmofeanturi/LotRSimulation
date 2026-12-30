@@ -2,15 +2,14 @@
  * Amon Hen (solid_amonhen.js): der Hügel des Sehens am Westufer über dem Rauros. Auf der Kuppe ein gepflasterter Kreis mit den Resten
  * einer Brustwehr, darin der Hochsitz auf vier Pfeilern. Der alte Weg steigt in zwei Bögen von Süden herauf.
  *
- * Stoffe: STONE heller Königsstein, WALL Pflaster, GREEN Hang. Die Höhen des Geländes stehen in LAND, abgelesen aus gebirge.bin.
+ * Stoffe: STONE heller Königsstein, WALL Pflaster, GREEN Hang, ROCK Tannen. Die Höhen des Geländes stehen in LAND, abgelesen aus gebirge.bin.
  */
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt, rubble, steps, tree } from "./solid_parts.js";
-import { shrub } from "./solid_harbour.js";
 import { finer, noiseOf } from "./solid_slope.js";
 import { along, fell, landOf, soft } from "./solid_hang.js";
-import { column, fallen, ragged } from "./solid_ruinen.js";
+import { bush, column, fallen, fir, mild, ragged } from "./solid_ruinen.js";
 
 const AT = [4010.6, 1645.2], TOP = 3.8, FACE = 1.95; // FACE: der Sitz schaut nach Süden, den Fluss hinab
 const LAND = landOf([
@@ -43,6 +42,7 @@ export function buildAmonHen(plain = false) {
     return Math.hypot(u, v) > 4.3 ? -1 : Math.hypot(u, v) < 2 ? h : Math.max(h, g - 0.2) + noise(u * 1.4, v * 1.4) * 0.05;
   };
   fell(b, { at: AT, box: [AT[0] - 5, AT[1] - 5, AT[0] + 5, AT[1] + 5], step: plain ? 0.8 : 0.36, ground: LAND, height, stuffOf: () => STUFF.GREEN });
+  mild(b);
   // Der Weg: Platten auf dem Hang
   const cut = way.map(([x, y], i) => { const [px, py] = way[Math.max(0, i - 1)], [qx, qy] = way[Math.min(way.length - 1, i + 1)], l = Math.hypot(qx - px, qy - py) || 1; return [-1, 1].map((k) => { const u = x - ((qy - py) / l) * 0.36 * k, v = y + ((qx - px) / l) * 0.36 * k; return [u, v, Math.max(height(u + AT[0], v + AT[1]), height(x + AT[0], y + AT[1])) + 0.08]; }); });
   for (let i = 0; i + 1 < cut.length; i++) b.quad(cut[i][0], cut[i + 1][0], cut[i + 1][1], cut[i][1], STUFF.WALL, plain ? EDGE.NONE : EDGE.ENDS);
@@ -63,6 +63,7 @@ export function buildAmonHen(plain = false) {
   fallen(b, [-1.75, 0.2, TOP + 0.08], 1.2, 0.8, 0.09, rng, { parts: 2 }); rubble(b, [1.7, 1.5, TOP - 0.1], 0.5, 8, rng, { size: 0.17 });
   const put = (x, y) => [x, y, height(x + AT[0], y + AT[1]) - 0.06];
   for (const [x, y, h] of [[-3.1, 0.9, 1.35], [-2.5, -2.2, 1.3], [3.2, 0.6, 1.25], [2.9, -2.1, 1.15], [-3.1, 2.8, 1.2], [3.7, 1.9, 1.0], [0.4, -3.4, 1.2]]) tree(b, put(x, y), h, rng);
-  for (let i = 0; i < 9; i++) { const a = rng() * TAU, r = 2.6 + rng() * 1.6; shrub(b, put(Math.cos(a) * r, Math.sin(a) * r), 0.12 + rng() * 0.1, rng); }
+  for (const [a, r, h] of [[-2.7, 3.2, 1.1], [-2.35, 3.7, 1.0], [-2.0, 2.9, 0.95], [-1.75, 3.9, 1.1], [-1.4, 3.2, 1.0], [-1.1, 3.8, 1.05], [-0.75, 3.1, 0.95], [-0.45, 3.9, 1.1], [-0.1, 3.3, 0.9], [2.9, 3.8, 1.0], [2.5, 3.7, 0.9], [0.45, 4.0, 0.95], [-1.6, 4.3, 0.9], [-2.1, 4.2, 0.85]]) fir(b, put(Math.cos(a) * r, Math.sin(a) * r), h, rng); // vor allem im Norden, dort läge der Hang sonst kahl zwischen den Wäldern
+  for (let i = 0; i < 9; i++) { const a = rng() * TAU, r = 2.6 + rng() * 1.6; bush(b, put(Math.cos(a) * r, Math.sin(a) * r), 0.12 + rng() * 0.1, rng); }
   return b;
 }

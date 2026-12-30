@@ -8,7 +8,9 @@
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt, house, opening, wallRun } from "./solid_parts.js";
-import { ribbon } from "./solid_slope.js";
+import { boulder, ribbon } from "./solid_slope.js";
+import { thicket } from "./solid_fords.js";
+import { lean } from "./solid_lean.js";
 import { WATER, afloat, banner, gateHouse, gondorTower, inside, pier, seaQuay, toLine } from "./solid_gondorsea.js";
 import { corsairShip, flatHouse, palm, pave } from "./solid_southparts.js";
 
@@ -19,6 +21,15 @@ const STEP = [[-9.75, -3.35], [-6.2, -2.7], [-2.6, -2.1], [1.4, -2.0], [5.2, -2.
 const TERRACE = [...STEP, [8.4, -4.2], [4.6, -7.0], [-0.6, -7.8], [-5.6, -6.7], [-9.4, -4.0]], TOWN = [...WALL, ...[...FRONT].reverse(), ...[...BASIN].reverse().slice(1)];
 const KEEP = [0.9, -4.9], GATE = [9.25, -2.4], STAIR = [-0.6, -1.95];
 const STREETS = [[GATE, [7.6, -1.3], [4.4, -0.4], [1.4, 0.2], [-0.6, 0.4], [-4.0, 0.0], [-8.0, -0.4], [-9.8, -0.6]], [[-0.6, -0.5], [-0.5, 2.2], [-0.2, 4.4]], [[-6.2, -0.2], [-6.0, 1.6]], [[-8.2, -4.2], [-5.0, -4.3], [-1.6, -3.4], [0.2, -3.0], [3.6, -3.8], [6.6, -4.2]]];
+
+/** Licht hinter einem Fenster, groß genug, um es auch aus der Ferne zu sehen: am Tag eine dunkle Luke, nachts warm. */
+const lit = (b, at, u, v, h, w, tall) => b.quad(at(u - w / 2, v, h), at(u + w / 2, v, h), at(u + w / 2, v, h + tall), at(u - w / 2, v, h + tall), STUFF.WINDOW, EDGE.NONE);
+/** Laterne an einem Pfosten, von allen Seiten zu sehen. */
+function lantern(b, [x, y, z], high, plain) {
+  const box = (r, h) => ring(4, r, z + h, { cx: x, cy: y, rot: 0.4 });
+  if (!plain) b.loft([box(0.045, -0.05), box(0.03, high)], { stuff: STUFF.ROCK, edge: EDGE.NONE });
+  b.loft([box(0.075, high), box(0.12, high + 0.07), box(0.11, high + 0.22)], { stuff: STUFF.WINDOW, edge: EDGE.NONE }).loft([box(0.15, high + 0.22), box(0.01, high + 0.36)], { stuff: STUFF.ROCK, edge: EDGE.NONE });
+}
 
 export function buildUmbarOld(plain = false) {
   const b = new Solid(), S = STUFF.STONE, E = plain ? EDGE.NONE : EDGE.ALL;
@@ -51,9 +62,12 @@ export function buildUmbarOld(plain = false) {
     for (const s of [-1, 1]) b.box(f(s * 1.72, 1.72, 1.92), a, 0.36, 0.36, 0.5, { stuff: S, edge: EDGE.NONE });
   }
   opening(b, at, 0, 1.93, HIGH, 0.6, 0.72, { shape: "bogen" });
+  if (plain) for (const a of [0.08, 0.08 + HALF]) { const f = frameAt([...KEEP, 0], a); for (const u of [-0.6, 0.6]) lit(b, f, u, 1.24, 2.95, 0.3, 0.7); }
+  // Laternen am Hafen: auf den Molen, am Kai, am Tor und neben der Treppe
+  for (const [x, y, z, h] of [[-11.0, 5.4, 0.4, 0.62], [-9.3, 7.55, 0.4, 0.62], [-2.3, 6.6, 0.4, 0.62], [-3.9, 7.8, 0.4, 0.62], [-8.9, 1.85, QUAY, 0.55], [-5.4, 1.75, QUAY, 0.55], [-2.6, 3.7, QUAY, 0.55], [0.2, 4.75, QUAY, 0.55], [2.4, 4.8, QUAY, 0.55], [9.1, 3.8, QUAY, 0.55], [9.95, -3.1, 0, 0.9], [-1.45, -0.9, LOW, 0.6]]) lantern(b, [x, y, z], h, plain);
   // Schwarzes Tuch über Burg und Sperre
   banner(b, [...T, 6.7], 1.5, 0.3, STUFF.ROOF, 1.05); banner(b, [-8.0, 7.95, 2.7], 1.0, 0.3, STUFF.ROOF, 0.8); banner(b, [-5.1, 8.15, 2.7], 1.0, 0.3, STUFF.ROOF, 0.8);
-  return b;
+  return lean(b);
 }
 
 /** Halle der Galeeren: langes Dach auf Mauern, zum Wasser offen, davor die Rampe. */
@@ -64,26 +78,29 @@ function shed(b, [x, y], a, wide, deep, plain) {
 }
 
 export function buildUmbarTown(plain = false) {
-  const b = new Solid(), rng = dice(1944);
+  const b = new Solid(), rng = dice(1944), rng2 = dice(1945);
+  pave(b, [[-4.4, 1.5], [-4.4, 2.1], [-3.0, 3.35], [-1.7, 4.6], [1.0, 5.0], [4.5, 5.0], [7.8, 4.5], [10.1, 3.6], [10.1, 1.5]], LOW - 0.02, { step: plain ? 1.1 : 0.55 }); // unter dem Pflaster am Kai, sonst scheint in den Zwickeln Wasser durch
   pave(b, TOWN, LOW, { step: plain ? 1.5 : 0.75 }); pave(b, TERRACE, HIGH, { step: plain ? 1.5 : 0.75 });
   STREETS.forEach((line, i) => { if (!plain || i < 2) ribbon(b, line.map(([x, y]) => [x, y, (i === 3 ? HIGH : LOW) + 0.025]), i ? 0.5 : 0.72, { stuff: STUFF.STONE }); });
   const HALLS = [3.3, 4.55, 5.8, 7.05]; for (const x of HALLS) shed(b, [x, 3.55 - (x - 3.3) * 0.07], HALF - 0.08, 1.12, 2.5, plain);
+  for (const x of [3.3, 5.8]) { const at = frameAt([x, 3.55 - (x - 3.3) * 0.07, LOW + 0.06], HALF - 0.08); lit(b, at, 0.05, 1.29, 0.1, 0.34, 0.3); lit(b, frameAt([x, 3.55 - (x - 3.3) * 0.07, LOW], -HALF - 0.08), 0, 1.27, 0.34, 0.2, 0.24); } // in zwei Hallen wird noch gearbeitet
   // Häuser: unten dicht an dicht, auf der Terrasse größer und mit Höfen
   const free = (x, y, r) => toLine([...WALL], x, y) > r + 0.32 && toLine(BASIN, x, y) > r + 0.95 && toLine(FRONT, x, y) > r + 0.95 && toLine(STEP, x, y) > r + 0.2 && !STREETS.some((l) => toLine(l, x, y) < r + 0.14) && !(x > 2.6 && x < 7.8 && y > 1.9) && Math.hypot(x - STAIR[0], y + 1.0) > r + 0.8 && Math.hypot(x - KEEP[0], y - KEEP[1]) > r + 2.35;
   for (let j = 0; j < 16; j++) for (let i = 0; i < 28; i++) {
     const x = -10.6 + i * 0.8 + (j % 2) * 0.4 + (rng() - 0.5) * 0.16, y = -7.4 + j * 0.8 + (rng() - 0.5) * 0.16, up = inside(TERRACE, x, y), w = (up ? 0.76 : 0.66) + rng() * 0.16, d = 0.6 + rng() * 0.16, h = 0.36 + rng() ** 2 * 0.8, pick = rng(), t = (Math.floor(rng() * 4) * TAU) / 4 + 0.05 * x;
     if (!inside(TOWN, x, y) || !free(x, y, 0.36) || pick > 0.88 || (plain && pick > 0.55)) continue;
     flatHouse(b, [x, y, up ? HIGH : LOW], t, w, d, h, { wall: pick < 0.36 ? STUFF.WALL : STUFF.STONE, upper: !plain && pick > 0.62 ? 0.46 : 0, awning: pick < 0.3 ? 0.26 : 0, windows: pick > 0.5 ? 2 : 1, plain });
+    if ((i * 5 + j * 3) % 7 < 2) for (const k of [0, 1, 2, 3]) if ((i + k) % 2 || k === 1) { const f = frameAt([x, y, up ? HIGH : LOW], (k * TAU) / 4 + 0.05 * x), deep = ((Math.round((t - 0.05 * x) / HALF) + k) % 2 ? w : d) / 2; lit(b, f, (rng2() - 0.5) * 0.2, deep + 0.012, h * 0.5, 0.17, Math.min(0.22, h * 0.42)); } // in jedem dritten bis vierten Haus brennt Licht
   }
   // Kuppel des Bades und Markt mit Sonnensegeln am Becken
   const dome = (x, y, z, r) => { const n = plain ? 7 : 12, rim = (q, h) => ring(n, q, z + h, { cx: x, cy: y }); b.loft([rim(r, 0), rim(r, r * 0.7)], { stuff: STUFF.WALL, edge: EDGE.NONE }).loft([rim(r * 0.94, r * 0.7), rim(r * 0.82, r * 1.15), rim(r * 0.5, r * 1.5), rim(0.02, r * 1.66)], { stuff: STUFF.STONE, edge: EDGE.NONE }); };
   dome(-3.7, -5.4, HIGH, 0.5); dome(-7.9, -2.0, LOW, 0.42);
   // Vor dem Osttor und am Weg nach Westen: Hütten derer, die in der Stadt keinen Platz fanden
   for (const [x, y, t, w] of [[11.1, -2.6, 2.6, 0.7], [11.9, -3.5, 2.6, 0.62], [10.9, -4.3, 2.4, 0.66], [12.3, -1.9, 3.0, 0.6], [12.8, -2.9, 2.8, 0.7], [11.7, -5.0, 2.3, 0.58], [-12.0, -1.7, 0.2, 0.66], [-12.7, -2.6, 0.3, 0.6], [-11.8, -3.3, 0.4, 0.62]]) flatHouse(b, [x, y, 0], t, w, 0.62, 0.4 + rng() * 0.16, { wall: rng() < 0.4 ? STUFF.WALL : STUFF.STONE, awning: 0.22, windows: 1, plain });
-  if (plain) return b;
+  if (plain) return lean(b);
   for (const [x, y, a] of [[-7.4, 1.05, 0.1], [-8.5, 1.15, 0.2], [-5.1, 1.35, -0.2], [0.6, 3.75, 0], [1.6, 3.8, 0.1]]) { const at = frameAt([x, y, LOW], a), top = [at(-0.34, -0.24, 0.42), at(0.34, -0.24, 0.42), at(0.34, 0.26, 0.3), at(-0.34, 0.26, 0.3)]; b.quad(...top, STUFF.ROOF, EDGE.NONE); for (const p of top) b.beam([p[0], p[1], LOW], p, 0.03, 0.03, STUFF.ROCK); b.box(at(0, 0, 0), a, 0.42, 0.2, 0.14, { stuff: STUFF.ROCK, edge: EDGE.NONE }); }
   for (let i = 0; i < 16; i++) { const x = -1.2 + rng() * 3.6, s = 0.12 + rng() * 0.08; b.box([x, 4.45 + rng() * 0.3, QUAY], rng() * 3, s, s * (1 + rng()), s, { stuff: STUFF.ROCK, edge: EDGE.ALL }); }
-  return b;
+  return lean(b);
 }
 
 export function buildUmbarShips(plain = false) {
@@ -97,5 +114,12 @@ export function buildUmbarShips(plain = false) {
 export function buildUmbarPalms(plain = false) {
   const b = new Solid(), rng = dice(77);
   for (const [x, y, z, h] of [[-2.9, -4.3, HIGH, 1.05], [-1.8, -5.9, HIGH, 0.95], [3.6, -5.3, HIGH, 1.0], [5.0, -5.2, HIGH, 0.9], [-9.0, 0.7, LOW, 0.95], [-3.4, 1.6, LOW, 0.9], [1.4, 2.6, LOW, 1.0], [8.9, 1.9, LOW, 0.9], [-12.2, -0.6, 0, 1.05], [-12.6, 0.3, 0, 0.85], [11.6, 1.2, 0, 1.0], [12.0, 0.3, 0, 0.8], [6.6, -7.3, 0, 0.95], [-8.0, -6.8, 0, 0.9]].slice(0, plain ? 7 : 14)) palm(b, [x, y, z], h, rng, { plain });
-  return b;
+  // Dornbusch und Geröll am Fuß der Landmauer, dicht am Stein und nach außen lichter
+  const land = WALL.slice(0, 8);
+  for (let i = 0, n = plain ? 4 : 34; i < n; i++) {
+    const s = rng() * (land.length - 1), k = Math.min(land.length - 2, Math.floor(s)), t = s - k, [ax, ay] = land[k], [bx, by] = land[k + 1], x = ax + (bx - ax) * t, y = ay + (by - ay) * t, l = Math.hypot(bx - ax, by - ay), out = 0.5 + rng() ** 2 * 1.9, p = [x + ((by - ay) / l) * out, y - ((bx - ax) / l) * out];
+    if (Math.hypot(p[0] - GATE[0], p[1] - GATE[1]) < 1.3 || p[1] > 0.9) continue; // Tor und Ufer bleiben frei
+    if (i % 3) thicket(b, [...p, 0], 0.13 + rng() * 0.17, rng, { lobes: 2 + (i % 2), stuff: STUFF.GREEN, plain: true }); else boulder(b, [...p, -0.05], 0.1 + rng() * 0.17, rng, STUFF.STONE);
+  }
+  return lean(b);
 }

@@ -3,16 +3,15 @@
  * Rippen und ein Rest der Schale stehen noch. Von ihr führt eine breite Treppe zum Kai und weiter ins Wasser, wo zwei Säulenreihen im
  * See stehen. Dazu der Turm am See, eine Bogenwand mit zwei Reihen Bögen und ein paar Häuser.
  *
- * Stoffe: STONE heller Stein, WALL Pflaster, ROOF Rest der Kuppelschale, GREEN Gras. Der Kai folgt der Uferlinie der Karte.
+ * Stoffe: STONE heller Stein, WALL Pflaster, ROOF Rest der Kuppelschale, GREEN Gras, ROCK Büsche. Der Kai folgt der Uferlinie der Karte.
  */
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt, rubble, steps, tree } from "./solid_parts.js";
-import { shrub } from "./solid_harbour.js";
 import { noiseOf } from "./solid_slope.js";
 import { fell, outside, soft } from "./solid_hang.js";
 import { DEEP, seaQuay } from "./solid_gondorsea.js";
-import { brokenDome, column, fallen, freeArch, graph, husk, panel, stump } from "./solid_ruinen.js";
+import { brokenDome, bush, column, fallen, freeArch, graph, husk, panel, stump } from "./solid_ruinen.js";
 
 const SOUTH = Math.PI / 2, LAKE = 3.65, HALL = [2.6, 0.6]; // LAKE: von der Halle senkrecht auf das Ufer
 const GROUND = 0.34, KAI = 0.45, HIGH = 1.25;
@@ -62,6 +61,7 @@ export function buildAnnuminas(plain = false) {
   fallen(b, [-0.2, 2.6, GROUND], 0.9, 1.7, 0.14, rng); fallen(b, [-3.0, 0.9, -0.55], 3.9, 1.5, 0.17, rng); fallen(b, [4.7, -4.7, GROUND], 0.3, 1.3, 0.13, rng);
   for (const [x, y, z, r, n] of [[-2.9, 1.0, -0.5, 0.7, 12], [1.4, 3.3, GROUND, 0.8, 14], [1.9, 1.7, HIGH, 0.8, 9], [2.4, 5.6, GROUND, 0.5, 8]]) rubble(b, [x, y, z], r, n, rng, { size: 0.24 });
   for (const [x, y, h] of [[6.6, -2.2, 1.2], [-3.3, 5.7, 1.25], [4.5, 5.2, 1.0]]) tree(b, [x, y, 0.1], h, rng);
-  for (let i = 0; i < 12; i++) { const a = -0.9 + rng() * 2.9; shrub(b, [0.4 + Math.cos(a) * 6.6, Math.sin(a) * 6.2], 0.12 + rng() * 0.12, rng); }
+  for (let i = 0; i < 26; i++) { const a = -0.9 + rng() * 2.9, r = 6.0 + rng() * 1.3; bush(b, [0.4 + Math.cos(a) * r, Math.sin(a) * r * 0.95, 0], 0.12 + rng() * 0.12, rng, STUFF.ROCK); }
+  for (let i = 0; i < 20; i++) { const a = -0.7 + rng() * 2.5, r = 5.9 + rng() ** 1.6 * 1.6, s = 0.14 + rng() * 0.18; b.box([0.4 + Math.cos(a) * r, Math.sin(a) * r * 0.95, -0.05], rng() * 6, s * 1.4, s, s * 0.8, { stuff: STUFF.STONE, edge: EDGE.NONE }); } // Steine im Gras, nach außen weniger
   return b;
 }

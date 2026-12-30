@@ -29,11 +29,11 @@ export default {
     ],
   },
   "Lake-town": { // im See vor der Mündung des Waldflusses, der Steg führt zum Westufer
-    site: { at: [4366, 957], scale: 1, clear: 6, frame: [1.4, -15.5, 9.8, -3.6, 5.4], hit: [0, -4.4],
+    site: { at: [4366, 957], scale: 1, ring: 4, clear: 6, frame: [1.4, -15.5, 9.8, -3.6, 5.4], hit: [0, -4.4],
       finds: { "rhovanion-drachenknochen": { x: 4364.4, ground: 946.6, high: -0.5 } } },
     bodies: [
-      { load: () => import("../solid_laketown.js"), make: "buildLaketown", plainBelow: 8, reach: 8.8, high: 3.2, // alles Holz: WALL Bretterwände, ROCK Bohlen und Balken, ROOF Schindeln, GREEN bemooste Schindeln. STONE sind Rauch und Glocke
-        tones: { STONE: [["WHITE_D", 0.8], ["WHITE_D", 0.68]], ROCK: [["BARK_L", 0.84], ["BARK", 0.86]], ROOF: [["BARK", 0.74], ["BARK_D", 1.05]], WALL: [["BARK_L", 0.92], ["BARK", 0.98]], GREEN: [["HILL_D", 0.6], ["BARK", 0.72]] }, row: 60, fray: 0, dust: [0, 0, 1] },
+      { load: () => import("../solid_laketown.js"), make: "buildLaketown", plainBelow: 8, reach: 8.8, high: 3.2, // alles Holz: WALL Bretterwände, ROCK verwitterte, helle Bohlen, ROOF dunkle Schindeln, GREEN ergraute Schindeln. STONE sind Rauch und Glocke
+        tones: { STONE: [["WHITE_D", 0.8], ["WHITE_D", 0.68]], ROCK: [["STONE_L", 0.9], ["BARK_L", 0.92]], ROOF: [["BARK", 0.7], ["BARK_D", 0.9]], WALL: [["BARK_L", 0.98], ["BARK", 0.98]], GREEN: [["ROCK_M", 0.72], ["BARK", 0.7]] }, row: 60, fray: 0, dust: [0, 0, 1] },
       { name: "Seestadt, alte Pfähle", load: () => import("../solid_laketown.js"), make: "buildOldPiles", at: [4366.2, 966.4], plainBelow: 8, reach: 3.6, high: 1,
         tones: { STONE: ["STONE_L", "STONE"], ROCK: [["TOWER_M", 0.8], ["TOWER_D", 0.9]] }, row: 60, fray: 0, dust: [0, 0, 1] },
     ],

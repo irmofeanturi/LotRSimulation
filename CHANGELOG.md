@@ -41,6 +41,19 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.51.0 (2026-12-30) Naturorte, Ruinen und Küstenorte zusammengeführt, Amon Lhaw
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), drei Sitzungen mit demselben Modell: Naturorte (N4), Ruinen (N5), Küste und See (N7). Zusammengeführt, geprüft und Gelände angepasst in der Hauptsitzung.
+- **Wunsch des Nutzers:** Orte sollen nicht aufgesetzt wirken, die fertigen Pakete in die Vorschau.
+- **Warum:** Hügel endeten hart in der Wiese, einige Orte waren bei Nacht dunkel oder in der Übersicht kaum zu erkennen.
+- **Änderung:**
+  - Naturorte: Erech als flacher breiter Hügel mit schwarzem Stein, die Schattenschar vom 168. bis 170. Tag als Körper. Der Carrock ist größer und heller, mit Treppe. Neu ist Amon Lhaw, der Sitz des Hörens am Ostufer (`solid_erech.js`, `solid_carrock.js`, `solid_amonlhaw.js`, `orte/natur.js`).
+  - Ruinen: Fornost mit waagerechten Steinlagen, Framsburg nachts heller, weiche Füße an Amon Hen, Annúminas und Ost-in-Edhil (`solid_ruinen.js`, `orte/ruinen.js`).
+  - Küste und See: Seestadt ist bei 1x erkennbar (`far_marks.js`). Umbar hat nachts Licht in Häusern und am Hafen. Die Hügel von Tarnost und Dol Amroth laufen flach aus. Linhir, Calembel und Ethring haben ruhiges Wasser. `solid_lean.js` nimmt unsichtbare Dreiecke heraus.
+  - Gelände am Rauros: flaches Ufer und sanfter Hang um Amon Lhaw, der Berg südöstlich davon ist niedriger (`gebirge/rand/gebirge.js`).
+- **Geprüft:** rauchtest, befunde, daten, bilder, karte_fest (90 Orte, 0 Fehler), film_szenen (130 Szenen, 0 Fehler) und leistung (Schieben 7,1 ms, Zoomen 11,2 ms) bestanden. `koerper.html` für 33 Orte 0 Fehler. Drehen kostet 29 bis 39 ms je Bild, etwa wie vorher. Im Safari-Kern des Mac rund 40 Ausschnitte in Farbe, Papier und Nacht angesehen, einige gedreht. Fehlschlag unterwegs: Die erste Fassung des Hangs hinter Amon Lhaw ließ den Berg daneben auf 17 statt 10 wachsen, deshalb ist dort jetzt ein flacher Grund festgelegt.
+- **Offen:** Auf echten iPads und iPhones nicht geprüft. Amon Lhaw hat noch keinen Namen auf der Karte, ein Klick auf Amon Hen öffnet den Rauros, und bei 1x bis 2x öffnet ein Klick auf Seestadt das Gebiet statt des Ortes. Dol Amroths Hügel ist im Papierstil etwas grünlicher als der Boden, Tarnost zeigt bei 45° und 135° eine schwache Kante. Henneth Annûn hat noch Streifen im Wasser.
+
 ## v3.50.0 (2026-12-30) Brücken und Wasserfälle als Körper, Pfade der Toten mit Ausgang, ruhigere Übersicht
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
@@ -54,7 +67,7 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
   - Übersicht: Das Land zwischen den Gebirgen ist schon bei 1x schattiert (`swell_layer.js`), Hügel sind dort weicher (`relief_layer.js`). Schicksalsberg, Barad-dûr und Bruchtal sind kleiner, zwölf weitere Gegenden zeigen ein eigenes Bild (`far_marks.js`).
 - **Entfernt oder reduziert:** die gezeichneten Brücken, Mühlen, Wasserfälle und Quellen, sobald das Höhenmodell geladen ist.
 - **Geprüft:** rauchtest, befunde, daten, bilder, karte_fest (90 Orte, 0 Fehler), film_szenen (130 Szenen, 0 Fehler) und leistung (Schieben 7,0 ms, Zoomen 10,7 ms) bestanden. Drehen kostet 28 bis 37 ms je Bild, wie vorher. Im Safari-Kern des Mac angesehen: rund 40 Ausschnitte, viele gedreht, Übersicht, Dunharg, Erech und Quelle auch in Papier und Nacht. Fehlschlag unterwegs: Der Steg lag von Osten gesehen neben dem Weg, deshalb ist der Talgrund vor dem Ausgang jetzt eben.
-- **Offen:** Auf echten iPads und iPhones nicht geprüft. Aldburg neben Dunharg ist noch eine flache Zeichnung. Kleine Fälle an flachen Bächen wirken aus der Nähe noch blockig. Erech behält seinen alten Hügel, bis das Paket der Naturorte dazukommt. Das neue Gelände muss mit `export_gebirge.py` neu berechnet werden.
+- **Offen:** Auf echten iPads und iPhones nicht geprüft. Aldburg neben Dunharg ist noch eine flache Zeichnung. Kleine Fälle an flachen Bächen wirken aus der Nähe noch blockig. Erech bekommt seinen neuen Hügel mit v3.51.0. Das neue Gelände muss mit `export_gebirge.py` neu berechnet werden.
 
 ## v3.49.0 (2026-12-30) Vorgebirge, bewegtere Ebenen, geschlossene Gebirgsketten
 

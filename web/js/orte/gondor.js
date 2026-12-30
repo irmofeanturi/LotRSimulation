@@ -29,9 +29,9 @@ export default {
     // Auf der Landzunge südlich des Punkts: Der liegt mitten in der Bucht. Name auf der Wiese südlich der Burg
     site: { at: [3612.5, 2043], scale: 1, ring: 8, clear: 13, bare: 9, frame: [-7, -4, 13, 11, 1], hit: [1.5, 4], finds: {} },
     bodies: [
-      { ...AMROTH, make: "buildAmrothRock", high: 5.5, tones: { STONE: ["STONE_L", "STONE"], ROCK: [["ROCK_M", 0.9], ["ROCK_D", 0.86]], WALL: [["STONE_L", 0.86], ["STONE", 0.88]], GREEN: [["HILL_M", 0.94], ["HILL_D", 1.0]] }, lawn: 1.6, floor: false },
+      { ...AMROTH, make: "buildAmrothRock", high: 5.5, tones: { STONE: ["STONE_L", "STONE"], ROCK: [["ROCK_M", 0.9], ["ROCK_D", 0.86]], WALL: [["STONE_L", 0.86], ["STONE", 0.88]], GREEN: [["HILL_L", 0.84], ["HILL_M", 0.86]] }, lawn: 1.0, floor: false, round: 1 },
       { ...AMROTH, make: "buildDolAmroth", high: 11, tones: STADT },
-      { ...AMROTH, make: "buildAmrothTrees", high: 3, tones: BAUM, round: 1 },
+      { ...AMROTH, make: "buildAmrothTrees", high: 3, tones: BAUM, round: 1, floor: false },
       { ...AMROTH, make: "buildAmrothShips", high: 3, tones: SCHIFF, round: 1 },
     ],
   },
@@ -96,9 +96,9 @@ export default {
     // Der Hügel gehört zum Körper, das Land ringsum ist eben. Dorf und Fahrweg am Südhang
     site: { at: [3842, 1956], scale: 1, ring: 5, clear: 7, bare: 6.5, frame: [-5.5, -9, 5.5, 5.5, 0], hit: [0, -1.5], finds: {} },
     bodies: [
-      { ...TARNOST, ...HANG, make: "buildTarnostHill", high: 2.6, lawn: 1.5 },
+      { ...TARNOST, ...HANG, make: "buildTarnostHill", high: 2.6, lawn: 1.4, round: 1, tones: { ...HANG.tones, GREEN: [["HILL_M", 0.8], ["MOSS", 0.68]] } },
       { ...TARNOST, make: "buildTarnost", high: 6.8, tones: { ...STADT, ROOF: [["ROOF_BD", 0.9], ["ROOF_BD", 0.66]], STONE: [["WHITE_D", 0.94], ["SAND", 0.76]], ROCK: [["ROCK_M", 0.88], ["ROCK_D", 0.88]], WALL: [["SAND", 0.86], ["SAND_D", 0.84]] } },
-      { ...TARNOST, make: "buildTarnostTrees", high: 2.6, tones: BAUM, round: 1 },
+      { ...TARNOST, make: "buildTarnostTrees", high: 2.6, tones: BAUM, round: 1, floor: false },
     ],
   },
 };

@@ -9,7 +9,7 @@ import { EDGE, STUFF, Solid } from "./solid_kit.js";
 import { dice, frameAt, jetty, opening, tree } from "./solid_parts.js";
 import { ribbon } from "./solid_slope.js";
 import { toLine } from "./solid_gondorsea.js";
-import { shallows, spill } from "./solid_fords.js";
+import { riffle, spill } from "./solid_fords.js";
 import { well } from "./solid_breeland.js";
 import { millWheel, timberHouse } from "./solid_southparts.js";
 
@@ -23,7 +23,7 @@ export function buildEthringGround(plain = false) {
   spill(b, [-0.2, 0.3], (a) => 1.15 + 0.12 * Math.cos(3 * a), { high: 0.045, sink: 0.01, n: plain ? 12 : 22 });
   for (const t of [0.4, 1.0]) spill(b, river(t, 0.75), () => 1.0, { high: 0.03, sink: 0.01, n: plain ? 9 : 16 });
   // Wehr: über den Mühlen ist der Bach breiter, darunter schäumt er
-  for (const t of [0.36, 0.96]) shallows(b, [river(t - 0.12, 0), river(t, 0.05), river(t + 0.14, 0)], (k) => 0.36 + 0.16 * Math.sin(Math.PI * k), { z: 0.06, n: plain ? 4 : 10, foamy: (k) => (k > 0.5 && k < 0.8 ? 0.6 : 0.05) });
+  for (const t of [0.36, 0.96]) riffle(b, [river(t - 0.12, 0), river(t, 0.05), river(t + 0.14, 0)], (k) => 0.36 + 0.16 * Math.sin(Math.PI * k), { z: 0.06, n: plain ? 4 : 12, deep: 0.6, plain, foamy: (k) => (k > 0.55 && k < 0.75 ? 0.28 : 0.03) });
   return b;
 }
 

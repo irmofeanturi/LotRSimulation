@@ -9,19 +9,20 @@
 import { EDGE, STUFF, Solid } from "./solid_kit.js";
 import { TAU, dice, frameAt, house, opening, rubble, tower, tree, wallRun } from "./solid_parts.js";
 import { boulder, ribbon, smooth } from "./solid_slope.js";
+import { thicket } from "./solid_fords.js";
 import { banner, gateHouse } from "./solid_gondorsea.js";
 import { fanHill } from "./solid_southparts.js";
 
 const TOP = 2.35, SOUTH = Math.PI / 2, GATE = [0.35, 2.0];
 const soft = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 /** Höhe des Hügels: Kuppe, Schulter, lang auslaufender Fuß. Nach Süden flacher, dort liegt das Dorf. */
-const height = (x, y) => { const a = Math.atan2(y, x), r = Math.hypot(x, y), R = 5.5 + 0.45 * Math.sin(a) + 0.22 * Math.cos(3 * a + 0.6), k = 1 - soft((r - 1.75) / (R - 1.75)); return TOP * k ** 1.25 + 0.09 * Math.sin(x * 2.1 + 1) * Math.sin(y * 1.9) * soft((r - 2) / 1) * soft(k * 5) - (k <= 0 ? 0.03 : 0); };
+const height = (x, y) => { const a = Math.atan2(y, x), r = Math.hypot(x, y), R = 6.35 + 0.3 * Math.sin(a) + 0.3 * Math.cos(3 * a + 0.6) + 0.14 * Math.sin(5 * a), k = 1 - soft((r - 1.75) / (R - 1.75)); return TOP * k ** 1.6 + 0.09 * Math.sin(x * 2.1 + 1) * Math.sin(y * 1.9) * soft((r - 2) / 1) * soft(k * 5) - (k <= 0 ? 0.03 : 0); };
 const WALL = [0.55, 1.3, 2.05, 2.85, 3.65, 4.5, 5.4, 6.25].map((a, i) => { const r = 2.1 + 0.12 * Math.sin(i * 2.4); return [Math.cos(a) * r, Math.sin(a) * r]; });
 const WAY = [[-0.9, 6.0], [-0.5, 5.2], [0.7, 4.5], [2.1, 4.0], [2.9, 3.1], [2.35, 2.75], [1.3, 2.95], [0.55, 2.7], [0.38, 2.1]];
 
 export function buildTarnostHill(plain = false) {
   const b = new Solid(), n = plain ? 14 : 30, angles = Array.from({ length: n + 1 }, (_, i) => (i / n) * TAU);
-  fanHill(b, [0, 0], (plain ? [0.1, 1.9, 2.9, 4, 5.1, 6.1] : [0.1, 1.2, 1.9, 2.4, 2.9, 3.4, 3.9, 4.4, 4.9, 5.4, 6.1]).map((d) => [d, 0]), angles, (x, y) => height(x, y), { calm: 0.4 });
+  fanHill(b, [0, 0], (plain ? [0.1, 1.9, 2.9, 4, 5.3, 6.9] : [0.1, 1.2, 1.9, 2.4, 2.9, 3.4, 3.9, 4.4, 4.9, 5.5, 6.1, 6.9]).map((d) => [d, 0]), angles, (x, y) => height(x, y), { calm: 0.4 });
   return b;
 }
 
@@ -69,5 +70,11 @@ export function buildTarnost(plain = false) {
 export function buildTarnostTrees(plain = false) {
   const b = new Solid(), rng = dice(88);
   for (const [x, y, h] of [[-3.7, 1.9, 0.85], [-4.4, 0.7, 0.95], [-4.0, -1.9, 0.9], [-2.6, -3.5, 0.95], [-1.3, -4.4, 0.85], [2.7, -3.6, 0.9], [4.2, -1.6, 0.9], [4.6, 0.6, 0.85], [-3.5, 4.5, 0.85], [4.5, 3.4, 0.8], [0.6, 3.75, 0.6], [2.9, 5.6, 0.8]].slice(0, plain ? 2 : 12)) tree(b, [x, y, Math.max(0, height(x, y)) - 0.03], h, rng, { plain: true });
+  // Büsche und Findlinge, die vom Hang in die Wiese streuen: Sie verwischen den Fuß des Hügels
+  for (let i = 0, n = plain ? 10 : 44; i < n; i++) {
+    const a = rng() * TAU, d = 3.3 + rng() * 3.4, x = Math.cos(a) * d, y = Math.sin(a) * d, z = Math.max(0, height(x, y));
+    if (y > 1.8 && Math.abs(x) < 4.4 && d < 6.0) continue; // Dorf und Fahrweg bleiben frei
+    if (i % 4) thicket(b, [x, y, z], 0.12 + rng() * 0.2, rng, { lobes: 2 + (i % 3), stuff: STUFF.GREEN, plain: plain || i % 3 > 0 }); else boulder(b, [x, y, z - 0.06], 0.1 + rng() * 0.16, rng, STUFF.STONE);
+  }
   return b;
 }
