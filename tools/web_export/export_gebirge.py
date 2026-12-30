@@ -23,6 +23,7 @@ Cache. web/server.py nimmt diese Datei, wenn es sie gibt. So sieht jede Sitzung 
   python tools/web_export/export_gebirge.py probe x0,y0,x1,y1 a.png Testbild ohne Export
   python tools/web_export/export_gebirge.py rundblick x0,y0,x1,y1 a.png  der fertige Ausschnitt aus vier Richtungen
   python tools/web_export/export_gebirge.py land                    nur das Gelände zwischen den Bergen neu, Berge bleiben, wenige Sekunden
+  python tools/web_export/export_gebirge.py orte                    merkt den Boden unter neuen 3D-Orten, damit er bei Umbauten bleibt
   python tools/web_export/export_gebirge.py quellen x0,y0,x1,y1     Bachanfänge im Gebirge mit Richtung und Umgebung
 
 Braucht .mapcache/import und die Dateien aus export_vectors.py und export_world_data.py.
@@ -98,7 +99,7 @@ def formen(hoehe, mask, d, terrain):
     H, W = hoehe.shape
     for t in terrain:
         k = t["kind"]
-        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel", "fels", "grund", "fuss", "rampe"):
+        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel", "fels", "grund", "fuss", "rampe", "tunnel"):
             continue  # wirken erst auf die fertige Ausgangsform, siehe rechnen()
         pts = t.get("pts") or [t["at"]]
         r = t.get("r", t.get("w"))
@@ -163,9 +164,13 @@ def feste_linien(d, W, H, gipfel, terrain):
         if t["kind"] == "ruecken":
             x, y = t["at"]
             dr.ellipse([(x - 5) / d, y / d, (x + 5) / d, (y + 3) / d], fill=3)
+    unten = [t for t in terrain if t["kind"] == "tunnel"]  # hier führt der Weg unter dem Berg hindurch und hält nichts frei
     for f in lade("roads"):
         if f["properties"]["kind"] != "fort_wall":
-            dr.line(P(f["geometry"]["coordinates"]), fill=2, width=max(1, round(3 / d)))
+            l = P(f["geometry"]["coordinates"])
+            for a, b in zip(l, l[1:]):
+                if not any(np.hypot((a[0] + b[0]) / 2 * d - t["at"][0], (a[1] + b[1]) / 2 * d - t["at"][1]) < t["r"] for t in unten):
+                    dr.line([a, b], fill=2, width=max(1, round(3 / d)))
     for f in lade("water"):
         g, k = f["geometry"], f["properties"]["kind"]
         if g["type"] == "Polygon":
@@ -245,7 +250,7 @@ def kuppe(h, frei, x, y, r, hoch, n, platte=0.0, rauh=0.0):
     q = q * (1 + 0.07 * np.cos(a * 3 + n) + (0.05 + rauh * 0.1) * np.cos(a * 5 + 2.1 * n) + rauh * 0.08 * np.cos(a * 11 + n))
     t = np.clip((q - platte) / (1 - platte), 0, 1)
     berg = hoch * (np.cos(np.pi * t) * 0.5 + 0.5) ** (1 + rauh) * frei[s]
-    h[s] = np.where(h[s] > 0.8, h[s], np.maximum(h[s], berg)) if platte == 0 else np.maximum(np.where(q < 1, 0, h[s]), berg)
+    h[s] = np.where(h[s] > 9, h[s], np.maximum(h[s], berg) + 0.3 * np.minimum(np.maximum(h[s], 0), berg)) if platte == 0 else np.maximum(np.where(q < 1, 0, h[s]), berg)
 
 
 def huegelmaske(h):
@@ -255,12 +260,158 @@ def huegelmaske(h):
         j, i, R = int(y + 3), int(x), int(b * 0.3)
         if 1.5 < h[j, i] < 11 and h[max(0, j - 22):j + 22, max(0, i - 22):i + 22].max() < 12:
             m[max(0, (j - 14) // 16):(j + 14) // 16 + 1, max(0, (i - 14) // 16):(i + 14) // 16 + 1] = 255
+    rand = np.clip(weich(np.clip(halb(halb(h)) / 7, 0, 1).astype(np.float32), 3) * 2.2, 0, 1)  # wie nah liegt das hohe Gebirge?
+    rand = rand.reshape(m.shape[0], 4, m.shape[1], 4).mean((1, 3))
+    gipfel = h.reshape(m.shape[0], 16, m.shape[1], 16).max((1, 3))
+    da = gipfel > 0.3
+    grund = 84 - 62 * np.clip((rand - 0.7) / 0.25, 0, 1) * np.clip((gipfel - 7) / 3, 0, 1)  # tief im Gebirge bleibt auch der Talboden Fels und Matte
+    m = np.where(da, np.maximum(m, grund + 171 * np.clip(1.15 - rand * 2.6, 0, 1)), m).astype(np.uint8)
     for f in gelaende_daten():  # das Vorland eines Bergs liegt ebenso auf dem Boden der Gegend, der Berg selbst behält seinen Fels, nur seine Wiesen laufen aus (84)
         if f["kind"] == "fuss":
             jj, ii = np.mgrid[:m.shape[0], :m.shape[1]] * 16 + 8.0
             q = np.hypot(ii - f["at"][0], jj - f["at"][1])
             m = np.where(q < max(f["r"]) + 16, np.maximum(m, 84 + np.clip((q - 24) / 12, 0, 1) * 171), m).astype(np.uint8)
     return m
+
+
+def reisewege(form, d):
+    """Wo Reisende der Karte abseits der Straßen ziehen, bleibt das Land gangbar."""
+    welt = json.load(open(os.path.join(VEC, "world_data.json"), encoding="utf-8"))
+    im = Image.new("L", form[::-1], 0)
+    zuege = [[k[1:3] for k in t["keyframes"]] for t in welt["tracks"]] + [[k["pos_1x"] for k in p["keyframes"]] for p in welt["other_paths"]["paths"]]
+    for l in zuege:
+        ImageDraw.Draw(im).line([(x / d, y / d) for x, y in l], fill=1, width=1)
+    return np.asarray(im) > 0
+
+
+def huegelzuege(v, hub, rng):
+    """Einzelne Hügel auf dem Vorland, dicht am Fels größer und enger, draußen niedriger und weiter gestreut. Mehrere laufen
+    zu einem Zug zusammen. Ihre Nordseite ist so steil, dass man wie auf den gezeichneten Karten den Umriss sieht."""
+    H, W = v.shape
+    lage = []
+    for y in np.arange(3, H, 6.5):
+        for x in np.arange(3, W, 7.5):
+            a, b, q, t = rng.random(4)
+            i, j = int(min(W - 1, max(0, x + (a - 0.5) * 7))), int(min(H - 1, max(0, y + (b - 0.5) * 6)))
+            u = float(hub[j, i])
+            if u > 0.9 and q < 0.36 + 0.05 * u:
+                lage.append((i, j, u * (0.55 + 0.75 * t), t))
+    aus = np.zeros_like(v)
+    for n, (x, y, hoch, t) in enumerate(lage):
+        hoch = min(hoch, 6.0 + 0.45 * max(0, hoch - 6.0), 11.0)
+        r_ = (2.0 + hoch * (0.95 + 0.6 * (n * 0.618 % 1))) / 2   # halbes Raster
+        R = int(r_ * 1.7) + 2
+        s = (slice(max(0, y - R), min(H, y + R + 1)), slice(max(0, x - R), min(W, x + R + 1)))
+        jj, ii = np.ogrid[s[0], s[1]]
+        w = n * 2.4
+        dx, dy = (ii - x).astype(np.float32), (jj - y).astype(np.float32)
+        p, q = dx * np.cos(w) + dy * np.sin(w), dy * np.cos(w) - dx * np.sin(w)
+        a, k = np.arctan2(q, p), np.hypot(p * (0.62 + 0.2 * t), q * 1.12) / r_
+        k = k * (1 + 0.12 * np.cos(a * 3 + n) + 0.09 * np.cos(a * 5 + 2.1 * n))
+        berg_ = hoch * np.clip(1 - k, 0, 1) ** 0.85 * (0.55 + 0.45 * np.clip(1 - k, 0, 1))
+        aus[s] = np.maximum(aus[s], berg_) + 0.18 * np.minimum(aus[s], berg_)
+    aus = weich(aus, 0.5)
+    return (np.maximum(v, aus) + 0.45 * np.minimum(v, aus)).astype(np.float32)
+
+
+ORTSBODEN = "ortsboden.npz"
+
+
+def ortsboden_merken():
+    """Merkt sich das Gelände unter allen Orten mit 3D-Körper. Danach darf sich das Land ringsum ändern, der Ort bleibt stehen, wie
+    er gebaut ist. Schon gemerkte Orte bleiben unberührt, neue kommen dazu. Aufruf, sobald ein neuer Ort fertig ist."""
+    from landschaft import _bauten
+    h, da = lesen(), ortsboden_lesen()
+    neu = 0
+    for x, y, r in _bauten(REPO):
+        if any(np.hypot(x - a, y - b) < 0.5 for a, b, _, _ in da):
+            continue
+        r, R = max(r, 13), int(max(r, 13)) + 12
+        i, j = int(x) - R, int(y) - R
+        if i >= 0 and j >= 0 and i + 2 * R + 1 <= DATA_W and j + 2 * R + 1 <= DATA_H:
+            da.append((x, y, float(r), h[j:j + 2 * R + 1, i:i + 2 * R + 1].copy()))
+            neu += 1
+    ziel = os.path.join(os.path.dirname(OUT), ORTSBODEN)
+    np.savez_compressed(ziel, lage=np.array([d[:3] for d in da]), **{f"h{n}": np.round(d[3] * 1000).astype(np.uint16) for n, d in enumerate(da)})
+    print(f"[export_gebirge] {ziel} | {len(da)} Orte, davon {neu} neu")
+
+
+def ortsboden_lesen():
+    for ordner in (EIGEN, VEC):
+        pfad = os.path.join(ordner, ORTSBODEN)
+        if os.path.isfile(pfad):
+            with np.load(pfad) as z:
+                return [(*map(float, l), z[f"h{n}"].astype(np.float32) / 1000) for n, l in enumerate(z["lage"])]
+    return []
+
+
+def ortsboden(h):
+    """Unter jedem Ort liegt der Boden, für den er gebaut ist, und geht ringsum weich ins Gelände über."""
+    unten = [t for t in gelaende_daten() if t["kind"] == "tunnel"]
+    neu, summe, gewicht = np.zeros_like(h), np.zeros_like(h), np.zeros_like(h)
+    for x, y, r, alt in ortsboden_lesen():
+        R = alt.shape[0] // 2
+        s = (slice(int(y) - R, int(y) + R + 1), slice(int(x) - R, int(x) + R + 1))
+        jj, ii = np.ogrid[s[0], s[1]]
+        g = np.clip((r + 10 - np.hypot(ii - x, jj - y)) / 10, 0, 1)
+        for t in unten:  # über dem Weg durch den Berg bleibt der Berg geschlossen
+            g = g * np.clip((np.hypot(ii - t["at"][0], jj - t["at"][1]) - t["r"] + 1) / 6, 0, 1)
+        g = (g * g * (3 - 2 * g)).astype(np.float32)
+        neu[s] += alt * g * g
+        summe[s] = np.maximum(summe[s], g)
+        gewicht[s] += g * g
+    return np.where(gewicht > 0, h * (1 - summe) + neu / np.maximum(gewicht, 1e-6) * summe, h).astype(np.float32)
+
+
+def vorland(h, fest):
+    """Das Vorgebirge: Zum Gebirge hin steigt das Land in Rücken an, erst flache Wellen, dann bewaldete Hügel, dann Fels.
+    Wasser hat die Täler dazwischen geschnitten. Gibt das Gelände und die Höhe des Vorlands allein zurück (halbes Raster)."""
+    from landschaft import _abstand, _bauten, _wasser
+    d, form = 2, (DATA_H // 2, DATA_W // 2)
+    rng = np.random.default_rng(2941)
+    grob = lambda a: a.reshape(form[0], 2, form[1], 2).max((1, 3))
+    fels = np.clip(halb(h) / 6, 0, 1).astype(np.float32)
+    nah, fern = np.clip(weich(fels, 10) * 2.8, 0, 1), np.clip(weich(halb(halb(fels)), 9) * 3.0, 0, 1)
+    fern = vergroessern(fern.astype(np.float32), form)
+    f2 = grob(fest)
+    bauten = np.zeros(form, bool)
+    for x, y, r in _bauten(REPO):
+        s = (slice(max(0, int((y - r) / 2)), int((y + r) / 2) + 2), slice(max(0, int((x - r) / 2)), int((x + r) / 2) + 2))
+        jj, ii = np.ogrid[s[0], s[1]]
+        bauten[s] |= (np.hypot(ii * 2 - x, jj * 2 - y) < r)[: bauten[s].shape[0], : bauten[s].shape[1]]
+    breit = rauschen(form, 42, rng) + 0.5                                  # mal reicht das Vorland weit hinaus, mal bricht der Fels gleich ab
+    hub = (VORLAND * nah ** 1.2 + 7.5 * np.clip(fern * (0.55 + 0.9 * breit) - 0.12, 0, 1)) * (0.62 + 0.75 * breit) * (0.70 + 1.3 * rauschen(form, 13, rng))
+    # Auch die Ebene hat Stellen, an denen sich Gruppen niedriger Hügel erheben, nur nicht im Moor und in den Dünen
+    cls = np.load(os.path.join(CACHE, "import/terrain_classes.npy"))
+    q = cls.shape[0] // form[0]
+    cls = cls[q // 2::q, q // 2::q][:form[0], :form[1]]
+    moor = _wasser(VEC, lnglat_to_data, (form[0] // 2, form[1] // 2))[2]
+    moor = vergroessern(np.clip(weich(moor, 4) * 60, 0, 1).astype(np.float32), form)
+    offen = (1 - moor) * (1 - np.clip(weich(((cls == 3) | (cls == 255)).astype(np.float32), 6) * 2, 0, 1))
+    gruppe = np.clip((rauschen(form, 46, rng) + 0.55 * rauschen(form, 19, rng) - 0.10) * 5, 0, 1)
+    huegelig = np.clip(weich((cls == KLASSE["huegel"]).astype(np.float32), 7) * 1.5, 0, 1)
+    hub = np.maximum(np.clip(hub, 0, None), (4.6 * gruppe + 4.4 * huegelig) * (0.75 + 0.9 * rauschen(form, 15, rng))) * offen
+    hub = hub.astype(np.float32)
+    zu = (f2 == 1) | (hub < 0.05)
+    start = hub * (0.30 + 0.5 * (rauschen(form, 7, rng) + 0.5)) + 0.2 * rng.random(form).astype(np.float32) * (hub > 0.3)
+    start[zu] = 0
+    K = (0.15 * np.exp(0.8 * rauschen(form, 17, rng))).astype(np.float32)
+    v, _ = abtragen(start.astype(np.float32), hub / 11, zu, d, 11, K, (0.70 + 0.5 * nah).astype(np.float32), rng)
+    v = huegelzuege(weich(v.astype(np.float32), 0.8) * 0.17, hub, rng)
+    # neben Wasser, Wegen und Orten bleibt der Talboden eben, abseits der Straßen sind die Hänge an den Reisewegen sanft
+    rein = _abstand((f2 > 0) | bauten, 24) * d
+    weg = _abstand(reisewege(form, d), 12) * d
+    aue = 2.0 + 9.0 * np.clip(rauschen(form, 9, rng) + 0.35, 0, 1)            # der Talgrund ist mal breit, mal eng
+    v = np.minimum(v, np.clip(rein - aue, 0, None) * (0.80 + 0.7 * rauschen(form, 6, rng)))
+    v = np.minimum(v, 1.5 + weg * 0.32)
+    v = np.clip(v - 0.55, 0, None)                                          # flache Stellen gehören zur Ebene, siehe landschaft.py
+    v1 = np.clip(vergroessern(v.astype(np.float32), h.shape), 0, None)
+    innen = 1 - np.clip(vergroessern(weich(fels, 3), h.shape) * 1.6 - 0.6, 0, 1)  # im Fels selbst ändert sich nichts
+    v1 = v1 * innen
+    return (np.maximum(h, v1) + 0.35 * np.minimum(np.maximum(h, 0), v1)).astype(np.float32), v
+
+
+VORLAND = 15.0  # so hoch hebt sich das Land unmittelbar vor dem Fels, bevor das Wasser daran arbeitet
 
 
 def huegelland(h, fest):
@@ -270,7 +421,11 @@ def huegelland(h, fest):
     for n, (x, y, b) in enumerate(kuppen()):
         j, i, R = int(y + 3), int(x), int(b * 0.3)
         if h[max(0, j - R):j + R, max(0, i - R):i + R].max(initial=0) < 1.5:  # im Fels steht schon ein Berg
-            kuppe(h, frei, x, y + 3, b * 0.40, b * (0.25 + 0.08 * (n * 0.381 % 1)), n)
+            hoch, a = b * (0.17 + 0.07 * (n * 0.381 % 1)), n * 2.4
+            kuppe(h, frei, x, y + 3, b * 0.60, hoch, n)
+            for k, q in ((1, 0.62), (-1, 0.42)):  # ein Hügel steht nie allein: Zu beiden Seiten läuft er in niedrigere aus
+                w = a + k * 0.5
+                kuppe(h, frei, x + k * np.cos(w) * b * (0.62 + 0.2 * (n * 0.73 % 1)), y + 3 + k * np.sin(w) * b * 0.55, b * 0.50, hoch * q, n + 5 * k)
     x, y, r, hoch = WETTERSPITZE
     kuppe(h, np.ones_like(frei), x, y, r, hoch, 2, 0.26, 0.3)
     return h
@@ -724,7 +879,13 @@ def sichtgrenze(fest, bett=0.0):
             o = feld[j - 1]
             seite = np.minimum(np.concatenate([o[1:], o[-1:]]), np.concatenate([o[:1], o[:-1]])) + np.float32(neben)
             np.minimum(feld[j], np.minimum(o + np.float32(vorn), seite), out=feld[j])
-    return np.minimum(offen, ort)
+    grenze = np.minimum(offen, ort)
+    # Jede Spalte erbt ihre Grenze vom Bach über ihr. Quer dazu geglättet, sonst stehen am Hang senkrechte Kämme
+    k = np.exp(-0.5 * (np.arange(-6, 7) / 2.4) ** 2).astype(np.float32)
+    k /= k.sum()
+    b = np.pad(np.minimum(grenze, 40), ((0, 0), (6, 6)), mode="edge")
+    glatt = sum(w * b[:, i:i + grenze.shape[1]] for i, w in enumerate(k))
+    return np.where(grenze < 1.4, grenze, np.where(grenze < 39, np.minimum(glatt, grenze + 1.5), grenze)).astype(np.float32)
 
 
 def kerngebiet(ziel):
@@ -843,7 +1004,10 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
+    h, _ = vorland(h, fest)
+    log(f"Vorgebirge fertig, {time.time() - t0:.1f} s")
     h = felsen(schluchten(klippen(wasserbetten(vulkan(leuchtberge(huegelland(h, fest), fest))), fest), fest, terrain), fest, terrain)
+    h = ortsboden(h)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 
@@ -1007,13 +1171,16 @@ def quellen(k):
 if __name__ == "__main__":
     was = sys.argv[1] if len(sys.argv) > 1 else "alles"
     k = [int(float(v)) for v in sys.argv[2].split(",")] if len(sys.argv) > 2 else None
-    if was not in ("alles", "teil", "probe", "quellen", "rundblick", "land") or (was not in ("alles", "land") and not k):
+    if was not in ("alles", "teil", "probe", "quellen", "rundblick", "land", "orte") or (was not in ("alles", "land", "orte") and not k):
         sys.exit(__doc__)
     if was == "rundblick":
         rundblick(k, sys.argv[3])
         sys.exit()
     if was == "quellen":
         quellen(k)
+        sys.exit()
+    if was == "orte":
+        ortsboden_merken()
         sys.exit()
     with open(os.path.join(VEC, "gebirge.lock"), "w") as sperre:  # braucht viel Speicher: immer nur eine Rechnung auf dem Rechner
         fcntl.flock(sperre, fcntl.LOCK_EX)

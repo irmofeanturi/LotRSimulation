@@ -108,7 +108,7 @@ def landschaft(h, fest, repo, vec, ort, log=print):
     hoch += 9 * kopf * (hoch > 0.8)
     # Runde Hügel stehen nicht allein auf der Ebene, um sie herum hebt sich das ganze Land
     kuppen = weich(((auf4(h, np.max) > 1) & (nah < 0.16)).astype(np.float32), 5)
-    hoch += 9 * np.clip(kuppen * 3.5, 0, 1)
+    hoch += 2.5 * np.clip(kuppen * 3.5, 0, 1)
     # Aue: neben breiten Flüssen eben, mal breit, mal eng. Moore heben sich gar nicht
     nass = np.clip(weich(moor, 2.8) * 52 - 0.12 + 0.5 * rauschen(form, 5, rng), 0, 1) * np.clip(1 - weich(np.minimum(auf4(h), 1).astype(np.float32), 1.5) * 2, 0, 1)
     nass = nass * nass * (3 - 2 * nass) * (~meer)

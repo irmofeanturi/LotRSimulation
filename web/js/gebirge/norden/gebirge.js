@@ -77,6 +77,9 @@ export const TERRAIN = [
   { kind: "spitze", at: [3697, 780], r: 19, h: 13, e: 1.6 },
   { kind: "spitze", at: [3757, 780], r: 18, h: 12, e: 1.6 },
   { kind: "spitze", at: [3726, 772], r: 37, h: 25, e: 1.3 },
+  // Der Kamm von Gundabad zu den Grauen Bergen: Hier treffen sich drei Gebirge. Die Bäche entspringen nördlich und südlich davon
+  { kind: "grat", w: 15, pts: [[3738, 757, 15], [3758, 749, 15], [3776, 744, 13], [3790, 748, 13], [3808, 752, 13], [3826, 746, 14], [3842, 742, 12]] },
+  { kind: "spitze", at: [3762, 752], r: 15, h: 14.5, e: 1.3 }, { kind: "spitze", at: [3785, 745], r: 14, h: 12.5, e: 1.3 }, { kind: "spitze", at: [3812, 754], r: 14, h: 13.5, e: 1.3 },
 
   // Angmar: vier Gipfelgruppen mit tiefen Scharten, der höchste Berg steht hinter Carn Dûm
   { kind: "grat", pts: [[3478, 656, 4], [3494, 653, 9], [3512, 656, 6]], w: 11 },
@@ -207,8 +210,6 @@ export const TERRAIN = [
   { kind: "frei", at: [4271, 709], r: [9, 8] },
   { kind: "frei", at: [4441, 764], r: [11, 10] },
   { kind: "frei", at: [4411, 746], r: [9, 8] },
-  { kind: "frei", at: [3776, 752], r: [10, 10] },
-  { kind: "frei", at: [3803, 737], r: [9, 10] },
   { kind: "frei", at: [3874, 809], r: [10, 10] },
   { kind: "frei", at: [3902, 719], r: [9, 8] },
   { kind: "frei", at: [3544, 873], r: [10, 9] },

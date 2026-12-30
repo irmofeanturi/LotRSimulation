@@ -84,6 +84,13 @@ export const TERRAIN = [
   { kind: "spitze", at: [3543, 1683], r: 10, h: 17, e: 1.3 }, { kind: "spitze", at: [3557, 1688], r: 12, h: 20.5, e: 1.35 }, { kind: "spitze", at: [3571, 1692], r: 10, h: 16.5, e: 1.3 }, // Thrihyrne: drei Hörner südlich der Klamm
   { kind: "spitze", at: [3573, 1649], r: 17, h: 14, e: 0.9 }, { kind: "spitze", at: [3560, 1650], r: 13, h: 10 }, { kind: "spitze", at: [3586, 1649], r: 12, h: 9 }, // Fels, an dem Helms Klamm lehnt
   { kind: "spitze", at: [3708, 1868], r: 12, h: 14 }, { kind: "spitze", at: [3738, 1868], r: 12, h: 12 }, // Sattel von Tarlangs Hals
+  // Die Kette ist bei den Pfaden der Toten geschlossen: Der Weg vom Dunklen Tor nach Erech führt unter ihr hindurch
+  { kind: "tunnel", at: [3671, 1776], r: 10.5 },
+  { kind: "grat", w: 13, pts: [[3644, 1768, 14], [3658, 1773, 14], [3672, 1774, 12], [3686, 1770, 14], [3700, 1764, 14]] },
+  { kind: "spitze", at: [3657, 1773], r: 14, h: 14, e: 1.2 }, { kind: "spitze", at: [3671, 1776], r: 12, h: 10.5, e: 1.1 }, { kind: "spitze", at: [3687, 1773], r: 14, h: 14.5, e: 1.2 },
+  // Der westliche Arm läuft ohne Lücke bis in die Berge von Andrast
+  { kind: "grat", w: 20, pts: [[3372, 1768, 14], [3340, 1776, 13], [3308, 1766, 11], [3276, 1772, 12], [3246, 1764, 11], [3218, 1778, 12], [3196, 1798, 14]] },
+  { kind: "spitze", at: [3338, 1778], r: 20, h: 13 }, { kind: "spitze", at: [3300, 1768], r: 21, h: 12 }, { kind: "spitze", at: [3262, 1772], r: 22, h: 13 }, { kind: "spitze", at: [3226, 1776], r: 20, h: 12.5 },
   // Eigenart: Dach des Gebirges schroff, Süden breiter und ruhiger, Westen vom Seewind geschliffen
   { kind: "art", at: [3820, 1850], r: [330, 90], steil: 0.9, dicht: 0.8, rau: 1.4, tal: 1.25 },
   { kind: "art", at: [3590, 1735], r: [130, 50], steil: 1.25, dicht: 1, rau: 1.2 },

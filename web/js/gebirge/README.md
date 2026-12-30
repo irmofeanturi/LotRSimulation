@@ -59,6 +59,7 @@ Maße in Daten-Pixeln, `h` in Tausend Höheneinheiten: Ein hoher Gipfel des Nebe
 { kind: "grund",  rand: [[x, y], ...], h: 5.6, saum: 1.4 } // ebene Fläche auf fester Höhe, etwa für ein Lager
 { kind: "fels",   rand: [[x, y], ...], hoch: [[x, y, h], ...], wand: 2.2, rau: 0.45 } // Felsstock nach Umriss: wand = wie breit der Rand ansteigt, hoch = Höhen im Inneren
 { kind: "rampe",  pts: [[x, y, h], ...], w: 0.42, saum: 0.9 } // Weg am Hang auf seiner Höhe
+{ kind: "tunnel", at: [x, y], r: 10.5 }                 // Weg führt unter dem Berg hindurch: hier hält er kein Tal frei
 ```
 
 `gestalt`: Wie die Berge hier aussehen, `{ kind: "gestalt", at, r, form: "zahn", neig: 0.4 }`. Formen: `horn`, `alp`, `alt`, `zahn`, `tafel`, `eis`, `pult`, `wand`, `huegel`. Jedes Feld aus `STIL` in `berge.py` lässt sich überschreiben. Spätere Einträge liegen über früheren. `fuss`, `grund`, `fels` und `rampe` kommen ganz zuletzt, nach Wasser und Abtragung: Damit bekommt ein Ort genau den Fels, den er braucht. Von Süden gesehen verdeckt ein Hang der Höhe h alles, was weniger als h nördlich von ihm liegt.

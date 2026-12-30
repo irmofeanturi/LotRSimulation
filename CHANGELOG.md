@@ -41,6 +41,20 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.49.0 (2026-12-30) Vorgebirge, bewegtere Ebenen, geschlossene Gebirgsketten
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Gebirge sollen besser zusammenhängen, offen waren die Pfade der Toten und der Berg Gundabad. Vor den Ketten soll ein Vorgebirge in 3D liegen. Die Ebenen wirkten zu flach, die Elemente wie aufgesetzt.
+- **Warum:** Berge endeten hart an der Ebene, und Hügel hatten kaum Höhe und kaum Schatten.
+- **Änderung:**
+  - Ketten: Ein Grat schließt das Tal der Pfade der Toten vor Erech, das Dunkle Tor liegt jetzt am Talende. Gundabad hängt an den Grauen Bergen. Das Weiße Gebirge reicht nach Westen bis Richtung Andrast (`gebirge.js` in `norden` und `weisse_berge`, neue Art `tunnel`).
+  - Vorgebirge: Hügelgruppen und Täler vermitteln zwischen Fels und Ebene, auch in der offenen Ebene stehen Gruppen niedriger Hügel. Wasser, Straßen und Reisewege bleiben frei, die Talränder sind unregelmäßig (`vorland`, `huegelzuege` in `export_gebirge.py`).
+  - Boden unter den 3D-Orten wird gemerkt (`export_gebirge.py orte`) und bleibt bei Umbauten des Geländes stehen.
+  - Zeichnung: Hügel und Ebenen haben klarere Licht- und Schattenseiten, der Fuß der Berge nimmt die Farbe der Gegend an (`relief_layer.js`, `swell_layer.js`).
+  - Senkrechte Streifen an Hängen über Bächen sind weg.
+- **Geprüft:** rauchtest, befunde, daten, bilder, karte_fest, film_szenen (130 Szenen, 0 Fehler) und leistung bestanden. Zeichnungen und 3D-Orte laden ohne Fehler. Boden unter den Orten gegen v3.48.0 verglichen, danach den Bereich um das Dunkle Tor bewusst geändert. Im Safari-Kern des Mac angesehen: rund 35 Ausschnitte, einige gedreht, einige in Papier und Nacht. Drehen kostet 30 bis 38 ms je Bild, vorher 26 bis 35. Nicht geprüft: echtes iPad und iPhone.
+- **Offen:** Eine glatte graue Felsfläche am Südfuß der Grauen Berge. `gebirge.bin` wächst auf 101 MB. Sie und `ortsboden.npz` entstehen aus den Kartendaten und gehören nicht ins Repo.
+
 ## v3.48.0 (2026-12-30) Film-Abgleich mit der Karte zusammengeführt, Routen nachgezogen
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code). Der Film-Abgleich entstand in einer eigenen Sitzung mit demselben Modell, seine sieben Einträge stehen weiter unten als „Film-Abgleich v3.3.0“ bis „v3.7.0“.

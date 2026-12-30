@@ -65,7 +65,8 @@ void main() {
   // Nah dran bricht das Gelände in Stufen und Rinnen auf, je steiler, desto mehr
   float fine = (noise(v_pos / 1.9 + 7.0) - 0.5) * 0.5 + (n2 - 0.5) * 0.3 * near_;
   float lit = dot(normalize(vec3(-g * 3.4, 1.0)), normalize(vec3(-0.80, -0.12, 0.58))) - 0.583 + fine * 0.14 * smoothstep(0.03, 0.3, steep);   // eben 0
-  float gloom = smoothstep(0.0, 0.80, -lit + wash * 0.03), gleam = smoothstep(0.0, 0.40, lit + wash * 0.03);
+  float brush = wash * 0.10 + (noise(v_pos / 2.1 + 23.0) - 0.5) * 0.07;   // wie mit dem Pinsel: klare Flächen, nur leicht verlaufen
+  float gloom = 0.78 * smoothstep(0.0, 0.80, -lit) + 0.22 * smoothstep(0.17, 0.32, -lit + brush), gleam = 0.6 * smoothstep(0.0, 0.40, lit) + 0.4 * smoothstep(0.10, 0.21, lit + brush);
   float lee = 0.0;
   for (int k = 1; k <= 3; k++) { float far = float(k) * 5.0; lee = max(lee, smoothstep(0.0, 1.8, textureLod(u_formMap, (v_pos + vec2(-0.99, -0.14) * far) / vec2(${DATA_W}.0, ${DATA_H}.0), 0.0).r - ${ZERO}.0 - h - far * 0.24)); }
   // Federstriche den Schattenhang hinab, fest auf der Karte
