@@ -176,7 +176,24 @@ export function makePlanter(env) {
     for (let t = -1; t <= 1.01; t += Math.min(1, 1.2 / w)) bin("keep", d.x + t * w, g).push([d.x + t * w, g + 0.9, 0.9, 1.4]); // davor bleibt frei, sonst verdeckt ein Baum die Zeichnung
   }
   for (const q of keep) bin("keep", q[0], q[1]).push(q);
-  const relics = replaced.filter((o) => relicOf(o.sprite)).map((o) => ({ kind: relicOf(o.sprite), x: o.x, ground: o.ground ?? o.y, y: (o.ground ?? o.y) + 1.4, size: (/^barrow/.test(o.sprite) ? 1.5 : 1.05) * (o.scale || 1) })); // Ruinen bleiben kleiner als die Orte daneben
+  /** Ein Grabhügel liegt neben dem Weg, nicht darauf: so weit abrücken, bis sein Fuß frei ist. */
+  const beside = (x, y, r) => {
+    for (let turn = 0; turn < 6; turn++) {
+      let best = null;
+      for (const [a, b, w] of near("way", x - r - 2, y - r - 2, x + r + 2, y + r + 2)) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))), dx = x - a[0] - ux * t, dy = y - a[1] - uy * t, d = Math.hypot(dx, dy);
+        if (d < r + w && (!best || d < best.d)) best = { d, w, dx: d > 0.01 ? dx / d : 0, dy: d > 0.01 ? dy / d : 1 };
+      }
+      if (!best) break;
+      x += best.dx * (r + best.w - best.d + 0.1); y += best.dy * (r + best.w - best.d + 0.1);
+    }
+    return [x, y];
+  };
+  const relics = replaced.filter((o) => relicOf(o.sprite)).map((o) => {
+    const barrow = /^barrow/.test(o.sprite), size = (barrow ? 1.15 : o.f?.properties.name_de === "Cair Andros" ? 0.6 : 1.05) * (o.scale || 1), ground = o.ground ?? o.y;
+    const [x, y] = barrow ? beside(o.x, ground + 1.4, size * 2.4) : [o.x, ground + 1.4];
+    return { kind: relicOf(o.sprite), x, ground: y - 1.4, y, size };
+  }); // Ruinen bleiben kleiner als die Orte daneben
   for (const { x, ground } of relics) bin("keep", x, ground + 2.25).push([x, ground + 2.25, 6.5, 4.25]); // genau der freie Platz, den vorher die Zeichnung hatte (BASE in hires_worker.js): So bleibt ringsum alles, wie es war
   for (const o of replaced) {
     const q = { x: o.x, y: o.ground ?? o.y + (o.h || 0) * 0.4, sprite: o.sprite, h: o.h || 6, late: o.late };

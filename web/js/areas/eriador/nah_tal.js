@@ -276,7 +276,7 @@ export const TAL = [
 // ---------------------------------------------------------------------------------------------- Flussufer: Streu
 /** Kiesbank mit Treibholz, wo der Fluss im Frühjahr höher steht. */
 function gravelBar(p) {
-  const s = side(p); p.group(); p.add(0, T.STONE_L, chaikin(blob(0, 0, 3.6, 0.8, 13, p.rng, 0.24), 1), fx({ soft: true, a: 0.8 })); for (let i = 0; i < 22; i++) { const u = r(p, -1, 1), x = u * 3.1, y = r(p, -0.5, 0.5) * (1 - u * u * 0.6), w = r(p, 0.14, 0.36); p.add(1, any(p, [T.STONE, T.ROCK_M, T.STONE_L]), blob(x, y, w, w * 0.6, 7, p.rng, 0.2)); }
+  const s = side(p); p.group(); p.add(0, T.ROCK_M, chaikin(blob(0, 0, 3.6, 0.8, 13, p.rng, 0.24), 1), fx({ soft: true, a: 0.4 })); for (let i = 0; i < 22; i++) { const u = r(p, -1, 1), x = u * 3.1, y = r(p, -0.5, 0.5) * (1 - u * u * 0.6), w = r(p, 0.14, 0.36); p.add(1, any(p, [T.STONE, T.ROCK_M, T.ROCK_D]), blob(x, y, w, w * 0.6, 7, p.rng, 0.2)); }
   if (p.rng() < 0.6) { const q = [[-1.8 * s, 0.2], [0, -0.3], [1.9 * s, -0.5]]; line(p, 2, T.INK, q, 0.34, 0.14); line(p, 3, T.STONE_L, q, 0.24, 0.07); line(p, 3, T.STONE, [[0.4 * s, -0.34], [0.9 * s, -1]], 0.12, 0.03); } blades(p, -3.4, 3.4, 0.5, 9, 0.8, DRY);
 }
 /** Erle oder Birke am Wasser, der Stamm steht auf Stelzwurzeln. */
@@ -306,7 +306,7 @@ const S = (id, stage, every, scale, [up, down, half], draw, shapes, o = {}) => (
 /** Ein Raster je Durchgang ist am schmalen Ufer zu licht, mehrere mit eigenem Zufall geben Gruppen und Lücken. */
 const often = (n, id, ...rest) => Array.from({ length: n }, (_, i) => S(i ? `${id}-${i + 1}` : id, ...rest));
 export const UFER = [
-  ...often(3, "ufer-kies", 5, 6, 0.72, [1.4, 1, 3.8], gravelBar, banks(10, "mitheithelOben", "mitheithel", "bruinen", "ettentoeden")),
+  ...often(3, "ufer-kies", 5, 6, 0.5, [1.4, 1, 3.8], gravelBar, banks(5, "mitheithelOben", "mitheithel", "bruinen", "ettentoeden")),
   ...often(3, "ufer-wacholder", 4, 8, 0.72, [2, 0.8, 2.8], juniper, banks(11, "mitheithelOben", "ettentoeden")),
   ...often(3, "ufer-erle", 3, 13, 0.8, [6.4, 0.6, 2.6], alder, banks(12, "mitheithel", "bruinen", "lhun"), { wood: true }),
   ...often(3, "ufer-erlenbusch", 4, 8, 0.62, [6.4, 0.6, 2.6], alder, banks(10, "mitheithel", "bruinen", "lhun"), { wood: true }),

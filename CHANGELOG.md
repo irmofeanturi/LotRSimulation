@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.46.1 (2026-12-30) Namen, Größen und Ränder nachgebessert
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die sechs Punkte der Prioritätenliste beheben, die alle Orte betreffen (H1 bis H4, H6, H7).
+- **Warum:** Beim Durchsehen der 67 Orte störten vor allem Dinge neben den Körpern: fehlende Namen, zu große Zeichnungen, helle Flecken, harte Ränder.
+- **Änderung:**
+  - Namen: Schlucht und Archet im Breeland haben jetzt einen (`more_names.js`, `hires_worker.js`, `hires_labels.js`, `overlay_fx.js`). Ein eigener Schlüssel trennt diese Schlucht von der im Auenland. Der Name von Tharbad steht näher am Ort und bleibt bei 20x im Bild, die Mückenwassermoore haben einen festen Platz.
+  - Größen: Gezeichnete Häuser, Bäume und Karren im Auenland, Wasserau, die Trollhöhle und die Ruine östlich von Cair Andros sind kleiner (`areas/sizes.js`, `areas/eriador/nah_orte.js`, `field_sites.js`).
+  - Kiesbänke an Bruinen und Weißquell: kleiner, dunkler und nah am Ufer (`areas/eriador/nah_tal.js`).
+  - Helms Damm in der Farbe der Wiese, mit weichem Fuß (`solid_layer.js`).
+  - Hügelgräber: kleiner, in dürrem Grasgrün, laufen weich aus und rücken von Wegen ab (`field_sites.js`, `field_layer.js`).
+  - Wasser: Strömungsstriche, die quer zum Lauf geraten, werden ausgeblendet, Bögen über flachen Stellen sind runder (`water_look.js`). Das gilt für alle Flüsse.
+  - Cormallen: Das Lager steht südlich des Heereszeichens statt darunter, die Zelte sind hell statt braun (`orte/natur.js`, `solid_cormallen.js`).
+- **Geprüft:** Betroffene Stellen im Safari-Kern des Mac (WebKit) vorher und nachher in Farbe, eine Auswahl in Papier und Nacht, Cormallen an Tag 192 und 195 aus drei Richtungen. Datenprüfung der 15 neuen Orte und der 16 Gebiete sowie Sichtprüfung der 637 Entdeckungen ohne Fehler. `rauchtest`, `befunde`, `daten`, `bilder` und `karte_fest` bestanden. `tests/leistung.py` (misst nur die Pygame-Version) dreimal nicht bestanden, während drei andere Sitzungen den Rechner auslasteten. Die unveränderte Hauptkarte schwankte zur selben Zeit ebenso und fiel in einem von zwei Läufen durch. Geändert sind nur Dateien unter `web/js`.
+- **Offen:** Leistungsmessung auf ruhigem Rechner wiederholen. Nicht auf einem echten iPad oder iPhone geprüft. Im breiten Anduin nördlich von Osgiliath laufen einzelne Striche noch spitz zusammen. Der Carrock selbst folgt mit der Nacharbeit der Naturorte. Seestadt trägt ihren Namen ab etwa 2x, bei 1x ist neben Thal kein Platz.
+
 ## v3.46.0 (2026-12-29) 15 Orte und 16 kleine Ruinen, Türme und Gräber als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code) in drei Sitzungen. Review, Einbau und Größen: Claude Opus 5.6

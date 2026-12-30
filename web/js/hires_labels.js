@@ -21,7 +21,7 @@ const LETTER = 0.5; // mittlere Buchstabenbreite im Verhältnis zur Schriftgrö�
 const WEIGHT = { place: 90, detail: 60, small: 60, road: 30, water: 60, tree: 18, mountain: 24, ground: 5 };
 const RADIUS = { reich: 60, region: 60, wald: 25, gebirge: 10, meer: 90, tal: 20, notiz: 26, subregion: 40 };
 /** Bessere Ausgangspunkte als in world_data.json: x, y, dazu bei Bedarf die Neigung in Grad und wie weit der Name rücken darf. */
-const HOME = { Ithilien: [4152, 1978], Pelennor: [4113, 1880], "Rammas Echor": [4120.9, 1875, 84, 1.5], "Emyn Muil": [4080, 1582, -14], Fangorn: [3640, 1540, -12], "Totensümpfe": [4172, 1592, 14], Orocarni: [6318, 1436, 55], "Weißes Gebirge": [3872, 1808, 20], "Ered Lithui (Aschengebirge)": [4560, 1748], "Ephel Dúath (Schattengebirge)": [4236, 2050] };
+const HOME = { "Mückenwassermoore": [3266, 1018, -12, 3], Ithilien: [4152, 1978], Pelennor: [4113, 1880], "Rammas Echor": [4120.9, 1875, 84, 1.5], "Emyn Muil": [4080, 1582, -14], Fangorn: [3640, 1540, -12], "Totensümpfe": [4172, 1592, 14], Orocarni: [6318, 1436, 55], "Weißes Gebirge": [3872, 1808, 20], "Ered Lithui (Aschengebirge)": [4560, 1748], "Ephel Dúath (Schattengebirge)": [4236, 2050] };
 const HOME_RADIUS = 10;
 const CLOSE_RADIUS = 22; // Namen, die erst spät erscheinen, meinen eine kleine Gegend
 const REPEAT = 420; // Bildpunkte zwischen zwei gleichen Flussnamen
@@ -83,7 +83,7 @@ function textBoxes(x, y, w, h, angle) {
 const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /** Namen, deren Seite feststeht, weil ringsum überall Gebirge ist. */
-const FIXED_SIDE = { Schicksalsberg: "bottom", Wetterspitze: "bottom", "Barad-dûr": "bottom", "Cirith Ungol": "bottom", Caradhras: "top" };
+const FIXED_SIDE = { Schicksalsberg: "bottom", Wetterspitze: "bottom", "Barad-dûr": "bottom", "Cirith Ungol": "bottom", Caradhras: "top", Archet: "top", "Schlucht (Breeland)": "bottom" };
 
 export function placeLabels({ labels, cities, objects, places, frames, ways, ground }) {
   const all = new Cover(), hard = new Cover(), land = new Cover();
@@ -106,7 +106,7 @@ export function placeLabels({ labels, cities, objects, places, frames, ways, gro
   // Städte: die Seite, an der nichts Wichtiges steht
   const citySpots = {};
   for (const c of [...cities].sort((a, b) => a.tier - b.tier)) {
-    const art = frames[c.name_de]; // links, oben, rechts, unten, Mitte
+    const key = c.key ?? c.name_de, art = frames[key]; // links, oben, rechts, unten, Mitte
     if (!art) continue;
     const text = c.name_de, home = c.label_pos === "top" ? "top" : "bottom", zooms = zoomsOf(c.tier <= 2 ? 1.6 : 3, 99);
     const boxesAt = (side) => (i) => {
@@ -116,8 +116,8 @@ export function placeLabels({ labels, cities, objects, places, frames, ways, gro
       return [[c.x + x - w / 2, c.y + y - h / 2, c.x + x + w / 2, c.y + y + h / 2]];
     };
     const sides = art[2] > art[0] ? ["bottom", "top", "right", "left"] : ["bottom", "top"];
-    const side = FIXED_SIDE[c.name_de] ?? (c.kind === "beacon_peak" ? "bottom" : null) ?? best(sides, (s) => zooms.reduce((v, i) => v + cost(all, i, boxesAt(s)(i)), 0) / zooms.length + (s === home ? 0 : s === "top" || s === "bottom" ? 10 : 24));
-    citySpots[c.name_de] = side;
+    const side = FIXED_SIDE[key] ?? (c.kind === "beacon_peak" ? "bottom" : null) ?? best(sides, (s) => zooms.reduce((v, i) => v + cost(all, i, boxesAt(s)(i)), 0) / zooms.length + (s === home ? 0 : s === "top" || s === "bottom" ? 10 : 24));
+    citySpots[key] = side;
     keep(boxesAt(side), zooms);
   }
 

@@ -17,7 +17,7 @@ import { SITES } from "./solid_sites.js";
 import { WATER_GLSL } from "./water_look.js";
 
 const DEEP_LOOK = {
-  tones: { STONE: ["STONE_L", "STONE"], ROCK: ["STONE", "MORD_M"], ROOF: ["THATCH_D", "BARK"], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["HILL_D", "LEAF_D"] }, row: 0.13, fray: 0.35, dust: [0, 0, 1],
+  tones: { STONE: ["STONE_L", "STONE"], ROCK: ["STONE", "MORD_M"], ROOF: ["THATCH_D", "BARK"], WALL: ["ROCK_M", "ROCK_D"], GREEN: [["HILL_D", 0.72], ["LEAF_D", 0.8]] }, row: 0.13, fray: 0.35, lawn: 0.7, dust: [0, 0, 1],
   tint: { papier: [0.64, 0.64, 0.68], farbe: [0.68, 0.70, 0.78], nacht: [0.84, 0.84, 0.88] }, // graue Quader, dunkler als Minas Tirith
 };
 /** Baufunktion make aus der Datei file. Geladen wird sie erst, wenn der Ort ins Bild kommt. */

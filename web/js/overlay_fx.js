@@ -2215,7 +2215,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     if (c.vanishAfterFall && day >= FALL_VANISH_DAY) return;
     if (kZoom < forceMinZoom) return;
     let [sx, sy] = projectLngLat(c.lngLat);
-    const grown = grownNow(c.nameDe), pivot = (mapRef.getBearing() || grown > 1) && appState.hiresStats?.pivots?.[c.nameDe];
+    const grown = grownNow(c.key ?? c.nameDe), pivot = (mapRef.getBearing() || grown > 1) && appState.hiresStats?.pivots?.[c.key ?? c.nameDe];
     if (pivot) { // die Zeichnung steht aufrecht auf ihrem Fuß, der Name bleibt an ihr
       const unit = cssPxPerDataUnit(mapRef.getZoom()), [px, py] = projectLngLat(dataToLngLat(c.x + pivot[0], c.y + pivot[1]));
       sx = px - pivot[0] * unit * grown; sy = py - pivot[1] * unit * grown;
@@ -2262,10 +2262,10 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       align = "center";
     }
     // Dort steht eine große Zeichnung (hires_places.js): Name an der Seite, die hires_labels.js gewählt hat
-    const art = appState.hiresStats?.placeFrames?.[c.nameDe]; // links, oben, rechts, unten, Mitte in Daten-Pixeln
+    const art = appState.hiresStats?.placeFrames?.[c.key ?? c.nameDe]; // links, oben, rechts, unten, Mitte in Daten-Pixeln
     if (art) {
       const px = cssPxPerDataUnit(mapRef.getZoom()) * grown;
-      const side = appState.hiresStats.labelSpots?.cities[c.nameDe] ?? (c.labelPos === "top" ? "top" : "bottom");
+      const side = appState.hiresStats.labelSpots?.cities[c.key ?? c.nameDe] ?? (c.labelPos === "top" ? "top" : "bottom");
       if (side === "left" || side === "right") {
         align = side === "left" ? "right" : "left";
         dx = side === "left" ? art[0] * px - 3 : art[2] * px + 3;

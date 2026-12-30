@@ -289,7 +289,7 @@ export const PLACES = {
   landmark_annuminas: plus("landmark_annuminas", annuminasNear),
   "Michel Delving": plus("Michel Delving", michelDelvingNear),
   Bucklebury: plus("Bucklebury", bucklandNear),
-  Bywater: { ...OLD.Bywater, draw: bywater },
+  Bywater: { ...OLD.Bywater, draw: bywater, scale: 0.4 },
   ...Object.fromEntries(Object.entries(NAMED).map(([name, draw]) => [name, { draw, scale: 0.58, up: 10, down: 8 }])),
   "Ford of Bruinen": { draw: bruinenFord, scale: 0.8, up: 15.5, down: 10, half: 26 },
   Needlehole: { draw: needlehole, scale: 0.58, up: 10, down: 8 },

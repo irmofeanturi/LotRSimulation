@@ -23,6 +23,8 @@ vec3 waterLook(vec2 p, float shore, float breadth, vec2 run, float foam, float p
   float bar = (0.25 + 1.3 * noise(p * 0.3 + 12.0)) * stones * slim + fine * 0.25 * stones; // Kiesbank, reicht verschieden weit hinein
   col = mix(col, mix(u_wet[4], u_wet[1], 0.45), 0.75 * smoothstep(bar + 0.12, bar * 0.7, shore) * step(0.05, bar));
   col = mix(col, mix(u_wet[4], u_wet[3], 0.12 + 0.35 * smoothstep(0.62, 0.7, noise(p * 5.0 + 2.0 * vec2(noise(p * 3.7), noise(p * 3.7 + 40.0))))), smoothstep(bar * 0.62 + 0.05, bar * 0.62 - 0.03, shore) * step(0.12, bar));
+  vec2 bank = vec2(dFdx(shore), dFdy(shore)), way = vec2(dFdx(run.x), dFdy(run.x)); // Hinter Inseln und an Mündungen biegt der Abstand vom Ufer scharf um: Dort liefen die Striche quer und bildeten Pfeile und Dreiecke
+  float with_ = 1.0 - smoothstep(0.40, 0.75, abs(dot(bank, way)) / (length(bank) * length(way) + 1e-6));
   float near = smoothstep(2.0, 4.5, px), hair = 1.0 / px, dry = smoothstep(bar * 0.9, bar * 1.2 + 0.05, shore);
   float want = log2(9.0 / px), step_ = floor(want), swap = smoothstep(0.3, 0.7, want - step_), side = noise(p * 0.021) * 90.0; // Abstand der Bahnen wächst beim Herauszoomen in Stufen
   float g = min(clamp(exp2(step_), 0.22, 2.4), breadth * 0.62), g2 = min(clamp(exp2(step_ + 1.0), 0.22, 2.4), breadth * 0.62);
@@ -30,10 +32,10 @@ vec3 waterLook(vec2 p, float shore, float breadth, vec2 run, float foam, float p
   if (flow > 0.01) {
     float light = mix(streaks(run.x + side, bent, g, px, t, 2.0), streaks(run.x + side, bent, g2, px, t, 2.0), swap);
     float dark = mix(streaks(run.x + side + 37.0, bent + g * 0.5, g, px, t, 91.0), streaks(run.x + side + 37.0, bent + g2 * 0.5, g2, px, t, 91.0), swap);
-    col = mix(col, mix(u_wet[0], u_wet[5], 0.62), near * flow * dry * 0.62 * dark);
-    col = mix(col, mix(u_wet[2], foamTone(), 0.35), near * flow * dry * 0.85 * light);
+    col = mix(col, mix(u_wet[0], u_wet[5], 0.62), near * flow * dry * 0.62 * dark * with_);
+    col = mix(col, mix(u_wet[2], foamTone(), 0.35), near * flow * dry * 0.85 * light * with_);
     // Rauschen über flachen Stellen: Bögen quer zum Lauf, in der Mitte weit voraus
-    float rough = smoothstep(0.64, 0.74, noise(p * 0.14 + 40.0)) * smoothstep(0.5, 1.4, breadth), gap = 1.15, row = (run.x + min(shore, 2.5) * 0.9 + 0.7 * fine) / gap, arc = abs(fract(row) - 0.5) * gap;
+    float rough = smoothstep(0.64, 0.74, noise(p * 0.14 + 40.0)) * smoothstep(0.5, 1.4, breadth), gap = 1.15, row = (run.x + 1.5 * (1.0 - exp(-shore * 1.3)) + 0.9 * fine) / gap, arc = abs(fract(row) - 0.5) * gap;
     col = mix(col, foamTone(), near * flow * dry * rough * 0.5 * smoothstep(0.04 + hair, 0.02, arc) * smoothstep(0.40, 0.52, noise(vec2(floor(row) * 3.0, shore * 0.9 + broad * 3.0))) * smoothstep(0.1, 0.5, shore));
   }
   if (flow < 0.99) { // stehendes Wasser: wenige ruhige Linien gleichlaufend zum Ufer

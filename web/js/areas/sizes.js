@@ -13,9 +13,15 @@ const BOUND = /quelle|fall|see|bach|bruecke|furt|steg|gletscher|teich|hafen|trei
 
 const size = (d) => (d.scale ?? 1) * Math.max(2 * (d.half ?? 4), 1.5 * ((d.up ?? 6) + (d.down ?? 0)));
 
+/** Im Auenland stehen Höhlen und Höfe aus Körpern, kaum einen Daten-Pixel breit: Gezeichnete Häuser, Bäume und Karren müssen dort kleiner sein. */
+const SHIRE = { at: [2985, 1050], r: [170, 115] }, HOMELY = { from: 4.5, rest: 0.25 };
+const inShire = (d) => d.x !== undefined && Math.hypot((d.x - SHIRE.at[0]) / SHIRE.r[0], (d.y - SHIRE.at[1]) / SHIRE.r[1]) < 1;
+/** Einzelne, die neben ihrem Körper noch zu groß wären. */
+const SMALLER = { "eriador-trollhoehle": 0.5 };
+
 /** Derselbe Eintrag im Maß der Karte, Fuß und Mitte bleiben am Ort. */
 export function fitted(d, strewn = false) {
   if (BOUND.test(d.id)) return d;
-  const { from, rest } = strewn && !d.flat ? STREWN : d.flat || NATURE.test(d.id) ? FREE : MADE, now = size(d);
-  return now <= from ? d : { ...d, scale: ((d.scale ?? 1) * (from + (now - from) * rest)) / now };
+  const { from, rest } = strewn && !d.flat ? STREWN : d.flat || NATURE.test(d.id) ? FREE : inShire(d) ? HOMELY : MADE, now = size(d), less = SMALLER[d.id] ?? 1;
+  return now <= from && less === 1 ? d : { ...d, scale: ((d.scale ?? 1) * less * (now <= from ? now : from + (now - from) * rest)) / now };
 }

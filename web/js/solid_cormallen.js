@@ -23,11 +23,11 @@ function flag(b, [x, y], h, a, stuff) {
   b.beam(at(-w * 0.6, 0.04, h - 0.07), at(w * 0.6, 0.04, h - 0.07), 0.03, 0.03, POLE);
   for (let i = 0; i < 4; i++) { const p = cut(i / 4), q = cut((i + 1) / 4); for (const s of [0, 1]) b.quad(q[s], q[s + 1], p[s + 1], p[s], stuff, EDGE.NONE); }
 }
-/** Rundes Zelt mit senkrechter Wand und spitzem Dach. */
+/** Rundes Zelt mit senkrechter Wand und spitzem Dach. Ohne Tusche an den Bahnen: In dieser Größe deckte sie das helle Tuch zu. */
 function pavilion(b, [x, y], r, wall, roof, a, plain, cloth) {
   const n = plain ? 8 : 14, lay = (q, z) => ring(n, q, z, { cx: x, cy: y });
-  b.loft([lay(r, -0.04), lay(r * 0.98, wall)], { stuff: cloth, edge: plain ? EDGE.NONE : EDGE.SIDES });
-  b.loft([lay(r * 1.1, wall - 0.05), lay(r * 0.62, wall + roof * 0.36), lay(r * 0.26, wall + roof * 0.72), lay(0.015, wall + roof)], { stuff: cloth, edge: plain ? EDGE.NONE : EDGE.SIDES });
+  b.loft([lay(r, -0.04), lay(r * 0.98, wall)], { stuff: cloth, edge: EDGE.NONE });
+  b.loft([lay(r * 1.1, wall - 0.05), lay(r * 0.62, wall + roof * 0.36), lay(r * 0.26, wall + roof * 0.72), lay(0.015, wall + roof)], { stuff: cloth, edge: EDGE.NONE });
   const at = frameAt([x, y, 0], a), d = r * 1.0;
   b.quad(at(-0.13, d, 0), at(0.13, d, 0), at(0.02, d + 0.005, wall * 0.95), at(-0.02, d + 0.005, wall * 0.95), STUFF.DARK, EDGE.NONE);
 }

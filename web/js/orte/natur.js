@@ -69,7 +69,7 @@ export default {
     site: { at: [4151.6, 1800.4], scale: 1, clear: 6, bare: 0, frame: [16, 15, 24.4, 24.6, 21], finds: {} },
     bodies: [
       { ...WIESE, name: "Cormallen, Bäume", make: "buildCormallenTrees", reach: 5.6, high: 2.2, ...LAUB },
-      { ...WIESE, make: "buildCormallenCamp", from: FEST[0], until: FEST[1], reach: 4.4, high: 2.8, // STONE und WALL Zelttuch, ROOF und GREEN Banner, ROCK Holz
+      { ...WIESE, make: "buildCormallenCamp", at: [4150.6, 1807.6], from: FEST[0], until: FEST[1], reach: 4.4, high: 2.8, // STONE und WALL Zelttuch, ROOF und GREEN Banner, ROCK Holz
         tones: { STONE: [["WHITE", 0.9], ["WHITE_D", 0.84]], ROCK: ["BARK_L", "BARK_D"], ROOF: [["TOWER_M", 0.8], ["TOWER_D", 0.9]], WALL: [["WHITE_D", 0.88], ["STONE", 0.84]], GREEN: [["HILL_D", 0.7], ["PINE_D", 0.8]] } },
     ],
   },

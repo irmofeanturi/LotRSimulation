@@ -35,7 +35,7 @@ export default {
   },
   Tharbad: {
     // Wo die Alte Südstraße die Gwathló kreuzt, südlich vom Punkt des Orts. Der Damm des Körpers trägt sie von einem Ende zum anderen
-    site: { at: [3299, 1329.7], scale: 1, ring: 8, clear: 12, bare: 9, frame: [-8, 11, 9, 29, 0.5], finds: { "eriador-zerbrochene-bruecke-tharbad": { x: 3299, ground: 1330, high: 0, solid: true } }, gap: [[3295.7, 1324.34], [3302.3, 1335.06]] },
+    site: { at: [3299, 1329.7], scale: 1, ring: 8, clear: 12, bare: 9, frame: [-8, 11, 9, 23, 0.5], finds: { "eriador-zerbrochene-bruecke-tharbad": { x: 3299, ground: 1330, high: 0, solid: true } }, gap: [[3295.7, 1324.34], [3302.3, 1335.06]] },
     bodies: [
       { ...THARBAD, make: "buildTharbad", high: 3.4, tones: { STONE: ["STONE_L", "ROCK_D"], ROCK: ["BARK", "BARK_D"], ROOF: ["STONE", "ROCK_D"], WALL: [["STONE", 0.84], ["ROCK_D", 0.86]], GREEN: ["MOSS", "LEAF_D"] } },
       { ...THARBAD, make: "buildTharbadMoor", high: 1.4, tones: { STONE: ["STONE_L", "STONE"], ROOF: [["STONE", 0.78], ["ROCK_D", 0.8]], ROCK: [["THATCH_D", 0.78], ["MOSS", 0.7]], WALL: [["MOSS", 0.78], ["LEAF_D", 0.86]], GREEN: [["MOSS", 0.62], ["LEAF_D", 0.72]] }, lawn: 0.07, floor: false },

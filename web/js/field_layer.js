@@ -91,7 +91,7 @@ void main() {
   float at = clamp((sheet(v_pos.xy).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0, kind = v_kind.x, hue = v_more.y;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(v_pos.z / 32.0, 0.0, 1.0), 0.8);
   vec3 look = normalize(vec3(-u_dir.y, u_dir.x, 1.0)), n = normalize(v_n);
-  bool needle = is(19.0) || is(14.0), leaf = is(7.0) || is(11.0) || is(12.0) || is(13.0) || needle, rock = is(1.0), soil = is(9.0), hay = is(10.0), turf = is(15.0), blade = is(20.0), round_ = leaf || rock || hay || turf || blade;
+  bool needle = is(19.0) || is(14.0), leaf = is(7.0) || is(11.0) || is(12.0) || is(13.0) || needle, rock = is(1.0), soil = is(9.0), hay = is(10.0), turf = is(15.0), grave = turf && hue > 0.995, blade = is(20.0), round_ = leaf || rock || hay || turf || blade;
   float face = dot(n, look);
   if (!round_ && face < 0.0) n = -n;
   vec2 q = v_pos.xy - v_foot.xy; float up = v_pos.z - v_foot.z, seed = v_more.w * 40.0;
@@ -117,7 +117,8 @@ void main() {
   else if (is(11.0)) { light_ = mix(tone(22), tone(23), 0.42 + 0.3 * hue); dark_ = mix(tone(23), tone(9), 0.12 + hue * 0.2) * 0.80; }
   else if (is(12.0)) { light_ = mix(mix(tone(24), tone(9), 0.45), tone(25), hue * 0.5) * 0.95; dark_ = mix(tone(25), tone(9), 0.25) * 0.72; }
   else if (is(13.0)) { light_ = mix(tone(26), tone(8), hue * 0.3); dark_ = tone(27) * 0.82; }
-  else if (turf || blade) { light_ = mix(tone(30), tone(31), turf ? 0.55 + 0.2 * hue : 0.3 * hue); dark_ = tone(31) * 0.86; }
+  else if (turf || blade) { light_ = mix(tone(30), tone(31), turf ? 0.55 + 0.2 * hue : 0.3 * hue); dark_ = tone(31) * 0.86;
+    if (hue > 0.995) { light_ = mix(light_, dot(light_, vec3(0.34, 0.5, 0.16)) * vec3(1.05, 0.98, 0.60), 0.6) * 0.94; dark_ = mix(dark_, dot(dark_, vec3(0.34, 0.5, 0.16)) * vec3(1.02, 0.96, 0.62), 0.6); } } // Grabhügel: dürres Gras wie ringsum
   else if (is(16.0)) { light_ = mix(tone(32), tone(0), 0.16 + 0.2 * hue) * mix(0.96, 0.72, u_night); dark_ = tone(33) * mix(0.92, 0.7, u_night); }
   else if (is(17.0)) { light_ = tone(34); dark_ = tone(35); }
   else if (is(18.0)) { light_ = tone(36); dark_ = tone(37); }
@@ -152,7 +153,9 @@ void main() {
   if (mod(v_kind.y, 2.0) > 0.5) edge = smoothstep(w, w * 0.3, min(v_face.x, 1.0 - v_face.x) * v_face.z);
   if (v_kind.y > 1.5) edge = max(edge, smoothstep(w, w * 0.3, min(v_face.y, 1.0 - v_face.y) * v_face.w));
   col = mix(col, u_ink, edge * smoothstep(4.0, 11.0, u_px) * 0.72);
-  o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
+  float fade = grave ? smoothstep(-0.02, 0.42, up + 0.35 * spot) : 1.0;
+  if (fade < 0.7) o_geo.a = 0.0; // dort auch kein Umriss
+  o_col = vec4(clamp(col, 0.0, 1.0), 1.0) * fade; // Grabhügel laufen in die Wiese aus
 }`;
 /** Schatten: derselbe Körper, auf den Boden gelegt. Der Schablonenpuffer sorgt dafür, dass sich Schatten nicht aufschaukeln. */
 const SHADE_VS = (peak) => `#version 300 es

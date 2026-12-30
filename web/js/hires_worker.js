@@ -269,6 +269,7 @@ async function init(origin, peaks, names) {
   if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-15, -20, 15, 21, 0]; // Name unter den Fuß des Bergs
   if (rockHeight) frames["Barad-dûr"] = [-8, -11, 8, 12, 0]; // Name unter den Felssockel des Körpers
   if (rockHeight) for (const { props } of list) if (SITES[props.name_en]) frames[props.name_de] = SITES[props.name_en].frame;
+  if (rockHeight) for (const c of names.cities || []) if (c.key && SITES[c.name_en]) frames[c.key] = SITES[c.name_en].frame; // Dörfer aus more_names.js
   if (rockHeight && frames.Caradhras) frames.Caradhras = [14, -36, 32, 14, 23]; // der Gipfel steht rechts vom Punkt des Mods
   for (const c of names.cities || []) if (c.kind === "beacon_peak") frames[c.name_de] = [0, -4, 0, 5, 0]; // Name auf die Flanke, der Holzstoß bleibt frei
   return frames;

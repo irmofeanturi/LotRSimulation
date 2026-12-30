@@ -11,8 +11,15 @@ const MOVED = { "Methedras (Letzter Berg)": [3553, 1488], "Graue Berge": [4040, 
 /** Reiche, die heißen wie ihre Stadt, stünden sonst zweimal gleich nebeneinander. */
 const RENAMED = { Thal: { text: "Königreich Thal", en: "Kingdom of Dale" } };
 
+/** Dörfer ohne Ortszeichen in den Kartendaten, sie stehen nur als Körper da (orte/breeland.js). key: eigener Schlüssel, denn eine Schlucht gibt es auch im Auenland. */
+const VILLAGES = [
+  { key: "Schlucht (Breeland)", name_de: "Schlucht", name_en: "Combe", x: 3233.8, y: 1031.6, tier: 3, size: 1 },
+  { key: "Archet", name_de: "Archet", name_en: "Archet", x: 3241.2, y: 1023.6, tier: 3, size: 1 },
+];
+
 export function moreNames(world) {
   const labels = (world.labels || []).map((l) => (MOVED[l.text] ? { ...l, x: MOVED[l.text][0], y: MOVED[l.text][1] } : l)).map((l) => (l.typ === "region" && RENAMED[l.text] ? { ...l, ...RENAMED[l.text] } : l));
   world.labels = labels.concat(MORE.filter((m) => !labels.some((l) => l.text === m.text)));
+  world.cities = (world.cities || []).concat(VILLAGES);
   return world;
 }
