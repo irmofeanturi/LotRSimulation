@@ -53,6 +53,7 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
   - Orte (neu `orte/funde_sued.js`, `funde_ost.js`, `funde_nord.js` und ihre Körper): Fundorte im Süden, in Mordor und im Osten sowie im Norden, darunter Cerin Amroth, Spiegelsee, Durinsturm, Adlerhorst, Gundabad und eine Zwergenhalle in den Orocarni.
   - Gelände (`export_gebirge.py`, `landschaft.py`): Kuppen und abgesenkte Rücken vor Toren, der Boden unter bestehenden Orten bleibt gleich hoch.
   - Tempo (`relief_layer.js`, `regions.js`): Bei stehender Kamera wird das Land aus einem gemerkten Bild übernommen, nur Wasser, Bauten, Heere und Figuren werden neu gezeichnet. In Bewegung prüft ein Vorlauf, was verdeckt ist.
+  - README: 3D-Karte, Kamera und Hinweis auf veraltete Kartendaten.
   - Carn Dûm bei 1x kleiner, das Schwarze Schiff überragt Minas Tirith nicht mehr.
 - **Entfernt oder reduziert:** die flachen Heereszeichen aus der Nähe, die Haltezeit von 4 Sekunden je Gruppe im Zeitraffer.
 - **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (90 Orte, 56 Etappen, 0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler, neu mit dem Szenentakt aller vier Tempi), Leistung (Schieben 6,75 ms, Zoomen 10,10 ms). Im WebKit-Kern: alle 130 Szenen als Bild angesehen, Film-Modus abgespielt mit Zoomen, Sprüngen, Pause und Filmende. 139 Körper und 48 Klicks ohne Fehler. Zeichenzeit bei stehender Kamera von etwa 16 auf 2 ms, in Bewegung je nach Ort 10 bis 17 ms. Das gemerkte Bild gleicht dem neu gezeichneten an acht Orten in drei Stilen.
