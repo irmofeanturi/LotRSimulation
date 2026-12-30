@@ -85,6 +85,7 @@ export function arrange(members, zoom, dir = [1, 0], day = 0) {
     }
   });
   const marks = new Map(), rings = [], spots = [], hits = [], bodies = placeCompanies(groups, day, dir);
+  const fade = Math.max(0, Math.min(1, (COMPANY_ZOOM[1] - zoom) / (COMPANY_ZOOM[1] - COMPANY_ZOOM[0]))); // aus der Nähe weicht das Zeichen der Schar
   for (const g of groups) {
     const coordinates = raised(g.sx / px, g.sy / px, dir, [g.x, g.y]);
     const scale = size * (g.ring ? IN_GROUP : 1);
@@ -94,11 +95,11 @@ export function arrange(members, zoom, dir = [1, 0], day = 0) {
     });
     g.list.forEach((m, i) => marks.set(m, {
       type: "Feature",
-      properties: { ...m.props, grouped: g.list.length > 1, offset: g.at[i], body: bodies.has(m.id) },
+      properties: { ...m.props, grouped: g.list.length > 1, offset: g.at[i], fade: bodies.has(m.id) ? fade : 1 },
       geometry: { type: "Point", coordinates },
     }));
     spots.push({ lngLat: coordinates, r: radius(g) * (zoom > COMPANY_ZOOM[1] && g.list.every((m) => bodies.has(m.id)) ? 0.6 : 1) }); // eine Schar braucht weniger Platz als ihr Zeichen
-    if (g.ring) rings.push({ type: "Feature", properties: { ring: g.ring * IN_GROUP, isFollow: g.list.some((m) => m.props.isFollow), body: g.list.every((m) => bodies.has(m.id)) }, geometry: { type: "Point", coordinates } });
+    if (g.ring) rings.push({ type: "Feature", properties: { ring: g.ring * IN_GROUP, isFollow: g.list.some((m) => m.props.isFollow), fade: g.list.every((m) => bodies.has(m.id)) ? fade : 1 }, geometry: { type: "Point", coordinates } });
   }
   return { marks: members.map((m) => marks.get(m)), rings, spots, hits };
 }

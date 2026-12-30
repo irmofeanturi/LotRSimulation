@@ -54,7 +54,7 @@ export default {
   Durthang: { // Burg auf einem Felssporn der Nordwand. Höhen aus gebirge.bin
     site: { at: [4195.2, 1749.4], scale: 1, ring: 6, clear: 11, bare: 9, frame: [-7, -8, 9, 8.5, 1], finds: {} },
     bodies: [
-      { load: () => import("../solid_durthang.js"), make: "buildDurthang", plainBelow: 6, reach: 5.9, high: 11.6, ...ALTGONDOR },
+      { load: () => import("../solid_durthang.js"), make: "buildDurthang", plainBelow: 6, reach: 5.9, high: 14.4, ...ALTGONDOR },
       { name: "Durthang, Fels", at: [4195.2, 1749.4], load: () => import("../solid_durthang.js"), make: "buildDurthangRock", plainBelow: 6, reach: 10.4, high: 11.4, ...SPORN },
     ],
   },

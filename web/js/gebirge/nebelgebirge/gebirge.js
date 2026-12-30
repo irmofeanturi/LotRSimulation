@@ -372,6 +372,9 @@ export const TERRAIN = [
   { kind: "kar", at: [3731, 960], r: 7, h: 7 }, // Bergsee,
   // Moria: Das Massiv zwischen den Toren hebt sich als Ganzes, der Rothornpass ist eine Hochebene mit Aufstieg an beiden Enden
   { kind: "hub", at: [3679, 1287], r: [44, 60], h: 6 },
+  // Runde Kuppe unter dem Baumkreis von Cerin Amroth. Die Grate vor Zwergenhalle, Dáins Tor und Durthang sind niedriger, sonst verdecken sie von Norden den Bau
+  { kind: "hub", at: [3800, 1302], r: [10.5, 9], kuppe: 5.2 },
+  { kind: "hub", at: [5874, 1238], r: [24, 11], mal: 0.5 }, { kind: "hub", at: [4631, 896], r: [15, 10], mal: 0.8 }, { kind: "hub", at: [4196, 1737.5], r: [17, 8], mal: 0.8 },
   { kind: "hub", at: [3650, 1250], r: [27, 24], h: 8, wege: 1 }, { kind: "hub", at: [3655, 1274], r: [25, 30], h: 10, wege: 1 },
   { kind: "rampe", w: 0.8, saum: 3.4, pts: [[3614, 1204, 0.4], [3617, 1224, 2], [3628, 1236, 5.5], [3643, 1243, 11]] },
   { kind: "rampe", w: 1.6, saum: 8, pts: [[3643, 1243, 11], [3650, 1249, 14.5], [3657, 1255, 17], [3659, 1268, 18], [3655, 1282, 16.4], [3652, 1291, 12.5]] }, // Hochebene unter dem Rothorn

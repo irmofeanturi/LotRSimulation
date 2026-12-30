@@ -90,7 +90,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei|rand|wand|saum|hoch|wege|n)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei|rand|wand|saum|hoch|wege|mal|kuppe|n)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -558,7 +558,8 @@ def felsen(h, fest, terrain):
     fuss:  at, r, h, n, frei. Ein Berg läuft in n breite Rücken aus. Kleine Kegel im Umkreis verschwinden
     grund: rand, h, saum. Ebener Boden auf Höhe h, nach außen über saum in das Gelände übergehend
     rampe: pts [[x, y, Höhe], ...], w, saum. Ein Weg am Hang: w zu beiden Seiten auf seiner Höhe, über saum in den Hang übergehend
-    hub:   at, r [quer, längs], h. Das ganze Gelände im Umkreis hebt sich, Kämme und Rinnen bleiben: ein Bergmassiv. Mit wege: 1 auch unter den Pfaden
+    hub:   at, r [quer, längs], h. Das ganze Gelände im Umkreis hebt sich, Kämme und Rinnen bleiben: ein Bergmassiv. Mit wege: 1 auch unter den Pfaden.
+           Statt h: mal staucht die Höhen (0.8: um ein Fünftel niedriger), kuppe setzt eine runde Kuppe dieser Höhe
     fels:  rand, hoch [[x, y, Höhe], ...], wand, rau, frei. Fels mit steiler Kante, wand = Breite der Kante, innen je nach Stützpunkt hoch"""
     nass = np.asarray(Image.fromarray((((fest == 1) | (fest == 2)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
     nur_nass = (fest == 1).astype(np.float32)
@@ -578,7 +579,15 @@ def felsen(h, fest, terrain):
             jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
             k = np.clip(1.25 - 1.25 * np.hypot((ii - x) / rx, (jj - y) / ry), 0, 1)
             k = k * k * (3 - 2 * k) * np.clip(1 - weich(nur_nass[s] if t.get("wege") else nass[s], 3) * 1.3, 0, 1)
-            h[s] = h[s] + t["h"] * k * np.clip((31 - h[s]) / 14, 0, 1)  # hohe Gipfel wachsen kaum noch
+            if "kuppe" in t:
+                q = np.hypot((ii + 0.5 - x) / rx, (jj + 0.5 - y) / ry)
+                k = np.clip((1 - q) / 0.4, 0, 1)
+                h[s] = h[s] * (1 - k) + t["kuppe"] * np.clip(1 - 0.7 * q ** 2, 0, 1) * k
+            elif "mal" in t:
+                k = np.clip(k * 1.6, 0, 1)
+                h[s] = h[s] * (1 - k + k * t["mal"])
+            else:
+                h[s] = h[s] + t["h"] * k * np.clip((31 - h[s]) / 14, 0, 1)  # hohe Gipfel wachsen kaum noch
             continue
         if t["kind"] == "fuss":
             jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)

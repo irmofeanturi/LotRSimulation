@@ -14,7 +14,7 @@ import { boulder, noiseOf } from "./solid_slope.js";
 import { along, bastion, curtain, fang, fell, landOf, outside, soft } from "./solid_hang.js";
 
 const { STONE, DARK, FIRE, ROOF: WOOD, WALL: WORN, GREEN: HIDE } = STUFF, ROCK = STUFF.STONE, ROAD = STUFF.ROOF, SHADE = STUFF.WALL, SOIL = STUFF.GREEN;
-const AT = [4195.2, 1749.4], YARD = 4.6, SOUTH = Math.PI / 2; // Mitte beider Körper wie in orte/festungen.js, Höhe des Hofs
+const AT = [4195.2, 1749.4], YARD = 5.8, SOUTH = Math.PI / 2; // Mitte beider Körper wie in orte/festungen.js, Höhe des Hofs
 
 const ground = landOf([
   "142 136 127 126 125 128 136 147 166 190 214 227 217 194 170 147 128 110 90 74 71 69 60 56 56 56 56 51 53 66 78 79 74 71 76 81 81 73 56",
@@ -55,7 +55,7 @@ const WARD = [[4191.2, 1747.2], [4191.5, 1750.0], [4193.1, 1752.0], [4194.9, 175
 /** Grat, der den Sporn mit der Nordwand verbindet. */
 const RIDGE = [[4198.9, 1741.0, 9.4], [4197.8, 1742.8, 6.4], [4196.8, 1744.2, 5.0], [4196.2, 1745.4, 4.5]];
 /** Fahrweg aus dem Kessel zum Tor. */
-const DRIVE = [[4205.0, 1750.6, 2.9], [4203.9, 1752.6, 2.0], [4202.0, 1754.4, 1.75], [4199.7, 1755.3, 2.5], [4197.3, 1755.2, 3.5], [4195.5, 1754.3, 4.3], [4194.9, 1753.0, YARD]];
+const DRIVE = [[4205.0, 1750.6, 2.9], [4203.9, 1752.6, 2.0], [4202.0, 1754.4, 1.75], [4199.7, 1755.3, 2.5], [4197.3, 1755.2, 3.9], [4195.5, 1754.3, 5.1], [4194.9, 1753.0, YARD]];
 
 /** Abbruch vom Hof zum Fuß: oben Wand, dann ein Absatz, noch eine Wand, unten Schutt. */
 const STEEP = [[0, 1], [0.14, 0.66], [0.34, 0.58], [0.46, 0.26], [0.7, 0.13], [1, 0]];
@@ -98,9 +98,9 @@ function boards(b, p, q, z, high, rng, { wide = 0.17, stuff = WOOD, gone = 0.08 
   for (let i = 0; i < n; i++) if (rng() > gone) { const t = (i + 0.5) / n, k = high * (0.8 + rng() * 0.45); b.box([p[0] + dx * t, p[1] + dy * t, z - rng() * 0.12], a, (l / n) * 0.93, 0.06, k, { stuff, edge: EDGE.NONE }); }
 }
 
-/** Bergfried: gerader Turm mit Eckpfeilern, hohen Blendbögen und Gesims. Die Krone ist im Nordosten ausgebrochen, darum ein Brettergang. */
+/** Bergfried, hoch genug, dass seine Krone auch von Norden über den Grat ragt: gerader Turm mit Eckpfeilern, hohen Blendbögen und Gesims. Die Krone ist im Nordosten ausgebrochen, darum ein Brettergang. */
 function keep(b, plain, rng) {
-  const c = [4194.4 - AT[0], 1747.5 - AT[1], YARD], turn = SOUTH - 0.22, f = frameAt(c, turn), H = 5.0, w = 1.4, edge = plain ? EDGE.NONE : EDGE.SIDES;
+  const c = [4194.4 - AT[0], 1747.5 - AT[1], YARD], turn = SOUTH - 0.22, f = frameAt(c, turn), H = 7.0, up = H - 5, w = 1.4, edge = plain ? EDGE.NONE : EDGE.SIDES;
   const cut = (k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => f(u * w * k, v * w * k, z));
   const rim = [-1.5, -0.1, 0, -0.55].map((d) => H + d); // Ecken der Krone
   const top = (k, d = 0) => cut(k, 0).map(([x, y], i) => [x, y, YARD + rim[i] + d]);
@@ -109,16 +109,16 @@ function keep(b, plain, rng) {
   if (plain) { opening(b, face(0), 0, w * 1.05, 0.1, 0.55, 0.9, { shape: "bogen" }); return; }
   for (let s = 0; s < 4; s++) {
     const g = face(s), v = w * 0.985;
-    b.box(g(0, w * 0.98, 2.55), turn + s * SOUTH, w * 2.02, 0.14, 0.13, { stuff: WORN, edge: EDGE.ENDS }); // Gesims
-    for (const u of [-0.98, 0.98]) b.box(g(u * w, w * 0.95, -0.2), turn + s * SOUTH, 0.34, 0.34, 3.6 + (u < 0 ? rim[(s + 3) % 4] - H : 0) * 0.5, { stuff: STONE, edge: EDGE.SIDES }); // Eckpfeiler
-    for (const [u, lit] of [[-0.62, 0], [0, 1], [0.62, 0]]) { opening(b, g, u, v + 0.02, 2.72, 0.36, 1.15, { shape: "bogen", stuff: WORN }); opening(b, g, u, v + 0.035, 2.75, 0.22, 1.0, { shape: "bogen", stuff: lit && s !== 2 ? FIRE : DARK }); }
-    for (const [u, z, lit] of [[-0.55, 1.35, 0], [0.5, 1.6, s === 0]]) opening(b, g, u, w * 1.03, z, 0.16, 0.42, { stuff: lit ? FIRE : DARK });
+    b.box(g(0, w * 0.98, 2.55 + up), turn + s * SOUTH, w * 2.02, 0.14, 0.13, { stuff: WORN, edge: EDGE.ENDS }).box(g(0, w * 0.99, 1.0 + up * 0.5), turn + s * SOUTH, w * 2.04, 0.12, 0.11, { stuff: WORN, edge: EDGE.ENDS }); // Gesimse
+    for (const u of [-0.98, 0.98]) b.box(g(u * w, w * 0.95, -0.2), turn + s * SOUTH, 0.34, 0.34, 3.6 + up + (u < 0 ? rim[(s + 3) % 4] - H : 0) * 0.5, { stuff: STONE, edge: EDGE.SIDES }); // Eckpfeiler
+    for (const [u, lit] of [[-0.62, 0], [0, 1], [0.62, 0]]) { opening(b, g, u, v + 0.02, 2.72 + up, 0.36, 1.15, { shape: "bogen", stuff: WORN }); opening(b, g, u, v + 0.035, 2.75 + up, 0.22, 1.0, { shape: "bogen", stuff: lit && s !== 2 ? FIRE : DARK }); }
+    for (const [u, z, lit] of [[-0.55, 1.45, 0], [0.5, 2.0, s === 0], [-0.3, 2.35 + up * 0.5, 0]]) opening(b, g, u, w * 1.03, z, 0.16, 0.42, { stuff: lit ? FIRE : DARK });
   }
   opening(b, face(0), 0, w * 1.07, 0, 0.6, 0.95, { shape: "bogen" });
   steps(b, face(0)(0, w * 1.05 + 0.75, -0.02), face(0)(0, w * 1.05, 0.2), 0.8, { n: 4, stuff: WORN });
   // Brettergang der Orks: auf Streben um Süd-, Ost- und Westseite, darüber ein Dach aus Häuten
   for (const [s, from, to] of [[0, -1.75, 1.75], [1, -1.75, 0.5], [3, -1.1, 1.75]]) {
-    const g = face(s), v = w + 0.42, z = 4.0;
+    const g = face(s), v = w + 0.42, z = 4.0 + up;
     b.quad(g(from, w * 0.9, z), g(to, w * 0.9, z), g(to, v, z), g(from, v, z), WOOD, EDGE.ENDS);
     for (let u = from + 0.15; u < to; u += 0.62) b.beam(g(u, w * 0.98, z - 0.7), g(u, v - 0.04, z - 0.1), 0.08, 0.08, WOOD);
     boards(b, g(from, v, z), g(to, v, z), YARD + z, 0.62, rng);
@@ -143,8 +143,8 @@ export function buildDurthang(plain = false) {
   // Ecktürme: einer heil, einer mit Bretterdach, einer nur noch ein Stumpf
   const round = { ...o, n: plain ? 7 : 11, rot: 0.2, taper: 0.93, sink: 1.6, lip: 1.13, belts: [0.6] };
   bastion(b, here(WARD[5]), 1.0, 2.5, round);
-  bastion(b, here(WARD[1]), 0.95, 2.6, { ...round, broken: 0.5 });
-  bastion(b, here(WARD[7]), 0.9, 2.3, round);
+  bastion(b, here(WARD[1]), 0.95, 3.4, { ...round, broken: 0.5 });
+  bastion(b, here(WARD[7]), 0.9, 5.3, { ...round, belts: [0.36, 0.72] }); // steht vor dem Grat und überragt ihn
   bastion(b, here(WARD[9]), 0.8, 1.9, { ...round, broken: 0.3 });
   { const [x, y] = here(WARD[5]), z = YARD + 2.55, at = (r, h) => Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + h]; }); b.loft([at(1.22, 0.42), at(0.62, 0.92), at(0.03, 1.5)], { stuff: WOOD, edge: plain ? EDGE.NONE : EDGE.ALL }); }
   // Tor nach Süden: zwei Pfeilertürme, Bogen, darüber ein Wehrgang aus Holz

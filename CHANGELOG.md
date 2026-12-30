@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.55.0 (2026-12-30) Film-Modus zeigt jede Szene, Heere als 3D-Einheiten, neue Orte in Norden, Osten und Süden
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code), die Orte in drei eigenen Sitzungen desselben Modells
+- **Wunsch des Nutzers:** Die fertigen Pakete der drei Sitzungen dazunehmen und ihre Mängel beheben. Bei Figuren und Heeren keine leeren Kreise mehr. Leuchtfeuer verbessern, Carn Dûm bei 1x kleiner. Heere, Figuren und 3D-Modelle flüssiger. Film und Szenen gezielt abgleichen, der Film-Modus soll ordentlich durchlaufen.
+- **Warum:** Im Zeitraffer waren viele Szenen nach 0,1 bis 0,4 Sekunden vorbei, die Kamerafahrt dauert aber 1 bis 2 Sekunden. In Film 2 kam die Kamera deshalb an vielen Schauplätzen nie an. Die Heere waren flache Zeichen vor plastischem Gelände, und das ganze Land wurde auch bei stehender Kamera in jedem Bild neu gezeichnet.
+- **Änderung:**
+  - Film-Modus (`film_scenes.js`, `film_camera.js`, `timeline.js`): Im Zeitraffer wartet die Uhr, bis die Kamera da ist, und lässt jede Szene danach 0,9 bis 3 Sekunden stehen. Bei 120x und 240x kommen alle 130 Szenen ins Bild, bei 480x 123, im Show-Tempo 102. Die Trilogie dauert im Film-Modus damit 9,7 / 7,5 / 5,8 / 3,7 Minuten. In Echtzeit und ohne Film-Modus bleibt das Tempo wie bisher. Während Aragorn im Fluss treibt, zeigt die Kamera ihn und noch nicht das Schlachtfeld.
+  - Heere (neu `solid_army.js`, `army_layer.js`): aus der Nähe stehen die Einheiten als Körper im Gelände. Weiche Ränder statt ausgestanzter Kreise, der Schlachtkreis und der Ring um das Ziel des Auges blenden beim Heranzoomen aus.
+  - Leuchtfeuer (`flame.js`, `overlay_fx.js`, `solid_beacons.js`): Der ganze Holzstoß brennt, mit unruhiger Flamme, dunklem Rauch und Feuerschein.
+  - Orte (neu `orte/funde_sued.js`, `funde_ost.js`, `funde_nord.js` und ihre Körper): Fundorte im Süden, in Mordor und im Osten sowie im Norden, darunter Cerin Amroth, Spiegelsee, Durinsturm, Adlerhorst, Gundabad und eine Zwergenhalle in den Orocarni.
+  - Gelände (`export_gebirge.py`, `landschaft.py`): Kuppen und abgesenkte Rücken vor Toren, der Boden unter bestehenden Orten bleibt gleich hoch.
+  - Tempo (`relief_layer.js`, `regions.js`): Bei stehender Kamera wird das Land aus einem gemerkten Bild übernommen, nur Wasser, Bauten, Heere und Figuren werden neu gezeichnet. In Bewegung prüft ein Vorlauf, was verdeckt ist.
+  - Carn Dûm bei 1x kleiner, das Schwarze Schiff überragt Minas Tirith nicht mehr.
+- **Entfernt oder reduziert:** die flachen Heereszeichen aus der Nähe, die Haltezeit von 4 Sekunden je Gruppe im Zeitraffer.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (90 Orte, 56 Etappen, 0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler, neu mit dem Szenentakt aller vier Tempi), Leistung (Schieben 6,75 ms, Zoomen 10,10 ms). Im WebKit-Kern: alle 130 Szenen als Bild angesehen, Film-Modus abgespielt mit Zoomen, Sprüngen, Pause und Filmende. 139 Körper und 48 Klicks ohne Fehler. Zeichenzeit bei stehender Kamera von etwa 16 auf 2 ms, in Bewegung je nach Ort 10 bis 17 ms. Das gemerkte Bild gleicht dem neu gezeichneten an acht Orten in drei Stilen.
+- **Offen:** nicht auf iPad oder iPhone geprüft. Verschieben über Gebirgen ist kaum schneller geworden. Einige kleine Körper sind aus einzelnen Richtungen verdeckt oder schmal.
 
 ## v3.54.0 (2026-12-30) Freie Kameraneigung, Reisende als 3D-Figuren, Helms Klamm als Talende, hügeliges Auenland
 

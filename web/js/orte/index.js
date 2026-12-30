@@ -28,6 +28,9 @@ import gondor from "./gondor.js";
 import natur from "./natur.js";
 import quellen from "./quellen.js";
 import weiler from "./weiler.js";
+import fundeSued from "./funde_sued.js";
+import fundeOst from "./funde_ost.js";
+import fundeNord from "./funde_nord.js";
 
-export const PACKS = { auenland, breeland, rohan, wilderland, bruecken, ruinen, festungen, wahrzeichen, elbenhaefen, gondor, natur, quellen, weiler };
+export const PACKS = { auenland, breeland, rohan, wilderland, bruecken, ruinen, festungen, wahrzeichen, elbenhaefen, gondor, natur, quellen, weiler, fundeSued, fundeOst, fundeNord };
 export const ORTE = Object.assign({}, ...Object.values(PACKS));

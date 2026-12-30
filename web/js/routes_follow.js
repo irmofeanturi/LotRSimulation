@@ -15,7 +15,6 @@ import { isPrologueMinute } from "./i18n.js";
 import { addTokenImages, TOKEN_OF, tokenOf } from "./map_tokens.js";
 import { prepareArmies } from "./armies.js";
 import { hasGround, raised } from "./army_ground.js";
-import { COMPANY_ZOOM } from "./company_layer.js";
 import { dirOf, leanTo } from "./view_dir.js";
 import { arrange, IN_GROUP, TOKEN_SIZE } from "./map_groups.js";
 
@@ -174,7 +173,7 @@ function getStylePalette(styleName) {
       stationStroke: "#1b141a",
       sealFollowStroke: "#ffe59c",
       sealFollowHalo: "rgba(244, 198, 96, 0.58)",
-    groupFill: "rgba(28, 26, 34, 0.42)",
+    groupFill: "rgba(28, 26, 34, 0.80)",
     groupStroke: "rgba(214, 190, 138, 0.55)",
       fallenHalo: "rgba(226, 188, 94, 0.36)",
     };
@@ -192,7 +191,7 @@ function getStylePalette(styleName) {
       stationStroke: "#2e2015",
       sealFollowStroke: "#f6d98a",
       sealFollowHalo: "rgba(222, 176, 80, 0.52)",
-    groupFill: "rgba(240, 228, 196, 0.40)",
+    groupFill: "rgba(240, 228, 196, 0.80)",
     groupStroke: "rgba(66, 46, 26, 0.50)",
       fallenHalo: "rgba(214, 174, 84, 0.32)",
     };
@@ -210,7 +209,7 @@ function getStylePalette(styleName) {
     stationStroke: "#36271a",
     sealFollowStroke: "#f3d284",
     sealFollowHalo: "rgba(214, 168, 76, 0.50)",
-    groupFill: "rgba(240, 228, 198, 0.42)",
+    groupFill: "rgba(240, 228, 198, 0.80)",
     groupStroke: "rgba(74, 52, 30, 0.48)",
     fallenHalo: "rgba(206, 166, 82, 0.30)",
   };
@@ -702,9 +701,9 @@ function addLayerIfMissing(map, def) {
 
 const groupStroke = (pal) => ["case", ["get", "isFollow"], pal.sealFollowStroke, pal.groupStroke];
 
+/** Aus der Nähe weicht das Zeichen der Schar aus company_layer.js. fade rechnet map_groups.js: Hinge der Ausdruck selbst am Zoom, würde MapLibre ihn über die ganze Zoomstufe strecken. */
+const yields = (value) => ["*", ["coalesce", ["get", "fade"], 1], value];
 /** Ausdruck: Wert mal Zeichengröße der Zoomstufe. */
-/** Aus der Nähe weicht das Zeichen der Schar aus company_layer.js, wenn es für die Gruppe eine gibt. */
-const yields = (value) => ["interpolate", ["linear"], ["zoom"], COMPANY_ZOOM[0], value, COMPANY_ZOOM[1], ["case", ["to-boolean", ["get", "body"]], 0, value]];
 const tokenSize = (value) => ["interpolate", ["linear"], ["zoom"], ...TOKEN_SIZE.flatMap(([z, k]) => [z, ["*", k, value]])];
 
 function ensureLayers(map) {

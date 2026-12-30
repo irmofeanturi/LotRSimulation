@@ -7,16 +7,16 @@
 import { waveAt, groundAt, coveredAt } from "./army_ground.js";
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit } from "./proj.js";
-import { buildCompany, hasCompany, POINT, stageOf } from "./solid_company.js";
+import { buildCompany, buildReach, hasCompany, POINT, stageOf } from "./solid_company.js";
 import { DEPTH_GLSL } from "./solid_layer.js";
 import { SITES } from "./solid_sites.js";
 import { DIR_GLSL, lean, turn } from "./view_dir.js";
 
-/** Zoom der Karte: Hier beginnt der Wechsel vom Zeichen zur Schar, dort ist er fertig (6-fach und 7,5-fach). */
-export const COMPANY_ZOOM = [7.5, 7.85];
-const TALL = [[7.5, 17], [9.6, 30]]; // Menschenhöhe in Bildpunkten je Zoom
+/** Zoom der Karte: Hier beginnt der Wechsel vom Zeichen zur Schar, dort ist er fertig (4-fach und knapp 5-fach). */
+export const COMPANY_ZOOM = [6.95, 7.2];
+const TALL = [[7, 15], [7.5, 17], [9.6, 29]]; // Menschenhöhe in Bildpunkten je Zoom
 const smooth = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
-const tallAt = (zoom) => { const [[a, s], [b, t]] = TALL, k = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return s + (t - s) * k; };
+const tallAt = (zoom) => { const [[a, s], [b, t]] = zoom < TALL[1][0] ? TALL : TALL.slice(1), k = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return s + (t - s) * k; };
 
 /** Wege unter der Erde: Dort sieht man niemanden, das Zeichen bleibt. Moria und die Pfade der Toten. */
 const UNDER = [[3643, 1294, 3696, 1314], [3658, 1741, 3690, 1789]];
@@ -30,6 +30,13 @@ function outside(x, y, afloat) {
 }
 
 let shown = [];                // { id, token, day, x, y, z, i, of, follow, way }
+/** Kreise auf der Karte, in denen gerade eine Schar steht: [x, y, Halbmesser]. Das Heer lässt ihr diesen Platz (armies.js). */
+export function companySpots(zoom) {
+  if (!appState.relief || zoom < COMPANY_ZOOM[0]) return [];
+  const size = tallAt(zoom) / cssPxPerDataUnit(zoom), wide = new Map();
+  for (const c of shown) { const key = `${c.x},${c.y}`, r = buildReach(c.token, c.day) * size * 0.8, w = wide.get(key); if (w) w[2] = Math.max(w[2], r * Math.min(1.8, c.of * 0.7)); else wide.set(key, [c.x, c.y, r]); }
+  return [...wide.values()];
+}
 const heading = new Map();     // Gruppe -> { x, y, angle, at }: Blickrichtung aus dem letzten Schritt
 
 /**

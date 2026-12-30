@@ -8,7 +8,9 @@
  * — null Drift beim Panning oder Pinch-to-Zoom, akkuschonender RAF-Loop auf dem iPad.
  */
 
-import { drawArmies } from "./armies.js";
+import { armyGround, drawArmies } from "./armies.js";
+import { COMPANY_ZOOM } from "./company_layer.js";
+import { drawFlame, drawSmoke } from "./flame.js";
 import {
   dataToLngLat,
   lngLatToData,
@@ -1594,29 +1596,18 @@ function drawBeacons(kZoom, style, now) {
     drawRadialGlow(0, 0, (12 + flare * 8) * u * breath, ink.light, 0.26 + flare * 0.2, ink.light, 0.12 + flare * 0.1);
     ctx.restore();
 
-    // Rauchfaden im Wind
-    ctx.strokeStyle = ink.smoke;
-    ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(0.7, 0.55 * u);
-    ctx.beginPath();
-    for (let k = 0; k <= 9; k++) {
-      const t = k / 9, x = sx + (t * t * 6 + Math.sin(now * 0.9 + ph - t * 5) * 1.1 * t) * u, y = sy - (5.5 + t * 11) * size;
-      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    }
-    ctx.stroke();
-
-    // Schlanke Zungen aus dem Holz: außen Glut, innen heller, ohne harte Kontur
-    for (const [dx, w, h, f] of [[-1.9, 1.3, 4.2, 1.1], [1.9, 1.2, 3.7, 1.5], [-0.9, 1.6, 6.4, 0.8], [1, 1.5, 5.8, 1.3], [0.1, 1.9, 8.6, 1]]) {
-      const hh = h * size * (breath + 0.08 * Math.sin(now * 2.1 * f + ph + dx));
-      const lean = (Math.sin(now * 1.1 * f + ph + dx) * 0.6 + 0.45 - dx * 0.25) * size;
-      ctx.globalAlpha = 0.88;
-      flameTongue(sx + dx * size, sy, w * size, hh, lean);
-      ctx.fillStyle = ink.outer;
-      ctx.fill();
-      ctx.globalAlpha = 0.95;
-      flameTongue(sx + dx * size, sy, w * size * 0.5, hh * 0.58, lean * 0.4);
-      ctx.fillStyle = ink.inner;
-      ctx.fill();
+    // Rauch und Flammen: eine große, davor zwei kleinere, die aus dem Holz schlagen
+    drawSmoke(ctx, style, sx, sy - 4 * size, 5.5 * size, now, i, Math.min(1, st));
+    const foot = sy + 2.5 * size; // der ganze Stoß brennt, nicht nur seine Spitze
+    drawRadialGlow(sx, sy + 0.8 * size, 3.4 * size, [255, 130, 40], 0.55, [230, 80, 20], 0.28);
+    const high = 12.4 * size * (0.94 + 0.06 * breath);
+    drawFlame(ctx, style, sx, foot, 5.8 * size, high, now, i);
+    for (const [dx, k, q] of [[-0.95, 0.62, 0.31], [1.05, 0.54, 0.67]]) drawFlame(ctx, style, sx + dx * size, foot + 0.3 * size, 3.8 * size, high * k, now * 1.15, i + q);
+    // Funken, die mit dem Rauch aufsteigen
+    if (u > 3) for (let k = 0; k < 7; k++) {
+      const t = (now * 0.42 + k * 0.143 + i * 0.31) % 1, fx = sx + (Math.sin(k * 5.1 + t * 5) * (0.8 + t * 1.4) + t * t * 3) * size, fy = sy - (3 + t * 10) * size;
+      ctx.globalAlpha = (1 - t) * 0.9; ctx.fillStyle = ink.inner;
+      ctx.fillRect(fx, fy, Math.max(1, 0.16 * size), Math.max(1, 0.16 * size));
     }
     ctx.globalAlpha = 1;
   }
@@ -1721,7 +1712,7 @@ function drawEyeOfSauron(kZoom, now) {
   // 3. Schein um den Ringträger: ein dunkelroter Hof und ein Ring, der langsam nach außen vergeht
   if (rbX > -80 && rbX < viewW + 80 && rbY > -80 && rbY < viewH + 80) {
     drawRadialGlow(rbX, rbY, (24 + 1.5 * breath) * scaleZ, emberAt(0.42), 0.42 * strength, emberAt(0.25), 0.2 * strength);
-    const wave = (now * 0.2) % 1, a = 0.55 * Math.sin(Math.PI * wave) * env;
+    const wave = (now * 0.2) % 1, near = Math.max(0, Math.min(1, COMPANY_ZOOM[1] - mapRef.getZoom())), a = 0.55 * Math.sin(Math.PI * wave) * env * near; // bei den Figuren bleibt nur der Schein
     if (a > 0.03) {
       ctx.save();
       ctx.strokeStyle = rgba(emberAt(0.4), a);
@@ -2574,12 +2565,24 @@ function drawFrame() {
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = `rgba(0, 0, 0, ${0.65 * Math.min(1, gloom)})`;
-    for (const { lngLat, r } of appState.sealSpots || []) {
+    if (mapRef.getZoom() < COMPANY_ZOOM[1]) for (const { lngLat, r } of appState.sealSpots || []) {
       const [x, y] = projectLngLat(lngLat);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
+    // Um Figuren und Heere im Gelände hellt sich der Schatten weich auf, ohne Rand
+    const lift = (x, y, rx, ry, a) => {
+      ctx.save();
+      ctx.translate(x, y); ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(0, 0, 0, ${a})`); g.addColorStop(0.55, `rgba(0, 0, 0, ${a * 0.8})`); g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    const grounds = armyGround(mapRef);
+    if (mapRef.getZoom() >= COMPANY_ZOOM[0]) for (const { lngLat } of appState.sealSpots || []) { const [x, y] = projectLngLat(lngLat); if (!grounds.some(([gx, gy, rx, ry]) => Math.hypot((x - gx) / rx, (y - gy) / ry) < 0.6)) lift(x, y - 12, 90, 70, 0.5 * gloom); }
+    for (const [x, y, rx, ry] of grounds) lift(x, y, rx, ry, 0.6 * gloom);
     ctx.restore();
   }
   drawArmies(mapRef, ctx, dpr, viewW, viewH);

@@ -12,7 +12,7 @@ import { TAU, dice, frameAt, house, rock } from "./solid_parts.js";
 
 /** Fuß der Berge wie in export_gebirge.py: Punkt des Mods, 15 weiter südlich. Reihenfolge der Feuerkette. */
 export const BEACONS = [["Amon Dîn", 4072, 1861], ["Eilenach", 4040, 1840], ["Nardol", 4007, 1817], ["Erelas", 3964, 1811], ["Min-Rimmon", 3914, 1801], ["Calenhad", 3884, 1792], ["Halifirien", 3847, 1785]];
-const GROUND = 11.6, DECK = 12.35, R = 1.75; // Gipfel, Oberkante und Halbmesser der Plattform
+const GROUND = 11.6, DECK = 12.1, R = 1.5; // Gipfel, Oberkante und Halbmesser der Plattform
 
 /** Ein Scheit von a nach b, sechseckig und etwas krumm. */
 function log(b, a, e, r, plain) {
@@ -23,24 +23,24 @@ function log(b, a, e, r, plain) {
   if (!plain) { b.cap(at(e, 0.86), STUFF.ROOF); b.cap(at(a, 1).reverse(), STUFF.ROOF); }
 }
 
-/** Der Holzstoß: Lagen kreuz und quer, ringsum angelehnte Stangen, oben Reisig. */
+/** Der Holzstoß: unten ein Rost aus dicken Stämmen, darauf Scheite kreuz und quer, ringsum hoch angelehnte Stangen, dazwischen Reisig. */
 function pyre(b, rng, plain) {
-  const layers = plain ? 4 : 7, r = plain ? 0.2 : 0.125, tall = plain ? 0.44 : 0.255;
+  const layers = plain ? 3 : 6, r = plain ? 0.19 : 0.105, tall = plain ? 0.42 : 0.215;
   for (let k = 0; k < layers; k++) {
-    const half = 1.05 - k * (plain ? 0.12 : 0.07), turn = (k % 2) * Math.PI / 2 + (rng() - 0.5) * 0.08 + 0.4, n = plain ? 3 : 5, z = DECK + r + k * tall;
-    for (let i = 0; i < n; i++) { const o = ((i / (n - 1)) * 2 - 1) * half * 0.86, l = half * (0.98 + rng() * 0.14), at = (s) => [Math.cos(turn) * s - Math.sin(turn) * o, Math.sin(turn) * s + Math.cos(turn) * o, z + (rng() - 0.5) * 0.03]; log(b, at(-l), at(l), r * (0.86 + rng() * 0.26), plain); }
+    const half = 0.98 - k * (plain ? 0.16 : 0.09), turn = (k % 2) * Math.PI / 2 + (rng() - 0.5) * 0.12 + 0.4, n = plain ? 3 : 4 + (k % 2), z = DECK + r + k * tall;
+    for (let i = 0; i < n; i++) { const o = ((i / (n - 1)) * 2 - 1) * half * 0.84 + (rng() - 0.5) * 0.06, l = half * (0.94 + rng() * 0.3), at = (s) => [Math.cos(turn) * s - Math.sin(turn) * o, Math.sin(turn) * s + Math.cos(turn) * o, z + (rng() - 0.5) * 0.05]; log(b, at(-l), at(l), r * (0.75 + rng() * 0.5), plain); }
   }
-  const poles = plain ? 6 : 13, top = DECK + layers * tall;
-  for (let i = 0; i < poles; i++) { const a = (i / poles) * TAU + rng() * 0.3, f = 1.28 + rng() * 0.12, h = top + 0.45 + rng() * 0.5, q = 0.16 + rng() * 0.1; log(b, [Math.cos(a) * f, Math.sin(a) * f, DECK], [-Math.cos(a) * q, -Math.sin(a) * q, h], plain ? 0.08 : 0.05 + rng() * 0.02, plain); }
-  if (!plain) for (let i = 0; i < 26; i++) { const a = rng() * TAU, f = 0.25 + rng() * 0.75, z = DECK + 0.5 + rng() * 1.6; b.beam([Math.cos(a) * f * 0.6, Math.sin(a) * f * 0.6, z], [Math.cos(a) * (f + 0.35), Math.sin(a) * (f + 0.35), z + 0.1 + rng() * 0.3], 0.022, 0.022, STUFF.WALL); }
+  const poles = plain ? 7 : 17, top = DECK + layers * tall + 1.15;
+  for (let i = 0; i < poles; i++) { const a = (i / poles) * TAU + rng() * 0.32, f = 1.12 + rng() * 0.26, h = top + (rng() - 0.45) * 0.9, q = 0.1 + rng() * 0.16; log(b, [Math.cos(a) * f, Math.sin(a) * f, DECK - 0.05], [-Math.cos(a) * q, -Math.sin(a) * q, h], plain ? 0.085 : 0.045 + rng() * 0.03, plain); }
+  if (!plain) for (let i = 0; i < 34; i++) { const a = rng() * TAU, z = DECK + 0.15 + rng() * 1.7, f = (1.05 - (z - DECK) * 0.42) * (0.7 + rng() * 0.3); b.beam([Math.cos(a) * f * 0.5, Math.sin(a) * f * 0.5, z], [Math.cos(a + 0.4) * (f + 0.2), Math.sin(a + 0.4) * (f + 0.2), z + rng() * 0.35], 0.02, 0.02, STUFF.WALL); }
 }
 
 function build(index, plain) {
   const b = new Solid(), rng = dice(700 + index), side = index % 2 ? 1 : -1, n = plain ? 12 : 26;
   // Trockenmauer: unten weiter, jede Lage etwas zurück, die Krone aus Platten
-  const wild = Array.from({ length: n }, () => (rng() - 0.5) * 0.14), at = (r, z, k = 1) => ring(n, r, z).map(([x, y, h], i) => { const q = 1 + (wild[i] * k) / r; return [x * q, y * q, h]; });
-  b.loft([at(R + 0.62, GROUND - 2.4, 2), at(R + 0.34, GROUND - 0.7, 1.4), at(R + 0.14, GROUND + 0.1), at(R + 0.05, DECK - 0.1)], { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ENDS });
-  b.loft([at(R + 0.13, DECK - 0.12), at(R + 0.13, DECK)], { stuff: STUFF.ROCK, edge: EDGE.ENDS }).cap(at(R + 0.13, DECK), STUFF.ROCK);
+  const wild = Array.from({ length: n }, () => (rng() - 0.5) * 0.3), at = (r, z, k = 1) => ring(n, r, z).map(([x, y, h], i) => { const q = 1 + (wild[i] * k) / r; return [x * q, y * q, h]; });
+  b.loft([at(R + 1.5, GROUND - 3.0, 3), at(R + 0.75, GROUND - 1.0, 2.2), at(R + 0.3, GROUND + 0.05, 1.3), at(R + 0.08, DECK - 0.08)], { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ENDS });
+  b.loft([at(R + 0.13, DECK - 0.12), at(R + 0.13, DECK)], { stuff: STUFF.ROCK, edge: EDGE.NONE }).cap(at(R + 0.13, DECK), STUFF.ROCK);
   pyre(b, rng, plain);
   // Stufen von Süden herauf, etwas seitlich, damit man sie auch von der Straße sieht
   const a = Math.PI / 2 - side * 0.55, steps = plain ? 3 : 7;

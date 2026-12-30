@@ -4,7 +4,7 @@
  */
 const { appState } = await import("../web/js/bus.js");
 const clock = await import("../web/js/film_clock.js");
-const { filmScenes } = await import("../web/js/film_scenes.js");
+const { cutScene, filmScene, filmScenes, scenePace } = await import("../web/js/film_scenes.js");
 const { atFilmPace } = await import("../web/js/film_times.js");
 
 const HENNETH = "Ithilien", OSGILIATH = [4131, 1877], ENTS = [3575, 1530], TOR = "Minas Tirith";
@@ -33,7 +33,7 @@ const SOLL = {
 
 export function pruefe(world) {
   appState.world = world;
-  const errors = [], events = world.events, starts = [0, world.films[0].runtime, world.films[0].runtime + world.films[1].runtime];
+  const errors = [], pace = [], events = world.events, starts = [0, world.films[0].runtime, world.films[0].runtime + world.films[1].runtime];
   const dayAt = (m) => {
     const i = events.findIndex((e) => e.minute >= m), a = events[i - 1], b = events[i];
     return i === 0 ? b.day : i < 0 ? events[events.length - 1].day : a.day + ((m - a.minute) / Math.max(1e-6, b.minute - a.minute)) * (b.day - a.day);
@@ -81,11 +81,35 @@ export function pruefe(world) {
   });
   for (const key of Object.keys(SOLL)) if (!known.has(key)) errors.push(`SOLL nennt ${key}, diese Szene gibt es nicht`);
 
+  // Zeitraffer im Film-Modus: Nach jeder Fahrt steht die Szene lang genug im Bild, bei 120x und 240x fällt keine aus
+  Object.assign(appState, { playing: true, followActive: true, followTarget: "film" });
+  for (const [speed, rest] of [[120, 3], [240, 2], [480, 1.4], [960, 0.9]]) {
+    appState.speed = speed;
+    cutScene();
+    let now = 0, minute = 0, landing = 0, shown = null, who = null, steps = 0;
+    const seen = new Set();
+    for (; minute < total && steps < 90000; steps++, now += 1000 / 30) {
+      const s = filmScene(minute);
+      if (s !== shown) {
+        if (shown && now - landing < rest * 1000 - 100 && seen.size > 1) errors.push(`Tempo ${speed}: „${shown.de}“ steht nur ${Math.round(now - landing)} ms im Bild`);
+        landing = s.who === who ? now : now + 1700;
+        shown = s;
+        who = s.who;
+        seen.add(s);
+      }
+      minute += Math.min((speed / 60) * 4, scenePace(minute, now, landing)) / 30;
+    }
+    if (minute < total) errors.push(`Tempo ${speed}: Der Film bleibt bei Kartenminute ${minute.toFixed(1)} stehen`);
+    if (speed <= 240 && seen.size !== scenes.length) errors.push(`Tempo ${speed}: nur ${seen.size} von ${scenes.length} Szenen gezeigt`);
+    pace.push(`${speed}x: ${seen.size} Szenen, ${(now / 60000).toFixed(1)} min`);
+  }
+  Object.assign(appState, { playing: false, followActive: false, followTarget: "auto", speed: 1 });
+
   // Stopper: eigene Zeit gilt, unmögliche Zeiten werden abgelehnt, falsche Reihenfolge räumt auf
   const near = (m, v) => Math.abs(clock.toFilm(m) - v) < 1e-9;
   if (!clock.recordTime(0, 104, 84) || !near(104, 84)) errors.push("Stopper: eigene Zeit gilt nicht");
   if (!clock.recordTime(0, 116, 80) || !near(116, 80) || clock.toFilm(104) >= 80) errors.push("Stopper: falsche Reihenfolge nicht aufgelöst");
   if (clock.recordTime(0, 104, 500)) errors.push("Stopper: Zeit nach dem Filmende angenommen");
   clock.setOwnTimes({});
-  return { errors, scenes: scenes.length, times: scenes.map((s) => `${s.film + 1} ${(clock.toFilm(s.minute) - starts[s.film]).toFixed(1).padStart(6)} (${s.at}) ${s.de}`) };
+  return { errors, scenes: scenes.length, pace, times: scenes.map((s) => `${s.film + 1} ${(clock.toFilm(s.minute) - starts[s.film]).toFixed(1).padStart(6)} (${s.at}) ${s.de}`) };
 }

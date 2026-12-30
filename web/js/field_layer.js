@@ -280,6 +280,9 @@ export class FieldPainter {
   }
 
   /** Bestellt, was im Bild fehlt, und gibt zurück, ob es etwas zu zeichnen gibt. */
+  /** Zählt gelieferte Kacheln, damit relief_layer.js neuen Wald bemerkt. */
+  get grown() { return fresh; }
+
   seen(box, dir, zoom) {
     if (zoom < AHEAD) return null;
     const missing = tilesIn(box, dir, 2 ** (zoom - FAR_ZOOM)).filter(({ id }) => !tiles.has(id)), want = missing.map((t) => t.id).join();

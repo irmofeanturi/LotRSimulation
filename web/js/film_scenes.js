@@ -152,8 +152,14 @@ const FILMS = [
   ],
 ];
 
-const HOLD = 4000; // ms, so lange bleibt die Kamera im Zeitraffer mindestens bei einer Gruppe
-let scenes = null, shown = null, since = 0, lastMinute = 0;
+// Zeitraffer: So viele Sekunden steht jede Szene nach der Ankunft der Kamera im Bild. Kürzere Szenen als less (Filmminuten) fallen aus.
+const RAFFER = [
+  { speed: 120, rest: 3.0, less: 0 },
+  { speed: 240, rest: 2.0, less: 0 },
+  { speed: 480, rest: 1.4, less: 1.1 },
+  { speed: 960, rest: 0.9, less: 1.9 },
+];
+let scenes = null;
 
 export function filmScenes(world = appState.world) {
   if (scenes || !world?.films) return scenes || [];
@@ -166,29 +172,38 @@ export function filmScenes(world = appState.world) {
   return scenes;
 }
 
-function sceneAt(minute) {
+const raffer = () => (!appState.playing || appState.speed <= 1 ? null : RAFFER.find((r) => appState.speed <= r.speed) || RAFFER[RAFFER.length - 1]);
+
+/** Szene, der die Kamera gerade folgt. Im schnellen Zeitraffer fallen sehr kurze Szenen aus, Leuchtfeuer, Schlachten und was gleich darauf folgt nie. */
+export function filmScene(minute = appState.minute) {
+  const all = filmScenes(), less = raffer()?.less || 0;
   let found = null;
-  for (const s of filmScenes()) {
-    if (s.minute > minute + 1e-6) break;
-    found = s;
+  for (let i = 0; i < all.length && all[i].minute <= minute + 1e-6; i++) {
+    const s = all[i], length = (all[i + 1]?.minute ?? Infinity) - s.minute;
+    if (!found || s.shot || found.shot || s.who === found.who || length >= less) found = s;
   }
   return found;
 }
 
-/** Szene, der die Kamera gerade folgt. Im Zeitraffer werden sehr kurze Szenen übersprungen, ein Sprung gilt sofort. */
-export function filmScene(minute = appState.minute, now = performance.now()) {
-  const next = sceneAt(minute);
-  const jumped = Math.abs(minute - lastMinute) > Math.max(1, appState.speed / 30);
-  lastMinute = minute;
-  if (!next || !shown || jumped || !appState.playing || appState.speed <= 1 || next.who === shown.who || next.shot || now - since >= HOLD) {
-    if (next?.who !== shown?.who) since = now;
-    shown = next;
-  }
-  return shown;
+let onScreen = null, arrival = 0;
+/**
+ * Höchsttempo in Filmminuten je Sekunde, damit der Zeitraffer im Film-Modus jede Szene zeigt: Die Uhr läuft erst weiter, wenn die
+ * Kamera da ist und die Szene ihre Zeit im Bild hatte. landing: Ankunft der laufenden Kamerafahrt (performance.now).
+ */
+export function scenePace(minute, now, landing) {
+  const r = appState.followActive && appState.followTarget === "film" ? raffer() : null;
+  if (!r) { onScreen = null; return Infinity; }
+  const scene = filmScene(minute);
+  if (scene !== onScreen) { onScreen = scene; arrival = now; }
+  if (landing > arrival) arrival = landing;
+  const all = filmScenes(), next = all.slice(all.indexOf(scene) + 1).find((s) => s.minute > minute + 1e-6 && filmScene(s.minute) === s);
+  const left = (arrival - now) / 1000 + r.rest;
+  return next && left > 0 ? (next.minute - minute) / Math.max(0.05, left) : Infinity;
 }
 
 const NEAR = 45, GONE = 60;  // so nah kommt die Gruppe einer Schlacht, so weit zieht sie davon (Daten-Pixel)
 const SECONDS = { beacons: 9, battle: 4 }; // so lange bleibt eine solche Einstellung mindestens im Bild
+const NOT_BEFORE = { isengard_ents: 189, hornburg: 148 }; // Film 2: So lange bleibt die Kamera bei den Ents und bei Aragorn im Fluss
 let shot = null;
 
 /** Filmminute, in der ein Simulationstag beginnt, Gegenstück zu minuteToDay(). */
@@ -214,7 +229,7 @@ export function filmShot(day, minute, at, world = appState.world) {
   for (const b of world?.battles?.battles || []) {
     const [x, y] = b.pos_1x, tagged = scene?.shot === b.id;
     const here = at && !b.side_theater && day >= b.start_day && day < b.end_day + 1 && Math.hypot(at[0] - x, at[1] - y) < (last?.id === b.id ? GONE : NEAR);
-    if (!tagged && !here || b.id === "isengard_ents" && scene?.film === 1 && scene.at < 189) continue; // solange die Ents beraten, bleibt die Kamera bei ihnen
+    if (!tagged && !here || scene?.film === 1 && scene.at < (NOT_BEFORE[b.id] || 0)) continue;
     const minutes = tagged ? sceneLength(scene) : dayToMinute(b.end_day + 1, events) - dayToMinute(b.start_day, events);
     shot = { id: b.id, center: [x, y], minutes, seconds: SECONDS.battle };
     if (tagged) break;
@@ -232,9 +247,9 @@ export function shotPace() {
   return shot && appState.followActive && appState.followTarget === "film" ? shot.minutes / shot.seconds : Infinity;
 }
 
-/** Vor einem gewollten Sprung: Die nächste Szene gilt sofort, ohne Haltezeit. */
+/** Vor einem gewollten Sprung: Die nächste Szene beginnt neu. */
 export function cutScene() {
-  shown = shot = null;
+  onScreen = shot = null;
 }
 
 /** Minute, in der die nächste (1) oder vorige (-1) Gruppe ins Bild kommt. */

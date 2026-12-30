@@ -1342,10 +1342,11 @@ export function buildMapStyle(styleName = "papier", world = null) {
           8.5, ["case", ["boolean", ["feature-state", "active"], false], 10, 6],
         ],
         "circle-color": pal.battleActiveRing,
+        // in der Nähe stehen die Heere selbst da, dort braucht die Schlacht keinen Schein
         "circle-opacity": [
-          "case",
-          ["boolean", ["feature-state", "active"], false], 0.45,
-          0.0,
+          "interpolate", ["linear"], ["zoom"],
+          6, ["case", ["boolean", ["feature-state", "active"], false], 0.45, 0],
+          7, 0,
         ],
         "circle-blur": 0.45,
       },

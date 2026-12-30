@@ -17,6 +17,7 @@ import { DOOM_GROW, growAt } from "./far_marks.js";
 import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
 import { FieldPainter } from "./field_layer.js";
+import { ArmyPainter } from "./army_layer.js";
 import { CompanyPainter } from "./company_layer.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { OPEN, PIT, WaterPainter } from "./water_layer.js";
@@ -25,6 +26,7 @@ import { SwellPainter } from "./swell_layer.js";
 
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", FOLK_ID = "relief-folk", WET_BEFORE = "coast-wave-5";
 const STYLES = ["papier", "farbe", "nacht"];
+const STILL_MS = 1500;
 const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
 
@@ -85,6 +87,7 @@ uniform vec4 u_box;
 ${DIR_GLSL}
 uniform float u_n;
 out vec2 v_pos;
+invariant gl_Position; // beide Durchgänge müssen auf dieselbe Tiefe kommen
 ${HEIGHT.replace("IO", "out")}
 ${CRAG}
 ${DEPTH_GLSL}
@@ -100,6 +103,26 @@ void main() {
   }
   vec2 c = (sheet(v_pos) - vec2(0.0, h * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(sheet(v_pos).y, u_box, ${PEAK}.0 * u_dir.z), 1.0);
+}`;
+/**
+ * Vorab nur die Tiefe von allem, was sicher deckt. Der eigentliche Durchgang malt von hinten nach vorn und rechnet dann nicht mehr
+ * aus, was ein vorderer Hang ohnehin verdeckt. Was durchscheint (auslaufender Fuß, Hügel, Hochwiesen), bleibt hier weg.
+ */
+const DEEP_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+in vec2 v_pos;
+out vec4 o_col;
+${DIR_GLSL}
+${HEIGHT.replace("IO", "in")}
+uniform sampler2DArray u_land;
+uniform float u_low; // wie im eigentlichen Durchgang: Über dem Wasser deckt alles, was herausragt
+void main() {
+  float h = height(v_pos), e = max(0.7, 0.8 / u_px);
+  o_col = vec4(0.0);
+  if (u_low > 0.0) { if (h < u_low) discard; return; }
+  if (h < 2.0 || texture(u_land, vec3(v_pos / vec2(${DATA_W}.0, ${DATA_H}.0), 5)).r > 0.115) discard;
+  if (h < 12.1 && length(sheet(vec2(height(v_pos + vec2(e, 0.0)) - height(v_pos - vec2(e, 0.0)), height(v_pos + vec2(0.0, e)) - height(v_pos - vec2(0.0, e))) / (2.0 * e))) < 0.31) discard;
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -455,7 +478,9 @@ export function initReliefLayer(map, onRaw) {
         return prog;
       };
       this.prog = program(VS, FS);
+      this.deep = program(VS, DEEP_FS);
       this.sheet = program(SHEET_VS, SHEET_FS);
+      this.du = Object.fromEntries(["u_box", "u_dir", "u_n", "u_px", "u_lod", "u_height", "u_land", "u_doom", "u_low"].map((k) => [k, gl.getUniformLocation(this.deep, k)]));
       this.su = Object.fromEntries(["u_image", "u_geo", "u_noise", "u_span", "u_ink", "u_mist", "u_px", "u_line", "u_cover", "u_side", "u_beds", "u_dir", "u_solid"].map((k) => [k, gl.getUniformLocation(this.sheet, k)]));
       this.empty = gl.createVertexArray();
       this.buffer = null;
@@ -471,13 +496,14 @@ export function initReliefLayer(map, onRaw) {
       this.noise = noiseTexture(gl);
       this.solids = new SolidPainter(gl, program, PEAK, () => map.triggerRepaint());
       this.company = new CompanyPainter(gl, program, PEAK, () => map.triggerRepaint());
+      this.army = new ArmyPainter(gl, program, PEAK, () => map.triggerRepaint());
       this.field = new FieldPainter(gl, program, PEAK);
       this.swell ??= new SwellPainter(gl, program); // bleibt beim Stilwechsel, seine Höhen liegen schon auf der Grafikkarte
       this.water = new WaterPainter(gl, program, PEAK, () => map.triggerRepaint());
       this.lands ??= {}; this.meshes ??= {}; // bleiben beim Stilwechsel
     },
     onRemove(_map, gl) {
-      gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteBuffer(this.blocks);
+      gl.deleteVertexArray(this.vao); gl.deleteProgram(this.prog); gl.deleteProgram(this.deep); gl.deleteBuffer(this.blocks);
       this.prog = null;
       for (const m of Object.values(this.meshes)) gl.deleteBuffer(m);
       for (const t of [this.bedMap, this.none, this.paint]) if (t) gl.deleteTexture(t);
@@ -490,7 +516,8 @@ export function initReliefLayer(map, onRaw) {
       this.height = null;
     },
     drop(gl) {
-      if (this.buffer) { gl.deleteFramebuffer(this.buffer.fb); gl.deleteTexture(this.buffer.image); gl.deleteTexture(this.buffer.geo); gl.deleteRenderbuffer(this.buffer.depth); }
+      for (const b of [this.buffer, this.still]) if (b) this.freeScreen(gl, b);
+      this.still = this.last = null;
       this.buffer = terrain.geo = terrain.image = null;
       terrain.ready = false;
     },
@@ -536,6 +563,12 @@ export function initReliefLayer(map, onRaw) {
       const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
       if (this.buffer?.w === w && this.buffer.h === h) return this.buffer;
       this.drop(gl);
+      const b = this.buffer = { w, h, ...this.screen(gl, w, h) };
+      Object.assign(terrain, { geo: b.geo, image: b.image });
+      return b;
+    },
+    /** Bild aus Farbe, Lage und Tiefe. */
+    screen(gl, w, h) {
       const make = () => {
         const t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0);
@@ -545,7 +578,7 @@ export function initReliefLayer(map, onRaw) {
         for (const f of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE);
         return t;
       };
-      const b = this.buffer = { w, h, image: make(), geo: make(), depth: gl.createRenderbuffer(), fb: gl.createFramebuffer() };
+      const b = { image: make(), geo: make(), depth: gl.createRenderbuffer(), fb: gl.createFramebuffer() };
       gl.bindRenderbuffer(gl.RENDERBUFFER, b.depth);
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, w, h);
       gl.bindRenderbuffer(gl.RENDERBUFFER, null);
@@ -554,9 +587,19 @@ export function initReliefLayer(map, onRaw) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, b.geo, 0);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, b.depth);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-      Object.assign(terrain, { geo: b.geo, image: b.image });
       return b;
     },
+    /** Kopiert Farbe, Lage, Tiefe und Schablone von einem Bild ins andere. */
+    copy(gl, from, to, { w, h }) {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fb);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT, gl.NEAREST);
+      gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    },
+    freeScreen(gl, b) { for (const t of [b.image, b.geo]) gl.deleteTexture(t); gl.deleteRenderbuffer(b.depth); gl.deleteFramebuffer(b.fb); },
     upload(gl) {
       const target = gl.TEXTURE_2D_ARRAY, most = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS);
       if (data.count > most) { console.warn(`[relief_layer] Grafikkarte kann nur ${most} Kacheln, gebraucht ${data.count}: Karte ohne Gelände`); data = null; appState.relief = false; return false; }
@@ -602,8 +645,8 @@ export function initReliefLayer(map, onRaw) {
       const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak * lean() + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       const solids = this.solids.seen(gl, box, dir, map.getZoom(), px), field = this.field.seen(box, dir, map.getZoom()), water = this.water.seen(gl, box, dir, px);
-      const swells = this.swell.seen(gl, v, px), company = this.company.seen(gl, box, dir, map.getZoom());
-      if (!seen.length && !solids.length && !company.length && !field && !water.length && !swells.length) return;
+      const swells = this.swell.seen(gl, v, px), company = this.company.seen(gl, box, dir, map.getZoom()), army = this.army.seen(map, box, dir);
+      if (!seen.length && !solids.length && !company.length && !army.length && !field && !water.length && !swells.length) return;
       this.solids.shadows(gl, solids);
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
@@ -614,8 +657,49 @@ export function initReliefLayer(map, onRaw) {
       gl.depthMask(true); gl.clearDepth(1); gl.depthRange(0, 1); gl.depthFunc(gl.LEQUAL);
       gl.stencilMask(0xff); gl.clearStencil(0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-      if (water.length) this.water.mask(gl, water, box, dir);
       const sorted = [...solids].sort((p, q) => p.away / p.grow - q.away / q.grow), ink = rgbOf(pal[TONE.INK]).map((v) => v / 255);
+      // Steht die Kamera, liegt das Land fertig da: Neu gezeichnet wird dann nur, was sich bewegt. Alle STILL_MS frischt es sich trotzdem auf
+      const same = [style, data.lands[style] ? 1 : 0, b.w, b.h, seen.length, data.blocks.length, field ? this.field.grown : -1, ...box, ...dir, lean(), px, doom, ...swells, ...water.tiles ?? [], ...water.pits ?? [], ...sorted.flatMap((o) => [o, o.shape, o.grow])], now = performance.now();
+      const calm = same.length === this.last?.length && same.every((v, i) => v === this.last[i]);
+      this.last = same;
+      const kept = calm && this.still?.ready && now - this.still.at < STILL_MS;
+      if (kept) this.copy(gl, this.still, b, b);
+      else {
+        if (this.still) this.still.ready = false;
+        this.ground(gl, { px, pal, style, land, sheet, doom, dir, box, s, seen, flipX, flipY, swells, water, sorted, ink });
+        const grows = field && this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(pal, rgbOf), rgbOf });
+        if (grows) map.triggerRepaint(); // Neues wächst noch
+        else if (calm) {
+          gl.bindVertexArray(null);
+          this.still ??= { w: b.w, h: b.h, ...this.screen(gl, b.w, b.h) };
+          this.copy(gl, b, this.still, b);
+          Object.assign(this.still, { ready: true, at: now });
+        }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
+      gl.viewport(0, 0, b.w, b.h);
+      gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(null);
+      if (water.length) this.water.draw(gl, water, { box, dir, px, style, noise: this.noise, solids: this.solids, near: sorted, ink });
+      for (const o of solids) if (!o.pit || water.pits.length) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: this.tones(o, style) });
+      if (army.length) this.army.draw(gl, army, { box, dir, style, ink });
+      if (company.length) this.company.draw(gl, company, { box, dir, style, ink });
+      gl.disable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK * lean()], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || company.length > 0 || army.length > 0 || Boolean(field) || water.length > 0, wet: water.tiles.length > 0, folk: company.length > 0 || army.length > 0, ready: true });
+    },
+    /** Farben eines Körpers aus der Tafel seiner Gegend. Sie bleiben gleich, also nur einmal je Stil und Farbe ausrechnen. */
+    tones(o, style) {
+      const row = paletteRow(style, rowNear(...o.at));
+      if (o.toned?.row !== row) {
+        const find = toneOf(row, rgbOf), known = new Map();
+        o.toned = { row, rgb: (t) => { const key = Array.isArray(t) ? t.join() : t; if (!known.has(key)) known.set(key, find(t)); return known.get(key); } };
+      }
+      return o.toned.rgb;
+    },
+    /** Was ruht: Bodenwellen und Berge, um die Wasserflächen herum. */
+    ground(gl, { px, pal, style, land, sheet, doom, dir, box, s, seen, flipX, flipY, swells, water, sorted, ink }) {
+      if (water.length) this.water.mask(gl, water, box, dir);
       if (swells.length) {
         if (water.length) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.stencilFunc(gl.EQUAL, 0, OPEN | PIT); } else gl.disable(gl.STENCIL_TEST);
         this.swell.draw(gl, swells, { box, dir, px, style, noise: this.noise, ink, solids: this.solids, near: sorted });
@@ -628,9 +712,9 @@ export function initReliefLayer(map, onRaw) {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seen.flat()), gl.STREAM_DRAW);
       gl.uniform4f(this.u.u_box, ...box);
       gl.uniform3f(this.u.u_dir, ...dir, lean());
-      gl.uniform1f(this.u.u_n, n);
       gl.uniform1f(this.u.u_px, px);
-      gl.uniform1f(this.u.u_lod, Math.max(0, Math.min(3, Math.log2(0.9 / px))));
+      const lod = Math.max(0, Math.min(3, Math.log2(0.9 / px)));
+      gl.uniform1f(this.u.u_lod, lod);
       gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);
       gl.uniform1f(this.u.u_paper, style === "papier" ? 1 : 0);
       gl.uniform3fv(this.u.u_snow, rgbOf(pal[TONE.SNOW]).map((v) => v / 255));
@@ -647,29 +731,35 @@ export function initReliefLayer(map, onRaw) {
       gl.uniform3f(this.u.u_sheet, ...(data.volcano ? [...sheet, DOOM_SHEET[2] * doom] : [-9, -9, 1]));
       gl.uniform3f(this.u.u_doom, ...DOOM_AXIS, doom);
       this.solids.bindCasts(gl, this.u, sorted);
-      gl[solids.length || field || water.length ? "enable" : "disable"](gl.DEPTH_TEST);
+      gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform1f(this.u.u_low, 0);
       if (water.length) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.stencilFunc(gl.EQUAL, 0, OPEN | PIT); }
-      gl.drawElementsInstanced(gl.TRIANGLES, n * n * 6, gl.UNSIGNED_SHORT, 0, seen.length);
+      const du = this.du, deep = px > 1.6; // von Weitem verdeckt sich wenig, dort lohnt der Vorabdurchgang nicht
+      const paintLand = (fields, count, low) => {
+        if (deep) {
+          gl.useProgram(this.deep);
+          gl.uniform4f(du.u_box, ...box); gl.uniform3f(du.u_dir, ...dir, lean()); gl.uniform1f(du.u_n, fields); gl.uniform1f(du.u_px, px); gl.uniform1f(du.u_lod, lod); gl.uniform1f(du.u_low, low);
+          gl.uniform3f(du.u_doom, ...DOOM_AXIS, doom); gl.uniform1i(du.u_height, 0); gl.uniform1i(du.u_land, 2);
+          gl.colorMask(false, false, false, false);
+          gl.drawElementsInstanced(gl.TRIANGLES, fields * fields * 6, gl.UNSIGNED_SHORT, 0, count);
+          gl.colorMask(true, true, true, true);
+          gl.useProgram(this.prog);
+        }
+        gl.uniform1f(this.u.u_low, low); gl.uniform1f(this.u.u_n, fields);
+        gl.drawElementsInstanced(gl.TRIANGLES, fields * fields * 6, gl.UNSIGNED_SHORT, 0, count);
+      };
+      paintLand(n, seen.length, 0);
       if (water.length) { // über den Wasserflächen nur, was herausragt: Inseln und Berge davor
-        gl.stencilFunc(gl.NOTEQUAL, 0, OPEN | PIT); gl.disable(gl.BLEND); gl.uniform1f(this.u.u_low, LOW);
+        gl.stencilFunc(gl.NOTEQUAL, 0, OPEN | PIT); gl.disable(gl.BLEND);
         const half = n > 64 ? n / 2 : n, over = seen.filter((b) => data.tall.has(b)); // für die Umrisse über dem Wasser reicht das halbe Gitter
-        this.mesh(gl, half, flipX, flipY); gl.uniform1f(this.u.u_n, half);
+        this.mesh(gl, half, flipX, flipY);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.blocks); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(over.flat()), gl.STREAM_DRAW);
-        if (over.length) gl.drawElementsInstanced(gl.TRIANGLES, half * half * 6, gl.UNSIGNED_SHORT, 0, over.length);
+        if (over.length) paintLand(half, over.length, LOW);
         gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND);
       }
       gl.bindVertexArray(null);
-      if (field && this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(pal, rgbOf), rgbOf })) map.triggerRepaint(); // Neues wächst noch
-      if (water.length) this.water.draw(gl, water, { box, dir, px, style, noise: this.noise, solids: this.solids, near: sorted, ink });
-      for (const o of solids) if (!o.pit || water.pits.length) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
-      if (company.length) this.company.draw(gl, company, { box, dir, style, ink });
-      gl.disable(gl.DEPTH_TEST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK * lean()], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || company.length > 0 || Boolean(field) || water.length > 0, wet: water.tiles.length > 0, folk: company.length > 0, ready: true });
     },
     render(gl) { this.draw(gl, 0); },
     draw(gl, cover) {

@@ -11,7 +11,7 @@ export const DETAILS = [
     text_de: "Hoch am Osthang liegt eine Felsplatte, die niemand zu Fuß erreicht. Hierher trugen die Adler Bilbo, Gandalf und die Zwerge aus dem Kreis der Wölfe.",
     text_en: "High on the eastern slope lies a shelf no one can reach on foot. The eagles carried Bilbo, Gandalf and the dwarves here, out of the ring of wolves.",
     canon: "buch", source: "Der Hobbit, Kapitel 6", draw: F.eyrie },
-  { id: "gebirge-nebelgebirge-spiegelsee", x: 3719, y: 1322, stage: 2, up: 3, down: 3, half: 8.8, clear: true, on: "any",
+  { id: "gebirge-nebelgebirge-spiegelsee", x: 3719, y: 1322, stage: 2, up: 3, down: 3, half: 6, clear: true, on: "any",
     name_de: "Spiegelsee, Kheled-zâram", name_en: "Mirrormere, Kheled-zâram",
     text_de: "Kein Wind rührt das Wasser. Wer hineinsieht, erblickt die Berge und auch am Tag eine Krone aus Sternen, aber nie das eigene Gesicht. So sah Durin sie zuerst.",
     text_en: "No wind stirs the water. Those who look in see the mountains and, even by day, a crown of stars, but never their own face. So Durin first saw them.",

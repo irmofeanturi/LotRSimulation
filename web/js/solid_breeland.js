@@ -1,14 +1,15 @@
 /**
  * Die drei kleinen Dörfer des Breelands als Körper (solid_breeland.js), aus den Bauteilen von Bree und dem Auenland:
  * - Stadel: beiderseits der Oststraße, vor allem Hobbits. Höhlen in einem flachen Südosthang, wenige Häuser.
- * - Schlucht: in einer Mulde zwischen zwei Hangrücken, nach Süden offen.
- * - Archet: Höfe um einen Anger mit Ziehbrunnen, im Norden und Westen steht der Chetwald bis an die Zäune.
+ * - Schlucht: tief in einem engen Tal zwischen hohen Hängen, Häuser am Hang, Höhlen darin, nach Süden offen.
+ * - Archet: Holzhäuser auf einer Lichtung im Chetwald, dazwischen Holzstapel und Stümpfe.
  * Maße in Daten-Pixeln um site.at, das Land liegt auf Höhe 0.
  */
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
-import { TAU, dice, frameAt, soften, tree } from "./solid_parts.js";
-import { gardenPatch, hedgerow, hobbitHole, orchardTree } from "./solid_auenland.js";
+import { TAU, dice, frameAt, house, shrub, soften, tree } from "./solid_parts.js";
+import { pine } from "./solid_fords.js";
+import { gardenPatch, hobbitHole, orchardTree } from "./solid_auenland.js";
 import { breeHouse, shed, woodpile } from "./solid_bree.js";
 
 const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
@@ -88,60 +89,72 @@ export function buildStaddle(plain = false) {
   return b;
 }
 
-/** Schlucht: hufeisenförmiger Hang, offen nach Süden. Die Höfe liegen unten in der Mulde. */
+/** Schlucht: tiefes, enges Tal zwischen zwei hohen Hangrücken, offen nach Süden. Unten Weg und Brunnen, Häuser stehen am Hang, die Hobbits wohnen darin. */
 export function buildCombe(plain = false) {
   const b = new Solid(), rng = dice(1410);
-  const from = 2.35, to = 7.08; // Winkel von Südwesten über Norden bis Südosten
+  const from = 2.0, to = 7.42; // Winkel von Südwesten über Norden bis Südosten
   const high = (x, y) => {
-    let a = Math.atan2(y, x); if (a < 1.57) a += TAU;
-    const along = smooth((a - from) / 0.95) * smooth((to - a) / 0.95), r = Math.hypot(x, y) / (1 + 0.06 * Math.sin(a * 3 + 1) + 0.05 * Math.cos(a * 5));
-    const across = smooth((r - 2.0) / 1.15) * smooth((5.7 - r) / 2.7);
-    return along * across * (1.5 + 0.34 * Math.sin(a * 2.6 + 0.6) + 0.16 * Math.sin(a * 6 + r)) - 0.04; // Kuppen und Sättel statt eines gleichmäßigen Walls
+    let a = Math.atan2(y, x * 1.12); if (a < 1.57) a += TAU;
+    const along = smooth((a - from) / 1.0) * smooth((to - a) / 1.0), r = Math.hypot(x * 1.12, y) / (1 + 0.05 * Math.sin(a * 3 + 1) + 0.04 * Math.cos(a * 5));
+    const across = smooth((r - 1.35) / 1.95) * smooth((6.5 - r) / 3.9);
+    return along * across * (2.45 + 0.5 * Math.sin(a * 2.6 + 0.6) + 0.2 * Math.sin(a * 6 + r)) - 0.04; // Kuppen und Sättel statt eines gleichmäßigen Walls
   };
-  bank(b, [0, 0], [from, to], [1.95, 5.85], high, plain);
-  track(b, [[0.5, 5.7], [0.35, 4.6], [0.05, 3.5], [0.15, 2.4], [0.3, 1.3], [0.1, 0.4]], 0.34);
-
-  houses(b, [
-    [-1.45, 0.55, 0.1, 0.82], [1.5, 0.75, 3.0, 0.8], [-0.95, -1.2, 1.2, 0.8], [1.15, -0.65, 2.3, 0.66, 1],
-    [-1.5, 2.45, -0.25, 0.7, 1], [1.65, 2.5, 3.3, 0.74],
-  ], plain);
+  bank(b, [0, 0], [from, to], [1.3, 6.5], high, plain);
   const sit = (x, y) => Math.max(0, high(x, y));
-  holes(b, [[-2.15, -0.75, 0.35, 1.1, 1], [2.2, -0.6, 2.85, 1.1, 2], [0.3, -2.05, 1.65, 1.2, 2]], plain, () => 0, rng);
+  track(b, [[0.55, 5.7], [0.4, 4.6], [0.0, 3.5], [0.2, 2.4], [0.1, 1.3], [-0.05, 0.3]], 0.34);
+  // Häuser quer zum Hang, der Sockel gleicht die Neigung aus
+  for (const [x, y, a, w, gable] of [[-2.6, -0.65, 0.75, 0.84], [2.75, -0.55, 2.4, 0.8], [-1.6, 2.35, 0.1, 0.84, 1], [1.8, 2.5, 3.0, 0.84], [-0.75, -2.55, 1.4, 0.8], [1.15, -2.65, 1.75, 0.74, 1]])
+    house(b, [x, y, sit(x + Math.cos(a) * w * 0.15, y + Math.sin(a) * w * 0.15)], a, w, w * 0.6, 0.27 + w * 0.09, { roof: 0.2 + w * 0.09, sink: 0.75, over: 0.055, wall: STUFF.STONE, gable: Boolean(gable), plain });
+  // Höhlen im Hang, die runden Türen schauen ins Tal
+  for (const [x, y, a, w, n] of [[0.05, -1.4, 1.57, 1.45, 2], [-1.15, -0.65, 1.05, 1.2, 2], [1.25, -0.7, 2.05, 1.25, 2], [-1.35, 0.95, 0.6, 1.1, 1], [1.45, 1.0, 2.5, 1.1, 1]])
+    hobbitHole(b, [x, y, 0.02], a, { wide: w, high: w * 0.5, doorSize: 0.46, windows: n, hasMound: true, chimney: true, garden: n > 1, plain, rng });
   if (!plain) {
-    well(b, [0.75, 0.15, 0], 0.4); shed(b, [-0.75, 1.65, 0], 0.9); woodpile(b, [1.05, 1.6, 0], 0.2);
-    gardenPatch(b, [-1.25, 3.55, 0], 0.1, 0.95, 0.65); gardenPatch(b, [1.75, 3.6, 0], -0.12, 0.9, 0.62);
+    well(b, [0.45, 0.5, 0], 0.4); woodpile(b, [-0.75, 1.75, 0], 0.2);
+    gardenPatch(b, [-1.0, 4.1, 0], 0.1, 0.95, 0.65); gardenPatch(b, [1.75, 4.25, 0], -0.12, 0.9, 0.62);
+    for (const [x, y] of [[-2.6, 0.35], [2.0, -1.75], [-2.45, 1.75], [2.6, 1.9]]) shrub(b, [x, y, sit(x, y) - 0.02], 0.17 + rng() * 0.08, rng); // Hecken an den Stufen im Hang
   }
-  const wood = [];
-  for (let i = 0; i < 60 && wood.length < (plain ? 8 : 22); i++) { const a = 2.9 + rng() * 3.6, r = 3.0 + rng() * 2.1, p = [Math.cos(a) * r, Math.sin(a) * r]; if (!wood.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < (rng() < 0.6 ? 0.5 : 1.3))) wood.push([...p, 0.7 + rng() * 0.4]); }
-  trees(b, wood, true, sit, rng); // Waldbäume mit einer Krone, sonst wird der Körper zu schwer
+  // Obstbäume im Tal und wenige einzelne auf den Rücken: Hier ist Wiese, kein Wald
+  trees(b, [[-0.95, 3.4, 0.5], [1.05, 3.6, 0.52], [-3.75, -1.7, 0.66], [-3.5, 0.9, 0.6], [3.7, -1.45, 0.68], [0.95, -3.6, 0.62], [-0.8, -3.8, 0.7], [3.45, 1.7, 0.58], [-0.45, 0.35, 0.46]].slice(0, plain ? 6 : 9), plain, sit, rng);
   return b;
 }
 
-/** Archet: Höfe im Kreis um den Anger, dahinter der Waldrand. */
+/** Gestapelte Stämme, quer zu a, rows Lagen hoch. */
+function logs(b, [x, y], a, long, r, rows, plain) {
+  const at = frameAt([x, y, 0], a), n = plain ? 5 : 7;
+  for (let k = 0; k < rows; k++) for (let i = 0; i < rows + 1 - k; i++) {
+    const v = (i - (rows - k) / 2) * r * 2.02, z = r * (0.9 + k * 1.72), off = ((i * 7 + k * 3) % 5) * 0.03 - 0.06, end = (u) => Array.from({ length: n }, (_, q) => { const w = (q / n) * TAU; return at(u, v + Math.cos(w) * r, z + Math.sin(w) * r); });
+    const [p, q] = [end(-long / 2 + off), end(long / 2 + off)];
+    b.loft([p, q], { stuff: STUFF.ROCK, edge: EDGE.NONE }).cap(p, STUFF.WALL).cap(q, STUFF.WALL);
+  }
+}
+
+/** Archet: wenige Holzhäuser auf einer Lichtung, ringsum der Chetwald. Man lebt vom Holz: Stapel, Sägebock, Stümpfe. */
 export function buildArchet(plain = false) {
-  const b = new Solid();
-  track(b, [[-0.7, 5.4], [-0.5, 4.3], [-0.1, 3.2], [0.1, 2.2], [0.05, 1.2], [-0.35, 0.5]], 0.34);
-  well(b, [0.1, -0.1, 0], 0.3, { plain });
-  houses(b, [
-    [-0.55, -1.85, 1.5, 0.9], [1.1, -1.65, 2.05, 0.74, 1], [2.1, -0.35, 3.05, 0.84], [1.75, 1.35, 3.6, 0.76],
-    [-1.95, -0.85, 0.5, 0.78, 1], [-2.1, 0.75, -0.1, 0.86], [-1.35, 2.15, -0.5, 0.7, 1], [2.95, 2.45, 3.4, 0.68],
-  ], plain);
-  if (!plain) {
-    shed(b, [3.0, 0.2, 0], 1.4); shed(b, [-2.95, 1.75, 0], 0.3); shed(b, [0.35, -2.75, 0], 0.1);
-    woodpile(b, [-1.35, -1.85, 0], 1.5); woodpile(b, [1.45, 2.15, 0], 0.5); woodpile(b, [2.55, 0.85, 0], 1.3); woodpile(b, [-2.75, -0.35, 0], 0.4);
-    gardenPatch(b, [1.45, 3.35, 0], 0.15, 1.0, 0.7); gardenPatch(b, [-2.35, 3.05, 0], -0.3, 0.9, 0.62);
-    hedgerow(b, [[2.4, -1.6], [3.3, -0.9], [3.75, 0.3], [3.75, 1.5], [3.65, 3.1], [2.6, 4.05]], { high: 0.17 });
+  const b = new Solid(), rng = dice(1412);
+  track(b, [[0.9, 5.5], [0.8, 4.5], [0.3, 3.4], [0.2, 2.3], [0.35, 1.2], [0.0, 0.4]], 0.34);
+  for (const [x, y, a, w, gable] of [[-0.35, -1.75, 1.5, 1.05], [-2.05, -0.35, 0.35, 0.86, 1], [1.85, -0.85, 2.6, 0.9], [-1.85, 1.75, -0.25, 0.8], [2.2, 1.25, 3.3, 0.76, 1]])
+    house(b, [x, y, 0], a, w, w * 0.62, 0.3 + w * 0.06, { roof: 0.3 + w * 0.08, over: 0.09, wall: STUFF.ROCK, gable: Boolean(gable), plain });
+  const piles = [[0.75, -0.55, 0.3, 1.1, 3], [-0.75, 2.6, 1.35, 1.2, 3], [2.1, 2.75, 0.2, 1.3, 2], [-2.95, 0.9, 1.5, 0.95, 2]];
+  for (const [x, y, a, l, n] of plain ? piles.slice(0, 3) : piles) logs(b, [x, y], a, l, 0.1, n, plain);
+  if (plain) return b;
+  shed(b, [3.0, 0.1, 0], 1.4); shed(b, [-1.2, -0.75, 0], 0.6);
+  well(b, [-0.55, 0.65, 0], 0.3);
+  for (const s of [-1, 1]) { const at = frameAt([1.15, 1.95, 0], 0.7); b.beam(at(s * 0.3, -0.13, 0), at(s * 0.3, 0.13, 0.3), 0.04, 0.04, STUFF.ROCK).beam(at(s * 0.3, 0.13, 0), at(s * 0.3, -0.13, 0.3), 0.04, 0.04, STUFF.ROCK); if (s > 0) b.beam(at(-0.55, 0, 0.2), at(0.55, 0, 0.22), 0.13, 0.13, STUFF.ROCK); } // Sägebock
+  for (let i = 0, set = []; i < 200 && set.length < 17; i++) { // Stümpfe am Rand des Schlags
+    const a = -0.2 + rng() * 3.6, r = 2.9 + rng() * 2.3, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (Math.abs(x - 0.7) < 0.5 && y > 0 || set.some(([p, q]) => Math.hypot(p - x, q - y) < 0.6) || Math.hypot(x - 2.1, y - 2.75) < 0.95 || Math.hypot(x + 0.75, y - 2.6) < 0.8) continue;
+    set.push([x, y]); const w = 0.09 + rng() * 0.05, top = ring(6, w, 0.13 + rng() * 0.06, { cx: x, cy: y }); b.loft([ring(6, w * 1.35, -0.05, { cx: x, cy: y }), top], { stuff: STUFF.ROCK, edge: EDGE.NONE }).cap(top, STUFF.WALL);
   }
   return b;
 }
 
-/** Waldrand um Archet als eigener Körper: Das Laub ist hier STONE, nur dieser Stoff nimmt den Farbton des Kartenstils an. */
+/** Wald um Archet als eigener Körper: Das Laub ist hier STONE, nur dieser Stoff nimmt den Farbton des Kartenstils an. */
 export function buildArchetWood(plain = false) {
   const b = new Solid(), rng = dice(1411), wood = [];
-  for (let i = 0; i < 200 && wood.length < (plain ? 14 : 34); i++) { // dicht im Norden und Westen, zum Dorf hin offen
-    const a = 2.75 + rng() * 2.75, r = 3.2 + rng() * 2.1, p = [Math.cos(a) * r, Math.sin(a) * r];
-    if (!wood.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < (plain ? 0.9 : 0.62))) wood.push([...p, 0.95 + rng() * 0.45]);
+  for (let i = 0; i < 400 && wood.length < (plain ? 24 : 58); i++) { // auf drei Seiten dicht, nach Süden offen
+    const a = 2.3 + rng() * 4.35, r = 3.25 + rng() * 2.7, p = [Math.cos(a) * r, Math.sin(a) * r];
+    if (!wood.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < (plain ? 0.85 : 0.56))) wood.push([...p, 1.05 + rng() * 0.6]);
   }
-  for (const [x, y, h] of wood) tree(b, [x, y, -0.04], h, rng, { stuff: STUFF.STONE, plain: true });
+  for (const [x, y, h] of wood) (h > 1.5 ? pine : tree)(b, [x, y, -0.04], h > 1.5 ? h * 1.15 : h, rng, { stuff: STUFF.STONE, needles: STUFF.STONE, plain: true });
   return b;
 }

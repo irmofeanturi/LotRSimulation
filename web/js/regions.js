@@ -98,7 +98,13 @@ export function rowNear(x, y) {
 }
 
 /** Farbtafel { Ton: CSS } einer Zeile. */
+const pads = new Map(); // fertige Tafeln: Sie werden in jedem Bild für jeden Körper gebraucht. Nur lesen, nicht ändern
 export function paletteRow(style, row) {
+  const key = `${style} ${row} ${regions.length}`;
+  if (!pads.has(key)) pads.set(key, mixRow(style, row));
+  return pads.get(key);
+}
+function mixRow(style, row) {
   const base = PALETTES[style] || PALETTES.papier;
   const region = regions[regionOf(row)];
   const strong = (pal) => Object.fromEntries(Object.entries(pal).map(([t, css]) => [t, graded(css, style)]));

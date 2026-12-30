@@ -49,7 +49,7 @@ export const SOLIDS = [
   { name: "Helm's Deep", ...SITES["Helm's Deep"], ...from("solid_helmsdeep", "buildHelmsDeep"), plainBelow: 2.2, reach: 9.5, high: 10, ...DEEP_LOOK },
   { name: "Helms Klamm, Fels", ...SITES["Helm's Deep"], ...from("solid_helmsdeep", "buildDeepRock"), plainBelow: 6, reach: 18, high: 8, ...DEEP_LOOK },
   { name: "Edoras", ...SITES.Edoras, ...from("solid_edoras", "buildEdoras"), plainBelow: 9, reach: 8.5, high: 6, // ROCK ist hier goldenes Reetdach
-    tones: { STONE: ["STONE", "ROCK_D"], ROCK: [["GOLD", 0.9], ["GOLD_D", 0.82]], ROOF: [["THATCH", 0.8], ["THATCH_D", 0.78]], WALL: ["BARK", "BARK_D"], GREEN: [["HILL_M", 0.92], ["HILL_D", 0.94]] }, row: 0.14, fray: 0.5, lawn: 0.3, dust: [0, 0, 1] },
+    tones: { STONE: ["STONE", "ROCK_D"], ROCK: [["GOLD", 0.9], ["GOLD_D", 0.82]], ROOF: [["THATCH", 0.8], ["THATCH_D", 0.78]], WALL: ["BARK", "BARK_D"], GREEN: [["HILL_M", 0.82], ["HILL_D", 0.86]] }, row: 0.14, fray: 0.5, lawn: 0.45, dust: [0, 0, 1] },
   { name: "Black Gate", ...SITES["Black Gate"], ...from("solid_blackgate", "buildBlackGate"), plainBelow: 7, reach: 16, west: 3, high: 9, until: BARAD_DUR_FALL_DAY,
     tones: { STONE: ["TOWER_M", "TOWER_D"], ROCK: ["MORD_M", "MORD_D"], ROOF: ["ASH", "TOWER_D"], WALL: ["ROCK_D", "TOWER_D"] }, row: 0.22, fray: 0.45, dust: [0.08, 0.14, 1.0],
     tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
@@ -58,7 +58,7 @@ export const SOLIDS = [
     tint: { papier: [0.84, 0.79, 0.76], farbe: [0.82, 0.80, 0.84], nacht: [0.98, 0.96, 1.02] } },
   // Die sieben Leuchtfeuer auf ihren Gipfeln. WALL ist Holz, ROOF Stirnholz und Schindeln
   ...BEACONS.map(([name, x, y], i) => ({ name: `Leuchtfeuer ${name}`, at: [x, y], scale: 1, ...from("solid_beacons", `buildBeacon${i}`), plainBelow: 10, reach: 5, high: 17,
-    tones: { STONE: [["ROCK_M", 0.96], ["ROCK_D", 0.92]], ROCK: ["STONE_L", "STONE"], ROOF: [["THATCH", 0.86], ["THATCH_D", 0.8]], WALL: [["BARK_L", 0.94], ["BARK_D", 1]], GREEN: [["HILL_D", 0.9], ["LEAF_D", 0.9]] }, row: 0.16, fray: 0, floor: false, dust: [0, 0, 1] })),
+    tones: { STONE: [["ROCK_M", 0.86], ["ROCK_D", 0.86]], ROCK: [["ROCK_M", 1.02], ["ROCK_D", 0.98]], ROOF: [["THATCH", 0.86], ["THATCH_D", 0.8]], WALL: [["BARK_L", 0.94], ["BARK_D", 1]], GREEN: [["HILL_D", 0.9], ["LEAF_D", 0.9]] }, row: 0.16, fray: 0, floor: false, dust: [0, 0, 1] })),
   ...Object.entries(ORTE).flatMap(([name, { site, bodies }]) => bodies.map((b) => ({ name, ...site, ...b }))),
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()

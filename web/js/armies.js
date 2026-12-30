@@ -8,8 +8,8 @@
  *
  * Jedes Volk hat mehrere verschiedene Krieger (CREW), damit keine Reihe wie kopiert aussieht.
  *
- * Gezeichnet wird auf die Leinwand über der Karte, im selben Moment wie die Karte. Als Symbole der Karte flackerten die
- * Krieger, weil sie bei jedem Bild neu aufgebaut wurden.
+ * Ab SOLID_ZOOM stehen die Krieger als Körper im Gelände (army_layer.js). Weiter draußen und ohne Gelände malt sie drawArmies
+ * auf die Leinwand über der Karte, im selben Moment wie die Karte. musterArmies stellt sie für beide auf.
  */
 
 import { appState } from "./bus.js";
@@ -18,7 +18,8 @@ import { cssPxPerDataUnit, dataToLngLat } from "./proj.js";
 import { dirOf, leanTo, turn } from "./view_dir.js";
 import { ringRadius, sizeAt as tokenSize } from "./map_groups.js";
 import { MUSTER } from "./film_times.js";
-import { WAR_LANDS, coveredAt, groundAt, tooSteep } from "./army_ground.js";
+import { WAR_LANDS, coveredAt, groundAt, hasGround, tooSteep, waveAt } from "./army_ground.js";
+import { COMPANY_ZOOM, companySpots } from "./company_layer.js";
 import { DEEP, SITES } from "./solid_sites.js";
 
 // Schwarzes Tor: Straße von Carach Angren durch Udûn, danach schließt sich der Ring um das Heer des Westens
@@ -94,6 +95,8 @@ export function battleFrame(id, day) {
 const COLOR = { isengard: "#54405f", rohan: "#4c7a3a", gondor: "#3d5f8c", morgul: "#4d6b58", dead: "#7fb79b", mordor: "#5a2f29" };
 /** Zoom, Größe eines Kriegers. Aus der Nähe bleibt er klein: Dann passt er zu Häusern und Bäumen, und das Land ringsum bleibt zu sehen. */
 const SIZE = [[3.5, 0.24], [5.2, 0.28], [6.5, 0.29], [7.5, 0.26], [9.6, 0.25]];
+/** Krieger als Körper: ab dieser Zoomstufe, Höhe in Bildpunkten je Zoom. An der Schwelle so groß wie die gezeichneten. */
+const SOLID_ZOOM = 6.3, SOLID_TALL = [[6.3, 8.6], [7.5, 11], [9.6, 16.5]], DRAWN_TALL = 30;
 const BANNER = 1.6; // so viel größer ist der Bannerträger, damit man das Wappen erkennt
 const COMPANY = 8; // nach so vielen Reihen folgt das nächste Banner
 const RANK = { foot: 4.5, horse: 6.4 }; // Länge einer Reihe auf der Karte. So bleibt das Heer bei jedem Zoom gleich lang
@@ -573,23 +576,23 @@ function retreat(a, x, y, t, seed, width) {
   if (gone < near) {
     const k = gone / near, r = r0 + (r1 - r0) * k, w = a0 + turn * k;
     const nx = at[0] + Math.cos(w) * r, ny = at[1] + Math.sin(w) * r * 0.85;
-    return [nx, ny + lane * k, Math.cos(a1) * r1 - Math.cos(w) * r];
+    return [nx, ny + lane * k, Math.cos(a1) * r1 - Math.cos(w) * r, (Math.sin(a1) * r1 - Math.sin(w) * r) * 0.85];
   }
   if (a.camp.flight) { // eigener Fluchtweg
     if (!a.flight) a.flight = { points: a.camp.flight, s: a.camp.flight.reduce((sum, p, i, all) => [...sum, i ? sum[i - 1] + Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) : 0], []) };
     const q = along(a.flight, gone - near, 1);
-    return [q.x - q.uy * lane, q.y + q.ux * lane, q.ux];
+    return [q.x - q.uy * lane, q.y + q.ux * lane, q.ux, q.uy];
   }
   if (a.exitAt == null) a.exitAt = a.s[a.points.reduce((best, p, i) => (Math.hypot(p[0] - exit[0], p[1] - exit[1]) < Math.hypot(a.points[best][0] - exit[0], a.points[best][1] - exit[1]) ? i : best), 0)];
   const q = along(a, Math.max(0, a.exitAt - (gone - near)), 1);
-  return [q.x - q.uy * lane, q.y + q.ux * lane, -q.ux];
+  return [q.x - q.uy * lane, q.y + q.ux * lane, -q.ux, -q.uy];
 }
 
-const sizeAt = (zoom) => {
-  const i = SIZE.findIndex(([z]) => zoom <= z);
-  if (i === 0) return SIZE[0][1];
-  if (i < 0) return SIZE[SIZE.length - 1][1];
-  const [[z0, a], [z1, b]] = [SIZE[i - 1], SIZE[i]];
+const sizeAt = (zoom, SIZES = SIZE) => {
+  const i = SIZES.findIndex(([z]) => zoom <= z);
+  if (i === 0) return SIZES[0][1];
+  if (i < 0) return SIZES[SIZES.length - 1][1];
+  const [[z0, a], [z1, b]] = [SIZES[i - 1], SIZES[i]];
   return a + ((b - a) * (zoom - z0)) / (z1 - z0);
 };
 const noise = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
@@ -626,25 +629,43 @@ export function hitArmy(point, pad = 0) {
   return drawn.find(([x, y, w, h]) => Math.abs(point.x - x) < w / 2 + pad && point.y > y - h - pad && point.y < y + pad)?.[4] ?? null;
 }
 
-/** Zeichnet alle Heere des Tages, bei jedem Bild der Karte und über Mordors Schatten (overlay_fx.js). ctx in Bildpunkten, ratio = Pixeldichte. */
-export function drawArmies(map, ctx, ratio, wide, high) {
-  const day = Number(appState.day) || 0, boxes = [];
-  const now = appState.layers.battles ? armies.filter((a) => day >= a.from - FADE && day <= a.to + a.after + FADE) : [];
-  drawn = []; fresh = 0;
-  appState.armyBoxes = boxes; // Ortsnamen weichen aus (overlay_fx.js)
-  if (!now.length) return;
+let last = { key: "" };
+/** Stellt alle Heere des Tages auf. Beide Zeichner fragen im selben Bild danach, gerechnet wird einmal. */
+export function musterArmies(map) {
+  const day = Number(appState.day) || 0, now = appState.layers.battles ? armies.filter((a) => day >= a.from - FADE && day <= a.to + a.after + FADE) : [];
+  if (!now.length) return null;
+  const zoom = map.getZoom(), c = map.getCenter(), solid = Boolean(appState.relief) && hasGround() && appState.layers?.symbols !== false && zoom >= SOLID_ZOOM;
+  const spaces = solid ? companySpots(zoom) : [];
+  const key = [day, zoom, c.lng, c.lat, map.getBearing(), map.getPitch(), solid, map.getContainer().clientWidth, map.getContainer().clientHeight, spaces.flat().join()].join("|");
+  if (last.key === key && !(last.moving && performance.now() - last.time > 12)) return last;
+  return (last = { ...lineUp(map, day, now, solid, spaces), key });
+}
+
+function lineUp(map, day, now, solid, spaces) {
   // Gedreht und geneigt wird hier selbst: Der Boden wird flacher, Höhen und Krieger bleiben gleich hoch
-  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing()), flat = 1 / leanTo(map.getPitch());
-  const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + (turn(dir, x, y)[1] * flat - groundAt(x, y)) * px; // was am Hang steht, rückt mit dem Boden nach oben
-  const spots = (appState.sealSpots || []).map(({ lngLat, r }) => { const p = map.project(lngLat); return [p.x, p.y, r]; });
-  ctx.save();
-  // Zeichen der Reisenden liegen vor dem Heer
-  ctx.beginPath();
-  ctx.rect(0, 0, wide, high);
-  for (const [x, y, r] of spots) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2, true); }
-  ctx.clip();
-  const names = [], time = performance.now(), units = [];
-  const put = (x, y, kind, o) => units.push({ x: sx(x, y), y: sy(x, y), under: coveredAt(x, y, groundAt(x, y), dir) * px, kind, tall: size * (o.flag ? BANNER : o.grow), pace: 0, facing: 1, lie: 0, uy: 0, ...o });
+  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = solid ? sizeAt(zoom, SOLID_TALL) / DRAWN_TALL : sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing()), flat = 1 / leanTo(map.getPitch());
+  const room = solid ? 1 + 0.45 * smooth((zoom - SOLID_ZOOM) / 1.1) : 1; // Körper brauchen mehr Platz als Bildchen, sonst sieht man nur noch Köpfe
+  const landAt = (x, y) => groundAt(x, y) || (solid ? waveAt(x, y) : 0);
+  const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + (turn(dir, x, y)[1] * flat - landAt(x, y)) * px; // was am Hang steht, rückt mit dem Boden nach oben
+  const names = [], time = performance.now(), units = [], trails = [];
+  let moving = false;
+  /** So stark schreitet dieses Heer gerade aus: 0 steht, 1 marschiert. Läuft weich an und aus. */
+  const gaitOf = (a, s) => {
+    if (a.seenAt == null || Math.abs(s - a.seenAt) > 1e-5) { if (a.seenAt != null) a.movedAt = time; a.seenAt = s; }
+    const goal = time - (a.movedAt ?? -1e9) < 260 ? 1 : 0, dt = Math.min(100, time - (a.gaitAt ?? time));
+    a.gait = (a.gait ?? 0) + Math.max(-dt / 320, Math.min(dt / 320, goal - (a.gait ?? 0))); a.gaitAt = time;
+    moving ||= a.gait > 0 || goal > 0;
+    return a.gait;
+  };
+  const put = (x, y, kind, { to, gait = 0, ...o }) => {
+    const seed = o.seed ?? 0, unit = { x: sx(x, y), y: sy(x, y), kind, tall: size * (o.flag ? BANNER : o.grow), pace: 0, facing: 1, lie: 0, uy: 0, ...o };
+    if (solid) {
+      for (const [cx, cy, r] of spaces) unit.alpha *= smooth((Math.hypot(x - cx, y - cy) - r * 0.85) / (r * 0.2)); // Platz für die Reisenden, sie stehen selbst darin
+      if (!o.flag && unit.alpha < 0.98) unit.alpha = smooth((unit.alpha - noise(seed + 83) * 0.8) / 0.2); // einer nach dem anderen kommt dazu oder verschwindet, statt alle halb durchsichtig
+      Object.assign(unit, { wx: x, wy: y, z: landAt(x, y), high: (DRAWN_TALL * size * (o.flag ? 1.12 : kind.startsWith("mumak") ? 0.62 : o.grow)) / px, angle: Math.atan2(to[1], to[0]) + (noise(seed + 17) - 0.5) * 0.3, phase: time / 105 + noise(seed + 29) * 6.28, gait, shade: 0.86 + 0.28 * noise(seed + 53) });
+    } else unit.under = coveredAt(x, y, groundAt(x, y), dir) * px;
+    units.push(unit);
+  };
   const walk = (a, s) => { // Schrittwechsel nach zurückgelegtem Weg, aber nie schneller als STEP_MS
     if (a.walked == null || (Math.abs(s - a.walked) * px > 9 * size && time - a.at > STEP_MS)) { a.stride = (a.stride || 0) + 1; a.walked = s; a.at = time; }
     return a.stride;
@@ -656,25 +677,20 @@ export function drawArmies(map, ctx, ratio, wide, high) {
 
   for (const a of now) {
     const alpha = Math.min(1, (day - a.from + FADE) / FADE, (a.to + a.after + FADE - day) / FADE);
-    const s = marched(a, day), riders = a.kind === "rohan", total = a.s[a.s.length - 1], stride = walk(a, s);
-    const step = Math.max(((riders ? 34 : 24) * size) / px, riders ? TIGHT.horse : TIGHT.foot);
+    const s = marched(a, day), riders = a.kind === "rohan", total = a.s[a.s.length - 1], stride = walk(a, s), gait = solid ? gaitOf(a, s) : 0;
+    const step = Math.max(((riders ? (solid ? 42 : 34) : 24) * size * room) / px, riders ? TIGHT.horse : TIGHT.foot);
     const camp = a.camp ? smooth((day - a.camp.from) / (a.camp.to - a.camp.from)) : 0;
     const attack = CHARGES.find((c) => c.of === a.id && day >= c.from && day < c.gone[1]);
     // Die Kolonne zieht nach vorn ins Lager oder in die Angriffslinie, danach sammelt sie sich wieder
     const spread = attack ? Math.min(smooth((day - attack.from) / (0.45 * (attack.to - attack.from))), a.to > attack.gone[1] ? 1 - smooth((day - attack.gone[0]) / (attack.gone[1] - attack.gone[0])) : 1) : a.id === "rohirrim_to_pelennor" && day > a.to + 1 ? 1 : camp;
     const calm = (1 - spread * 0.6) * (1 - 0.72 * smooth((zoom - 6.3) / 1.6)); // aus der Nähe nur noch zertretenes Land, kein Pfeil
-    if (s * px > 14) {
-      ctx.beginPath();
-      trail(a, s, (riders ? 26 : 24) * size, px).forEach(([x, y], i) => (i ? ctx.lineTo(sx(x, y), sy(x, y)) : ctx.moveTo(sx(x, y), sy(x, y))));
-      ctx.closePath();
-      ctx.fillStyle = COLOR[a.kind]; ctx.globalAlpha = alpha * 0.42 * calm; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.globalAlpha = alpha * 0.55 * calm * (1 - smooth((zoom - 6.3) / 1.2)); ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    const head = a.lead ? ((ringRadius(a.heads) + 4) * tokenSize(zoom)) / px : 0, battle = camp > 0.5 && a.camp.battle ? a.camp.battle : a.battle;
+    const head = a.lead && !(solid && zoom > COMPANY_ZOOM[0]) ? ((ringRadius(a.heads) + 4) * tokenSize(zoom)) / px : 0, battle = camp > 0.5 && a.camp.battle ? a.camp.battle : a.battle;
     // Länge und Breite liegen auf der Karte fest: Wer näher heranzoomt, sieht mehr Krieger. Weit draußen bleibt ein kleiner Trupp
     const rank = riders ? RANK.horse : RANK.foot, most = a.camp ? Infinity : total * 0.6, full = Math.min(a.ranks * rank, most);
-    const long = Math.max(full, Math.min(head + 2.5 * step, most)), grid = lattice(step * 0.78), lane = Math.max(((riders ? 15 : 13) * size) / px, TIGHT.side);
+    const long = Math.max(full, Math.min(head + 2.5 * step, most)), grid = lattice(step * 0.78), lane = Math.max(((riders ? 15 : 13) * size * room) / px, TIGHT.side);
+    // Der Strich zeigt den Weg bis zum Heer. Unter Körpern hört er dahinter auf, sonst läge er über ihnen
+    const tail = solid ? s - Math.min(s, long) * (1 - spread) - 0.5 * step : s;
+    if (tail * px > 14) trails.push({ color: COLOR[a.kind], alpha: alpha * calm, line: 1 - smooth((zoom - 6.3) / 1.2), ring: trail(a, tail, (riders ? 26 : 24) * size, px).map(([x, y]) => [sx(x, y), sy(x, y)]) });
     const files = Math.max(a.files | 1, (a.files * LANE) / lane), wing = Math.ceil((files - 1) / 2);
     const row = (depth, k, seen, flag) => {
       const at = depth - spread * ADVANCE;
@@ -688,7 +704,7 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const side = flag ? 0 : j * lane + ((noise(who + 9) - 0.5) * 6 * size) / px;
         const kind = flag ? `${a.kind}_banner` : a.kind === "gondor" && k % 5 === 2 ? "knight" : (a.kind === "morgul" || a.kind === "mordor") && k % 6 === 4 && j === 1 ? "troll" : a.kind;
         // Quer zum Weg, in der Senkrechten gestaucht, weil die Karte schräg von oben gezeichnet ist
-        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, someone(kind, who), { grow: growth(who), flag, pace: (stride + (seed % 2)) % 2, facing: turn(dir, way.ux, way.uy)[0] < 0 ? -1 : 1, alpha: alpha * seen * seat, battle, uy: turn(dir, q.ux, q.uy)[1] });
+        put(q.x - q.uy * side + q.ux * off, q.y + q.ux * side * 0.8 + q.uy * off, someone(kind, who), { grow: growth(who), flag, pace: (stride + (seed % 2)) % 2, facing: turn(dir, way.ux, way.uy)[0] < 0 ? -1 : 1, alpha: alpha * seen * seat, battle, uy: turn(dir, q.ux, q.uy)[1], to: [way.ux, way.uy], gait, seed: who });
       }
       return units[units.length - 1];
     };
@@ -707,7 +723,8 @@ export function drawArmies(map, ctx, ratio, wide, high) {
 
     // Lager: Bögen um die Stadt. Wer von einem Angriff erreicht wird, fällt
     if (camp > 0) {
-      const { at, r: [r0, r1], turn, arc = 1.05, out, south = Infinity, press = 0, rout, exit, run, share } = a.camp, rings = lattice(Math.max((17 * size) / px, TIGHT.ring)), top = { y: Infinity };
+      const { at, r: [r0, r1], turn, arc = 1.05, out, south = Infinity, press = 0, rout, exit, run, share } = a.camp, rings = lattice(Math.max((17 * size * room) / px, TIGHT.ring)), top = { y: Infinity };
+      const restless = rout && day > rout[0] && day < rout[1] ? gaitOf((a.flee ??= {}), day) : 0;
       const waves = charges.concat(CHARGES.filter((c) => day >= c.gone[1]).map((c) => ({ c, done: true }))).filter(({ c }) => c.over === a.id);
       const place = (r, angle, seed, seen, flag, beast) => {
         // Haradrim und Mûmakil kommen erst dazu, wenn Rohan schon auf dem Feld ist
@@ -715,9 +732,9 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         if (southron) seen *= smooth((day - 173.95) / 0.12);
         const lucky = rout && !beast && noise(seed + 21) < share, flee = lucky ? Math.max(0, Math.min(1, ((day - rout[0]) / (rout[1] - rout[0])) * 1.35 - noise(seed + 11) * 0.35)) : 0;
         const closed = 1 + press * (0.5 - smooth((day - a.camp.to) / (a.to + a.after - a.camp.to)));
-        let x = at[0] + Math.cos(turn + angle) * r * closed, y = at[1] + Math.sin(turn + angle) * r * closed * 0.85, dx = 0;
+        let x = at[0] + Math.cos(turn + angle) * r * closed, y = at[1] + Math.sin(turn + angle) * r * closed * 0.85, dx = 0, dy = 0;
         if (y > south || !onFields(a.camp.battle || a.battle, x, y) || tooSteep(x, y) || inYard(x, y)) return;
-        if (flee) [x, y, dx] = retreat(a, x, y, flee, seed, 9 * size / px);
+        if (flee) [x, y, dx, dy] = retreat(a, x, y, flee, seed, 9 * size / px);
         const come = Math.min(1, Math.max(0, camp * 1.25 - noise(seed + 3)) * 4);
         let hit = 0;
         for (const w of waves) {
@@ -729,12 +746,12 @@ export function drawArmies(map, ctx, ratio, wide, high) {
         const see = alpha * seen * come * (1 - smooth((hit - 0.35) / 0.65)) * (1 - smooth((flee - 0.82) / 0.18));
         if (see <= 0.02) return;
         const kind = flag ? `${a.kind}_banner` : beast || southron ? beast || "harad" : (a.kind === "morgul" || a.kind === "mordor") && noise(seed + 5) > 0.97 ? "troll" : a.kind;
-        put(x, y, someone(kind, seed), { grow: growth(seed) * (beast ? 1.7 : 1), flag, facing: flee ? (dx < 0 ? -1 : 1) : (Math.cos(turn + angle) > 0) === Boolean(out) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 40 + seed) & 1 : hit > 0 ? 1 : 0, battle });
+        put(x, y, someone(kind, seed), { grow: growth(seed) * (beast ? 1.7 : 1), flag, facing: flee ? (dx < 0 ? -1 : 1) : (Math.cos(turn + angle) > 0) === Boolean(out) ? 1 : -1, alpha: see, lie: Math.min(1, hit * 2.2) * (noise(seed) > 0.5 ? 1 : -1), pace: flee ? Math.floor(flee * 40 + seed) & 1 : hit > 0 ? 1 : 0, battle, to: flee ? [dx, dy] : [(at[0] - x) * (out ? -1 : 1), (at[1] - y) * (out ? -1 : 1)], gait: flee && flee < 1 ? restless : 0, seed });
         const u = units[units.length - 1];
         if (flag && u.y < top.y) Object.assign(top, u);
       };
       for (let i = 0; r0 + i * GRID <= r1; i += rings.every) {
-        const r = r0 + i * GRID, slots = lattice(Math.max((12 * size) / px, TIGHT.side)), half = Math.floor((r * arc) / GRID / slots.every) * slots.every;
+        const r = r0 + i * GRID, slots = lattice(Math.max((12 * size * room) / px, TIGHT.side)), half = Math.floor((r * arc) / GRID / slots.every) * slots.every;
         for (let j = -half; j <= half; j += slots.every) place(r + (noise(i * 3 + j) - 0.5) * 1.4, (j * GRID + (noise(i * 5 + j * 2 + 1) - 0.5) * 0.8) / r, i * 31 + j * 17 + 900, shown(rings, i) * shown(slots, j), false);
       }
       if (a.id === "morgul_host") for (const [r, angle] of [[23, -0.3], [21, 0.3], [27, -0.02]]) place(r, angle, 1500 + r, 1, false, "mumak");
@@ -746,14 +763,14 @@ export function drawArmies(map, ctx, ratio, wide, high) {
 
   // Angriffslinien, in der Mitte vorn wie ein Keil
   for (const { c, ux, uy, x: fx, y: fy, run, alpha } of charges) {
-    const riders = c.kind === "rohan", open = 0.25 + 0.75 * smooth((day - c.from) / (0.5 * (c.to - c.from))), stride = walk(c, run), in_ = Math.min(1, (day - c.from) / 0.06);
-    const cols = lattice(Math.max(((riders ? 19 : 12) * size) / px, TIGHT.side)), rows = lattice(Math.max(((riders ? 20 : 17) * size) / px, TIGHT.ring)), half = Math.floor(c.width / 2 / GRID / cols.every) * cols.every;
+    const riders = c.kind === "rohan", open = 0.25 + 0.75 * smooth((day - c.from) / (0.5 * (c.to - c.from))), stride = walk(c, run), in_ = Math.min(1, (day - c.from) / 0.06), gait = solid ? gaitOf(c, run) : 0;
+    const cols = lattice(Math.max(((riders ? 19 : 12) * size * room) / px, TIGHT.side)), rows = lattice(Math.max(((riders ? (solid ? 34 : 20) : 17) * size * room) / px, TIGHT.ring)), half = Math.floor(c.width / 2 / GRID / cols.every) * cols.every;
     let first = null;
     const place = (side, back, seed, seen, flag) => {
       const depth = back + Math.abs(side) * 0.18;
       const x = fx - uy * side - ux * depth, y = fy + ux * side - uy * depth;
       if (seen <= 0.02 || !onFields(c.battle, x, y)) return;
-      put(x, y, someone(flag ? `${c.kind}_banner` : c.kind, seed), { grow: growth(seed), flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy });
+      put(x, y, someone(flag ? `${c.kind}_banner` : c.kind, seed), { grow: growth(seed), flag, facing: ux < -0.3 ? -1 : 1, pace: (stride + (Math.floor(noise(seed) * 2))) % 2, alpha: seen * alpha * in_, battle: c.battle, uy, to: [ux, uy], gait, seed });
       if (flag && !first) first = units[units.length - 1];
     };
     for (let i = 0; i * GRID <= c.deep; i += rows.every) for (let j = -half; j <= half; j += cols.every) {
@@ -764,8 +781,41 @@ export function drawArmies(map, ctx, ratio, wide, high) {
     if (first && !names.some(([a]) => a.id === c.of && c.of)) names.push([{ ...c, name: c.name || armies.find((a) => a.id === c.of)?.name, tag: c }, first, alpha * in_]);
   }
 
-  units.sort((u, v) => u.y - v.y);
-  for (const u of units) {
+  return { units, names, trails, solid, moving, time };
+}
+
+/** Fläche unter den Kriegern im Gelände: [x, y, Halbmesser quer, hoch] auf dem Bildschirm. Dort lichtet sich Mordors Schatten. */
+export function armyGround(map) {
+  const m = musterArmies(map), wide = map.getContainer().clientWidth, high = map.getContainer().clientHeight;
+  if (!m?.solid) return [];
+  if (m.ground) return m.ground;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const u of m.units) if (u.alpha > 0.3 && u.x > -60 && u.x < wide + 60 && u.y > -60 && u.y < high + 60) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); y0 = Math.min(y0, u.y); y1 = Math.max(y1, u.y); }
+  return (m.ground = x1 < x0 ? [] : [[(x0 + x1) / 2, (y0 + y1) / 2 - 10, (x1 - x0) * 0.75 + 70, (y1 - y0) * 0.75 + 60]]);
+}
+
+/** Zeichnet Wege und Namen der Heere, weit draußen auch die Krieger, bei jedem Bild der Karte und über Mordors Schatten (overlay_fx.js). ctx in Bildpunkten, ratio = Pixeldichte. */
+export function drawArmies(map, ctx, ratio, wide, high) {
+  const muster = musterArmies(map), boxes = [];
+  drawn = []; fresh = 0;
+  appState.armyBoxes = boxes; // Ortsnamen weichen aus (overlay_fx.js)
+  if (!muster) return;
+  const { units, names, trails, solid } = muster, spots = (appState.sealSpots || []).map(({ lngLat, r }) => { const p = map.project(lngLat); return [p.x, p.y, r]; });
+  ctx.save();
+  // Zeichen der Reisenden liegen vor dem Heer
+  ctx.beginPath();
+  ctx.rect(0, 0, wide, high);
+  if (!solid) for (const [x, y, r] of spots) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2, true); }
+  ctx.clip();
+  for (const { color, alpha, line, ring } of trails) {
+    ctx.beginPath();
+    ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.globalAlpha = alpha * 0.42; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.globalAlpha = alpha * 0.55 * line; ctx.stroke();
+  }
+  if (solid) for (const u of units) { if (u.alpha > 0.3) drawn.push([u.x, u.y, Math.max(12, 18 * u.tall), Math.max(14, 34 * u.tall), u.battle]); }
+  else for (const u of [...units].sort((p, q) => p.y - q.y)) {
     if (u.x < -40 || u.x > wide + 40 || u.y < -10 || u.y > high + 70) continue;
     ctx.globalAlpha = Math.max(0, u.alpha) * (u.kind.startsWith("dead") ? 0.86 : 1);
     const clear = FOOT_Y + TOP - u.under / u.tall; // was ein Berg davor verdeckt, wird unten abgeschnitten

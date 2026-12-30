@@ -5,14 +5,15 @@
  */
 
 export const POINT = 9;
-const TAU = Math.PI * 2, hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
-const C = Object.fromEntries(Object.entries({
+const TAU = Math.PI * 2;
+export const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+export const C = Object.fromEntries(Object.entries({
   skin: "#d9a982", pale: "#c9c0a4", orc: "#5e5a44", boot: "#3c2d20", leather: "#6b4a2e", wood: "#7a5a38", steel: "#b9bec2", iron: "#5b5d60", dark: "#1d1b20", black: "#2a272c",
   lorien: "#6f7a5c", brown: "#6e5136", green: "#4f6b38", rust: "#8c4a2c", ochre: "#b08038", grey: "#8b8d8c", white: "#ece8dc", silver: "#cfd3d2", red: "#8e2f26", gold: "#c99a3c", blue: "#44546c", mark: "#3f6b43",
   curl: "#5a3a20", fair: "#d8b45e", night: "#2b221c", copper: "#9c4f24", hoar: "#dfdcd2", bay: "#6b452b", dun: "#a07c4e", snow: "#e6e2d8", bone: "#d8d0b4", moss: "#44503a", ghost: "#b9d6b4",
 }).map(([k, v]) => [k, hex(v)]));
 
-class Model {
+export class Model {
   constructor() { this.data = []; }
   /** Fläche aus drei oder vier Ecken. */
   face(points, color) {
@@ -188,7 +189,7 @@ const COMPANIES = {
   gollum: () => [gollum(), 0.35],
   uruk_hai: () => [small([[orc(["hand", "spear"]), 0.6, 0], [orc(["hand", "sword"]), 0.05, 0.55], [orc(["hand", "spear"]), 0, -0.55], [orc(["hand", "spear"]), -0.6, 0.28], [orc(["hand", "sword"]), -0.65, -0.3]]), 1.1],
   morgul_host: () => [small([[orc(["tower", "banner"]), 0.55, 0, 0.92], [orc(["tower", "spear"]), 0, 0.5, 0.9], [orc(["tower", "spear"]), 0, -0.5, 0.92], [orc(["tower", "sword"]), -0.55, 0.25, 0.88], [orc(["tower", "spear"]), -0.6, -0.3, 0.9]]), 1.1],
-  corsair_black: () => [band([[ship(), 0, 0, 0.8]]), 1.5],
+  corsair_black: () => [band([[ship(), 0, 0, 0.48]]), 0.9],
   faramir: () => [band([[person({ coat: C.green, cloak: C.moss, hair: C.copper, gear: ["bow"] }), 0.3, 0], [person({ coat: C.brown, cloak: C.moss, hood: C.moss, gear: ["spear"] }), -0.3, 0.42]]), 0.75],
   rohan_riders: () => [band([[rider({ coat: C.gold, cloak: C.mark, hair: C.hoar, helm: C.gold, gear: ["sword"] }, C.snow, C.silver, C.mark), 0.4, -0.35], [rider({ coat: C.mark, cloak: C.brown, hair: C.fair, broad: 0.9 }, C.dun, C.fair, C.gold), -0.45, 0.4]]), 1.3],
   rohan_eomer: () => [band([[rider({ coat: C.mark, cloak: C.brown, helm: C.steel, gear: ["pennon"] }, C.bay, C.night, C.gold), 0.6, 0], [rider({ coat: C.brown, cloak: C.mark, helm: C.steel, gear: ["round", "spear"] }, C.dun, C.fair), -0.6, 0.62], [rider({ coat: C.brown, cloak: C.mark, helm: C.steel, gear: ["round", "spear"] }, C.bay, C.night), -0.7, -0.62]]), 1.5],
@@ -203,4 +204,6 @@ export function buildCompany(token, day) {
   const [model, reach] = make(day);
   return { verts: new Float32Array(model.data), reach };
 }
+const reaches = new Map();
+export function buildReach(token, day) { const key = `${token}${stageOf(token, day)}`; if (!reaches.has(key)) reaches.set(key, buildCompany(token, day)?.reach ?? 1); return reaches.get(key); }
 export const hasCompany = (token) => token in COMPANIES;

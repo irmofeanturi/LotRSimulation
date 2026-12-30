@@ -48,6 +48,10 @@ def _bauten(repo):
                 r = float(c.group(1)) + 3 if c else 13
                 name = re.match(r'\s*"?([\w\' ]+)"?: \{', zeile)
                 aus.append((float(x), float(y), max(r, WEIT.get(name.group(1), 0) if name else 0)))
+            # Kurzformen der Funde: site(Kennung, Ort, Boden, Höhe, halbe Breite, Platz, ...) und fund(Kennung, Ort, Baufunktion, Halbmesser, Höhe, Platz, ...)
+            kurz = re.search(r'\b(?:site|fund)\("[\w-]+", \[([\d.]+), ([\d.]+)\], [^,]+, [\d.]+, [\d.]+, ([\d.]+)', zeile)
+            if kurz:
+                aus.append((float(kurz.group(1)), float(kurz.group(2)), float(kurz.group(3)) + 3))
     text = open(os.path.join(repo, "web/js/solid_sites.js"), encoding="utf-8").read()
     for name, r in WEIT.items():  # Einträge über mehrere Zeilen
         m = re.search(r'"?%s"?: \{(.*?)\bat: \[([\d.]+), ([\d.]+)\]' % name, text, re.S)

@@ -6,11 +6,12 @@
 import { openTimecode } from "./timecode.js";
 import { bus, appState, EV } from "./bus.js";
 import { toFilm, toMap } from "./film_clock.js";
-import { cutScene, shotPace, switchMinute } from "./film_scenes.js";
+import { flightLanding } from "./film_camera.js";
+import { cutScene, scenePace, shotPace, switchMinute } from "./film_scenes.js";
 import { t, dayToDateStr, isPrologueMinute, formatTimecode, FILM_COLORS, STYLE_ORDER, pickLocalized } from "./i18n.js";
 
 export const SPEED_PRESETS = Object.freeze([1, 120, 240, 480, 960]);
-const SHOW_SPEED = 960; // ganze Trilogie in unter einer Minute, die Taste heißt „Show“
+const SHOW_SPEED = 960; // ganze Trilogie in unter einer Minute (im Film-Modus länger, dort kommt jede Szene ins Bild), die Taste heißt „Show“
 const LIVELY = 0.25;  // Tage je Filmminute, ab denen auf der Karte genug passiert
 const MAX_PACE = 4;   // so viel schneller laufen Strecken, in denen sie fast stillsteht
 const MAX_FRAME = 0.5; // längste angerechnete Pause zwischen zwei Bildern in Sekunden
@@ -235,7 +236,7 @@ function playbackLoop(ts) {
     const maxMin = totalRuntime();
     pace = live ? 1 : pace + (paceAt(appState.minute) - pace) * Math.min(1, dt * 3); // ohne Sprung in die nächste Strecke
     const rate = (appState.speed / 60.0) * pace;
-    let next = live ? toMap(toFilm(appState.minute) + rate * dt) : appState.minute + Math.min(rate, shotPace()) * dt;
+    let next = live ? toMap(toFilm(appState.minute) + rate * dt) : appState.minute + Math.min(rate, shotPace(), scenePace(appState.minute, ts, flightLanding())) * dt;
     let reachedEnd = false;
     if (next >= maxMin) {
       next = maxMin;

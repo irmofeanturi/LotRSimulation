@@ -54,6 +54,7 @@ def main():
         print("\n".join(res["times"]))
     for e in res["errors"]:
         print("  FEHLER:", e)
+    print("  Zeitraffer im Film-Modus: " + ", ".join(res["pace"]))
     print(f"[A.7 Film] {res['scenes']} Szenen geprüft, {len(res['errors'])} Fehler")
     return 1 if res["errors"] else 0
 
