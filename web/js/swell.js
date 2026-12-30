@@ -16,8 +16,13 @@ const LIFT = (DATA_W / 2) * (DATA_H / 2), BYTES = SW * SH * 13; // dahinter lieg
  */
 export function swellOf(buf, front) {
   if (buf.byteLength !== front + BYTES + LIFT) return null;
-  const n = SW * SH, part = (a, b) => buf.slice(front + a * n, front + b * n);
+  const n = SW * SH, part = (a, b) => buf.slice(front + a * n, front + b * n); // Kopien: Die Datei selbst kann danach weg
   return { rise: new Uint16Array(part(0, 2)), form: new Uint16Array(part(2, 4)), wet: new Uint8Array(part(4, 5)), slope: new Uint8Array(part(5, 13)) };
+}
+/** Was hires_worker.js braucht, um Dinge auf den Boden zu stellen. Der große Rest der Datei bliebe sonst ein zweites Mal im Speicher. */
+export function groundOf(buf) {
+  const swells = swellOf(buf, frontOf(buf));
+  return { lift: new Uint8Array(buf.slice(buf.byteLength - LIFT)), rise: swells?.rise, wet: swells?.wet };
 }
 /** Wo die drei Raster beginnen, gerechnet aus der Zahl der Kacheln. */
 export function frontOf(buf) {

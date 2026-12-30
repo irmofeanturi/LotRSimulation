@@ -46,14 +46,21 @@ export function springsOf(lines, wet) {
   return out;
 }
 
-/** Wasser als Kartenlinien: je zwei Stützpunkte ein Stück, f ist der Anteil an der Breite des Bachs. */
+/**
+ * Wasser als Kartenlinien: je zwei Stützpunkte ein Stück, f ist der Anteil an der Breite des Bachs. Gleich breite Stücke
+ * teilen sich ein Objekt: Einzeln wären es 75.000, und jedes kostet in den Hintergrund-Prozessen von MapLibre Speicher.
+ */
 export function springFeatures(springs) {
-  const out = [], line = (pts, properties) => out.push({ type: "Feature", properties, geometry: { type: "LineString", coordinates: pts.map((q) => dataToLngLat(...q)) } });
+  const alike = new Map(), line = (pts, properties) => {
+    const key = `${properties.kind} ${properties.f} ${properties.w} ${properties.c}`;
+    if (!alike.has(key)) alike.set(key, { type: "Feature", properties, geometry: { type: "MultiLineString", coordinates: [] } });
+    alike.get(key).geometry.coordinates.push(pts.map((q) => dataToLngLat(...q)));
+  };
   for (const { rills, props } of springs) for (const { pts, f } of rills) {
     line(pts, { ...props, kind: "damp", f: f[0] * 0.6 });
     for (let i = 0; i + 1 < pts.length; i++) line(pts.slice(i, i + 2), { ...props, kind: "rill", f: Math.round((f[i] + f[i + 1]) * 50) / 100 });
   }
-  return out;
+  return [...alike.values()];
 }
 
 /** Was am Quellgrund wächst und liegt: je Quelle anders, mal Findlinge, mal Binsen, mal nur feuchtes Moos. */

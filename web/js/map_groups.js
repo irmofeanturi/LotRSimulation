@@ -10,7 +10,7 @@ import { COMPANY_ZOOM, placeCompanies } from "./company_layer.js";
 import { TOKEN_HALF } from "./map_tokens.js";
 
 /** Größe eines Zeichens je Zoomstufe: [Zoom, Faktor]. */
-const PHONE = Boolean(window.matchMedia?.("(max-width: 500px), (max-height: 480px)").matches);
+const PHONE = Boolean(globalThis.matchMedia?.("(max-width: 500px), (max-height: 480px)")?.matches);
 export const TOKEN_SIZE = [[3.5, 0.46], [5.2, 0.54], [6.5, 0.64], [8.3, 0.78]].map(([z, s]) => [z, s * (PHONE ? 0.88 : 1)]);
 export const IN_GROUP = 0.76;   // in der Runde etwas kleiner
 const TOGETHER = 7.5;           // so nah (Karteneinheiten) gilt als gemeinsam unterwegs

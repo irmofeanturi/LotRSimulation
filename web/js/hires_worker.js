@@ -39,7 +39,7 @@ import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
 import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
 import { PATH, roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
-import { SH, SW, frontOf, swellAt, swellOf } from "./swell.js";
+import { SH, SW, swellAt } from "./swell.js";
 import { FROZEN } from "./hires_marsh.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
@@ -139,12 +139,14 @@ async function getJSON(url) {
   return res.json();
 }
 
+/** Fünf Stellen reichen: Das ist ein Tausendstel Daten-Pixel und halbiert die Texte, die jeder Hintergrund-Prozess einliest. */
+const brief = (_, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v);
 function toBlobUrl(features) {
-  return URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features })], { type: "application/json" }));
+  return URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features }, brief)], { type: "application/json" }));
 }
 
 let gotHeights;
-const heightFile = new Promise((ok) => { gotHeights = ok; }); // gebirge.bin, geladen von relief_worker.js
+const heightFile = new Promise((ok) => { gotHeights = ok; }); // Auszug aus gebirge.bin, geladen von relief_worker.js
 /** Hängt ganze Listen an. Nicht mit push(...liste): Safari bricht in einem Hintergrundprozess bei langen Listen mit einem Stapelüberlauf ab. */
 function append(to, ...lists) { for (const list of lists) for (const one of list) to.push(one); }
 
@@ -533,14 +535,14 @@ function footOf(o) {
 }
 
 /** Höhe des Geländes in Daten-Pixeln, aus tools/web_export/export_gebirge.py. Fehlt sie, bleiben die gezeichneten Berge. */
-function loadLift(buf) {
-  if (!buf) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
-  const W = 4096, H = 2816, a = new Uint8Array(buf.slice(buf.byteLength - W * H));
+function loadLift(ground) {
+  if (!ground) { console.warn("[hires_worker] gebirge.bin fehlt, die Gebirge bleiben gezeichnet. Abhilfe: tools/web_export/export_gebirge.py"); return null; }
+  const W = 4096, H = 2816, { lift: a, rise: swells, wet: bog } = ground;
   const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : a[j * W + i]);
-  const swells = swellOf(buf, frontOf(buf)), wave = swells ? swellAt(swells.rise) : () => 0;
+  const wave = swells ? swellAt(swells) : () => 0;
   const high = (x, y) => { const u = x / 2 - 0.5, v = y / 2 - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 8; };
   high.rise = (x, y) => { const h = high(x, y), w = wave(x, y); return w < 0.02 ? h : h + w; };
-  high.bog = (x, y) => (swells ? swells.wet[Math.max(0, Math.min(SH - 1, Math.floor(y / 4))) * SW + Math.max(0, Math.min(SW - 1, Math.floor(x / 4)))] / 255 : 0);
+  high.bog = (x, y) => (bog ? bog[Math.max(0, Math.min(SH - 1, Math.floor(y / 4))) * SW + Math.max(0, Math.min(SW - 1, Math.floor(x / 4)))] / 255 : 0);
   return high;
 }
 
@@ -1140,7 +1142,7 @@ function sendArmyGround() {
 let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht
 onmessage = async ({ data }) => {
   try {
-    if (data.type === "raw") { gotHeights(data.buf); return; }
+    if (data.type === "raw") { gotHeights(data.ground); return; }
     if (data.type === "init") ready = init(data.origin, data.peaks || [], { labels: data.labels, cities: data.cities });
     if (data.type === "build") latest = data.id;
     if (data.type === "face") turnedTo = data;

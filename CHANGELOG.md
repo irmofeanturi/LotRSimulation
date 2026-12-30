@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.56.0 (2026-12-30) Weniger Speicher, eigene Stufe für das iPhone, weiter an derselben Stelle
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Auf dem iPhone bricht die Karte zum Teil ab, dort soll die Last sinken. Details dürfen auf dem iPhone gröber sein, aber nur, wenn Aufräumen allein nicht reicht.
+- **Warum:** Safari beendet auf dem iPhone Seiten, die zu viel Speicher belegen. Im iPhone-Format brauchte die Karte beim Start bis zu 3,4 GB und beim Rundflug noch mehr. Ein großer Teil waren Kopien und Abfall.
+- **Änderung, alle Geräte (gleiches Bild):**
+  - Gelände (`relief_worker.js`, `relief_layer.js`, `swell.js`): `hires_worker.js` bekommt nur den Auszug, den er braucht, statt der ganzen Datei. Alle Kacheln liegen auf einem Blatt statt in einzelnen Lagen: Apples Grafikkarte rundet Lagen von 264 Punkten auf 512 auf.
+  - Bachanfänge (`hires_springs.js`): 480 Objekte statt 75.815. Koordinaten mit fünf Nachkommastellen, jede Wasserquelle wird nur noch einmal je Meldung geladen.
+  - Körper (neu `solid_worker.js`, `solid_layer.js`): gebaut in einem Hintergrund-Prozess, der danach endet. Farben und Schattenlisten entstehen nicht mehr in jedem Bild neu.
+  - Zeichnung und Bodenwellen werden im Hauptspeicher frei, sobald sie auf der Grafikkarte liegen.
+- **Änderung, nur iPhone (neu `device.js`):** höchstens zwei Bildpunkte je Punkt statt drei, Gelände in halber Auflösung, kleinere Schattenbilder, weniger Vorrat an Kacheln und Bauten, kleine Pflanzen erst ab 6x, ein Prozess für die Kartendaten statt drei.
+- **Änderung, iPhone und iPad (neu `keep_place.js`):** Lädt Safari die Seite von allein neu, geht es mit Ausschnitt, Filmminute, Stil und Film-Modus weiter. Wer selbst neu lädt, beginnt von vorn.
+- **Entfernt oder reduziert:** auf dem iPhone die genannten Feinheiten, sonst nichts.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler), Leistung (Schieben 6,76 ms, Zoomen 10,14 ms). Im WebKit-Kern auf dem Mac: 139 Körper ohne Befund, Klicks ohne Fehler, acht Ansichten vor und nach der Änderung verglichen (höchstens 0,3 Prozent der Bildpunkte sichtbar anders, vor allem bewegtes Wasser), alle drei Stile im iPhone-Format angesehen, Abbruch und Grafikverlust nachgestellt. Speicher der Seite mit nachgestellter Handy-Bereinigung: in Ruhe 2,0 auf 1,4 GB, Rundflug samt Film 3,0 auf 2,0 GB. Ohne die iPhone-Stufe blieb der Rundflug bei 3,0 GB.
+- **Offen:** auf einem echten iPhone noch nicht geprüft, die Messung am Mac sagt nicht, ab wann Safari dort abbricht. Größter verbliebener Posten sind die Kartendaten (Wasser, Grenzen, Symbole) in MapLibre.
+
 ## v3.55.0 (2026-12-30) Film-Modus zeigt jede Szene, Heere als 3D-Einheiten, neue Orte in Norden, Osten und Süden
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), die Orte in drei eigenen Sitzungen desselben Modells

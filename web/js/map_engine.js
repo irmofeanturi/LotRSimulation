@@ -13,6 +13,7 @@
  * Exklusiver Dateibesitz: web/js/map_engine.js & web/js/map_styles.js
  */
 
+import { PHONE } from "./device.js";
 import { initMapCursor } from "./map_cursor.js";
 import { bus, appState, EV } from "./bus.js";
 import {
@@ -85,11 +86,12 @@ function getContainerWidth() {
 }
 
 const MAX_PITCH = 55; // flacher sähe man über den Rand der gezeichneten Karte
+const MAX_RATIO = PHONE ? 2 : 4;
 const MAX_PIXELS = 5.5e6; // mehr Bildpunkte schafft die Zeichnung nicht flüssig, etwa ein 5K-Bildschirm
 /** Bildpunkte je CSS-Pixel. Sehr große Fenster rechnen etwas gröber, übliche in voller Schärfe. */
 function pixelRatio() {
   const el = document.getElementById("map-container"), area = (el?.clientWidth || 1) * (el?.clientHeight || 1);
-  return Math.min(window.devicePixelRatio || 1, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
+  return Math.min(MAX_RATIO, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
 }
 
 function setLayerVisibility(layerId, visible) {
@@ -840,7 +842,7 @@ export function initMapEngine() {
   const startZoom = Math.max(3.0, karteZoomToMapZoom(1.0, viewW));
 
   initMapCursor();
-  window.maplibregl.setWorkerCount?.(3); // Küsten, Grenzen und Symbole nebeneinander statt nacheinander zerlegen
+  window.maplibregl.setWorkerCount?.(PHONE ? 1 : 3); // Küsten, Grenzen und Symbole nebeneinander statt nacheinander zerlegen
   window.maplibregl.importScriptInWorkers?.(new URL("./blob_protocol.js", import.meta.url).href)?.catch?.((err) => console.warn("[LotRMap] blob_protocol.js nicht geladen, Drehen ruckelt:", err.message));
   const map = new window.maplibregl.Map({
     container: "map-container",
@@ -857,6 +859,7 @@ export function initMapEngine() {
     attributionControl: false,
     pixelRatio: pixelRatio(),
     fadeDuration: 180,
+    ...(PHONE ? { maxTileCacheSize: 6 } : {}),
     doubleClickZoom: true,
     cooperativeGestures: false,
     antialias: true, // Kantenglättung für die Vektor-Kunst (hires-gl zeichnet ohne eigene Umrisslinie)
@@ -891,7 +894,7 @@ export function initMapEngine() {
     if (Math.abs(c.clientWidth - container.clientWidth) > 1 || Math.abs(c.clientHeight - container.clientHeight) > 1) map.resize();
   };
   // iPhone und iPad entziehen einer Karte im Hintergrund manchmal die Grafik. Die eigenen Schichten kämen nicht zurück, also neu laden.
-  map.on("webglcontextrestored", () => window.location.reload());
+  map.on("webglcontextrestored", () => { window.dispatchEvent(new Event("lotr:reload")); window.location.reload(); }); // keep_place.js merkt sich vorher die Stelle
   map.on("load", matchSize);
   map.on("idle", matchSize);
   window.addEventListener("resize", matchSize);

@@ -7,6 +7,7 @@
  * gezeichnet aus. Die Quelle "hires-landmarks" enthält nur die unsichtbaren Klickflächen der Orte.
  */
 
+import { PHONE } from "./device.js";
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
 import { DIR_GLSL, dirOf, lean, leanTo } from "./view_dir.js";
@@ -26,10 +27,10 @@ import { setArmyGround } from "./army_ground.js";
 import { addTile, fieldStats, setPlanter } from "./field_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, SPRITES_END_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
-const BUDGET = window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
+const BUDGET = PHONE ? 0.45e6 : window.matchMedia("(pointer: coarse)").matches ? 0.8e6 : 1.7e6; // Dreiecke je Ausschnitt, auf Handy und Tablet weniger Speicher
 const LAYER_ID = "hires-gl";
 const BEFORE_ID = "hires-beacon-peaks";
-const PAD = 0.45;          // Rand je Seite, damit Schieben nichts Neues braucht
+const PAD = PHONE ? 0.3 : 0.45;          // Rand je Seite, damit Schieben nichts Neues braucht
 const QUICK_PAD = 0.04;    // fehlt der sichtbare Teil ganz, kommt er zuerst und der Rand danach
 const EDGE = 0.12;         // ab hier wird schon während der Bewegung nachbestellt
 const PRELOAD_ZOOM = 1;    // vor dem Einblenden rechnen
@@ -396,6 +397,11 @@ function meshBuffers(gl) {
       gl.bindVertexArray(null);
       return at;
     },
+    clear() {
+      this.mesh = null;
+      gl.bindVertexArray(null);
+      for (const [target, b] of [[gl.ARRAY_BUFFER, vbo], [gl.ELEMENT_ARRAY_BUFFER, ibo]]) { gl.bindBuffer(target, b); gl.bufferData(target, 0, gl.STATIC_DRAW); }
+    },
     remove() { gl.deleteBuffer(vbo); gl.deleteBuffer(ibo); gl.deleteVertexArray(vao); },
   };
 }
@@ -583,7 +589,7 @@ export function initHiresLayer(map) {
         map.triggerRepaint();
         return;
       }
-      if (this.leaving) { this.leaving = 0; this.back.mesh = null; map.triggerRepaint(); }
+      if (this.leaving) { this.leaving = 0; this.back.clear(); map.triggerRepaint(); }
       if (alpha < 1) this.fade.begin(); else if (!map.isRotating()) this.fade.drop();
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST);
@@ -635,7 +641,7 @@ export function initHiresLayer(map) {
       gl.uniform1f(this.u.u_step, shown.step);
       gl.uniform1f(this.u.u_cast, cast ? 1 : 0);
       gl.uniform1f(this.u.u_shade, cast ? SHADE : 0);
-      gl.drawElements(gl.TRIANGLES, shown.index.length, gl.UNSIGNED_INT, 0);
+      gl.drawElements(gl.TRIANGLES, shown.count, gl.UNSIGNED_INT, 0);
       gl.bindVertexArray(null);
     },
     /** Bringt den neuesten Ausschnitt in den hinteren Puffer und tauscht, sobald alles da ist. */
@@ -651,9 +657,10 @@ export function initHiresLayer(map) {
       job.done = this.back.load(job.mesh, job.done, covered ? UPLOAD_BYTES : Infinity);
       if (job.done >= job.mesh.verts.byteLength + job.mesh.index.byteLength) {
         this.back.mesh = job.mesh;
+        job.mesh.verts = job.mesh.index = null; // liegt jetzt auf der Grafikkarte
         [this.front, this.back] = [this.back, this.front];
         if (old && old.facing !== job.mesh.facing && map.getZoom() >= HIRES_FULL_ZOOM) this.leaving = performance.now();
-        else this.back.mesh = null; // gibt den alten Ausschnitt frei
+        else this.back.clear(); // gibt den alten Ausschnitt frei
         this.loading = null;
       }
       if (this.front.mesh !== mesh) map.triggerRepaint();
@@ -728,7 +735,7 @@ export function initHiresLayer(map) {
       map.getSource("hires-landmarks")?.setData((placesUrl = data.url));
     } else if (["water", "springs", "coastline"].includes(data.type)) {
       waterUrls[data.type] = data.url;
-      joinWater();
+      map.getSource(data.type)?.setData(data.url); // nur dieses, sonst läse MapLibre alle drei bei jeder Meldung neu ein
     } else if (data.type === "floor") {
       setFloor(data.floor); appState.floorMs = data.ms;
       map.triggerRepaint();
@@ -744,8 +751,9 @@ export function initHiresLayer(map) {
       // Auch ein schon überholter Ausschnitt zeigt beim Schieben mehr als der alte
       if (mesh && data.id < mesh.id) return;
       mesh = { id: data.id, facing: data.facing, step: data.step, box: data.box, tower: data.tower, phase: dayPhase(data.day), verts: data.verts, index: new Uint32Array(data.index) };
+      mesh.count = mesh.index.length;
       stats.features = data.features;
-      stats.triangles = mesh.index.length / 3;
+      stats.triangles = mesh.count / 3;
       stats.ms = data.ms;
       map.triggerRepaint();
     } else if (data.type === "stamps") {
@@ -776,7 +784,7 @@ export function initHiresLayer(map) {
 
   initPaperGrain(map);
   initGroundLayer(map);
-  initReliefLayer(map, (buf) => worker.postMessage({ type: "raw", buf }, buf ? [buf] : []));
+  initReliefLayer(map, (ground) => worker.postMessage({ type: "raw", ground }, ground ? [ground.lift, ground.rise, ground.wet].filter(Boolean).map((a) => a.buffer) : []));
   initMoodLayer(map);
   loadRegions().then(() => {
     layer.palette = null;

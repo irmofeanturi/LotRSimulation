@@ -1,7 +1,7 @@
 /**
  * Hintergrund-Prozess des Geländes (relief_worker.js): lädt gebirge.bin, packt die Höhen für die Grafikkarte und rechnet
  * die Stoff-Raster aller drei Stile. Auf dem Hauptthread stand die Karte dafür zwei bis drei Sekunden still.
- * Nachrichten: raw (die Datei, für hires_worker.js), relief (Höhen und erstes Raster), land (die übrigen Raster), error.
+ * Nachrichten: raw (Höhen und Moor in halber Auflösung, für hires_worker.js), relief (Höhen und erstes Raster), land (die übrigen Raster), error.
  */
 
 import { DATA_H, DATA_W } from "./proj.js";
@@ -9,7 +9,7 @@ import { DOOM_GROW } from "./far_marks.js";
 import { DOOM_AXIS } from "./hires_doom.js";
 import { loadRegions } from "./regions.js";
 import { BLOCK, COLS, GH, GW, landGrid, LOW, PAD, ROWS, SIDE, TILE } from "./relief_grid.js";
-import { swellOf } from "./swell.js";
+import { groundOf, swellOf } from "./swell.js";
 
 /** Tausendstel als Gleitkommazahl mit 16 Bit, so wie die Grafikkarte sie speichert. */
 const HALF = new Uint16Array(65536);
@@ -19,10 +19,10 @@ for (let i = 1; i < 65536; i++) {
 }
 const halves = (a) => { const out = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) out[i] = HALF[a[i]]; return out; };
 
-/** Kacheln des Höhenmodells, dazu die Stücke des Gitters mit Bergen, von Nord nach Süd: Hinteres zuerst. */
+/** Kacheln des Höhenmodells, entpackt in buf selbst, dazu die Stücke des Gitters mit Bergen, von Nord nach Süd: Hinteres zuerst. */
 function reliefData(buf) {
   const nr = new Int16Array(buf, 0, COLS * ROWS), count = nr.reduce((n, v) => n + (v >= 0), 0);
-  const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = new Uint16Array(raw.length), blocks = [], tall = []; // tall: Stücke, die über Wasser ragen können
+  const raw = new Uint16Array(buf, COLS * ROWS * 2, count * SIDE * SIDE), height = raw, blocks = [], tall = []; // tall: Stücke, die über Wasser ragen können
   for (let o = 0; o < raw.length; o += SIDE) for (let i = 0, v = 0; i < SIDE; i++) { v = (v + raw[o + i]) & 0xffff; height[o + i] = v; }
   const per = TILE / BLOCK, [ax, ay] = DOOM_AXIS, foot = 28 * DOOM_GROW ** 1.1 + BLOCK / 2; // so weit reicht der Schicksalsberg in der Ferne
   for (let j = 0; j < ROWS * per; j++) for (let i = 0; i < COLS * per; i++) {
@@ -53,25 +53,28 @@ function halve(src, side, count) {
   return out;
 }
 
-self.onmessage = async ({ data: { style, styles } }) => {
+self.onmessage = async ({ data: { style, styles, coarse } }) => {
   let passed = false;
   try {
     const regions = loadRegions(), res = await fetch("/data/gebirge.bin");
     if (!res.ok) throw new Error(`HTTP ${res.status}. Abhilfe: tools/web_export/export_gebirge.py`);
-    const buf = await res.arrayBuffer(), d = reliefData(buf);
-    postMessage({ type: "raw", buf }, [buf]);
+    let buf = await res.arrayBuffer();
+    const ground = groundOf(buf);
+    postMessage({ type: "raw", ground }, [ground.lift, ground.rise, ground.wet].filter(Boolean).map((a) => a.buffer));
+    const d = reliefData(buf); // entpackt an Ort und Stelle
+    buf = null;
     passed = true;
-    const levels = [];
-    for (let level = 0, a = d.height, side = SIDE; level < 4; level++, side /= 2) { levels.push(halves(a)); if (level < 3) a = halve(a, side, d.count); }
+    const levels = []; // auf dem Handy ohne die feinste Stufe, sie wiegt drei Viertel
+    for (let level = 0, a = d.height, side = SIDE; level < 4; level++, side /= 2) { if (level || !coarse) levels.push(halves(a)); if (level < 3) a = halve(a, side, d.count); }
     d.height = null;
     if (d.swells) Object.assign(d.swells, { rise: halves(d.swells.rise), high: halves(d.swells.form) });
     await regions;
     const first = landGrid(style, d.knolls), { knolls } = d, { rise, high, form, wet, slope } = d.swells ?? {};
     const move = [...levels, first, ...(d.swells ? [rise, high, form, wet, slope] : [])].map((a) => a.buffer);
-    postMessage({ type: "relief", ...d, knolls: null, levels, style, land: first }, move);
+    postMessage({ type: "relief", ...d, knolls: null, levels, first: coarse ? 1 : 0, style, land: first }, move);
     for (const s of styles) if (s !== style) { const land = landGrid(s, knolls); postMessage({ type: "land", style: s, land }, [land.buffer]); }
   } catch (err) {
-    if (!passed) postMessage({ type: "raw", buf: null });
+    if (!passed) postMessage({ type: "raw", ground: null });
     postMessage({ type: "error", message: err.message });
   }
 };

@@ -158,6 +158,7 @@ export class SwellPainter {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, SW, SH, 0, gl.RED, gl.UNSIGNED_BYTE, floor);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       this.list();
+      this.form = floor = null; // liegt jetzt auf der Grafikkarte
     }
     if (!this.blocks || px < FROM) return [];
     const wide = (BLOCK / 2) * (Math.abs(dir[0]) + Math.abs(dir[1]));

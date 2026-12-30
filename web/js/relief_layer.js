@@ -7,6 +7,7 @@
  * kommen aus der Farbtafel der Gegend, gelten also in allen drei Stilen.
  */
 
+import { PHONE } from "./device.js";
 import { appState } from "./bus.js";
 import { DATA_H, DATA_W, lngLatToData } from "./proj.js";
 import { DIR_GLSL, turn, viewOf, lean } from "./view_dir.js";
@@ -27,6 +28,7 @@ import { SwellPainter } from "./swell_layer.js";
 const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", FOLK_ID = "relief-folk", WET_BEFORE = "coast-wave-5";
 const STYLES = ["papier", "farbe", "nacht"];
 const STILL_MS = 1500;
+const ACROSS = 20; // Kacheln des Höhenmodells nebeneinander auf ihrem Blatt
 const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
 
@@ -35,7 +37,13 @@ uniform highp sampler2DArray u_height;
 uniform float u_lod;
 uniform float u_px;
 flat ${"IO"} vec3 v_tile; // linke obere Ecke der Kachel, Lage
-float bump(vec2 p) { return textureLod(u_height, vec3((p - v_tile.xy + ${PAD}.0) / ${SIDE}.0, v_tile.z), u_lod).r; }
+// Alle Kacheln liegen auf einem Blatt, ACROSS nebeneinander. Am Rand der Kachel ist Schluss, sonst käme Fremdes herein
+float bump(vec2 p) {
+  vec2 size = vec2(textureSize(u_height, 0).xy);
+  float row = floor((v_tile.z + 0.5) / ${ACROSS}.0), half_ = 0.5 * exp2(ceil(u_lod)) * ${ACROSS * SIDE}.0 / size.x;
+  vec2 q = clamp(p - v_tile.xy + ${PAD}.0, half_, ${SIDE}.0 - half_) + vec2(v_tile.z - row * ${ACROSS}.0, row) * ${SIDE}.0;
+  return textureLod(u_height, vec3(q * size.x / ${ACROSS * SIDE}.0 / size, 0.0), u_lod).r;
+}
 // Weich zwischen den Stützstellen (kubisch aus vier Griffen), sonst sähe man nah dran Dreiecke
 float model(vec2 p) {
   if (u_px < 3.0) return bump(p);                                     // von Weitem bleiben die Kämme so scharf wie im Modell
@@ -431,7 +439,7 @@ function texture(gl, unit, wrap = gl.CLAMP_TO_EDGE) {
   return tex;
 }
 
-/** onRaw bekommt gebirge.bin (oder null), damit sie nur einmal geladen wird. */
+/** onRaw bekommt den Boden für hires_worker.js (oder null), damit gebirge.bin nur einmal geladen wird. */
 export function initReliefLayer(map, onRaw) {
   let data = null, bedSheet = null;
   /** Bachläufe auf ein Blatt in Viertelgröße, in einer ruhigen Minute nach dem Laden: So stockt das erste Drehen nicht. */
@@ -446,7 +454,7 @@ export function initReliefLayer(map, onRaw) {
   const regions = loadRegions(), worker = new Worker(new URL("./relief_worker.js", import.meta.url), { type: "module" }), fail = (text) => console.warn("[relief_layer] Gebirge bleiben gezeichnet:", text);
   worker.onerror = (e) => { onRaw(null); fail(e.message); };
   worker.onmessage = ({ data: m }) => {
-    if (m.type === "raw") onRaw(m.buf);
+    if (m.type === "raw") onRaw(m.ground);
     else if (m.type === "error") fail(m.message);
     else if (m.type === "land") { data.lands[m.style] = m.land; map.triggerRepaint(); if (Object.keys(data.lands).length === STYLES.length) worker.terminate(); }
     else regions.then(() => {
@@ -454,7 +462,7 @@ export function initReliefLayer(map, onRaw) {
       appState.relief = true; hideDrawn(); map.triggerRepaint(); setTimeout(drawBeds, 3000);
     }).catch((err) => fail(err.message));
   };
-  worker.postMessage({ style: appState.style, styles: STYLES });
+  worker.postMessage({ style: appState.style, styles: STYLES, coarse: PHONE });
   /** Der gezeichnete Schicksalsberg und der gezeichnete Turm der Übersicht weichen denen im Gelände. */
   const hideDrawn = () => {
     if (data?.volcano && map.getLayer("hires-volcano")) map.setLayoutProperty("hires-volcano", "visibility", "none");
@@ -601,12 +609,16 @@ export function initReliefLayer(map, onRaw) {
     },
     freeScreen(gl, b) { for (const t of [b.image, b.geo]) gl.deleteTexture(t); gl.deleteRenderbuffer(b.depth); gl.deleteFramebuffer(b.fb); },
     upload(gl) {
-      const target = gl.TEXTURE_2D_ARRAY, most = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS);
-      if (data.count > most) { console.warn(`[relief_layer] Grafikkarte kann nur ${most} Kacheln, gebraucht ${data.count}: Karte ohne Gelände`); data = null; appState.relief = false; return false; }
+      const target = gl.TEXTURE_2D_ARRAY, side = SIDE >> data.first, wide = side * ACROSS, high = side * Math.ceil(data.count / ACROSS), most = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      if (Math.max(wide, high) > most) { console.warn(`[relief_layer] Grafikkarte kann nur ${most} Bildpunkte, gebraucht ${wide} mal ${high}: Karte ohne Gelände`); data = null; appState.relief = false; return false; }
       this.height = texture(gl, 0);
-      gl.texStorage3D(target, 4, gl.R16F, SIDE, SIDE, data.count);
+      // Ein Blatt statt einer Lage je Kachel: Lagen von 264 Punkten rundet die Grafikkarte von Apple auf 512 auf und belegt das Dreifache
+      gl.texStorage3D(target, data.levels.length, gl.R16F, wide, high, 1);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
-      data.levels.forEach((a, level) => gl.texSubImage3D(target, level, 0, 0, 0, SIDE >> level, SIDE >> level, data.count, gl.RED, gl.HALF_FLOAT, a));
+      data.levels.forEach((a, level) => {
+        const n = side >> level;
+        for (let t = 0; t < data.count; t++) gl.texSubImage3D(target, level, (t % ACROSS) * n, Math.floor(t / ACROSS) * n, 0, n, n, 1, gl.RED, gl.HALF_FLOAT, a, t * n * n);
+      });
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       data.levels = null; // liegt jetzt auf der Grafikkarte
@@ -637,7 +649,7 @@ export function initReliefLayer(map, onRaw) {
       if (!data || appState.layers?.symbols === false) return;
       gl.bindVertexArray(null);
       if (!this.height && !this.upload(gl)) return;
-      if (data.swells && !this.swell.blocks) this.swell.load(gl, data.swells);
+      if (data.swells && !this.swell.blocks) { this.swell.load(gl, data.swells); data.swells = {}; } // liegt jetzt auf der Grafikkarte
       const style = appState.style, land = this.landOf(gl, style), pal = paletteRow(style, 0);
       const v = viewOf(map), { s, dir, box } = v, px = s * (gl.drawingBufferWidth / v.w), wide = (BLOCK / 2) * (Math.abs(dir[0]) + Math.abs(dir[1]));
       const flipX = dir[1] > 0, flipY = dir[0] < 0; // unten auf dem Schirm ist (-s, c), dort steht das Vordere
@@ -704,7 +716,7 @@ export function initReliefLayer(map, onRaw) {
         if (water.length) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.stencilFunc(gl.EQUAL, 0, OPEN | PIT); } else gl.disable(gl.STENCIL_TEST);
         this.swell.draw(gl, swells, { box, dir, px, style, noise: this.noise, ink, solids: this.solids, near: sorted });
       }
-      const n = s > 5 && !matchMedia("(pointer: coarse)").matches ? 176 : s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
+      const n = PHONE && s > 2.5 ? 96 : s > 5 && !matchMedia("(pointer: coarse)").matches ? 176 : s > 4 ? 128 : s > 1.5 ? 64 : s > 0.7 ? 32 : 16; // Felder je Stück, auf dem Bildschirm etwa gleich fein
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
       this.mesh(gl, n, flipX, flipY);
@@ -713,7 +725,7 @@ export function initReliefLayer(map, onRaw) {
       gl.uniform4f(this.u.u_box, ...box);
       gl.uniform3f(this.u.u_dir, ...dir, lean());
       gl.uniform1f(this.u.u_px, px);
-      const lod = Math.max(0, Math.min(3, Math.log2(0.9 / px)));
+      const lod = Math.max(0, Math.min(3, Math.log2(0.9 / px)) - data.first);
       gl.uniform1f(this.u.u_lod, lod);
       gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);
       gl.uniform1f(this.u.u_paper, style === "papier" ? 1 : 0);

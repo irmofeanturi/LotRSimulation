@@ -8,6 +8,7 @@
  * — null Drift beim Panning oder Pinch-to-Zoom, akkuschonender RAF-Loop auf dem iPad.
  */
 
+import { PHONE } from "./device.js";
 import { armyGround, drawArmies } from "./armies.js";
 import { COMPANY_ZOOM } from "./company_layer.js";
 import { drawFlame, drawSmoke } from "./flame.js";
@@ -50,7 +51,7 @@ const FONT_DISPLAY = '"UncialAntiqua", "Palatino Linotype", "Palatino", Georgia,
 const FONT_SERIF = '"Palatino Linotype", "Palatino", "Book Antiqua", Georgia, serif';
 
 const MORIA_URL = "/data/moria_halls.geojson";
-const MAX_DPR = 2.5;
+const MAX_DPR = PHONE ? 1.5 : 2.5;
 const FALL_VANISH_DAY = 185.85;
 
 // --- Modul-Zustand ---

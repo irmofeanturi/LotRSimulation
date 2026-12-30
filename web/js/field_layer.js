@@ -6,6 +6,7 @@
  * Von Weitem stehen wenige große Bäume, näher dran kommen die übrigen dazu und alle schrumpfen auf ihr Maß.
  */
 
+import { PHONE } from "./device.js";
 import { KINDS, PER, TILES } from "./field_sites.js";
 import { MODELS } from "./field_models.js";
 import { STRIDE } from "./solid_kit.js";
@@ -16,13 +17,13 @@ import { DIR_GLSL, back, turn, lean } from "./view_dir.js";
 
 const FAR_ZOOM = 4.95, BEGIN = 6.12, FULL = 6.5; // Zoom bei 1x; dazwischen wachsen die Körper aus dem Boden, bei 6.56 gehen die Bilder der Übersicht
 const NEAR = 9, WIDE = 3, SWELL = 2.3; // bei 3x stehen Bäume und Häuser 2.3-mal so groß da, ab 9x im Maß der Städte
-const AHEAD = 5.8, LATE = [0, 4.2]; // ab diesem Zoom werden Kacheln bestellt, die feinen erst ab 4.2x
-const KEEP = 420;    // so viele Kacheln bleiben im Speicher
+const AHEAD = 5.8, LATE = [0, PHONE ? 6 : 4.2]; // ab diesem Zoom werden Kacheln bestellt, die feinen erst ab 4.2x
+const KEEP = PHONE ? 150 : 420;    // so viele Kacheln bleiben im Speicher
 const EDGE = 0.14;   // so viel vom Bild wird rundum mitgesammelt, damit nicht jede Bewegung neu sammelt
 const STEP = 1.12;   // Vergrößerung, nach der neu gesammelt wird, weil Kleineres dazukommt
 const GROW_MS = 500; // so lange wächst Neues aus dem Boden
 const OUT = PER + 1; // dazu, wann es erschienen ist
-const FINE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 20 : 13; // ab so vielen Bildpunkten je Daten-Pixel lohnt das feine Modell
+const FINE = PHONE ? 26 : typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 20 : 13; // ab so vielen Bildpunkten je Daten-Pixel lohnt das feine Modell
 /** Farbpaare hell und dunkel: Mauer, Fels, zwei Dächer, zwei Laubfarben, drei Äcker, Holz, Heu, dann Mallorn, Düsterwald, Dschungel, Schnee, Gras, Lehm, Schiefer, Silberholz, Wasser, Gischt. */
 const TONES = ["WHITE", "STONE", "ROCK_M", "ROCK_D", "THATCH", "THATCH_D", "ROOF_RD", "BARK_D", "LEAF_M", "LEAF_D", "PINE_M", "PINE_D", "THATCH", "SAND_D", "GRASS_L", "GRASS", "EARTH", "BARK_L", "BARK_L", "BARK_D", "THATCH", "THATCH_D",
   "MALL_L", "MALL_M", "MIRK_M", "MIRK_D", "JUNG_L", "JUNG_M", "SNOW", "SNOW_S", "GRASS_L", "HILL_D", "SAND", "SAND_D", "ROOF_B", "ROOF_BD", "STONE_L", "STONE", "WATER", "WATER_L", "FOAM"];

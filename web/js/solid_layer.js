@@ -5,6 +5,7 @@
  * Körper selbst. Neue Bauten kommen nach orte/, ihr Modell baut solid_kit.js. Auf der Grafikkarte liegt nur, was in der Nähe ist.
  */
 
+import { PHONE, TOUCH } from "./device.js";
 import { appState } from "./bus.js";
 import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE } from "./hires_art.js";
 import { growAt, growOf } from "./far_marks.js";
@@ -63,10 +64,13 @@ export const SOLIDS = [
 ];
 const KINDS = ["STONE", "ROCK", "ROOF", "WALL", "GREEN"]; // Stoffe mit eigenem Farbpaar, Reihenfolge wie in pairOf()
 export const LEAN = [0.5, 0.2]; // so weit rückt der Schatten je Daten-Pixel Höhe nach Osten und Süden, wie in hires_layer.js
-const CAST_SIZE = 1024, TALL = 40, MANY = 8, // auf einen Punkt fällt der Schatten von höchstens so vielen Körpern
+const CAST_SIZE = PHONE ? 512 : 1024, TALL = 40, MANY = 8, // auf einen Punkt fällt der Schatten von höchstens so vielen Körpern
   SHEETS = 24, // so viele Schattenbilder liegen zugleich bereit
+  REST_MS = 2500, // so lange ohne Auftrag wartet der Hintergrund-Prozess, dann geht er
   SMALL = 5,   // kleiner als so viele Bildpunkte wird kein Körper gezeichnet
-  STORE = matchMedia("(pointer: coarse)").matches ? 220000 : 420000; // so viele Dreiecke bleiben höchstens geladen
+  STORE = PHONE ? 130000 : TOUCH ? 220000 : 420000; // so viele Dreiecke bleiben höchstens geladen
+
+const CASTS = new Float32Array(MANY * 4); // wird je Aufruf neu gefüllt
 
 /** GLSL: Liegt der Punkt (x, y, Höhe) im Schatten eines Körpers? 0 bis 1. Jeder Körper hat eine Lage in u_castMap. */
 export const CAST_GLSL = `
@@ -304,8 +308,7 @@ export class SolidPainter {
   async fetch({ o, kind }) {
     this.busy = true;
     try {
-      const { [o.make]: make } = await o.load();
-      this.fresh = { o, kind, verts: make(kind === "plain").build(o.scale, [...o.at, 0]) };
+      this.fresh = { o, kind, verts: await this.build(o, kind) };
     } catch (e) {
       o.failed = true; // die Karte läuft ohne diesen Ort weiter
       console.error(`Körper ${o.name} lässt sich nicht bauen:`, e);
@@ -313,6 +316,26 @@ export class SolidPainter {
     this.busy = false;
     this.wake?.();
   }
+
+  /** Im Hintergrund-Prozess, der danach gleich wieder geht. Startet er nicht, baut der Hauptprozess selbst. */
+  async build(o, kind) {
+    clearTimeout(this.rest);
+    if (!this.alone) {
+      this.builder ??= new Worker(new URL("./solid_worker.js", import.meta.url), { type: "module" });
+      const { verts, error } = await new Promise((done) => {
+        this.builder.onmessage = ({ data }) => done(data);
+        this.builder.onerror = (e) => { e.preventDefault?.(); done({ error: e.message }); };
+        this.builder.postMessage({ i: this.items.indexOf(o), kind });
+      });
+      if (verts) { this.rest = setTimeout(() => this.dismiss(), REST_MS); return verts; }
+      console.warn("[solid_layer] Hintergrund-Prozess fällt aus, der Hauptprozess baut selbst:", error);
+      this.alone = true;
+      this.dismiss();
+    }
+    const { [o.make]: make } = await o.load();
+    return make(kind === "plain").build(o.scale, [...o.at, 0]);
+  }
+  dismiss() { this.builder?.terminate(); this.builder = null; }
 
   /** Am längsten nicht gesehene Modelle räumen, wenn zu viele geladen sind. */
   tidy(gl) {
@@ -370,9 +393,10 @@ export class SolidPainter {
 
   /** Bis zu MANY Körper, deren Schatten auf o fallen kann, o selbst zuerst. */
   around(o, list) {
+    list = list.filter((q) => q.layer >= 0 && q !== o); // nur die mit Schattenbild zählen, das sind höchstens SHEETS
     const [x, y, s] = o.cast, hits = ({ cast: [a, b, t] }) => a < x + s && b < y + s && a + t > x && b + t > y;
     const gap = (q) => Math.hypot(q.at[0] - o.at[0], q.at[1] - o.at[1]);
-    return [o, ...list.filter((q) => q !== o && hits(q)).sort((p, q) => gap(p) - gap(q))];
+    return [o, ...list.filter(hits).sort((p, q) => gap(p) - gap(q))];
   }
 
   /** Schatten der Körper im Bild, einmal gerechnet. Braucht ein eigenes Ziel, also vor dem Zwischenbild. */
@@ -404,7 +428,8 @@ export class SolidPainter {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map);
     gl.uniform1i(u.u_castMap, 4);
     gl.uniform1i(u.u_castN, many.length);
-    if (many.length) gl.uniform4fv(u.u_casts, many.flatMap((o) => [...o.cast, o.layer + o.grow / 64]));
+    many.forEach((o, i) => { CASTS.set(o.cast, i * 4); CASTS[i * 4 + 3] = o.layer + o.grow / 64; });
+    if (many.length) gl.uniform4fv(u.u_casts, CASTS, 0, many.length * 4);
   }
 
   shadow(gl, o, shape) {
@@ -431,6 +456,17 @@ export class SolidPainter {
   }
 
   /** Nach dem Gelände ins selbe Zwischenbild. look: box, dir, px, style, rgb(Name) aus der Farbtafel der Gegend. */
+  /** Farben eines Körpers im Stil, einmal gerechnet. In jedem Bild neu entstünden für 180 Körper Megabytes an Abfall. */
+  paint(o, style, rgb) {
+    if (o.paint?.rgb === rgb) return o.paint; // rgb ist je Stil und Landstrich eine andere
+    return o.paint = {
+      rgb,
+      tone: new Float32Array(KINDS.flatMap((k) => (o.tones[k] ?? o.tones.STONE).flatMap((t) => (Array.isArray(t) ? rgb(t[0]).map((v) => v * t[1]) : rgb(t))))),
+      tint: new Float32Array(o.tint?.[style] ?? [1, 1, 1]), pale: o.pale ? rgb("GHOST").map((v, i) => v * 0.38 + rgb("WHITE_D")[i] * 0.62) : [0, 0, 0],
+      fire: new Float32Array(["LAVA", "LAVA_H"].flatMap(rgb)), ink: new Float32Array(rgb("INK")), wet: new Float32Array(waterTones(style)),
+    };
+  }
+
   draw(gl, o, { box, dir, px, style, rgb, noise, all }) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(false);
@@ -439,12 +475,12 @@ export class SolidPainter {
     gl.uniform4f(this.fu.u_box, ...box);
     gl.uniform3f(this.fu.u_dir, ...dir, lean());
     this.bindCasts(gl, this.fu, [o]);
-    gl.uniform3fv(this.fu.u_ink, rgb("INK"));
+    gl.uniform3fv(this.fu.u_ink, this.paint(o, style, rgb).ink);
     if (o.layer >= 0 && o.floor !== false) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.useProgram(this.prog);
-    const near = px * o.grow, { shape } = o, { eye } = shape;
+    const near = px * o.grow, { shape } = o, { eye } = shape, paint = this.paint(o, style, rgb);
     gl.bindVertexArray(shape.vao);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, noise);
@@ -457,17 +493,17 @@ export class SolidPainter {
     gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);
     gl.uniform1f(this.u.u_paper, style === "papier" ? 1 : 0);
     gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
-    gl.uniform3fv(this.u.u_tone, KINDS.flatMap((k) => (o.tones[k] ?? o.tones.STONE).flatMap((t) => (Array.isArray(t) ? rgb(t[0]).map((v) => v * t[1]) : rgb(t)))));
-    gl.uniform3f(this.u.u_tint, ...(o.tint?.[style] ?? [1, 1, 1]));
-    gl.uniform4f(this.u.u_pale, ...(o.pale ? rgb("GHOST").map((v, i) => v * 0.38 + rgb("WHITE_D")[i] * 0.62) : [0, 0, 0]), (o.pale?.[style] ?? 0) * (1 + 0.6 * Math.min(1, (o.grow - 1) / 2))); // von Weitem heller, sonst geht die Stadt im Fels unter
+    gl.uniform3fv(this.u.u_tone, paint.tone);
+    gl.uniform3fv(this.u.u_tint, paint.tint);
+    gl.uniform4f(this.u.u_pale, ...paint.pale, (o.pale?.[style] ?? 0) * (1 + 0.6 * Math.min(1, (o.grow - 1) / 2))); // von Weitem heller, sonst geht die Stadt im Fels unter
     gl.uniform1f(this.u.u_row, o.row);
     gl.uniform1f(this.u.u_fray, o.fray);
     gl.uniform1f(this.u.u_lawn, o.lawn ?? 0);
     gl.uniform1f(this.u.u_round, o.round ?? 0);
     gl.uniform3f(this.u.u_dust, ...o.dust);
-    gl.uniform3fv(this.u.u_fire, ["LAVA", "LAVA_H"].flatMap(rgb));
-    gl.uniform3fv(this.u.u_ink, rgb("INK"));
-    gl.uniform3fv(this.u.u_wet, waterTones(style));
+    gl.uniform3fv(this.u.u_fire, paint.fire);
+    gl.uniform3fv(this.u.u_ink, paint.ink);
+    gl.uniform3fv(this.u.u_wet, paint.wet);
     gl.uniform1f(this.u.u_bank, o.pit ? 1 : 0);
     if (o.pit) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 0, 3); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); } // liegt tiefer als das Land: nur durch die Schablone aus water_layer.js zu sehen
     gl.uniform4f(this.u.u_eye, ...(eye ?? [0, 0, 0]), eye ? 9 : 0);
@@ -487,6 +523,7 @@ export class SolidPainter {
 
   remove(gl) {
     this.wake = null;
+    clearTimeout(this.rest); this.dismiss();
     for (const o of this.items) for (const kind of Object.keys(o.shapes)) this.free(gl, o, kind);
     if (this.map) gl.deleteTexture(this.map);
     this.map = null;
