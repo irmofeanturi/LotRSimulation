@@ -852,7 +852,7 @@ function ensureLayers(map) {
     paint: {
       "circle-opacity": yields(1),
       "circle-stroke-opacity": yields(1),
-      "circle-radius": tokenSize(["get", "ring"]),
+      "circle-radius": tokenSize(["*", ["get", "big"], ["get", "ring"]]),
       "circle-color": pal.groupFill,
       "circle-stroke-color": groupStroke(pal),
       "circle-stroke-width": 1,
@@ -865,7 +865,7 @@ function ensureLayers(map) {
     source: SRC_GROUPS,
     paint: {
       "circle-stroke-opacity": yields(1),
-      "circle-radius": tokenSize(["-", ["get", "ring"], 3]),
+      "circle-radius": tokenSize(["*", ["get", "big"], ["-", ["get", "ring"], 3]]),
       "circle-color": "rgba(0, 0, 0, 0)",
       "circle-stroke-color": groupStroke(pal),
       "circle-stroke-width": 0.5,
@@ -880,7 +880,7 @@ function ensureLayers(map) {
     filter: ["all", ["get", "isFollow"], ["!", ["get", "grouped"]]], // in der Runde leuchtet der Kreis
     paint: {
       "circle-opacity": yields(1),
-      "circle-radius": tokenSize(20),
+      "circle-radius": tokenSize(["*", ["get", "big"], 20]),
       "circle-color": pal.sealFollowHalo,
       "circle-blur": ["case", ["get", "isFollow"], 0.55, 0.42],
     },
@@ -895,7 +895,7 @@ function ensureLayers(map) {
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
       "icon-anchor": "center",
-      "icon-size": tokenSize(["case", ["get", "grouped"], IN_GROUP, 0.92]),
+      "icon-size": tokenSize(["*", ["get", "big"], ["case", ["get", "grouped"], IN_GROUP, 0.92]]),
       "icon-offset": ["get", "offset"],
     },
     paint: {
@@ -939,7 +939,7 @@ function ensureLayers(map) {
     filter: ["all", ["get", "isFollow"], ["!", ["get", "grouped"]]], // in der Runde leuchtet der Kreis
     paint: {
       "circle-opacity": yields(1),
-      "circle-radius": tokenSize(21),
+      "circle-radius": tokenSize(["*", ["get", "big"], 21]),
       "circle-color": pal.sealFollowHalo,
       "circle-blur": ["case", ["get", "isFollow"], 0.55, 0.42],
     },
@@ -954,7 +954,7 @@ function ensureLayers(map) {
       "icon-allow-overlap": true,
       "icon-ignore-placement": true,
       "icon-anchor": "center",
-      "icon-size": tokenSize(["case", ["get", "grouped"], IN_GROUP, 1]),
+      "icon-size": tokenSize(["*", ["get", "big"], ["case", ["get", "grouped"], IN_GROUP, 1]]),
       "icon-offset": ["get", "offset"],
     },
     paint: {

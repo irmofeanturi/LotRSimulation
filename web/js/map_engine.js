@@ -94,21 +94,24 @@ function pixelRatio() {
   return Math.min(MAX_RATIO, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
 }
 
-/** Kommt das Handy nicht nach, zeichnet es die Karte etwas gröber statt ruckelig: höchstens drei Stufen, gemessen an je 45 Bildern in Bewegung. */
-const SLOW_MS = 23, LEAST_RATIO = 1.2;
+/** Kommt das Handy nicht nach, zeichnet es die Karte etwas gröber statt ruckelig: höchstens zwei Stufen, erst wenn zweimal 45 Bilder hintereinander zu langsam waren. */
+const SLOW_MS = 23, LEAST_RATIO = 1.4;
 function easeLoad(map) {
   if (!PHONE) return;
-  let last = 0, gaps = [];
+  let last = 0, slow = 0, gaps = [];
   map.on("render", () => {
     const now = performance.now(), gap = now - last;
     last = now;
-    if (gap > 150) { gaps = []; return; } // stand dazwischen still oder lädt
+    if (gap > 150) { gaps = []; slow = 0; return; } // stand dazwischen still oder lädt
     if (gaps.push(gap) < 45) return;
     const mid = gaps.sort((a, b) => a - b)[22];
     gaps = [];
-    if (mid < SLOW_MS || MAX_RATIO <= LEAST_RATIO) return;
+    slow = mid < SLOW_MS ? 0 : slow + 1;
+    if (slow < 2 || MAX_RATIO < LEAST_RATIO + 0.05) return;
+    slow = 0;
     MAX_RATIO = Math.max(LEAST_RATIO, MAX_RATIO * 0.84);
-    map.setPixelRatio(pixelRatio());
+    // Der Wechsel leert die Leinwand. Sofort neu zeichnen, sonst fehlt das Land, sobald die Kamera danach stillsteht
+    requestAnimationFrame(() => { map.setPixelRatio(pixelRatio()); map.redraw(); });
   });
 }
 

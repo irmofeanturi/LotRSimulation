@@ -41,6 +41,18 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.56.2 (2026-12-30) iPhone: verfolgte Gruppe gut sichtbar, kein leeres Bild beim Wechsel der Auflösung
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Noch einmal prüfen, ob Filmszenen und Figuren zusammenpassen.
+- **Warum:** Orte und Gruppen stimmten. Auf dem iPhone waren die Zeichen seit v3.56.1 im Film aber so klein, dass man die gezeigte Gruppe kaum fand. In zwei von 130 Aufnahmen fehlte das Land: Senkt die Karte ihre Auflösung, leert das die Leinwand bis zum nächsten Bild.
+- **Änderung:**
+  - Zeichen, nur iPhone (`map_groups.js`, `routes_follow.js`): Die Gruppe, der die Kamera folgt, ist anderthalbmal so groß wie die anderen.
+  - Auflösung, nur iPhone (`map_engine.js`): Nach dem Wechsel wird sofort neu gezeichnet. Höchstens zwei Stufen, erst nach zwei langsamen Messungen hintereinander, nicht mehr gröber als 1,4 Bildpunkte je Punkt.
+- **Entfernt oder reduziert:** die dritte, gröbste Stufe.
+- **Geprüft:** Im WebKit-Kern auf dem Mac alle 130 Filmszenen im iPhone-Format aufgenommen: überall die richtige Gruppe im Bild, kein leeres Land. 24 Szenen aus der Nähe mit 3D-Figuren angesehen, im großen und im iPhone-Format. Alle sieben Prüfungen (`tools/pruefen.py`).
+- **Offen:** auf einem echten iPhone noch nicht geprüft. Das leere Land ließ sich nicht gezielt nachstellen, nur der kurze leere Moment beim Wechsel. Nach der Änderung trat es nicht mehr auf.
+
 ## v3.56.1 (2026-12-30) iPhone: feste Bedienung, kleinere Heere und Figuren, flüssigerer Film
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
