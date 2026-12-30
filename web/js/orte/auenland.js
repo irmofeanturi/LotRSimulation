@@ -10,19 +10,19 @@ const FELD = { ...DORF, high: 0.6, lawn: 0.02, tones: { ...DORF.tones, ROCK: [["
 export default {
   Hobbiton: {
     site: {
-      at: [2985.0, 1024.8], scale: 1, ring: 5.2, clear: 6.5,
+      at: [2985.0, 1024.8], scale: 1, ring: 6.2, clear: 7.4,
       frame: [-6.5, -11.0, 6.5, -1.5, -1.1],
       finds: {},
     },
     bodies: [
       {
         load: () => import("../solid_hobbiton.js"), make: "buildHobbiton",
-        plainBelow: 8, reach: 6.4, high: 2.5,
+        plainBelow: 8, reach: 7.2, high: 2.3,
         tones: {
           STONE: ["STONE", "ROCK_D"],
           ROCK: ["BARK", "BARK_D"],
           ROOF: [["THATCH", 0.80], ["THATCH_D", 0.82]],
-          WALL: ["SAND", "SAND_D"],
+          WALL: [["WHITE_D", 0.94], ["SAND", 0.86]],
           GREEN: [["HILL_M", 0.66], ["HILL_D", 0.70]],
         },
         row: 0.12, fray: 0, lawn: 0.5, dust: [0, 0, 1],

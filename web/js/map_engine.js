@@ -84,6 +84,7 @@ function getContainerWidth() {
   return Math.max(240, el?.clientWidth || window.innerWidth || 1126);
 }
 
+const MAX_PITCH = 55; // flacher sähe man über den Rand der gezeichneten Karte
 const MAX_PIXELS = 5.5e6; // mehr Bildpunkte schafft die Zeichnung nicht flüssig, etwa ein 5K-Bildschirm
 /** Bildpunkte je CSS-Pixel. Sehr große Fenster rechnen etwas gröber, übliche in voller Schärfe. */
 function pixelRatio() {
@@ -672,6 +673,7 @@ function handleCameraCmd(cmd) {
     mapInstance.flyTo({
       center: dataToLngLat(JOURNEY_CX, JOURNEY_CY),
       bearing: 0,
+      pitch: 0,
       zoom: targetZ,
       duration: cmd.duration ?? 720,
       essential: true,
@@ -849,9 +851,9 @@ export function initMapEngine() {
     maxZoom: karteZoomToMapZoom(MAX_KARTE_ZOOM, viewW), // näher dran fehlt noch eigenes Detail
     maxBounds: TABLE_BOUNDS,
     dragRotate: true, // rechte Maustaste, siehe view_compass.js
-    maxPitch: 0,
-    pitchWithRotate: false,
-    touchPitch: false,
+    maxPitch: MAX_PITCH,
+    pitchWithRotate: true, // rauf und runter gezogen: neigen
+    touchPitch: true,
     attributionControl: false,
     pixelRatio: pixelRatio(),
     fadeDuration: 180,
@@ -862,7 +864,8 @@ export function initMapEngine() {
 
   // Natives iPad Zwei-Finger-Pinch-to-Zoom & Ein-Finger-Pan ohne Kartenrotation
   map.touchZoomRotate.enable();
-  map.touchZoomRotate.enableRotation(); // zwei Finger drehen, geneigt wird nie
+  map.touchZoomRotate.enableRotation(); // zwei Finger drehen, zwei Finger gemeinsam nach oben neigen
+  map.transform.fov = 0.6; // kein Fluchtpunkt: Alle eigenen Ebenen rechnen ohne, siehe view_dir.js
 
   mapInstance = map;
   appState.hiresStats = initHiresLayer(map);

@@ -5,7 +5,7 @@
  */
 
 import { appState } from "./bus.js";
-import { DIR_GLSL, viewOf } from "./view_dir.js";
+import { DIR_GLSL, viewOf, lean } from "./view_dir.js";
 import { SHEET } from "./map_table.js";
 
 const LAYER_ID = "paper-grain";
@@ -110,7 +110,7 @@ export function initPaperGrain(map) {
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
       gl.uniform4f(this.u.u_box, ...box);
-      gl.uniform2f(this.u.u_dir, ...dir);
+      gl.uniform3f(this.u.u_dir, ...dir, lean());
       gl.uniform4f(this.u.u_sheet, ...SHEET);
       gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / c.clientWidth));
       gl.uniform1f(this.u.u_strength, STRENGTH[appState.style] ?? 1);

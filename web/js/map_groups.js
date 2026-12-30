@@ -6,6 +6,7 @@
 
 import { raised } from "./army_ground.js";
 import { cssPxPerDataUnit } from "./proj.js";
+import { COMPANY_ZOOM, placeCompanies } from "./company_layer.js";
 import { TOKEN_HALF } from "./map_tokens.js";
 
 /** Größe eines Zeichens je Zoomstufe: [Zoom, Faktor]. */
@@ -53,7 +54,7 @@ export const ringRadius = (n) => (n > 1 ? seats(n).ring * IN_GROUP : TOKEN_HALF 
  * members: { id, x, y, active, allied, props }. Rückgabe: { marks, rings, spots, hits } mit GeoJSON-Punkten,
  * marks in der Reihenfolge der members, spots = belegte Kreise, hits = einzelne Zeichen in Bildschirmpunkten.
  */
-export function arrange(members, zoom, dir = [1, 0]) {
+export function arrange(members, zoom, dir = [1, 0], day = 0) {
   const groups = [];
   const seen = new Set();
   for (const m of members) {
@@ -83,7 +84,7 @@ export function arrange(members, zoom, dir = [1, 0]) {
       }
     }
   });
-  const marks = new Map(), rings = [], spots = [], hits = [];
+  const marks = new Map(), rings = [], spots = [], hits = [], bodies = placeCompanies(groups, day, dir);
   for (const g of groups) {
     const coordinates = raised(g.sx / px, g.sy / px, dir, [g.x, g.y]);
     const scale = size * (g.ring ? IN_GROUP : 1);
@@ -93,11 +94,11 @@ export function arrange(members, zoom, dir = [1, 0]) {
     });
     g.list.forEach((m, i) => marks.set(m, {
       type: "Feature",
-      properties: { ...m.props, grouped: g.list.length > 1, offset: g.at[i] },
+      properties: { ...m.props, grouped: g.list.length > 1, offset: g.at[i], body: bodies.has(m.id) },
       geometry: { type: "Point", coordinates },
     }));
-    spots.push({ lngLat: coordinates, r: radius(g) });
-    if (g.ring) rings.push({ type: "Feature", properties: { ring: g.ring * IN_GROUP, isFollow: g.list.some((m) => m.props.isFollow) }, geometry: { type: "Point", coordinates } });
+    spots.push({ lngLat: coordinates, r: radius(g) * (zoom > COMPANY_ZOOM[1] && g.list.every((m) => bodies.has(m.id)) ? 0.6 : 1) }); // eine Schar braucht weniger Platz als ihr Zeichen
+    if (g.ring) rings.push({ type: "Feature", properties: { ring: g.ring * IN_GROUP, isFollow: g.list.some((m) => m.props.isFollow), body: g.list.every((m) => bodies.has(m.id)) }, geometry: { type: "Point", coordinates } });
   }
   return { marks: members.map((m) => marks.get(m)), rings, spots, hits };
 }

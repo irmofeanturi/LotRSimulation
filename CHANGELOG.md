@@ -41,6 +41,24 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+
+## v3.54.0 (2026-12-30) Freie Kameraneigung, Reisende als 3D-Figuren, Helms Klamm als Talende, hügeliges Auenland
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Straße soll vorn an Helms Klamm vorbeiführen, die Klamm soll das Ende eines Tals sein. Orte und Ankunft der Figuren je Szene prüfen, bei Szenenwechseln heraus- und wieder hineinzoomen. Figuren aus der Nähe als 3D-Modelle. Die Kamera mit gedrückter rechter Maustaste auch neigen. Wege der Schwarzen Reiter und Gollums glätten. Die Mitte von Moria höher, der Weg dort als Hochebene. Hobbingen aus mehreren kleinen Hügeln, das Auenland flachhügeliger.
+- **Warum:** Die Straße nach Edoras lief südlich durch die Klamm hindurch. Die Reiter waren den Hobbits voraus und machten einen Umweg über Isengart, Gollum sprang und wartete dann. Bei nahen Szenenwechseln glitt die Kamera nur zur Seite. Die Karte ließ sich drehen, aber nicht neigen.
+- **Änderung:**
+  - Kamera (`view_dir.js`, `map_engine.js`, `view_compass.js` und alle Zeichenebenen): Rechte Maustaste halten und ziehen dreht und neigt bis 55 Grad, auf dem Tablet zwei Finger gemeinsam nach oben oder unten. Berge, Orte, Wälder und Heere behalten ihre Höhe, der Boden wird flacher. N oder ein Klick auf den Kompass stellt den Blick von oben wieder her. Das geht auch, während die Kamera dem Film folgt.
+  - Figuren (neu `solid_company.js`, `company_layer.js`): Ab etwa 7-facher Vergrößerung stehen die Reisenden als kleine Körper im Gelände statt als Zeichen, je nach Tag vier Hobbits, neun Gefährten oder drei Elbenboote auf dem Anduin. In Orten stehen sie davor, unter der Erde bleibt das Zeichen.
+  - Szenenwechsel (`film_camera.js`, `routes_follow.js`, `film_scenes.js`): Die Kamera steigt bei jedem Wechsel des Schauplatzes auf und kommt am neuen wieder herunter. Beim Rat der Ents zeigt sie die Ents statt Isengart.
+  - Wege (`wege.json`, `wege.py`, `film_times.js`, `armies.js`): Straße nördlich an Helms Klamm vorbei, eigener Zugang zur Klamm und nach Grimslade. Die Reiter folgen den Hobbits bis zur Furt, Gollum wandert gleichmäßig.
+  - Gelände (`export_gebirge.py`, neue Art `hub`): Helms Klamm hinten geschlossen, Massiv über Moria höher, Hochebene unter dem Caradhras, sanfte Wellen im Auenland.
+  - Hobbingen (`solid_hobbiton.js`): zehn kleine Hügel mit elf Höhlen, die Fronten sitzen im Hang.
+- **Entfernt oder reduziert:** der gezeichnete Weg zur Hornburg, die Felder am Körper von Hobbingen. Aus der Nähe die flachen Zeichen der Reisenden.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (90 Orte, 56 Etappen, 0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler), Leistung (Schieben 8,04 ms, Zoomen 10,54 ms). Im WebKit-Kern: Kamerafahrt durch die Szenenwechsel, Neigen und Drehen mit nachgestellter Maus im Stand und im laufenden Film, Drehtempo gleich wie v3.48.0, Ansichten geneigt in Farbe und Figuren in allen drei Stilen, Körperprüfung und Klicks ohne Fehler. 65 Orte mit einer zweiten Mittelerde-Karte verglichen.
+- **Offen:** Neigen mit zwei Fingern und die Figuren sind nicht auf iPad oder iPhone geprüft. Die Sarnfurt liegt weiter westlich als auf der Vergleichskarte, weil der Baranduin in den Kartendaten dort verläuft. Auf schmalen Flussstücken ragen die Elbenboote etwas über das Ufer.
+
+---
 ## v3.53.0 (2026-12-30) Grimslade und 21 kleine Orte als Körper, Heere kleiner und auf dem Gelände
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

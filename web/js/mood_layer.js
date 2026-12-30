@@ -5,7 +5,7 @@
  */
 
 import { appState, bus, EV } from "./bus.js";
-import { DIR_GLSL, viewOf } from "./view_dir.js";
+import { DIR_GLSL, viewOf, lean } from "./view_dir.js";
 import { bakeMoods, FIELD } from "./moods.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 
@@ -146,7 +146,7 @@ export function initMoodLayer(map) {
       if (!on()) return;
       const v = view(), l = look();
       gl.useProgram(this.prog); gl.bindVertexArray(this.vao);
-      gl.uniform4f(this.u.u_box, ...v.box); gl.uniform2f(this.u.u_dir, ...v.dir);
+      gl.uniform4f(this.u.u_box, ...v.box); gl.uniform3f(this.u.u_dir, ...v.dir, lean());
       gl.uniform3f(this.u.u_look, l.light, l.gray, v.fade);
       bind(gl, 0, this.light, this.u.u_light); bind(gl, 1, this.noise, this.u.u_noise);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND);
@@ -181,7 +181,7 @@ export function initMoodLayer(map) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     gl.useProgram(air.prog); gl.bindVertexArray(air.vao);
-    gl.uniform4f(air.u.u_box, ...v.box); gl.uniform2f(air.u.u_dir, ...v.dir);
+    gl.uniform4f(air.u.u_box, ...v.box); gl.uniform3f(air.u.u_dir, ...v.dir, lean());
     gl.uniform1f(air.u.u_time, clock);
     gl.uniform1f(air.u.u_px, v.s);
     gl.uniform4f(air.u.u_look, l.air, l.gray, l.night, v.fade);

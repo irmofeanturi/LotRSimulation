@@ -50,7 +50,7 @@ import { SPRING_BROOK } from "./orte/quellen.js";
 import { FALL_FINDS, MILL_FINDS, waterWorks } from "./field_water.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { onlyFar, shireFeatures } from "./hires_overview.js";
-import { ROAMED, STEP, WAR_LANDS, WAVE_STEP } from "./army_ground.js";
+import { PASS, ROAMED, STEP, WAR_LANDS, WAVE_STEP } from "./army_ground.js";
 import { sight } from "./hires_space.js";
 import { DOOM_AXIS } from "./hires_doom.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
@@ -163,7 +163,6 @@ async function init(origin, peaks, names) {
     rockHeight = (x, y) => { const h = lift(x, y) / 13; return h > 0.03 ? Math.min(1, h) : 0; }; }
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water && rockHeight) water.features = leadBrook(water.features, lngLatToData, dataToLngLat);
-  if (heights) roads.features.push({ type: "Feature", properties: { kind: "neben", name: "Weg zur Hornburg", wind: 0 }, geometry: { type: "LineString", coordinates: DEEP.track.map((p) => dataToLngLat(...p)) } });
   if (water && heights) { // Bach aus der Morthondhöhle, er mündet genau an einer Stützstelle der Karte
     const [mx, my] = SPRING_BROOK.at(-1), joint = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.flat()).map((c) => lngLatToData(...c)).reduce((m, p) => (Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(m[0] - mx, m[1] - my) ? p : m), [0, 0]), run = [...SPRING_BROOK.slice(0, -1), joint];
     run.slice(1).forEach((q, i) => water.features.push({ type: "Feature", properties: { kind: "stream", tier: 1, c: 0.5, w: 0.7 }, geometry: { type: "MultiLineString", coordinates: [[run[i], q].map((p) => dataToLngLat(...p))] } }));
@@ -1135,7 +1134,7 @@ function sendArmyGround() {
   const [x0, y0, x1, y1] = WAR_LANDS, wide = (x1 - x0) / STEP + 1, tall = (y1 - y0) / STEP + 1, out = new Uint16Array(wide * tall);
   for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) out[j * wide + i] = Math.max(0, Math.min(65535, rise(x0 + i * STEP, y0 + j * STEP) * 1000));
   const [a0, b0, a1, b1] = ROAMED, w = (a1 - a0) / WAVE_STEP + 1, t = (b1 - b0) / WAVE_STEP + 1, waves = new Uint16Array(w * t);
-  for (let j = 0; j < t; j++) for (let i = 0; i < w; i++) { const x = a0 + i * WAVE_STEP, y = b0 + j * WAVE_STEP; waves[j * w + i] = Math.max(0, (rise(x, y) - lift(x, y)) * 1000); }
+  for (let j = 0; j < t; j++) for (let i = 0; i < w; i++) { const x = a0 + i * WAVE_STEP, y = b0 + j * WAVE_STEP; waves[j * w + i] = Math.max(0, (rise(x, y) - (x > PASS[0] && y > PASS[1] && x < PASS[2] && y < PASS[3] ? 0 : lift(x, y))) * 1000); }
   postMessage({ type: "armyGround", grid: out, waves }, [out.buffer, waves.buffer]);
 }
 let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht

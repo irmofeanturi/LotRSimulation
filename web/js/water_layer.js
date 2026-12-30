@@ -8,7 +8,7 @@
  */
 
 import { NOISE_TEX } from "./paper_grain.js";
-import { DIR_GLSL, turn } from "./view_dir.js";
+import { DIR_GLSL, turn, lean } from "./view_dir.js";
 import { CAST_GLSL, DEPTH_GLSL } from "./solid_layer.js";
 import { WATER_GLSL } from "./water_look.js";
 import { waterTones } from "./map_styles.js";
@@ -31,8 +31,8 @@ out vec4 v_pos;
 out vec2 v_run;
 void main() {
   v_run = a_run;
-  vec2 at = a_pos.xy + u_shift, s = sheet(at), c = (s - vec2(0.0, a_pos.z) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0), 1.0);
+  vec2 at = a_pos.xy + u_shift, s = sheet(at), c = (s - vec2(0.0, a_pos.z * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0 * u_dir.z), 1.0);
   v_pos = vec4(at, a_pos.zw);
 }`;
 const FS = (peak) => `#version 300 es
@@ -63,7 +63,7 @@ void rim(vec2 p, float river, float brook, float half_, vec2 run) {
   float cell = 0.55 * mix(0.6, 1.0, slim), row = run.x / cell, k = floor(row), dice = noise(vec2(k * 3.0, 17.0)); // Böschungsstriche, vom Wasser weg
   float tick = run.y > 0.2 ? smoothstep(0.9 / (u_px * cell) + 0.05, 0.05, abs(row - k - 0.5 + 0.3 * (dice - 0.5))) * step(off, wide * (0.55 + 1.1 * dice)) * step(0.3, dice) * (1.0 - sandy) * smoothstep(3.5, 6.0, u_px) : 0.0;
   if (off <= 0.001 || q > 1.0 && tick < 0.5) discard;
-  float at = clamp((sheet(p).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0;
+  float at = clamp((sheet(p).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0 * u_dir.z), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, 0.0, 0.62); // 0.62: Ufer, wie Wasser, nur ohne Spiegelung
   vec3 dark = mix(u_wet[4], u_ink, 0.80), earth = mix(u_wet[4], u_ink, 0.42 + 0.24 * smoothstep(0.9, 0.1, q)) * (1.0 + 0.22 * rough), sand = u_wet[4] * (0.94 + 0.16 * rough);
   sand = mix(sand, u_wet[3], 0.6 * smoothstep(0.66, 0.74, noise(p * 5.0 + 2.0 * vec2(noise(p * 3.7), noise(p * 3.7 + 40.0)))) * smoothstep(5.0, 9.0, u_px)); // Steine
@@ -72,7 +72,7 @@ void rim(vec2 p, float river, float brook, float half_, vec2 run) {
 }
 void main() {
   vec2 p = v_pos.xy;
-  float at = clamp((sheet(p).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0;
+  float at = clamp((sheet(p).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0 * u_dir.z), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, 0.0, 0.65); // 0.65: Wasser
   if (v_pos.w > 0.5) { // Uferwand: oben Erde und Kies, unten nass
     float down = v_pos.w - 1.0, grit = noise(p * 2.7) - 0.5;
@@ -185,7 +185,7 @@ export class WaterPainter {
   mask(gl, { tiles, pits }, box, dir) {
     gl.enable(gl.STENCIL_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.colorMask(false, false, false, false);
-    gl.useProgram(this.maskProg); gl.uniform4f(this.mu.u_box, ...box); gl.uniform2f(this.mu.u_dir, ...dir); gl.uniform2f(this.mu.u_shift, 0, 0);
+    gl.useProgram(this.maskProg); gl.uniform4f(this.mu.u_box, ...box); gl.uniform3f(this.mu.u_dir, ...dir, lean()); gl.uniform2f(this.mu.u_shift, 0, 0);
     const flip = (bit) => { gl.stencilMask(bit); gl.stencilFunc(gl.ALWAYS, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT); }; // jede zweite Überdeckung hebt sich auf, so entstehen auch Inseln
     for (const t of tiles) {
       gl.bindVertexArray(t.vao);
@@ -212,7 +212,7 @@ export class WaterPainter {
     gl.enable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.stencilFunc(gl.EQUAL, OPEN, OPEN | PIT); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     gl.useProgram(this.prog);
-    gl.uniform4f(this.u.u_box, ...box); gl.uniform2f(this.u.u_dir, ...dir);
+    gl.uniform4f(this.u.u_box, ...box); gl.uniform3f(this.u.u_dir, ...dir, lean());
     gl.uniform1f(this.u.u_px, px); gl.uniform1f(this.u.u_time, (performance.now() / 1000) % 1000);
     gl.uniform3fv(this.u.u_ink, ink); gl.uniform3fv(this.u.u_wet, waterTones(style));
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(this.u.u_noise, 1);

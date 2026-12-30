@@ -10,7 +10,7 @@ import { BARAD_DUR_FOOT_DY, BARAD_DUR_POS, BARAD_DUR_SCALE, TONE } from "./hires
 import { growAt, growOf } from "./far_marks.js";
 import { BARAD_DUR_FALL_DAY, waterTones } from "./map_styles.js";
 import { NOISE_TEX } from "./paper_grain.js";
-import { DIR_GLSL, turn } from "./view_dir.js";
+import { DIR_GLSL, turn, lean } from "./view_dir.js";
 import { STRIDE } from "./solid_kit.js";
 import { ORTE } from "./orte/index.js";
 import { BEACONS } from "./solid_beacons.js";
@@ -107,10 +107,10 @@ flat out vec2 v_kind;
 void main() {
   vec3 p = a_pos;
   float near = 0.0;
-  if (abs(a_kind.x - 4.0) < 0.5) { p += vec3(u_dir * a_face.x * a_face.z, a_face.y * a_face.w); near = 6.0; } // das Auge steht immer quer zum Blick
+  if (abs(a_kind.x - 4.0) < 0.5) { p += vec3(u_dir.xy * a_face.x * a_face.z, a_face.y * a_face.w); near = 6.0; } // das Auge steht immer quer zum Blick
   vec3 big = vec3(u_grow.xy + (p.xy - u_grow.xy) * u_grow.z, p.z * u_grow.z);
-  vec2 s = sheet(big.xy), c = (s - vec2(0.0, big.z) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y + near * u_grow.z, u_box, ${peak}.0), 1.0);
+  vec2 s = sheet(big.xy), c = (s - vec2(0.0, big.z * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y + near * u_grow.z, u_box, ${peak}.0 * u_dir.z), 1.0);
   v_pos = p; v_face = a_face; v_n = a_n; v_kind = a_kind;
 }`;
 const FS = (peak) => `#version 300 es
@@ -163,14 +163,14 @@ void eye(vec2 p) {
 void main() {
   vec3 big = vec3(u_grow.xy + (v_pos.xy - u_grow.xy) * u_grow.z, v_pos.z * u_grow.z);
   float ground = sheet(big.xy).y;
-  float at = clamp((ground - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0;
+  float at = clamp((ground - u_box.y) / (u_box.w - u_box.y + ${peak}.0 * u_dir.z), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(big.z / 32.0, 0.0, 1.0), 0.8); // 0.8: Körper, 1: Gelände
   if (abs(v_kind.x - 4.0) < 0.5) { o_geo.b = 0.0; eye(v_face.xy); return; } // ohne Höhe zieht das Blatt keine Tusche um die Flammen
   if (v_kind.x > 1.5 && v_kind.x < 2.5) { // Glut hinter Schlitzen und Toren
     o_col = vec4(mix(u_fire[1], u_fire[0], smoothstep(0.1, 0.9, abs(v_face.x - 0.5) * 1.6 + v_face.y * 0.3)) * mix(0.92, 1.05, u_night), 1.0);
     return;
   }
-  vec3 n = normalize(v_n); n = dot(n, vec3(-u_dir.y, u_dir.x, 1.0)) < 0.0 ? -n : n; // immer die Seite, die uns ansieht
+  vec3 n = normalize(v_n); n = dot(n, vec3(vec2(-u_dir.y, u_dir.x) * u_dir.z, 1.0)) < 0.0 ? -n : n; // immer die Seite, die uns ansieht
   if (v_kind.x > 9.5) { // Wasserfall. v_face: Lage längs der Kante, Weg nach unten 0 bis 1
     float along = v_face.x, down = v_face.y, slip = down * down * 2.2 - u_time * 0.5;
     float strand = noise(vec2(along * 3.1, slip * 0.5 + 9.0)) * 0.55 + noise(vec2(along * 8.3 + 40.0, slip)) * 0.45, tear = noise(vec2(along * 1.4 + 90.0, down * 1.3));
@@ -269,7 +269,7 @@ out vec2 v_pos;
 void main() {
   v_pos = u_casts[0].xy + vec2(gl_VertexID & 1, gl_VertexID >> 1) * u_casts[0].z;
   vec2 s = sheet(v_pos), c = (s - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0), 1.0);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0 * u_dir.z), 1.0);
 }`;
 const FLOOR_FS = `#version 300 es
 precision highp float;
@@ -437,7 +437,7 @@ export class SolidPainter {
     gl.useProgram(this.floorProg);
     gl.bindVertexArray(this.none);
     gl.uniform4f(this.fu.u_box, ...box);
-    gl.uniform2f(this.fu.u_dir, ...dir);
+    gl.uniform3f(this.fu.u_dir, ...dir, lean());
     this.bindCasts(gl, this.fu, [o]);
     gl.uniform3fv(this.fu.u_ink, rgb("INK"));
     if (o.layer >= 0 && o.floor !== false) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -451,7 +451,7 @@ export class SolidPainter {
     gl.uniform1i(this.u.u_noise, 1);
     this.bindCasts(gl, this.u, this.around(o, all));
     gl.uniform4f(this.u.u_box, ...box);
-    gl.uniform2f(this.u.u_dir, ...dir);
+    gl.uniform3f(this.u.u_dir, ...dir, lean());
     gl.uniform1f(this.u.u_px, near);
     gl.uniform3f(this.u.u_grow, ...o.at, o.grow);
     gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);

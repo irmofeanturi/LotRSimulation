@@ -10,12 +10,13 @@ import { currentEvent } from "./timeline.js";
 import { beaconProgress } from "./overlay_fx.js";
 import { battleView, travel } from "./film_camera.js";
 import { filmScene, filmShot } from "./film_scenes.js";
-import { atFilmPace } from "./film_times.js";
+import { PROLOGUE, atFilmPace } from "./film_times.js";
 import { isPrologueMinute } from "./i18n.js";
 import { addTokenImages, TOKEN_OF, tokenOf } from "./map_tokens.js";
 import { prepareArmies } from "./armies.js";
 import { hasGround, raised } from "./army_ground.js";
-import { dirOf } from "./view_dir.js";
+import { COMPANY_ZOOM } from "./company_layer.js";
+import { dirOf, leanTo } from "./view_dir.js";
 import { arrange, IN_GROUP, TOKEN_SIZE } from "./map_groups.js";
 
 /**
@@ -421,7 +422,8 @@ function posAtDay(dense, d) {
 /** So oft folgen die Linien der Drehung: aus der Nähe alle 6 Grad, in der Übersicht reicht es am Achtel. */
 function turnKey() {
   if (!boundMap || !hasGround()) return "flach";
-  return Math.round(boundMap.getBearing() / (boundMap.getZoom() < 5.8 ? 45 : 6));
+  leanTo(boundMap.getPitch());
+  return `${Math.round(boundMap.getBearing() / (boundMap.getZoom() < 5.8 ? 45 : 6))},${Math.round(boundMap.getPitch() / 6)}`;
 }
 const lift = (pt) => raised(pt.x, pt.y, dirOf(boundMap ? boundMap.getBearing() : 0));
 
@@ -502,6 +504,10 @@ function prepareWorld(world) {
   if (!world || world === preparedWorldRef) return;
   preparedWorldRef = world;
 
+  const paced = (name) => { // eine andere Reisegruppe im Takt des Films, für alle, die ihr folgen
+    const lead = (world.tracks || []).find((t) => t.name === name);
+    return lead ? atFilmPace(name, lead.keyframes.map((k) => k.slice(0, 3).map(Number)).sort((a, b) => a[0] - b[0])) : null;
+  };
   preparedTracks = (world.tracks || []).map((tr) => {
     const kfs = (tr.keyframes || [])
       .map((k) => [Number(k[0]), Number(k[1]), Number(k[2])])
@@ -524,8 +530,8 @@ function prepareWorld(world) {
       .filter((k) => Array.isArray(k.pos_1x) && k.pos_1x.length >= 2)
       .map((k) => [Number(k.day), Number(k.pos_1x[0]), Number(k.pos_1x[1])])
       .sort((a, b) => a[0] - b[0]);
-    const dense = samplePolyline(atFilmPace(p.id, kfs), 12);
-    const preAnchors = (p.keyframes || [])
+    const dense = samplePolyline(atFilmPace(p.id, kfs, paced), 12);
+    const preAnchors = PROLOGUE[p.id] || (p.keyframes || [])
       .filter((k) => k.film_minute != null)
       .map((k) => [Number(k.film_minute), Number(k.day)])
       .sort((a, b) => a[0] - b[0]);
@@ -697,6 +703,8 @@ function addLayerIfMissing(map, def) {
 const groupStroke = (pal) => ["case", ["get", "isFollow"], pal.sealFollowStroke, pal.groupStroke];
 
 /** Ausdruck: Wert mal Zeichengröße der Zoomstufe. */
+/** Aus der Nähe weicht das Zeichen der Schar aus company_layer.js, wenn es für die Gruppe eine gibt. */
+const yields = (value) => ["interpolate", ["linear"], ["zoom"], COMPANY_ZOOM[0], value, COMPANY_ZOOM[1], ["case", ["to-boolean", ["get", "body"]], 0, value]];
 const tokenSize = (value) => ["interpolate", ["linear"], ["zoom"], ...TOKEN_SIZE.flatMap(([z, k]) => [z, ["*", k, value]])];
 
 function ensureLayers(map) {
@@ -842,17 +850,21 @@ function ensureLayers(map) {
     type: "circle",
     source: SRC_GROUPS,
     paint: {
+      "circle-opacity": yields(1),
+      "circle-stroke-opacity": yields(1),
       "circle-radius": tokenSize(["get", "ring"]),
       "circle-color": pal.groupFill,
       "circle-stroke-color": groupStroke(pal),
       "circle-stroke-width": 1,
     },
   });
+  if (map.getLayer("relief-folk")) map.moveLayer("relief-folk", LYR_GROUPS); // Scharen stehen auf ihrer Weglinie, nicht darunter
   addLayerIfMissing(map, {
     id: LYR_GROUPS_INNER,
     type: "circle",
     source: SRC_GROUPS,
     paint: {
+      "circle-stroke-opacity": yields(1),
       "circle-radius": tokenSize(["-", ["get", "ring"], 3]),
       "circle-color": "rgba(0, 0, 0, 0)",
       "circle-stroke-color": groupStroke(pal),
@@ -867,6 +879,7 @@ function ensureLayers(map) {
     source: SRC_OTHER_MARKERS,
     filter: ["all", ["get", "isFollow"], ["!", ["get", "grouped"]]], // in der Runde leuchtet der Kreis
     paint: {
+      "circle-opacity": yields(1),
       "circle-radius": tokenSize(20),
       "circle-color": pal.sealFollowHalo,
       "circle-blur": ["case", ["get", "isFollow"], 0.55, 0.42],
@@ -886,7 +899,7 @@ function ensureLayers(map) {
       "icon-offset": ["get", "offset"],
     },
     paint: {
-      "icon-opacity": ["case", ["get", "isFollow"], 1.0, ["case", ["get", "active"], 0.98, 0.74]],
+      "icon-opacity": yields(["case", ["get", "isFollow"], 1.0, ["case", ["get", "active"], 0.98, 0.74]]),
     },
   });
 
@@ -925,6 +938,7 @@ function ensureLayers(map) {
     source: SRC_ROUTES_SEALS,
     filter: ["all", ["get", "isFollow"], ["!", ["get", "grouped"]]], // in der Runde leuchtet der Kreis
     paint: {
+      "circle-opacity": yields(1),
       "circle-radius": tokenSize(21),
       "circle-color": pal.sealFollowHalo,
       "circle-blur": ["case", ["get", "isFollow"], 0.55, 0.42],
@@ -944,7 +958,7 @@ function ensureLayers(map) {
       "icon-offset": ["get", "offset"],
     },
     paint: {
-      "icon-opacity": 1.0,
+      "icon-opacity": yields(1),
     },
   });
 
@@ -1054,6 +1068,12 @@ function syncFellowshipSources(map, day, minute, force = false) {
   setSourceData(map, SRC_ROUTES_PAST, { type: "FeatureCollection", features: pastFeatures });
 }
 
+/** Richtung des Wegs an einem Tag. */
+function headingAt(dense, day) {
+  for (const step of [0.02, 0.1, 0.5]) { const a = posAtDay(dense, day - step), b = posAtDay(dense, day + step); if (a && b && Math.hypot(b.x - a.x, b.y - a.y) > 0.5) return [b.x - a.x, b.y - a.y]; }
+  return undefined;
+}
+
 function syncFallenSource(map, day, force = false) {
   const show = Boolean(appState.layers.fellowship);
   let mask = 0;
@@ -1142,6 +1162,7 @@ function syncOtherPathSources(map, day, minute, force = false) {
           id: p.id,
           active: isActive,
           allied: sw != null && ed >= sw,
+          way: p.id === "corsair_fleet" ? headingAt(p._dense, ed) : undefined,
           x: endTip.x,
           y: endTip.y,
           props: {
@@ -1163,10 +1184,10 @@ function syncOtherPathSources(map, day, minute, force = false) {
 /** Zeichen und Gruppenkreise setzen. Hängt auch am Zoom, weil Abstände in Bildschirmpunkten zählen. */
 function syncSeals(map, force = false) {
   const zoom = Math.round(map.getZoom() * 20) / 20;
-  const key = `${lastFellowshipKey}|${lastOtherKey}|${zoom}|${hasGround() ? Math.round(map.getBearing()) : ""}`;
+  const key = `${appState.relief ? 1 : 0}|${lastFellowshipKey}|${lastOtherKey}|${zoom}|${hasGround() ? `${Math.round(map.getBearing())},${Math.round(map.getPitch())}` : ""}`;
   if (!force && key === lastSealKey) return;
   lastSealKey = key;
-  const { marks, rings, spots, hits } = arrange([...trackSeals, ...otherSeals], zoom, dirOf(map.getBearing()));
+  const { marks, rings, spots, hits } = arrange([...trackSeals, ...otherSeals], zoom, dirOf(map.getBearing()), Number(appState.day) || 0);
   const byFollow = (a, b) => Number(a.properties.isFollow) - Number(b.properties.isFollow);
   const fc = (features) => ({ type: "FeatureCollection", features });
   setSourceData(map, SRC_ROUTES_SEALS, fc(marks.slice(0, trackSeals.length).sort(byFollow)));
@@ -1291,6 +1312,19 @@ function easeToFollowTarget() {
   ensureFollowLoop();
 }
 
+let tickMinute = 0;
+/** Wer in der Leiste weit springt, landet woanders: Auch dieselbe Gruppe holt die Kamera dann mit einem Bogen ein. */
+function tooFar(lngLat) {
+  const minute = Number(appState.minute) || 0, jumped = Math.abs(minute - tickMinute) > Math.max(1, appState.speed / 30);
+  tickMinute = minute;
+  if (!lngLat || !jumped) return false; // im laufenden Film geht die Kamera einfach mit
+  const p = boundMap.project(lngLat), el = boundMap.getContainer();
+  return Math.hypot(p.x / (el.clientWidth || 1126) - 0.5, p.y / (el.clientHeight || 700) - 0.5) > 0.45;
+}
+
+/** Jemand dreht oder neigt gerade mit Maus oder Fingern. */
+const userTurns = () => Boolean(boundMap.dragRotate?.isActive() || boundMap.touchZoomRotate?.isActive() || boundMap.touchPitch?.isActive());
+
 function followTick(ts) {
   followRafId = null;
   if (!boundMap || !appState.followActive) {
@@ -1301,8 +1335,9 @@ function followTick(ts) {
   const dt = Math.min(0.08, Math.max(0.001, (ts - followLastTs) / 1000));
   followLastTs = ts;
 
+  const turning = userTurns();
   if (isEaseActive) {
-    if (ts < easeEndTs) {
+    if (ts < easeEndTs || turning) {
       followRafId = requestAnimationFrame(followTick);
       return;
     }
@@ -1319,7 +1354,7 @@ function followTick(ts) {
 
   // Film-Modus: neue Gruppe, Leuchtfeuer oder Schlacht im Bild, mit einer weichen Fahrt hinüber
   const target = cameraTarget();
-  if (appState.followTarget === "film" && target.key !== easedKey) {
+  if (appState.followTarget === "film" && (tooFar(target.lngLat) || target.key !== easedKey)) {
     easeToFollowTarget();
     return;
   }
@@ -1345,7 +1380,14 @@ function followTick(ts) {
     const nextLng = cur.lng + dLng * k;
     const nextLat = cur.lat + dLat * k;
     withProgrammaticMove(() => {
-      boundMap.jumpTo({ center: [nextLng, nextLat] });
+      if (!turning) boundMap.jumpTo({ center: [nextLng, nextLat] });
+      else { // jumpTo nähme die Hand von der Karte: Wer gerade dreht oder neigt, dreht weiter, während die Kamera mitgeht
+        const c = boundMap.getCenter();
+        c.lng = nextLng; c.lat = nextLat;
+        boundMap.transform.center = c;
+        boundMap.fire("move");
+        boundMap.triggerRepaint();
+      }
     });
     followRafId = requestAnimationFrame(followTick);
     return;
@@ -1447,6 +1489,7 @@ function onMapReady({ map } = {}) {
   boundMap.on("style.load", onStyleLoad);
   boundMap.on("zoom", scheduleSync); // Gruppen neu auslegen
   boundMap.on("rotate", scheduleSync); // was auf einem Hügel steht, rückt in jeder Richtung auf dem Bildschirm nach oben
+  boundMap.on("pitch", scheduleSync);
   boundMap.on("ground", scheduleSync);
 
   // Touch-Erkennung + sofortiges Lösen von Follow-Along bei manuellem Pan/Touch-Pan

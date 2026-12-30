@@ -1049,7 +1049,7 @@ function nowMs() {
 
 /** Leuchtfeuer auf dem Schirm: Auf der gedrehten Karte steht es weiter über dem Fuß seines Berges. */
 function beaconSpot(i) {
-  const { lngLat } = prepared.beaconPeaks[i], foot = mapRef.getBearing() && appState.hiresStats?.summits?.[i];
+  const { lngLat } = prepared.beaconPeaks[i], foot = (mapRef.getBearing() || mapRef.getPitch()) && appState.hiresStats?.summits?.[i];
   if (!foot) return projectLngLat(lngLat);
   const unit = cssPxPerDataUnit(mapRef.getZoom()), [x, y] = lngLatToData(...lngLat), [fx, fy] = projectLngLat(dataToLngLat(...foot));
   return [fx + (x - foot[0]) * unit, fy + (y - foot[1]) * unit];
@@ -2215,7 +2215,7 @@ function drawTypographyLayer(day, kZoom, style, lang) {
     if (c.vanishAfterFall && day >= FALL_VANISH_DAY) return;
     if (kZoom < forceMinZoom) return;
     let [sx, sy] = projectLngLat(c.lngLat);
-    const grown = grownNow(c.key ?? c.nameDe), pivot = (mapRef.getBearing() || grown > 1) && appState.hiresStats?.pivots?.[c.key ?? c.nameDe];
+    const grown = grownNow(c.key ?? c.nameDe), pivot = (mapRef.getBearing() || mapRef.getPitch() || grown > 1) && appState.hiresStats?.pivots?.[c.key ?? c.nameDe];
     if (pivot) { // die Zeichnung steht aufrecht auf ihrem Fuß, der Name bleibt an ihr
       const unit = cssPxPerDataUnit(mapRef.getZoom()), [px, py] = projectLngLat(dataToLngLat(c.x + pivot[0], c.y + pivot[1]));
       sx = px - pivot[0] * unit * grown; sy = py - pivot[1] * unit * grown;

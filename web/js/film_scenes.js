@@ -214,7 +214,7 @@ export function filmShot(day, minute, at, world = appState.world) {
   for (const b of world?.battles?.battles || []) {
     const [x, y] = b.pos_1x, tagged = scene?.shot === b.id;
     const here = at && !b.side_theater && day >= b.start_day && day < b.end_day + 1 && Math.hypot(at[0] - x, at[1] - y) < (last?.id === b.id ? GONE : NEAR);
-    if (!tagged && !here) continue;
+    if (!tagged && !here || b.id === "isengard_ents" && scene?.film === 1 && scene.at < 189) continue; // solange die Ents beraten, bleibt die Kamera bei ihnen
     const minutes = tagged ? sceneLength(scene) : dayToMinute(b.end_day + 1, events) - dayToMinute(b.start_day, events);
     shot = { id: b.id, center: [x, y], minutes, seconds: SECONDS.battle };
     if (tagged) break;

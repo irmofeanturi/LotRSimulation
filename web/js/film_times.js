@@ -6,6 +6,8 @@
  * knots: [Tag in den Daten, Tag auf der Karte], dazwischen gleichmäßig, davor und danach unverändert. Zweimal derselbe Tag in
  * den Daten heißt: Hier wird gewartet.
  * rides: { cut: [von, bis], way: [[Tag, x, y], …] } ersetzt danach auf der Karte alle Punkte dieser Zeit.
+ * steady: [von, bis] verteilt die Punkte dieser Tage nach ihrer Länge, das Tempo bleibt gleich.
+ * trail: { of: Name, from: [Tag, Abstand in Tagen], to: [Tag, Abstand] }: folgt in dieser Zeit den Spuren einer anderen Gruppe.
  */
 
 /** Das letzte Leuchtfeuer brennt (siehe CHAIN_MINUTES in overlay_fx.js). Erst dann bricht Rohan auf. */
@@ -17,6 +19,25 @@ function ride(from, to, road) {
   for (let i = 1; i < road.length; i++) s.push(s[i - 1] + Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]));
   return road.map(([x, y], i) => [from + ((to - from) * s[i]) / s[s.length - 1], x, y]);
 }
+/** Tag zur Kartenminute, während die Gefährten von Moria zum Emyn Muil ziehen (world.events). */
+const DAYS = [[170, 114], [184, 116], [200, 146], [222, 156], [255, 159]];
+function dayAt(minute) {
+  const i = Math.max(1, DAYS.findIndex(([m]) => m >= minute)), [m0, d0] = DAYS[i - 1], [m1, d1] = DAYS[i];
+  return d0 + ((minute - m0) / (m1 - m0)) * (d1 - d0);
+}
+/** Wie ride, aber gleichmäßig in der Filmzeit: Zwischen zwei Filmminuten können Stunden oder Wochen liegen. */
+const stroll = (from, to, road) => {
+  const way = ride(from, to, road);
+  return DAYS.map(([m]) => m).filter((m) => m > from && m < to).reduce((out, m) => { // an jedem Sprung im Kalender ein Punkt
+    const i = out.findIndex((p) => p[0] >= m), [a, b] = [out[i - 1], out[i]], u = (m - a[0]) / (b[0] - a[0] || 1);
+    return [...out.slice(0, i), [m, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], ...out.slice(i)];
+  }, way).map(([m, x, y]) => [dayAt(m), x, y]);
+};
+// Gollum schleicht den Gefährten nach: aus Moria, im Norden um Lothlórien herum, am Ostufer des Anduin zum Emyn Muil
+const SKULK = [[3698, 1302], [3698, 1309], [3714, 1311.5], [3730, 1314], [3747, 1315], [3758, 1303], [3772, 1286], [3801, 1284], [3824, 1282], [3876, 1282], [3906, 1282], [3914, 1304], [3931, 1343], [3935, 1375], [3934, 1408], [3960, 1421], [4000, 1441], [4007, 1467], [4020, 1492], [4034, 1514], [4049, 1542], [4054, 1566], [4049, 1590]];
+/** Schwarze Reiter vor Beginn der Reise: [Filmminute, Tag]. Ein einziger Ritt von Minas Morgul bis an die Grenze des Auenlands. */
+export const PROLOGUE = { black_riders: [[18, -94], [40, 0]] };
+
 // Dammstraße von Osgiliath durch den Rammas zum Tor der Stadt, und die Straße durch Ithilien nach Osgiliath
 const TO_FIELD = [[4131.9, 1879.3], [4126.3, 1880.1], [4121.6, 1883], [4117.6, 1888.1], [4112.5, 1891.8], [4110, 1892.6]];
 const TO_CITY = [...TO_FIELD, [4107.7, 1893], [4103.4, 1892.5], [4101.9, 1889.5]];
@@ -27,10 +48,10 @@ const back = (road) => [...road].reverse();
 const VICTORY = [[164, 165.2], [165, 167.6], [165, 168], [166.5, 168.3]];
 const TO_DUNHARROW = [[169.2, MUSTER], [169.6, 171.5]];
 const ROHAN = [...VICTORY, ...TO_DUNHARROW, [169.9, 172.4], [170, 172.45], [174.66, 173.66], [174.999, 174.999]];
-// Bei Sonnenaufgang über das Westfold in den Talgrund vor dem Klammwall, dann zum Tor der Hornburg
-const DAWN = { cut: [163.79, 164.31], way: [[163.9, 3626, 1657], [164.08, 3588, 1656], [164.3, 3567, 1656]] };
-// Fangorn – Edoras: östlich um den Burgberg von Helms Klamm herum durch das Westfold zur Rohanstraße. from: Aufbruch, days: Dauer
-const WESTFOLD = [[3628, 1549], [3623.5, 1559.5], [3620.5, 1568.5], [3620.5, 1589.5], [3620.5, 1600], [3618.9, 1609.1], [3615.1, 1617.4], [3616.6, 1626.6], [3622, 1636], [3615.5, 1642.9], [3609.5, 1651.5], [3606.1, 1659.9], [3611, 1668.5], [3617, 1677]];
+// Bei Sonnenaufgang von Osten über die Ebene vor Helms Damm, dann die Klammstraße hinauf zum Tor der Hornburg
+const DAWN = { cut: [163.79, 164.31], way: [[163.9, 3624, 1616], [164.08, 3588, 1622], [164.16, 3572, 1621], [164.3, 3561.1, 1635.1]] };
+// Fangorn – Edoras: am Nordrand der Berge vorbei durch das Westfold zur Rohanstraße. from: Aufbruch, days: Dauer
+const WESTFOLD = [[3628, 1549], [3623.5, 1559.5], [3620.5, 1568.5], [3620.5, 1589.5], [3620, 1600], [3616, 1610], [3609, 1621], [3606.5, 1632], [3611, 1647], [3613.5, 1660], [3615, 1669], [3619, 1677]];
 const fromFangorn = (from, days) => ({ cut: [from + days * 0.073, from + days * 0.717], way: ride(from + days * 0.074, from + days * 0.716, WESTFOLD) });
 const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4111, 1848], [174.15, 4118, 1873], [174.74, 4118, 1873]] };
 // Der Marsch zum Schwarzen Tor endet zur Schlachtszene, das Heer steht auf dem Hügel, bis der Ring vergeht
@@ -79,7 +100,7 @@ const WITH_HOST = {
 const TIMES = {
   "The Fellowship": { knots: [[6, 6], [13, 12.4], [13, 18.6], [27, 27], [29, 29], [112, 112]], rides: [detour(111.697, 111.99, LAKESIDE)] }, // Rast und Überfall auf der Wetterspitze
   "Frodo & Sam": { knots: [...SOUTHWARD, [169.69, 167.2], [171.16, 171.05], [172, 172], [180, 180], [185, 183.1], [185, 188.3], [186, 189.8], ...CROWNING.slice(2)], rides: [CAPTIVE] },
-  gollum: { knots: [...SOUTHWARD, [169.84, 167.2], [171.27, 171.1], [172, 172], [180.5, 180.3], [185, 183.15], [185, 185]], rides: [CAPTIVE] },
+  gollum: { knots: [...SOUTHWARD, [169.84, 167.2], [171.27, 171.1], [172, 172], [180.5, 180.3], [185, 183.15], [185, 185]], rides: [{ cut: [114.4, 159.45], way: stroll(173.5, 233, SKULK) }, CAPTIVE], trail: { of: "Frodo & Sam", from: [157.3, 0.12], to: [159.45, 0.02] } },
   "Aragorn, Legolas & Gimli": {
     knots: [[156, 156], [159, 159.4], [159, 159.7], [161, 160.5], [161, 160.87], [162, 161.6], [162, 162.93], [163, 163.5], ...VICTORY, ...TO_DUNHARROW,
       [169.9, 172.26], [170.5, 172.66], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
@@ -108,15 +129,20 @@ const TIMES = {
   },
   morgul_host: { knots: MORGUL },
   witch_king: { knots: MORGUL },
-  black_riders: { knots: [...MORGUL, [184, 181.4], [185, 182.2], [185, 185]] },
+  // Geradewegs ins Auenland, ohne Umweg über Isengart. Dort sind sie den Hobbits auf der Spur: knapp hinter ihnen bis zur Fähre, dann
+  // über die Brücke nach Bree, auf der Straße zur Wetterspitze und zuletzt hinter Frodo her bis zur Furt
+  black_riders: {
+    knots: [[-94, -94], [-7.99, -10], [-4.54, -10], [1, 0], [2.42651, 0.75], [3.1, 3.1], [6.3, 6.3], [6.3, 7.9], [13.3, 13.6], [13.3, 18.7], [16, 20], [19.6, 23.5], [22.2, 25.8], [27, 27.06], [28, 28], ...MORGUL, [184, 181.4], [185, 182.2], [185, 185]],
+    rides: [{ cut: [-10.0001, -9.9999], way: [[-10, 3514, 1600]] }, { cut: [0.76, 3.09], way: [] }], steady: [-94, 0], trail: { of: "The Fellowship", from: [0.95, 0.5], to: [3.06, 0.05] },
+  },
   corsair_fleet: { knots: [[173.2, 173.2], [174.77, 174.44]], rides: [{ cut: [174.45, 176], way: [[174.45, 4103, 1902], [174.48, 4110, 1898.5], [175, 4110, 1898.5]] }] },
 };
 
-/** kfs: [Tag, x, y] nach Tagen sortiert. */
-export function atFilmPace(key, kfs) {
+/** kfs: [Tag, x, y] nach Tagen sortiert. other(name): dasselbe fertige Ergebnis für eine andere Gruppe, siehe trail. */
+export function atFilmPace(key, kfs, other = null) {
   const plan = TIMES[key];
   if (!plan || kfs.length < 2) return kfs;
-  const { knots, rides = [] } = plan, first = knots[0][0], last = knots[knots.length - 1][0];
+  const { knots, rides = [], steady, trail } = plan, first = knots[0][0], last = knots[knots.length - 1][0];
   const place = (d) => {
     const i = kfs.findIndex((k) => k[0] >= d);
     if (i <= 0) return i === 0 && kfs[0][0] === d ? kfs[0].slice(1) : null;
@@ -134,5 +160,21 @@ export function atFilmPace(key, kfs) {
     if (p) out.push([day, ...p]);
   }
   for (const { cut, way } of rides) out = [...out.filter(([d]) => d < cut[0] || d > cut[1]), ...way];
-  return out.sort((p, q) => p[0] - q[0]);
+  const lead = trail && other?.(trail.of);
+  if (lead) {
+    const { from: [a, la], to: [b, lb] } = trail, behind = (d) => la + ((lb - la) * (d - a)) / (b - a); // Abstand zum Tag d
+    out = out.filter(([d]) => d < a || d > b);
+    for (let d = a; d <= b; d += 0.06) {
+      const at = d - behind(d), i = lead.findIndex((k) => k[0] >= at);
+      if (i < 1) continue;
+      const [p, q] = [lead[i - 1], lead[i]], u = (at - p[0]) / Math.max(1e-6, q[0] - p[0]);
+      out.push([d, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]);
+    }
+  }
+  out.sort((p, q) => p[0] - q[0]);
+  if (steady) {
+    const inside = out.filter(([d]) => d >= steady[0] && d <= steady[1]);
+    out = [...out.filter(([d]) => d < steady[0]), ...ride(...steady, inside.map((k) => k.slice(1))), ...out.filter(([d]) => d > steady[1])];
+  }
+  return out;
 }

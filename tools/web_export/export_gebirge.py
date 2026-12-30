@@ -15,7 +15,7 @@ Schreibt .mapcache/web_vectors/gebirge.bin (kleinste Stelle zuerst):
   4096 x 2816 x 2 uint8 Gefälle nach Osten und Süden, 128 ist eben, dazwischen Hochzahl 0,6
   4096 x 2816 uint8     Höhe in 1/8 Daten-Pixeln für hires_worker.js, damit Zeichnungen auf dem Hang stehen
 
-Ein Arbeitsordner (.mapcache ist dort ein Verweis) schreibt nach .gelaende/ im eigenen Ordner, nie in den gemeinsamen
+Ein Arbeitsordner (.mapcache ist dort ein Verweis oder .gelaende/ gibt es schon) schreibt nach .gelaende/ im eigenen Ordner, nie in den gemeinsamen
 Cache. web/server.py nimmt diese Datei, wenn es sie gibt. So sieht jede Sitzung ihr eigenes Gelände.
 
   python tools/web_export/export_gebirge.py                         ganze Karte, etwa 50 Sekunden
@@ -51,7 +51,7 @@ from berge import STIL, bauen  # noqa: E402
 from proj import lnglat_to_data  # noqa: E402
 
 EIGEN = os.path.join(REPO, ".gelaende")
-OUT = os.path.join(EIGEN if os.path.islink(CACHE) else VEC, "gebirge.bin")
+OUT = os.path.join(EIGEN if os.path.islink(CACHE) or os.path.isdir(EIGEN) else VEC, "gebirge.bin")
 DATA_W, DATA_H = 8192, 5632
 NB = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 VOLL = 22000.0      # so viele Höheneinheiten über dem Talboden ist ein höchster Gipfel
@@ -90,7 +90,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei|rand|wand|saum|hoch|n)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei|rand|wand|saum|hoch|wege|n)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -99,7 +99,7 @@ def formen(hoehe, mask, d, terrain):
     H, W = hoehe.shape
     for t in terrain:
         k = t["kind"]
-        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel", "fels", "grund", "fuss", "rampe", "tunnel"):
+        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel", "fels", "grund", "fuss", "rampe", "tunnel", "hub"):
             continue  # wirken erst auf die fertige Ausgangsform, siehe rechnen()
         pts = t.get("pts") or [t["at"]]
         r = t.get("r", t.get("w"))
@@ -253,6 +253,23 @@ def kuppe(h, frei, x, y, r, hoch, n, platte=0.0, rauh=0.0):
     h[s] = np.where(h[s] > 9, h[s], np.maximum(h[s], berg) + 0.3 * np.minimum(np.maximum(h[s], 0), berg)) if platte == 0 else np.maximum(np.where(q < 1, 0, h[s]), berg)
 
 
+AUENLAND = (2880, 955, 3112, 1140)
+
+
+def auenland(fest):
+    """Flache, lange Bodenwellen im Auenland [(x, y, Länge, Höhe, Winkel)]. Sie liegen dicht beieinander und laufen ineinander."""
+    x0, y0, x1, y1 = AUENLAND
+    wuerfel, aus = np.random.default_rng(1420), []
+    nass = weich((fest[y0 - 20:y1 + 20, x0 - 20:x1 + 20] > 0).astype(np.float32), 2.5)
+    for n, y in enumerate(np.arange(y0, y1, 11.0)):
+        for x in np.arange(x0 + (n % 2) * 9, x1, 18.0):
+            a, b, c, d, e = wuerfel.random(5)
+            i, j = x + (a - 0.5) * 9, y + (b - 0.5) * 6
+            if nass[int(j) - y0 + 20, int(i) - x0 + 20] < 0.32 and e < 0.9:
+                aus.append((i, j, 11 + 8 * c, 1.0 + 1.5 * d * d + 0.3 * e, (a - 0.5) * 1.5 + 0.25))
+    return aus
+
+
 def huegelmaske(h):
     """Je Feld von 16 Daten-Pixeln 255, wo ein runder Hügel der Ebene steht. relief_layer.js malt ihn mit dem Boden, auf dem er liegt."""
     m = np.zeros((DATA_H // 16, DATA_W // 16), np.uint8)
@@ -260,6 +277,8 @@ def huegelmaske(h):
         j, i, R = int(y + 3), int(x), int(b * 0.3)
         if 1.5 < h[j, i] < 11 and h[max(0, j - 22):j + 22, max(0, i - 22):i + 22].max() < 12:
             m[max(0, (j - 14) // 16):(j + 14) // 16 + 1, max(0, (i - 14) // 16):(i + 14) // 16 + 1] = 255
+    x0, y0, x1, y1 = (v // 16 for v in AUENLAND)
+    m[y0:y1 + 1, x0:x1 + 1] = 255
     rand = np.clip(weich(np.clip(halb(halb(h)) / 7, 0, 1).astype(np.float32), 3) * 2.2, 0, 1)  # wie nah liegt das hohe Gebirge?
     rand = rand.reshape(m.shape[0], 4, m.shape[1], 4).mean((1, 3))
     gipfel = h.reshape(m.shape[0], 16, m.shape[1], 16).max((1, 3))
@@ -414,18 +433,37 @@ def vorland(h, fest):
 VORLAND = 15.0  # so hoch hebt sich das Land unmittelbar vor dem Fels, bevor das Wasser daran arbeitet
 
 
+def welle(h, frei, x, y, r, hoch, w):
+    """Lange, flache Bodenwelle: r halbe Länge, w Richtung. Wo sich zwei treffen, gehen sie weich ineinander über."""
+    R = int(r) + 2
+    s = (slice(int(y) - R, int(y) + R + 1), slice(int(x) - R, int(x) + R + 1))
+    jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+    dx, dy = ii + 0.5 - x, jj + 0.5 - y
+    u, v = dx * np.cos(w) + dy * np.sin(w), dy * np.cos(w) - dx * np.sin(w) + 0.12 * r * np.sin(dx / r * 2.2)
+    q = np.clip(np.hypot(u / r, v / (r * 0.56)), 0, 1)
+    berg = hoch * (np.cos(np.pi * q) * 0.5 + 0.5) * frei[s]
+    alt = np.maximum(h[s], 0)
+    h[s] = np.where(h[s] > 6, h[s], np.maximum(alt, berg) + 0.35 * np.minimum(alt, berg))
+
+
 def huegelland(h, fest):
     """Hügel der Ebene und die Wetterspitze. Früher waren sie Zeichnungen und zeigten aus jeder Richtung dieselbe Seite."""
     belegt = Image.fromarray(((fest > 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
     frei = np.clip(1 - weich(np.asarray(belegt).astype(np.float32) / 255, 1.8) * 1.7, 0, 1)
+    x0, y0, x1, y1 = AUENLAND
     for n, (x, y, b) in enumerate(kuppen()):
         j, i, R = int(y + 3), int(x), int(b * 0.3)
+        if x0 < x < x1 and y0 < y < y1:  # im Auenland sind auch die benannten Höhen sanft
+            welle(h, frei, x, y + 3, b * 0.95, b * 0.10, 0.3 + 0.5 * np.sin(n * 2.4))
+            continue
         if h[max(0, j - R):j + R, max(0, i - R):i + R].max(initial=0) < 1.5:  # im Fels steht schon ein Berg
             hoch, a = b * (0.17 + 0.07 * (n * 0.381 % 1)), n * 2.4
             kuppe(h, frei, x, y + 3, b * 0.60, hoch, n)
             for k, q in ((1, 0.62), (-1, 0.42)):  # ein Hügel steht nie allein: Zu beiden Seiten läuft er in niedrigere aus
                 w = a + k * 0.5
                 kuppe(h, frei, x + k * np.cos(w) * b * (0.62 + 0.2 * (n * 0.73 % 1)), y + 3 + k * np.sin(w) * b * 0.55, b * 0.50, hoch * q, n + 5 * k)
+    for x, y, r, hoch, w in auenland(fest):
+        welle(h, frei, x, y, r, hoch, w)
     x, y, r, hoch = WETTERSPITZE
     kuppe(h, np.ones_like(frei), x, y, r, hoch, 2, 0.26, 0.3)
     return h
@@ -520,12 +558,14 @@ def felsen(h, fest, terrain):
     fuss:  at, r, h, n, frei. Ein Berg läuft in n breite Rücken aus. Kleine Kegel im Umkreis verschwinden
     grund: rand, h, saum. Ebener Boden auf Höhe h, nach außen über saum in das Gelände übergehend
     rampe: pts [[x, y, Höhe], ...], w, saum. Ein Weg am Hang: w zu beiden Seiten auf seiner Höhe, über saum in den Hang übergehend
+    hub:   at, r [quer, längs], h. Das ganze Gelände im Umkreis hebt sich, Kämme und Rinnen bleiben: ein Bergmassiv. Mit wege: 1 auch unter den Pfaden
     fels:  rand, hoch [[x, y, Höhe], ...], wand, rau, frei. Fels mit steiler Kante, wand = Breite der Kante, innen je nach Stützpunkt hoch"""
     nass = np.asarray(Image.fromarray((((fest == 1) | (fest == 2)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
+    nur_nass = (fest == 1).astype(np.float32)
     for t in terrain:
-        if t["kind"] not in ("fuss", "grund", "fels", "rampe"):
+        if t["kind"] not in ("fuss", "grund", "fels", "rampe", "hub"):
             continue
-        if t["kind"] == "fuss":
+        if t["kind"] in ("fuss", "hub"):
             (x, y), (rx, ry) = t["at"], t["r"]
             xs, ys, weit = [x - rx, x + rx], [y - ry, y + ry], 4
         else:
@@ -534,6 +574,12 @@ def felsen(h, fest, terrain):
         s = (slice(int(min(ys)) - weit, int(max(ys)) + weit + 1), slice(int(min(xs)) - weit, int(max(xs)) + weit + 1))
         wuerfel = np.random.default_rng(int(sum(xs)))
         weg = np.clip(1 - weich(nass[s], 1.5) * 1.5, 0, 1)
+        if t["kind"] == "hub":
+            jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+            k = np.clip(1.25 - 1.25 * np.hypot((ii - x) / rx, (jj - y) / ry), 0, 1)
+            k = k * k * (3 - 2 * k) * np.clip(1 - weich(nur_nass[s] if t.get("wege") else nass[s], 3) * 1.3, 0, 1)
+            h[s] = h[s] + t["h"] * k * np.clip((31 - h[s]) / 14, 0, 1)  # hohe Gipfel wachsen kaum noch
+            continue
         if t["kind"] == "fuss":
             jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
             a, q = np.arctan2((jj - y) / ry, (ii - x) / rx), np.hypot((ii - x) / rx, (jj - y) / ry)

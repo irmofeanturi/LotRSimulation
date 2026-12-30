@@ -5,7 +5,7 @@
  */
 
 import { DATA_H, DATA_W } from "./proj.js";
-import { DIR_GLSL, turn } from "./view_dir.js";
+import { DIR_GLSL, turn, lean } from "./view_dir.js";
 import { NOISE_TEX } from "./paper_grain.js";
 import { CAST_GLSL } from "./solid_layer.js";
 import { SH, SW, SWELL_GLSL, ZERO } from "./swell.js";
@@ -27,7 +27,7 @@ out float v_h;
 void main() {
   v_pos = a_block + vec2(gl_VertexID % (int(u_n) + 1), gl_VertexID / (int(u_n) + 1)) / u_n * ${BLOCK}.0;
   v_h = swell(v_pos);
-  vec2 c = (sheet(v_pos) - vec2(0.0, v_h) - u_box.xy) / (u_box.zw - u_box.xy);
+  vec2 c = (sheet(v_pos) - vec2(0.0, v_h * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, 0.0, 1.0);
 }`;
 const FS = `#version 300 es
@@ -183,7 +183,7 @@ export class SwellPainter {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.at);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(blocks.flat()), gl.STREAM_DRAW);
     gl.uniform4f(this.u.u_box, ...box);
-    gl.uniform2f(this.u.u_dir, ...dir);
+    gl.uniform3f(this.u.u_dir, ...dir, lean());
     gl.uniform1f(this.u.u_n, n);
     gl.uniform1f(this.u.u_px, px);
     gl.uniform1f(this.u.u_night, style === "nacht" ? 1 : 0);

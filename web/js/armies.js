@@ -15,11 +15,11 @@
 import { appState } from "./bus.js";
 import { paintParts } from "./map_tokens.js";
 import { cssPxPerDataUnit, dataToLngLat } from "./proj.js";
-import { dirOf, turn } from "./view_dir.js";
+import { dirOf, leanTo, turn } from "./view_dir.js";
 import { ringRadius, sizeAt as tokenSize } from "./map_groups.js";
 import { MUSTER } from "./film_times.js";
 import { WAR_LANDS, coveredAt, groundAt, tooSteep } from "./army_ground.js";
-import { SITES } from "./solid_sites.js";
+import { DEEP, SITES } from "./solid_sites.js";
 
 // Schwarzes Tor: Straße von Carach Angren durch Udûn, danach schließt sich der Ring um das Heer des Westens
 const RING = { at: [4200, 1684], turn: 1.2, arc: 3.14, south: 1701, press: 0.12, from: 181.85, to: 182.5, rout: [185.02, 185.6], exit: [4215.6, 1710], run: 62, share: 1 };
@@ -35,7 +35,7 @@ const RING = { at: [4200, 1684], turn: 1.2, arc: 3.14, south: 1701, press: 0.12,
  *   kommen sie, share: dieser Anteil entkommt einem Angriff.
  */
 const ARMIES = {
-  isengard_to_hornburg: { kind: "isengard", ranks: 24, files: 5, from: 163.28, to: 163.72, after: 0.75, battle: "hornburg", camp: { at: [3576, 1653], r: [7, 38], turn: 0.1, arc: 0.75, from: 163.67, to: 163.8, rout: [163.95, 164.5], exit: [3598, 1646], flight: [[3598, 1646], [3604, 1634], [3606, 1620], [3604, 1607], [3603, 1594], [3604, 1584]], run: 60, share: 0.4 } },
+  isengard_to_hornburg: { kind: "isengard", ranks: 24, files: 5, from: 163.28, to: 163.72, after: 0.75, battle: "hornburg", camp: { at: [3570, 1643], r: [6, 42], turn: -1.05, arc: 0.8, from: 163.67, to: 163.8, rout: [163.95, 164.5], exit: [3584, 1610], flight: [[3584, 1610], [3591, 1602], [3597, 1594], [3602, 1585], [3606, 1577]], run: 60, share: 0.4 } },
   rohirrim_to_pelennor: { kind: "rohan", ranks: 18, files: 4, after: 1.2, battle: "pelennor", lead: "theoden_eowyn", from: MUSTER, to: 173.72, heads: 3 },
   riders_of_eomer: { kind: "rohan", ranks: 6, files: 3, after: 0, battle: "hornburg", lead: "eomer", from: 157.3, to: 168.25, heads: 1, name: { de: "Éomers Reiter", en: "Éomer's riders" } },
   host_of_the_west: { kind: "gondor", ranks: 20, files: 5, after: 3.6, battle: "morannon", lead: "Aragorn, Legolas & Gimli", from: 178, to: 181.8, heads: 5, camp: { at: [4200, 1684], r: [4, 12], turn: -1.57, arc: 3.14, out: true, south: 1701, from: 181.6, to: 182 } },
@@ -55,7 +55,7 @@ const ARMIES = {
 const CHARGES = [
   { kind: "rohan", over: "morgul_host", of: "rohirrim_to_pelennor", way: [[4111, 1848], [4118, 1873]], from: 173.72, to: 174.15, gone: [174.72, 174.95], width: 40, deep: 17, battle: "pelennor" },
   { kind: "dead", over: "morgul_host", way: [[4112, 1894], [4125, 1884]], from: 174.48, to: 174.7, gone: [174.74, 174.95], width: 28, deep: 13, battle: "pelennor", name: { de: "Heer der Toten", en: "Army of the Dead" } },
-  { kind: "rohan", over: "isengard_to_hornburg", of: "riders_of_eomer", way: [[3626, 1657], [3588, 1656]], from: 163.9, to: 164.08, gone: [164.14, 164.3], width: 30, deep: 9, battle: "hornburg" },
+  { kind: "rohan", over: "isengard_to_hornburg", of: "riders_of_eomer", way: [[3624, 1616], [3588, 1622]], from: 163.9, to: 164.08, gone: [164.14, 164.3], width: 30, deep: 9, battle: "hornburg" },
 ];
 /** Westufer des Anduin vor Minas Tirith, von Norden nach Süden. Auf den Pelennor-Feldern steht niemand im Strom oder dahinter. */
 const WEST_BANK = [[4124, 1820], [4130.5, 1834], [4131, 1842], [4130, 1860], [4131, 1873], [4130.5, 1884], [4129, 1890], [4123.5, 1894], [4112, 1894.6], [4104, 1897.5], [4098, 1903], [4094, 1915], [4096, 1932], [4103, 1948]];
@@ -63,17 +63,15 @@ function onPelennor(x, y) {
   if (Math.hypot(x - 4102, (y - 1880) / 0.9) < 9) return false; // die Stadt selbst bleibt frei
   return within([...WEST_BANK, [3900, 1948], [3900, 1820]], x, y);
 }
-// Helms Klamm: offener Talgrund vor dem Klammwall, zwischen Burgberg, Straße und Westfold. Auf dem Fels steht niemand
-const VALE = [[3576, 1656], [3583, 1652.5], [3590.5, 1652], [3595, 1642], [3594, 1632], [3606, 1630], [3650, 1636], [3650, 1674], [3608, 1671], [3597, 1667.5], [3590, 1665.5], [3580, 1661]];
-const BROOK = [[3606, 1637], [3598, 1650], [3596, 1660], [3595.5, 1667]];
-function inVale(x, y) {
-  const wet = BROOK.some(([x1, y1], i) => {
-    if (!i) return false;
-    const [x0, y0] = BROOK[i - 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)));
-    return Math.hypot(x0 + dx * t - x, y0 + dy * t - y) < 1;
-  });
-  return !wet && within(VALE, x, y);
-}
+// Helms Klamm: das Klammtal zwischen Wall und Damm und die Ebene davor bis zur Straße. Auf dem Fels und auf dem Damm steht niemand
+const VALE = [[3566.5, 1641], [3563.5, 1637], [3560, 1634], [3556, 1626], [3557, 1612], [3570, 1600], [3600, 1598], [3626, 1606], [3626, 1630], [3606, 1640], [3594, 1634], [3585.5, 1637], [3580, 1640.4], [3575, 1642]];
+const DIKE = [[3561.6, 1632.3], [3565, 1631.7], [3569, 1631.9], [3573.4, 1632.9], [3577.4, 1634.8], [3581, 1637.6]], BROOK = DEEP.brook.slice(8);
+const beside = (line, x, y, d) => line.some(([x1, y1], i) => {
+  if (!i) return false;
+  const [x0, y0] = line[i - 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x0 + dx * t - x, y0 + dy * t - y) < d;
+});
+const inVale = (x, y) => within(VALE, x, y) && !beside(BROOK, x, y, 0.7) && !beside(DIKE, x, y, 0.9);
 /** Darf an diesem Platz jemand stehen? Schlachten ohne Eintrag haben keine Grenze. */
 const FIELDS = { pelennor: onPelennor, hornburg: inVale };
 const onFields = (battle, x, y) => !FIELDS[battle] || FIELDS[battle](x, y);
@@ -635,9 +633,9 @@ export function drawArmies(map, ctx, ratio, wide, high) {
   drawn = []; fresh = 0;
   appState.armyBoxes = boxes; // Ortsnamen weichen aus (overlay_fx.js)
   if (!now.length) return;
-  // Die Karte ist gedreht, aber nie geneigt: Hier zählt nur die Ansicht, also dreht sich jeder Punkt mit
-  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing());
-  const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + (turn(dir, x, y)[1] - groundAt(x, y)) * px; // was am Hang steht, rückt mit dem Boden nach oben
+  // Gedreht und geneigt wird hier selbst: Der Boden wird flacher, Höhen und Krieger bleiben gleich hoch
+  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing()), flat = 1 / leanTo(map.getPitch());
+  const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + (turn(dir, x, y)[1] * flat - groundAt(x, y)) * px; // was am Hang steht, rückt mit dem Boden nach oben
   const spots = (appState.sealSpots || []).map(({ lngLat, r }) => { const p = map.project(lngLat); return [p.x, p.y, r]; });
   ctx.save();
   // Zeichen der Reisenden liegen vor dem Heer

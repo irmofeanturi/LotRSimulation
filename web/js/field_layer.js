@@ -12,7 +12,7 @@ import { STRIDE } from "./solid_kit.js";
 import { CAST_GLSL, DEPTH_GLSL, LEAN, toneOf } from "./solid_layer.js";
 import { paletteRow, rowCount } from "./regions.js";
 import { NOISE_TEX } from "./paper_grain.js";
-import { DIR_GLSL, back, turn } from "./view_dir.js";
+import { DIR_GLSL, back, turn, lean } from "./view_dir.js";
 
 const FAR_ZOOM = 4.95, BEGIN = 6.12, FULL = 6.5; // Zoom bei 1x; dazwischen wachsen die Körper aus dem Boden, bei 6.56 gehen die Bilder der Übersicht
 const NEAR = 9, WIDE = 3, SWELL = 2.3; // bei 3x stehen Bäume und Häuser 2.3-mal so groß da, ab 9x im Maß der Städte
@@ -60,8 +60,8 @@ void main() {
   float g = sizeOf();
   vec3 p = body(g);
   vec3 at = vec3(a_at.xy + spin(vec2(p.x, p.y * a_last.x)), a_at.z + p.z);
-  vec2 s = sheet(at.xy), c = (s - vec2(0.0, at.z) - u_box.xy) / (u_box.zw - u_box.xy);
-  float d = depthOf(s.y, u_box, ${peak}.0);
+  vec2 s = sheet(at.xy), c = (s - vec2(0.0, at.z * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  float d = depthOf(s.y, u_box, ${peak}.0 * u_dir.z);
   if (a_kind.x > 8.5 && a_kind.x < 9.5) d += 0.0004; // ein Acker liegt unter allem, was auf ihm steht
   gl_Position = g < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, d, 1.0);
   v_pos = at; v_n = vec3(spin(a_n.xy), a_n.z); v_face = vec4(a_face.xy, a_face.zw * g * vec2(1.0, a_last.x)); v_kind = a_kind; v_more = a_more; v_foot = vec3(a_at.xyz); v_row = int(a_last.y);
@@ -91,9 +91,9 @@ ${CAST_GLSL}
 vec3 tone(int i) { return texelFetch(u_tones, ivec2(i, v_row), 0).rgb; }
 bool is(float code) { return abs(v_kind.x - code) < 0.5; }
 void main() {
-  float at = clamp((sheet(v_pos.xy).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0), 0.0, 1.0) * 65535.0, kind = v_kind.x, hue = v_more.y;
+  float at = clamp((sheet(v_pos.xy).y - u_box.y) / (u_box.w - u_box.y + ${peak}.0 * u_dir.z), 0.0, 1.0) * 65535.0, kind = v_kind.x, hue = v_more.y;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(v_pos.z / 32.0, 0.0, 1.0), 0.8);
-  vec3 look = normalize(vec3(-u_dir.y, u_dir.x, 1.0)), n = normalize(v_n);
+  vec3 look = normalize(vec3(vec2(-u_dir.y, u_dir.x) * u_dir.z, 1.0)), n = normalize(v_n);
   bool needle = is(19.0) || is(14.0), leaf = is(7.0) || is(11.0) || is(12.0) || is(13.0) || needle, rock = is(1.0), soil = is(9.0), hay = is(10.0), turf = is(15.0), grave = turf && hue > 0.995, blade = is(20.0), round_ = leaf || rock || hay || turf || blade;
   float face = dot(n, look);
   if (!round_ && face < 0.0) n = -n;
@@ -187,8 +187,8 @@ void main() {
   float g = sizeOf();
   vec3 p = body(g);
   vec2 at = a_at.xy + spin(vec2(p.x, p.y * a_last.x)) + max(0.0, p.z) * vec2(${LEAN});
-  vec2 s = sheet(at), c = (s - vec2(0.0, a_at.z) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = g < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0) - 0.0003, 1.0);
+  vec2 s = sheet(at), c = (s - vec2(0.0, a_at.z * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  gl_Position = g < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0 * u_dir.z) - 0.0003, 1.0);
 }`;
 const SHADE_FS = `#version 300 es
 precision highp float;
@@ -291,7 +291,7 @@ export class FieldPainter {
   run(gl, u, { box, dir, zoom }, px, pick) {
     const k = 2 ** (zoom - FAR_ZOOM), t = Math.max(0, Math.min(1, Math.log(k / WIDE) / Math.log(NEAR / WIDE))), swell = SWELL ** (1 - t), s = Math.max(0, Math.min(1, (zoom - BEGIN) / (FULL - BEGIN)));
     gl.uniform4f(u.u_box, ...box);
-    gl.uniform2f(u.u_dir, ...dir);
+    gl.uniform3f(u.u_dir, ...dir, lean());
     gl.uniform1f(u.u_k, k);
     gl.uniform1f(u.u_rise, s * s * (3 - 2 * s));
     gl.uniform1f(u.u_now, performance.now() % 1e7);

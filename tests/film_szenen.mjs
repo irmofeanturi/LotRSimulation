@@ -40,7 +40,7 @@ export function pruefe(world) {
   };
   const ways = {};
   for (const t of world.tracks) ways[t.name] = atFilmPace(t.name, t.keyframes.map((k) => k.slice(0, 3)));
-  for (const p of world.other_paths.paths) ways[`other:${p.id}`] = atFilmPace(p.id, p.keyframes.map((k) => [k.day, ...k.pos_1x]));
+  for (const p of world.other_paths.paths) ways[`other:${p.id}`] = atFilmPace(p.id, p.keyframes.map((k) => [k.day, ...k.pos_1x]), (name) => ways[name]);
   const where = (who, day) => {
     const way = day < 156 && who !== "other:gollum" ? ways["The Fellowship"] : ways[who], i = way.findIndex((k) => k[0] >= day);
     if (i <= 0) return (i < 0 ? way[way.length - 1] : way[0]).slice(1);

@@ -6,7 +6,7 @@
  */
 
 import { dataToLngLat } from "./proj.js";
-import { back } from "./view_dir.js";
+import { back, lean } from "./view_dir.js";
 
 /** Rohan, Gondor und der Westen Mordors: [x0, y0, x1, y1] in Daten-Pixeln, ein Wert je STEP. */
 export const WAR_LANDS = [3480, 1500, 4420, 1960], STEP = 2;
@@ -14,6 +14,9 @@ const SCALE = 1000; // Höhen kommen in 1/1000 Daten-Pixeln
 
 /** Alles Land, durch das gereist wird, für die Wellen allein. */
 export const ROAMED = [2640, 760, 4920, 2760], WAVE_STEP = 5;
+
+/** Der Pass unter dem Caradhras: Dort zählt das ganze Gebirge, der Weg führt über die Hochebene. */
+export const PASS = [3606, 1200, 3672, 1296];
 
 let grid = null, waves = null, wide = 0, high = 0;
 export function setArmyGround(data, soft) { grid = data; waves = soft; wide = (WAR_LANDS[2] - WAR_LANDS[0]) / STEP + 1; high = (WAR_LANDS[3] - WAR_LANDS[1]) / STEP + 1; }
@@ -41,7 +44,7 @@ export function waveAt(x, y) {
 export function raised(x, y, dir, foot = null) {
   const h = foot ? waveAt(...foot) : waveAt(x, y);
   if (h < 0.05) return dataToLngLat(x, y);
-  const [dx, dy] = back(dir, 0, -h);
+  const [dx, dy] = back(dir, 0, -h * lean());
   return dataToLngLat(x + dx, y + dy);
 }
 

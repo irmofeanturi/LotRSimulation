@@ -9,7 +9,7 @@
 
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, dataToLngLat, lngLatToData, mapZoomToKarteZoom } from "./proj.js";
-import { DIR_GLSL, dirOf } from "./view_dir.js";
+import { DIR_GLSL, dirOf, lean, leanTo } from "./view_dir.js";
 import { TONES, beaconPeaks, buildBaradDurFeatures, buildHeroFeatures, standUp } from "./hires_art.js";
 import { paletteRow, loadRegions, rowCount } from "./regions.js";
 import { STAGE_FADE, STAGE_ZOOM } from "./hires_details.js";
@@ -81,25 +81,26 @@ void main() {
   if (abs(a_tone.x - 25.0) < 0.5) v_col *= 0.6; // der gezeichnete Schatten am Fuß, den Rest wirft die Sonne
   float lift = a_lift / 8.0, a_kind = a_art > 3.5 ? a_art - 3.0 : a_art;
   v_wall = a_art > 3.5 ? 1.0 : 0.0;
-  vec2 foot = a_ground.yx * u_step - 64.0, at = a_kind > 2.5 ? sheet(a_pos + vec2(0.0, lift)) - vec2(0.0, lift) : sheet(a_pos);
+  vec2 foot = a_ground.yx * u_step - 64.0, at = a_kind > 2.5 ? sheet(a_pos + vec2(0.0, lift)) - vec2(0.0, lift * u_dir.z) : sheet(a_pos);
   bool turned = u_dir.x < 0.99999, stands = a_kind > 0.5 && a_kind < 2.5;
   // Die Karte steht fest, nur der Blick wandert: Seit dem Zeichnen ist jeder Punkt auf seinem Kreis ein Stück weitergerückt
   vec2 plan = a_plan / 200.0, up = foot - vec2(0.0, lift);
   float squash = a_squash / 200.0;
   vec2 now = sheet(plan) * vec2(1.0, squash), then = vec2(dot(plan, u_baked), plan.y * u_baked.x - plan.x * u_baked.y) * vec2(1.0, squash);
   if (stands) at = turned ? sheet(foot) - vec2(0.0, lift) + a_pos - up + now - then : a_pos; // steht immer aufrecht
+  if (stands) at.y = sheet(foot).y + (at.y - sheet(foot).y) * u_dir.z; // geneigt bleibt es so hoch, wie es ist
   v_ground = a_kind > 1.5 || turned ? sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y : -1e5;
   // Was unter dem Fuß gezeichnet ist, liegt auch weiter vorn auf dem Boden: Das eigene Gelände verdeckt es nicht
   if (turned && stands) v_ground += max(now.y, a_pos.y - up.y + now.y - then.y) * step(0.5, a_squash) + max(0.0, a_pos.y - up.y) * step(a_squash, 0.5) + 1.5;
   v_lie = sheet((stands ? foot : a_pos + vec2(0.0, lift)) + u_origin).y;
   // Am Hang folgt der Fuß der Schräge: Was unten ist, rückt mit dem Boden, Türme und Stämme bleiben gerade
-  vec2 rise = clamp(vec2(dot(a_slope, u_dir), dot(a_slope, vec2(-u_dir.y, u_dir.x))) / 40.0, -0.8, 0.8), base = sheet(foot) - vec2(0.0, lift);
+  vec2 rise = clamp(vec2(dot(a_slope, u_dir.xy), dot(a_slope, vec2(-u_dir.y, u_dir.x))) / 40.0, -0.8, 0.8), base = sheet(foot) - vec2(0.0, lift * u_dir.z);
   v_lit = dot(normalize(vec3(-a_slope / 40.0, 1.0)), normalize(vec3(-0.80, 0.20, 0.56))) - 0.555;
   v_high = 9.0;
   if (a_kind > 1.5) {
     vec2 d = at - base;
     if (stands) {
-      v_high = now.y - d.y;
+      v_high = now.y - d.y / u_dir.z;
       at.y -= clamp(rise.x, -0.4, 0.4) * clamp(d.x, -7.0, 7.0) * smoothstep(1.8, 0.1, v_high) + rise.y * clamp(-v_high, 0.0, 5.0);
     } else { v_high = 0.4; at.y -= rise.x * clamp(d.x, -9.0, 9.0) + rise.y * clamp(d.y, -7.0, 7.0); }
   }
@@ -107,11 +108,11 @@ void main() {
   if (a_mark < 0.5 && a_kind > 0.5) for (int i = 0; i < u_nearN; i++) v_col *= smoothstep(0.94, 1.06, distance(foot + u_origin, u_near[i].xy) / (u_near[i].w * u_near[i].z)); // läge unter einem Wahrzeichen
   if (u_cast > 0.5) { // Die Sonne steht fest im Westen: Der Umriss legt sich nach Osten auf den Boden
     float low = a_pos.y - up.y - then.y;
-    if (stands && mat > 99.0) { at = sheet(foot) - vec2(0.0, lift) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2)); if (a_kind > 1.5) at.y -= dot(rise, clamp(at - base, -9.0, 9.0)); }
+    if (stands && mat > 99.0) { at = sheet(foot) - vec2(0.0, lift * u_dir.z) + vec2(a_pos.x - foot.x + now.x - then.x, now.y + max(low, 0.0)) + min(max(-low, 0.0), 26.0) * sheet(vec2(0.5, 0.2)); if (a_kind > 1.5) at.y -= dot(rise, clamp(at - base, -9.0, 9.0)); }
     else { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // wirft keinen Schatten: aus dem Bild
   }
   if (mark.z > 1.0) { // in der Ferne größer, um den Fuß herum
-    vec2 b = sheet(mark.xy - u_origin) - vec2(0.0, lift);
+    vec2 b = sheet(mark.xy - u_origin) - vec2(0.0, lift * u_dir.z);
     float g = sheet(mark.xy).y;
     at = b + (at - b) * mark.z;
     if (v_ground > -9e4) v_ground = g + (v_ground - g) * mark.z;
@@ -476,7 +477,7 @@ export function initHiresLayer(map) {
     const c = map.getContainer();
     const px = cssPxPerDataUnit(Math.max(zoom, HIRES_MIN_ZOOM));
     const [cx, cy] = lngLatToData(...map.getCenter().toArray());
-    const w = (c.clientWidth / px) * (0.5 + pad), h = (c.clientHeight / px) * (0.5 + pad), [co, si] = dirOf(map.getBearing()).map(Math.abs);
+    const w = (c.clientWidth / px) * (0.5 + pad), h = (c.clientHeight / px) * (0.5 + pad) * leanTo(map.getPitch()), [co, si] = dirOf(map.getBearing()).map(Math.abs);
     const hw = w * co + h * si, hh = w * si + h * co; // gedreht reicht der Ausschnitt weiter
     return [cx - hw, cy - hh, cx + hw, cy + hh];
   }
@@ -488,13 +489,13 @@ export function initHiresLayer(map) {
   // Schicksalsberg, Barad-dûr und Leuchtfeuer der Übersicht sind Flächen der Karte und müssen einzeln aufgestellt werden
   let heroes = null, stoodAt = NaN;
   function standHeroes() {
-    const b = map.getBearing(), look = map.getSource("hires-heroes") && dirOf(b);
-    if (!look || Math.abs(b - stoodAt) < 0.05) return;
-    stoodAt = b;
+    const b = map.getBearing(), pose = b + 1000 * map.getPitch(), look = map.getSource("hires-heroes") && dirOf(b);
+    if (!look || Math.abs(pose - stoodAt) < 0.05) return;
+    stoodAt = pose; leanTo(map.getPitch());
     heroes ??= { peaks: buildHeroFeatures(appState.world), tower: buildBaradDurFeatures() };
     const { peaks, tower } = heroes, set = (id, features) => map.getSource(id)?.setData({ type: "FeatureCollection", features });
     const drawn = landmarkFeatures({ volcano: true }, look, dataToLngLat, { hero: "volcano" }); // zu sehen nur ohne Gelände
-    if (!b) { set("hires-heroes", [...drawn, ...peaks.features]); set("hires-barad-dur", tower.features); return; }
+    if (!pose) { set("hires-heroes", [...drawn, ...peaks.features]); set("hires-barad-dur", tower.features); return; }
     const fires = standUp(peaks, look, stats.summits ?? beaconPeaks(appState.world)).features;
     set("hires-heroes", [...drawn, ...fires]);
     set("hires-barad-dur", landmarkFeatures({ tower: true }, look, dataToLngLat, { name_de: "Barad-dûr" }));
@@ -601,8 +602,8 @@ export function initHiresLayer(map) {
       const w = c.clientWidth, h = c.clientHeight;
       const s = cssPxPerDataUnit(zoom);
       const o = map.project(dataToLngLat(shown.box[0], shown.box[1]));
-      gl.uniform4f(this.u.u_view, (2 * o.x) / w - 1, 1 - (2 * o.y) / h, (2 * s) / w, (-2 * s) / h);
-      gl.uniform2f(this.u.u_dir, ...dirOf(map.getBearing()));
+      gl.uniform4f(this.u.u_view, (2 * o.x) / w - 1, 1 - (2 * o.y) / h, (2 * s) / w, (-2 * s) / h / leanTo(map.getPitch()));
+      gl.uniform3f(this.u.u_dir, ...dirOf(map.getBearing()), lean());
       gl.uniform2f(this.u.u_baked, ...shown.facing.split(",").map(Number));
       gl.uniform2f(this.u.u_origin, shown.box[0], shown.box[1]);
       const marks = (stats.far ?? []).slice(0, MARKS).map((m) => [m.x, m.y, growAt(m.grow, zoom), m.r]), [bx0, by0, bx1, by1] = shown.box;
@@ -785,7 +786,9 @@ export function initHiresLayer(map) {
   setPlanter((tiles) => worker.postMessage({ type: "plant", tiles }));
   worker.postMessage({ type: "init", origin: window.location.origin, peaks: beaconPeaks(appState.world), labels: appState.world?.labels, cities: appState.world?.cities });
   let turned = 0;
-  map.on("rotate", () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } });
+  const follow = () => { const now = performance.now(); if (now - turned > 120 && map.getZoom() < HIRES_FULL_ZOOM) { turned = now; standHeroes(); } };
+  map.on("rotate", follow);
+  map.on("pitch", follow);
   map.on("rotate", () => { // schon beim Drehen nachziehen, sobald der Hintergrund-Prozess frei ist
     const off = Math.abs(((map.getBearing() - facing + 540) % 360 + 360) % 360 - 180);
     if (off > 12 && map.getZoom() >= HIRES_FULL_ZOOM && mesh?.id === requestId) faceTo(true);
@@ -793,6 +796,7 @@ export function initHiresLayer(map) {
   map.on("rotate", useStamps);
   map.on("zoomend", useStamps);
   map.on("rotateend", () => faceTo());
+  map.on("pitchend", standHeroes);
   map.on("moveend", () => faceTo());
   map.on("move", refresh);
   map.on("moveend", refresh);

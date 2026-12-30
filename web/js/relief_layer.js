@@ -9,7 +9,7 @@
 
 import { appState } from "./bus.js";
 import { DATA_H, DATA_W, lngLatToData } from "./proj.js";
-import { DIR_GLSL, turn, viewOf } from "./view_dir.js";
+import { DIR_GLSL, turn, viewOf, lean } from "./view_dir.js";
 import { TONE } from "./hires_art.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 import { BLOCK, GH, GW, LAYERS, LOW, PAD, SIDE, TILE } from "./relief_grid.js";
@@ -17,12 +17,13 @@ import { DOOM_GROW, growAt } from "./far_marks.js";
 import { DOOM_AXIS, DOOM_GLSL, DOOM_SHEET, doomPaint } from "./hires_doom.js";
 import { loadRegions, paletteRow, rowNear } from "./regions.js";
 import { FieldPainter } from "./field_layer.js";
+import { CompanyPainter } from "./company_layer.js";
 import { CAST_GLSL, DEPTH_GLSL, SolidPainter, toneOf } from "./solid_layer.js";
 import { OPEN, PIT, WaterPainter } from "./water_layer.js";
 import { BARAD_DUR_LAYER_ID } from "./map_styles.js";
 import { SwellPainter } from "./swell_layer.js";
 
-const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", WET_BEFORE = "coast-wave-5";
+const LAYER_ID = "relief", BEFORE_ID = "bank-damp", FRONT_ID = "relief-front", FRONT_BEFORE = "sym-sea-vignette", WET_ID = "relief-water", FOLK_ID = "relief-folk", WET_BEFORE = "coast-wave-5";
 const STYLES = ["papier", "farbe", "nacht"];
 const PEAK = 32 * DOOM_GROW; // höher ragt kein Gipfel, in Daten-Pixeln. In der Ferne steht der Schicksalsberg größer da
 const MIST = { farbe: [0.80, 0.80, 0.74], papier: [0.88, 0.78, 0.60], nacht: [0.30, 0.35, 0.43] }; // Dunst zwischen den Bergen
@@ -97,8 +98,8 @@ void main() {
     vec2 g = vec2(height(v_pos + vec2(e, 0.0)) - height(v_pos - vec2(e, 0.0)), height(v_pos + vec2(0.0, e)) - height(v_pos - vec2(0.0, e))) / (2.0 * e);
     h += crag(v_pos, g, h, 2).z;
   }
-  vec2 c = (sheet(v_pos) - vec2(0.0, h) - u_box.xy) / (u_box.zw - u_box.xy);
-  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(sheet(v_pos).y, u_box, ${PEAK}.0), 1.0);
+  vec2 c = (sheet(v_pos) - vec2(0.0, h * u_dir.z) - u_box.xy) / (u_box.zw - u_box.xy);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(sheet(v_pos).y, u_box, ${PEAK}.0 * u_dir.z), 1.0);
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -297,7 +298,7 @@ void main() {
     o_col = mix(o_col, shape + turf * (1.0 - shape.a), turfy);
   }
   o_col.rgb = mix(o_col.rgb, u_ink * o_col.a, castAt(vec3(v_pos, h)) * 0.42); // Schatten eines Körpers, siehe solid_layer.js
-  float at = clamp((flat_.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0), 0.0, 1.0) * 65535.0;
+  float at = clamp((flat_.y - u_box.y) / (u_box.w - u_box.y + ${PEAK}.0 * u_dir.z), 0.0, 1.0) * 65535.0;
   o_geo = vec4(floor(at / 256.0) / 255.0, mod(floor(at), 256.0) / 255.0, clamp(h / 32.0, 0.0, 1.0), 1.0);
   if (u_low > 0.0) { o_col = vec4(o_col.rgb / max(o_col.a, 0.01), 1.0); o_geo.a = 0.8; } // deckt das Wasser wie ein Körper
 }`;
@@ -344,18 +345,19 @@ void main() {
     if (u_cover > 1.5 && u_cover < 2.5 && near < 0.5) discard;
   }
   bool wet = u_solid > 0.5 && wetAt(p);
-  if (u_cover > 2.5 ? !wet : u_cover > 0.5 && wet) discard; // das Wasser hat seinen eigenen Durchgang unter Wellen, Ufer- und Grenzlinien
+  if (u_cover > 3.5) { if (abs(kindAt(p) - 0.86) > 0.02) discard; }
+  else if (u_cover > 2.5 ? !wet : u_cover > 0.5 && wet) discard; // das Wasser hat seinen eigenen Durchgang unter Wellen, Ufer- und Grenzlinien
   if (wet && u_px > 2.5 && kindAt(p) > 0.635) { // Spiegelung: Was am Ufer steht, liegt um seine Höhe nach unten geklappt im Wasser
-    float row = u_span.x + (1.0 - (gl_FragCoord.y) / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0);
+    float row = u_span.x + (1.0 - (gl_FragCoord.y) / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0 * u_dir.z);
     int sway = int((noise(vec2(gl_FragCoord.x / u_px * 0.5, row * 2.6)) - 0.5) * 0.9 * u_px);
     for (int k = 1; k <= 26; k++) {
       float tall = float(k) * 0.5;
       ivec2 q = p + ivec2(sway, int(2.0 * tall * u_px));
       vec2 g = groundAt(q);
-      if (g.y > 0.3 && abs(g.x + g.y - row) < 0.6 + 0.05 * tall && abs(kindAt(q) - 0.65) > 0.05) { c.rgb = mix(c.rgb, texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0).rgb * 0.82, 0.42 * smoothstep(8.0, 1.0, tall)); break; }
+      if (g.y > 0.3 && abs(g.x + g.y * u_dir.z - row) < 0.6 + 0.05 * tall && abs(kindAt(q) - 0.65) > 0.05) { c.rgb = mix(c.rgb, texelFetch(u_image, clamp(q, ivec2(0), textureSize(u_image, 0) - 1), 0).rgb * 0.82, 0.42 * smoothstep(8.0, 1.0, tall)); break; }
     }
   }
-  float fold = 2.5 + 2.0 / u_px, ink = 0.0, mist = 0.0;
+  float fold = (2.5 + 2.0 / u_px) * u_dir.z, ink = 0.0, mist = 0.0;
   if (me.y > 0.0) {
     int w = int(max(1.0, floor(u_line + 0.5)));
     for (int k = 1; k <= w; k++) for (int i = 0; i < 3; i++) {
@@ -370,11 +372,11 @@ void main() {
     }
   }
   // Schlagschatten nach Osten auf den Boden und auf niedrigere Hänge
-  float here = me.y > 0.0 ? me.x : u_span.x + (1.0 - gl_FragCoord.y / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0), thrown = 0.0;
+  float here = me.y > 0.0 ? me.x : u_span.x + (1.0 - gl_FragCoord.y / float(textureSize(u_geo, 0).y)) * (u_span.y - ${PEAK}.0 * u_dir.z), thrown = 0.0;
   vec2 sun = sheet(vec2(-1.0, -0.45)) * u_px;
   for (int k = 1; k <= 8; k++) {
     float d = float(k) * 1.5;
-    ivec2 to = p + ivec2(int(d * sun.x), int(-d * sun.y));
+    ivec2 to = p + ivec2(int(d * sun.x), int(-d * sun.y / u_dir.z));
     if (solid && !wet || u_solid > 0.5 && solidAt(to)) continue; // Körper werfen ihren eigenen Schatten
     vec2 q = groundAt(to);
     thrown = max(thrown, smoothstep(0.0, 3.0, q.y - me.y - d * 1.05) * smoothstep(11.0, 5.0, abs(q.x - here)) * (1.0 - float(k) / 12.0));
@@ -468,6 +470,7 @@ export function initReliefLayer(map, onRaw) {
       gl.bindVertexArray(null);
       this.noise = noiseTexture(gl);
       this.solids = new SolidPainter(gl, program, PEAK, () => map.triggerRepaint());
+      this.company = new CompanyPainter(gl, program, PEAK, () => map.triggerRepaint());
       this.field = new FieldPainter(gl, program, PEAK);
       this.swell ??= new SwellPainter(gl, program); // bleibt beim Stilwechsel, seine Höhen liegen schon auf der Grafikkarte
       this.water = new WaterPainter(gl, program, PEAK, () => map.triggerRepaint());
@@ -596,11 +599,11 @@ export function initReliefLayer(map, onRaw) {
       const v = viewOf(map), { s, dir, box } = v, px = s * (gl.drawingBufferWidth / v.w), wide = (BLOCK / 2) * (Math.abs(dir[0]) + Math.abs(dir[1]));
       const flipX = dir[1] > 0, flipY = dir[0] < 0; // unten auf dem Schirm ist (-s, c), dort steht das Vordere
       const doom = data.volcano ? growAt(DOOM_GROW, map.getZoom()) : 1, peak = 32 * doom, sheet = DOOM_AXIS.map((v, i) => v + (DOOM_SHEET[i] - v) * doom);
-      const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak + wide && b > box[1] - wide; });
+      const seen = data.blocks.filter(([x, y]) => { const [a, b] = turn(dir, x + BLOCK / 2, y + BLOCK / 2); return a < box[2] + wide && a > box[0] - wide && b < box[3] + peak * lean() + wide && b > box[1] - wide; });
       if (flipX || flipY) seen.sort((a, b) => (flipY ? b[1] - a[1] : a[1] - b[1]) || (flipX ? b[0] - a[0] : a[0] - b[0]));
       const solids = this.solids.seen(gl, box, dir, map.getZoom(), px), field = this.field.seen(box, dir, map.getZoom()), water = this.water.seen(gl, box, dir, px);
-      const swells = this.swell.seen(gl, v, px);
-      if (!seen.length && !solids.length && !field && !water.length && !swells.length) return;
+      const swells = this.swell.seen(gl, v, px), company = this.company.seen(gl, box, dir, map.getZoom());
+      if (!seen.length && !solids.length && !company.length && !field && !water.length && !swells.length) return;
       this.solids.shadows(gl, solids);
       const b = this.target(gl);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
@@ -624,7 +627,7 @@ export function initReliefLayer(map, onRaw) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.blocks);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seen.flat()), gl.STREAM_DRAW);
       gl.uniform4f(this.u.u_box, ...box);
-      gl.uniform2f(this.u.u_dir, ...dir);
+      gl.uniform3f(this.u.u_dir, ...dir, lean());
       gl.uniform1f(this.u.u_n, n);
       gl.uniform1f(this.u.u_px, px);
       gl.uniform1f(this.u.u_lod, Math.max(0, Math.min(3, Math.log2(0.9 / px))));
@@ -663,9 +666,10 @@ export function initReliefLayer(map, onRaw) {
       if (field && this.field.draw(gl, field, { px, style, noise: this.noise, solids: this.solids, all: solids, rgb: toneOf(pal, rgbOf), rgbOf })) map.triggerRepaint(); // Neues wächst noch
       if (water.length) this.water.draw(gl, water, { box, dir, px, style, noise: this.noise, solids: this.solids, near: sorted, ink });
       for (const o of solids) if (!o.pit || water.pits.length) this.solids.draw(gl, o, { all: solids, box, dir, px, style, noise: this.noise, rgb: toneOf(paletteRow(style, rowNear(...o.at)), rgbOf) });
+      if (company.length) this.company.draw(gl, company, { box, dir, style, ink });
       gl.disable(gl.DEPTH_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || Boolean(field) || water.length > 0, wet: water.tiles.length > 0, ready: true });
+      Object.assign(terrain, { span: [box[1], 2 * v.hh + PEAK * lean()], left: [box[0], 2 * v.hw], dir, px, solid: solids.length > 0 || company.length > 0 || Boolean(field) || water.length > 0, wet: water.tiles.length > 0, folk: company.length > 0, ready: true });
     },
     render(gl) { this.draw(gl, 0); },
     draw(gl, cover) {
@@ -682,7 +686,7 @@ export function initReliefLayer(map, onRaw) {
       gl.uniform1f(this.su.u_cover, Number(cover));
       gl.uniform1f(this.su.u_solid, terrain.solid ? 1 : 0);
       gl.uniform2f(this.su.u_side, ...terrain.left);
-      gl.uniform2f(this.su.u_dir, ...terrain.dir);
+      gl.uniform3f(this.su.u_dir, ...terrain.dir, lean());
       gl.uniform3fv(this.su.u_ink, rgb(TONE.INK));
       gl.uniform3fv(this.su.u_mist, MIST[appState.style] ?? MIST.farbe);
       gl.uniform1f(this.su.u_px, terrain.px);
@@ -695,13 +699,15 @@ export function initReliefLayer(map, onRaw) {
     },
   };
   /** Von Süden hält das Gelände Flüsse und Wege frei. Aus anderen Richtungen stehen Berge davor, sie kommen noch einmal darüber. */
-  const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999) layer.draw(gl, 1); else if (terrain.solid) layer.draw(gl, 2); } };
+  const front = { id: FRONT_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.dir[0] < 0.999 || lean() > 1.01) layer.draw(gl, 1); else if (terrain.solid) layer.draw(gl, 2); } };
+  const folk = { id: FOLK_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.folk) layer.draw(gl, 4); } };
   const wet = { id: WET_ID, type: "custom", renderingMode: "2d", render(gl) { if (terrain.wet) layer.draw(gl, 3); } };
   map.on("style.load", () => {
-    for (const id of [LAYER_ID, WET_ID, FRONT_ID]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of [LAYER_ID, WET_ID, FRONT_ID, FOLK_ID]) if (map.getLayer(id)) map.removeLayer(id);
     map.addLayer(layer, map.getLayer(BEFORE_ID) ? BEFORE_ID : undefined);
     if (map.getLayer(WET_BEFORE)) map.addLayer(wet, WET_BEFORE);
     if (map.getLayer(FRONT_BEFORE)) map.addLayer(front, FRONT_BEFORE);
+    map.addLayer(folk, map.getLayer("travel-groups") ? "travel-groups" : undefined); // über den Linien der Wege, sonst schiebt routes_follow.js sie dorthin
     hideDrawn();
   });
 }

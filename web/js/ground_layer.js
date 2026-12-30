@@ -6,7 +6,7 @@
 
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit, DATA_H, DATA_PER_WORLD, DATA_W, lngLatToData } from "./proj.js";
-import { DIR_GLSL, viewOf } from "./view_dir.js";
+import { DIR_GLSL, viewOf, lean } from "./view_dir.js";
 import { FINE_GLSL } from "./hires_fine.js";
 import { NOISE_TEX, noiseTexture } from "./paper_grain.js";
 
@@ -138,7 +138,7 @@ export function initGroundLayer(map) {
       gl.useProgram(this.prog);
       gl.bindVertexArray(this.vao);
       gl.uniform4f(this.u.u_box, ...box);
-      gl.uniform2f(this.u.u_dir, ...dir);
+      gl.uniform3f(this.u.u_dir, ...dir, lean());
       gl.uniform1f(this.u.u_px, s * (gl.drawingBufferWidth / c.clientWidth));
       gl.uniform1f(this.u.u_fade, fade);
       gl.uniform1f(this.u.u_night, appState.style === "nacht" ? 1 : 0);

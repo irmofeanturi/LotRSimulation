@@ -1,12 +1,14 @@
 /**
- * Fahrten der Filmkamera: nahe Wechsel gleiten, weite steigen im Bogen auf und kommen am Ziel wieder herunter.
+ * Fahrten der Filmkamera: Bei jedem Szenenwechsel steigt sie im Bogen auf und kommt am neuen Schauplatz wieder herunter,
+ * je weiter der Weg, desto höher. Nur wer schon fast am Ziel ist, gleitet hinüber.
  * Schlachten zeigen zuerst das ganze Feld, beim Angriff geht die Kamera näher heran.
  */
 
 import { battleFrame } from "./armies.js";
 import { cssPxPerDataUnit, dataToLngLat, karteZoomToMapZoom, lngLatToData } from "./proj.js";
 
-const NEAR = 0.7;          // bis zu so vielen Bildbreiten Entfernung gleitet die Kamera, ohne aufzusteigen
+const NEAR = 0.12;         // bis zu so vielen Bildbreiten Entfernung gleitet die Kamera, ohne aufzusteigen
+const RISE = 0.75;         // so viele Zoomstufen steigt sie bei jedem anderen Wechsel mindestens auf
 const PEAK = 0.45;         // oben im Bogen liegen Start und Ziel höchstens so viele Bildbreiten auseinander
 const CLOSEST = { field: 6.8, charge: 9.5 }; // näher geht es an kein Schlachtfeld und keinen Angriff heran (Zoom der Karte)
 const GLIDE = [1100, 1700]; // ms
@@ -25,8 +27,8 @@ export function travel(map, lngLat, zoom, live) {
     map.easeTo({ center: lngLat, zoom, duration, easing: smooth });
     return duration;
   }
-  const duration = Math.min(FLIGHT[1], FLIGHT[0] + 750 * Math.log2(far / NEAR)) * pace;
-  const top = Math.max(map.getMinZoom(), Math.min(zoom, map.getZoom()) - Math.log2(far / PEAK));
+  const duration = Math.min(FLIGHT[1], FLIGHT[0] + 750 * Math.max(0, Math.log2(far / 0.7))) * pace;
+  const top = Math.max(map.getMinZoom(), Math.min(zoom, map.getZoom()) - Math.max(RISE, Math.log2(far / PEAK)));
   map.flyTo({ center: lngLat, zoom, duration, minZoom: top, easing: smooth });
   return duration;
 }
