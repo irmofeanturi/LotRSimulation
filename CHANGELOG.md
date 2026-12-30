@@ -41,6 +41,26 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.52.0 (2026-12-30) Feinere Wege über alle Brücken, Dörfer des Auenlands und Aldburg als Körper, Wetterspitze, Fälle von Bruchtal
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die zuletzt gefundenen Punkte nachbessern. Die drei Wasserfälle bei Bruchtal sehen noch nicht gut aus, die Ruine auf der Wetterspitze ist kaum zu erkennen und ihr Hügel ist zu hoch. Wege wirken wie Autobahnen und hören vor Brücken auf. Im Auenland sind viele Gehöfte noch flach gezeichnet.
+- **Warum:** Wege waren breiter als die Häuser daneben. Brücken standen nur an wenigen Stellen und waren anders breit und anders gefärbt als der Weg. Die Dörfer des Auenlands, der Grüne Drache, Bauer Maggots Hof, Krickloch und Aldburg waren noch Zeichnungen und drehten sich mit der Kamera.
+- **Änderung:**
+  - Wege (`hires_roads.js`, `map_styles.js`): schmaler, durchscheinender, mit Gras am Rand und feineren Spuren, auch in der Übersicht. Pfade sind nur noch ein dünner Tritt.
+  - Brücken (`field_water.js`, `field_layer.js`, `solid_parts.js`): an jeder Stelle, an der ein Weg einen Bach oder Fluss kreuzt, liegt eine Brücke in der Breite und Farbe des Wegs, die Spuren laufen darüber weiter. Brandyweinbrücke und Letzte Brücke sind entsprechend schmaler.
+  - Wetterspitze (`export_gebirge.py`, `solid_weathertop.js`): Hügel halb so hoch, Mauerring in vier Bögen, Torrest, ausgetretene Platten, heller Stein.
+  - Bruchtal (`solid_rivendell.js`): die drei Fälle sind jetzt ein durchgehender, bewegter Schleier mit dünnen Seitenarmen und Gischt. Drei falsche Stufen im Fluss östlich davon sind weg.
+  - Auenland (neu `solid_smials.js`, `orte/auenland.js`): 13 Dörfer, der Grüne Drache, Maggots Hof und Krickloch als Körper mit Höhlen im Hang, Scheunen, Feldern, Gärten und Hecken.
+  - Aldburg (neu `solid_aldburg.js`, `orte/rohan.js`): Wall mit Palisade, Tor zur Straße, Halle, Ställe und Koppeln.
+  - Klicks (`map_engine.js`, `hires_worker.js`): Bei Nachbarorten gilt der nächste. Seestadt lässt sich schon bei 1x anklicken, Amon Hen öffnet nicht mehr Rauros. Amon Lhaw hat einen Namen auf der Karte.
+  - Tarnost (`orte/gondor.js`): Der dunkle Bodenschatten am Hügelfuß ist weg.
+- **Entfernt oder reduziert:** die gezeichneten Fassungen dieser Orte in der räumlichen Ansicht.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (90 Orte, 40 Brücken, 0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler), Leistung (Schieben 7,05 ms, Zoomen 10,63 ms). Körperprüfung im WebKit-Kern: anfangs war bei Michelbinge, Tuckbühl und Maggots Hof die Reichweite zu klein, nach der Korrektur 0 Fehler. 15 Klicks von 1x bis 10x treffen den richtigen Ort. Bilder in den drei Stilen, die neuen Orte in Auswahl auch gedreht. Drehen kostet 29 bis 40 ms je Bild.
+- **Offen:** Unter hoher Last kann ein Klick kurz nach einem Kartensprung ins Leere gehen, bis die Karte geladen ist. Am Hügelfuß von Tarnost ist aus nächster Nähe noch eine hauchdünne Linie zu sehen. Kleine Bachfälle sind aus nächster Nähe kantig, bei Henneth Annûn sind Streifen im Wasser. Nicht auf iPad oder iPhone geprüft.
+
+---
+
 ## v3.51.0 (2026-12-30) Naturorte, Ruinen und Küstenorte zusammengeführt, Amon Lhaw
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code), drei Sitzungen mit demselben Modell: Naturorte (N4), Ruinen (N5), Küste und See (N7). Zusammengeführt, geprüft und Gelände angepasst in der Hauptsitzung.

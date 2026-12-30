@@ -37,20 +37,20 @@ export default {
   Weathertop: {
     site: {
       at: [3329.5, 1070.5], scale: 1,
-      frame: [-12, -18, 12, 22, 0], // Name bleibt unter dem Fuß des Bergs, Klickfläche deckt Kuppe und Hang ab
-      finds: { "eriador-gandalfs-zeichen": { x: 3329.65, ground: 1070.55, high: 13.8 } },
+      frame: [-12, -12, 12, 18, 0], // Name bleibt unter dem Fuß des Bergs, Klickfläche deckt Kuppe und Hang ab
+      finds: { "eriador-gandalfs-zeichen": { x: 3329.65, ground: 1070.55, high: 7.3 } },
     },
     bodies: [{
       load: () => import("../solid_weathertop.js"), make: "buildWeathertop",
-      reach: 7.8, high: 14.6, plainBelow: 8,
+      reach: 7.8, high: 9.4, plainBelow: 8,
       tones: {
-        STONE: ["STONE_L", "ROCK_D"], // verwitterter grauer Arnor-Stein, dicht am Fels des Bergs
+        STONE: ["WHITE_D", "STONE"], // heller Arnor-Stein, hebt sich vom Fels des Bergs ab
         ROCK: [["ROCK_M", 0.94], ["ROCK_D", 0.92]], // Felsblöcke der Mulde und Hangsteine
         ROOF: [["ROCK_M", 0.84], ["ROCK_D", 0.86]], // ausgetretener graubrauner Bergpfad des Aufgangs
-        WALL: [["STONE", 0.92], ["ROCK_D", 0.90]], // Platten, Stufen und Mauerkrone
+        WALL: [["STONE", 0.98], ["ROCK_D", 0.96]], // Platten, Stufen und Mauerkrone
         GREEN: [["HILL_D", 0.86], ["LEAF_D", 0.90]], // matte Grasbüschel und verkrüppelte Büsche
       },
-      tint: { papier: [0.90, 0.87, 0.82], farbe: [0.82, 0.82, 0.84], nacht: [0.90, 0.90, 0.94] },
+      tint: { papier: [0.98, 0.95, 0.89], farbe: [0.96, 0.95, 0.93], nacht: [0.90, 0.90, 0.94] },
       row: 0.13, fray: 0, lawn: 0.35, dust: [0, 0, 1],
     }],
   },
@@ -73,7 +73,7 @@ export default {
     bodies: [{ load: () => import("../solid_annuminas.js"), make: "buildAnnuminas", plainBelow: 7, reach: 8.8, high: 7, ...NENUIAL }],
   },
   "Amon Hen": { // Hügel am Westufer über dem Rauros, wächst im Westen in die Emyn Muil hinein
-    site: { at: [4010.6, 1645.2], scale: 0.96, ring: 5, clear: 6, bare: 5, frame: [-5.4, -13, 4.6, 0.8, -0.4], finds: {} },
+    site: { at: [4010.6, 1645.2], scale: 0.96, ring: 5, tip: 1634, clear: 6, bare: 5, frame: [-5.4, -13, 4.6, 0.8, -0.4], finds: {} },
     bodies: [{ load: () => import("../solid_amonhen.js"), make: "buildAmonHen", plainBelow: 7, reach: 5.6, high: 7.8, ...SEHEN }],
   },
   "Ost-in-Edhil": { // am Nordufer der Glanduin, Punkt nach shore.js

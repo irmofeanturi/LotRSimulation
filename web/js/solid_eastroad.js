@@ -26,8 +26,8 @@ export function buildLastBed(plain = false) {
 export function buildLastBridge(plain = false) {
   const b = new Solid(), rng = dice(1018), deck = (s) => 0.04 + 1.02 * ease(Math.min(s, LONG - s) / 3.1), M = LONG / 2;
   // Drei Bögen, der mittlere am weitesten
-  oldBridge(b, A, E, { wide: 1.2, deck, arches: [[M - 1.86, M - 0.86], [M - 0.62, M + 0.62], [M + 0.86, M + 1.86]], low: -0.6, spring: 0.08, rail: 0.2, slab: 0.14, cutwater: 0.34, plain });
-  for (const [x, y] of [A, E]) for (const v of [-0.56, 0.56]) standingStone(b, [x, y + v], 0.1, 0.24, 0.5, { deep: 0.24, tip: 0.8, plain }); // Pfosten an den Enden
+  oldBridge(b, A, E, { wide: 1.04, deck, arches: [[M - 1.86, M - 0.86], [M - 0.62, M + 0.62], [M + 0.86, M + 1.86]], low: -0.6, spring: 0.08, rail: 0.2, slab: 0.14, cutwater: 0.34, plain });
+  for (const [x, y] of [A, E]) for (const v of [-0.52, 0.52]) standingStone(b, [x, y + v], 0.08, 0.2, 0.42, { deep: 0.24, tip: 0.8, plain }); // Pfosten an den Enden
   // Die Schlucht: Fels zu beiden Seiten, zur Brücke hin niedriger
   const tall = (k) => (t) => k * Math.min(1, Math.sin(Math.PI * t) * 1.9) * (0.2 + 0.8 * ease((Math.abs(t - 0.5) - 0.07) / 0.13)) * (0.88 + 0.12 * Math.sin(t * 23 + k * 5));
   for (const [side, k] of [[-1, 1.12], [1, 1.3]]) steepBank(b, MITH, side, { n: 30, inner: (t) => gorge(t) - 0.04, high: tall(k), out: (t) => 1.0 + 1.5 * Math.sin(Math.PI * t), rng, plain });

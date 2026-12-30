@@ -3,11 +3,11 @@
  * - Leitstück für die Ruinen des Nordens: Jeder Stein, jede Stufe und jeder Felsblock bezieht seine absolute Höhe z
  *   über einen wiederverwendbaren Bilinear-Helfer (makeTerrainSampler) direkt aus einem kompakten Höhenraster-Auszug
  *   von .gelaende/gebirge.bin und reicht tief genug in den Hang, damit nichts schwebt.
- * - Mauerring von Amon Sûl (r = 3,45, unregelmäßig gebrochen, meist hüfthoch 0,22–0,38, an zwei Stellen mannshoch
- *   0,74–0,82), darin Reste des runden Turmfundaments, Platten, Schutt und der zentrale Steinhaufen (Gandalfs Zeichen).
+ * - Mauerring von Amon Sûl (r = 3,75, unregelmäßig gebrochen, mit Pfeilerstümpfen und dem Rest
+ *   eines Bogens), darin ein Plattenboden, Reste des runden Turmfundaments, Platten, Schutt und der zentrale Steinhaufen (Gandalfs Zeichen).
  * - Umgestürzte Säulentrommeln am oberen Hang, der schmale alte Aufgang mit ausgetretenen Steinstufen um die
  *   Nordwestflanke und die geschützte Mulde mit Felsblöcken als Windschutz an der Südwestflanke, dazu Grasbüschel.
- * Maße in Daten-Pixeln um site.at [3329.5, 1070.5] (scale: 1), Höhe z absolut (Kuppe bei 13,375).
+ * Maße in Daten-Pixeln um site.at [3329.5, 1070.5] (scale: 1), Höhe z absolut (Kuppe bei 6,8).
  */
 
 import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
@@ -23,25 +23,25 @@ const AT = [3329.5, 1070.5]; // Gipfelmitte der Wetterspitze in Daten-Pixeln
 const GRID = {
   x0: 3320.5, y0: 1061.5, step: 1, cols: 19, rows: 19, unit: 20,
   bytes: [
-    0, 0, 0, 2, 14, 39, 70, 97, 114, 126, 136, 141, 131, 106, 76, 53, 38, 29, 22,
-    0, 0, 2, 8, 24, 55, 95, 129, 150, 162, 172, 176, 164, 136, 104, 81, 66, 55, 43,
-    1, 4, 10, 20, 39, 73, 119, 160, 184, 197, 206, 208, 194, 165, 135, 115, 101, 86, 66,
-    9, 18, 29, 42, 63, 95, 142, 188, 215, 227, 234, 236, 221, 194, 170, 154, 138, 116, 88,
-    23, 39, 58, 77, 97, 125, 165, 210, 239, 250, 255, 255, 242, 221, 205, 191, 171, 141, 106,
-    41, 65, 91, 117, 141, 164, 192, 229, 256, 264, 266, 266, 257, 245, 235, 220, 194, 159, 121,
-    62, 90, 122, 154, 182, 206, 224, 245, 265, 268, 268, 268, 266, 262, 255, 237, 208, 173, 136,
-    87, 118, 150, 183, 212, 236, 252, 262, 268, 268, 268, 268, 268, 268, 263, 247, 221, 187, 149,
-    114, 148, 180, 210, 234, 253, 265, 268, 268, 268, 268, 268, 268, 268, 266, 254, 229, 193, 149,
-    131, 167, 200, 229, 251, 264, 268, 268, 268, 268, 268, 268, 268, 268, 267, 253, 222, 179, 130,
-    125, 162, 198, 229, 252, 265, 268, 268, 268, 268, 268, 268, 268, 268, 263, 240, 201, 154, 105,
-    99, 135, 172, 206, 235, 256, 267, 268, 268, 268, 268, 268, 268, 268, 263, 237, 196, 147, 97,
-    70, 104, 141, 180, 216, 245, 263, 268, 268, 268, 268, 268, 268, 268, 264, 242, 205, 156, 104,
-    50, 83, 122, 164, 204, 235, 255, 266, 268, 268, 268, 268, 268, 268, 263, 241, 205, 161, 112,
-    39, 70, 108, 148, 185, 216, 242, 261, 268, 268, 268, 268, 268, 268, 261, 239, 202, 158, 111,
-    31, 58, 91, 126, 160, 195, 229, 252, 259, 258, 260, 260, 258, 259, 254, 236, 200, 154, 107,
-    21, 43, 69, 100, 136, 176, 212, 233, 236, 235, 239, 239, 235, 236, 236, 224, 195, 152, 105,
-    12, 27, 49, 78, 116, 156, 189, 204, 203, 201, 207, 209, 203, 201, 204, 200, 181, 146, 103,
-    5, 15, 33, 61, 97, 133, 158, 165, 162, 162, 169, 171, 165, 161, 163, 165, 156, 132, 97,
+    0, 0, 1, 5, 14, 30, 47, 61, 69, 75, 80, 82, 77, 65, 50, 38, 29, 24, 19,
+    0, 1, 4, 10, 21, 39, 60, 77, 86, 92, 97, 98, 93, 80, 64, 53, 45, 39, 32,
+    4, 7, 11, 18, 30, 49, 72, 91, 102, 108, 112, 113, 107, 93, 80, 70, 63, 55, 45,
+    11, 17, 24, 32, 43, 60, 83, 104, 116, 121, 124, 124, 118, 106, 95, 88, 81, 70, 57,
+    20, 30, 40, 51, 61, 75, 93, 114, 126, 130, 132, 132, 127, 118, 111, 105, 96, 82, 65,
+    31, 44, 58, 71, 82, 93, 106, 121, 132, 135, 136, 136, 133, 128, 124, 118, 106, 91, 73,
+    43, 57, 73, 88, 101, 112, 120, 128, 135, 136, 136, 136, 136, 135, 132, 125, 113, 97, 80,
+    56, 71, 87, 101, 114, 125, 131, 134, 136, 136, 136, 136, 136, 136, 135, 129, 118, 104, 86,
+    69, 85, 100, 113, 124, 131, 135, 136, 136, 136, 136, 136, 136, 136, 136, 132, 122, 106, 86,
+    77, 94, 109, 122, 130, 135, 136, 136, 136, 136, 136, 136, 136, 136, 136, 131, 119, 100, 77,
+    74, 92, 108, 121, 131, 136, 136, 136, 136, 136, 136, 136, 136, 136, 135, 126, 110, 88, 65,
+    62, 79, 96, 112, 124, 132, 136, 136, 136, 136, 136, 136, 136, 136, 135, 125, 108, 85, 61,
+    47, 64, 82, 100, 116, 128, 135, 136, 136, 136, 136, 136, 136, 136, 135, 127, 111, 89, 65,
+    36, 54, 73, 93, 111, 124, 132, 136, 136, 136, 136, 136, 136, 136, 135, 126, 112, 91, 68,
+    30, 47, 67, 86, 103, 116, 127, 134, 136, 136, 136, 136, 136, 136, 134, 126, 110, 90, 68,
+    25, 40, 58, 75, 91, 107, 121, 131, 133, 133, 134, 134, 133, 133, 132, 124, 109, 88, 66,
+    19, 32, 47, 62, 80, 98, 114, 123, 125, 124, 126, 126, 124, 124, 124, 120, 107, 87, 65,
+    13, 23, 36, 51, 70, 89, 104, 111, 110, 110, 112, 113, 110, 110, 111, 109, 101, 85, 64,
+    7, 15, 27, 42, 61, 79, 90, 93, 92, 92, 95, 96, 94, 91, 92, 93, 89, 78, 61,
   ],
 };
 
@@ -99,6 +99,28 @@ function groundBlock(b, [cx, cy], sx, sy, sz, rot, { stuff = STUFF.STONE, sink =
   const top = [at(-sx * 0.78, -sy * 0.75, sz), at(sx * 0.76, -sy * 0.72, sz * 0.92), at(sx * 0.74, sy * 0.72, sz * 0.86), at(-sx * 0.76, sy * 0.78, sz * 0.96)];
   b.loft([low, top], { stuff, edge: EDGE.NONE });
   b.quad(top[0], top[1], top[2], top[3], stuff, EDGE.NONE);
+}
+
+/** Alter Plattenboden im Ring: helle Felder mit Fugen, folgt der Kuppe. */
+function floor(b, r, plain) {
+  const n = plain ? 14 : 28, rings = plain ? [0, 0.5, 1] : [0, 0.3, 0.55, 0.78, 1], at = (k, i) => { const a = ((i + (k % 2) * 0.5) / n) * TAU, x = Math.cos(a) * r * rings[k], y = Math.sin(a) * r * rings[k]; return [x, y, zAt(x, y) + 0.045]; };
+  for (let k = 1; k < rings.length; k++) for (let i = 0; i < n; i++) {
+    const worn = (i * 7 + k * 3) % 9; // ausgebrochene Platten: dort steht Gras oder liegt Schotter
+    if (plain || k < 3 || worn > 2) b.quad(at(k - 1, i), at(k - 1, i + 1), at(k, i + 1), at(k, i), STUFF.WALL, EDGE.NONE);
+  }
+}
+
+/** Stumpf eines Pfeilers auf dem Ring, oben schräg gebrochen. */
+function pillar(b, a, r, high, wide, plain) {
+  const x = Math.cos(a) * r, y = Math.sin(a) * r, z = zAt(x, y), cut = (k, h, tilt) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const p = u * wide * 0.5 * k, q = v * wide * 0.6 * k; return [x + Math.cos(a) * q - Math.sin(a) * p, y + Math.sin(a) * q + Math.cos(a) * p, z + h + u * tilt]; });
+  const rows = [cut(1.2, -0.45, 0), cut(1.2, 0.14, 0), cut(1, 0.18, 0), cut(0.9, high, high * 0.09)];
+  b.loft(rows, { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.SIDES }).cap(rows[3], STUFF.STONE);
+}
+
+/** Rest eines Gewölbebogens zwischen zwei Pfeilern. */
+function archRest(b, a0, a1, r, high) {
+  const p = (t, dr, dz) => { const a = a0 + (a1 - a0) * t, x = Math.cos(a) * (r + dr), y = Math.sin(a) * (r + dr); return [x, y, zAt(x, y) + high + Math.sin(t * Math.PI) * 0.42 + dz]; };
+  for (let i = 0; i < 6; i++) { const [s, t] = [i / 6, (i + 1) / 6], cut = (q) => [p(q, -0.2, -0.14), p(q, 0.2, -0.14), p(q, 0.2, 0.16), p(q, -0.2, 0.16)]; b.loft([cut(s), cut(t)], { stuff: STUFF.STONE, edge: EDGE.NONE }); }
 }
 
 /** Umgestürzte Säulentrommel, liegt fest im Hang eingebettet. */
@@ -179,22 +201,17 @@ function summitTuft(b, [cx, cy], r, rng) {
  */
 export function buildWeathertop(plain = false) {
   const b = new Solid(), rng = dice(30181006);
-  const R = 3.45; // Halbmesser des Mauerrings (Vorgabe: 3 bis 3,8)
+  const R = 3.75; // Halbmesser des Mauerrings
 
-  // a) DER MAUERRING VON AMON SÛL: unregelmäßig gebrochen (3 Lücken, meist hüfthoch 0,22–0,38, an 2 Stellen mannshoch 0,76–0,82)
-  const arcNE = [
-    [-2.55, 0.20], [-2.20, 0.36], [-1.82, 0.28], [-1.42, 0.48],
-    [-1.08, 0.80], [-0.82, 0.70], [-0.52, 0.34], [-0.22, 0.20], // mannshoher Nordost-Zahn
-  ];
-  const arcSE = [
-    [0.24, 0.22], [0.58, 0.38], [0.95, 0.28], [1.32, 0.36],
-  ];
-  const arcSW = [
-    [1.68, 0.24], [1.96, 0.60], [2.22, 0.76], [2.46, 0.44], [2.72, 0.24], // zweiter mannshoher Zahn im Südwesten
-  ];
-  ruinedArc(b, [0, 0], R, 0.58, arcNE, { sink: 0.42, plain });
-  ruinedArc(b, [0, 0], R, 0.54, arcSE, { sink: 0.42, plain });
-  ruinedArc(b, [0, 0], R, 0.58, arcSW, { sink: 0.42, plain });
+  // a) DER MAUERRING VON AMON SÛL: heller Stein um einen Boden aus alten Platten, damit der Ring schon von weitem zu lesen ist.
+  // Vier gebrochene Bögen, dazwischen die Eingänge, darauf Pfeilerstümpfe, einer trägt noch einen Rest des Gewölbes
+  floor(b, R - 0.2, plain);
+  for (const [a0, a1, tops] of [
+    [-2.62, -1.72, [0.35, 0.8, 1.2, 0.75, 1.0, 0.5]], [-1.38, -0.26, [0.6, 1.35, 1.5, 0.95, 0.6, 0.8, 0.35]],
+    [0.12, 1.16, [0.4, 0.75, 0.55, 0.9, 0.6, 0.3]], [1.56, 2.92, [0.35, 0.7, 1.15, 1.3, 0.8, 0.55, 0.7, 0.3]],
+  ]) ruinedArc(b, [0, 0], R, 0.6, tops.map((h, k) => [a0 + ((a1 - a0) * k) / (tops.length - 1), h]), { sink: 0.42, plain });
+  for (const [a, h, w] of [[-2.62, 1.0, 0.42], [-1.72, 1.9, 0.46], [-1.38, 2.05, 0.46], [-0.26, 1.2, 0.42], [0.12, 0.8, 0.42], [1.16, 1.5, 0.44], [1.56, 1.05, 0.42], [2.92, 1.65, 0.44]]) pillar(b, a, R, h, w, plain);
+  archRest(b, -1.72, -1.38, R, 1.75);
 
   // Zentraler Steinhaufen (Cairn) mit flachem Runenstein
   cairn(b, [0.15, 0.05], rng, plain);
@@ -232,7 +249,7 @@ export function buildWeathertop(plain = false) {
   ascentPath(b, trail, plain);
 
   // d) DIE GESCHÜTZTE MULDE AN DER SÜDWESTFLANKE MIT FELSBLÖCKEN ALS WINDSCHUTZ
-  // Dicht unterhalb der Kuppenkante bei (-4.5, 2.2) (z ~ 12,0), organischer Halbkreis aus groben Felsblöcken
+  // Dicht unterhalb der Kuppenkante bei (-4.5, 2.2) (knapp unter der Kuppe), organischer Halbkreis aus groben Felsblöcken
   const dellBoulders = [
     [-5.35, 1.75, 0.58, 0.44, 0.48, 0.3],
     [-5.10, 2.75, 0.64, 0.48, 0.54, -0.4],

@@ -135,7 +135,7 @@ void main() {
   else if (is(17.0)) { light_ = tone(34); dark_ = tone(35); }
   else if (is(18.0)) { light_ = tone(36); dark_ = tone(37); }
   else if (is(23.0)) { light_ = mix(tone(37), tone(2), 0.45) * 0.98; dark_ = mix(tone(37), tone(3), 0.6) * 0.74; }
-  else if (is(24.0)) { light_ = mix(tone(33), tone(37), 0.4) * 0.92; dark_ = mix(tone(33), tone(3), 0.5) * 0.74; }
+  else if (is(24.0)) { light_ = mix(tone(16), tone(32), 0.52); dark_ = mix(tone(16), tone(32), 0.2) * 0.86; } // dieselbe Fahrbahn wie auf der Straße
   else if (rock) { light_ = tone(2); dark_ = tone(3); }
   else if (hay) { light_ = tone(20); dark_ = tone(21); }
   else if (abs(kind - 5.0) < 0.5) { float tile = step(0.62, hue); light_ = mix(tone(4), tone(6), tile * 0.75); dark_ = mix(tone(5), tone(7), tile * 0.75);
@@ -160,6 +160,7 @@ void main() {
     float course = up / 0.16, pen = smoothstep(0.62, 0.92, abs(fract(course) - 0.5) * 2.0), joint = smoothstep(0.80, 0.96, abs(fract(lie.x / 0.36 + 0.5 * mod(floor(course), 2.0)) - 0.5) * 2.0);
     col = mix(col, u_ink, max(pen, joint) * 0.30 * smoothstep(9.0, 20.0, u_px)); col *= 0.94 + 0.12 * noise(vec2(floor(lie.x / 0.36), floor(course)) * 3.7);
   }
+  if (is(24.0)) { float lane = abs(v_face.x - 0.5); col = mix(col, tone(16) * 0.8, smoothstep(0.07, 0.03, abs(lane - 0.2)) * 0.5 * smoothstep(6.0, 14.0, u_px)); } // Wagenspuren laufen durch
   if (leaf) { // Blattbögen mit der Feder, auf der Schattenseite dichter
     float pitch = max(0.13, 3.6 / u_px), lane = (lie.y + 0.06 * sin(lie.x * 24.0 + seed)) / pitch, pen = smoothstep(0.30, 0.10, abs(fract(lane) - 0.5)) * smoothstep(0.42, 0.60, noise(lie * vec2(9.0, 5.0) + seed));
     col = mix(col, u_ink, pen * smoothstep(0.45, -0.05, sun) * 0.42 * smoothstep(9.0, 18.0, u_px));

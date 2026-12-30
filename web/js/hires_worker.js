@@ -269,7 +269,7 @@ async function init(origin, peaks, names) {
   frameOf = (list) => {
   const frames = placeFrames(list);
   for (const [name, { up, down }] of Object.entries(heroes)) frames[name] = [0, -up, 0, down, 0];
-  if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-15, -20, 15, 21, 0]; // Name unter den Fuß des Bergs
+  if (sight.hills && frames.Wetterspitze) frames.Wetterspitze = [-14, -13, 14, 17, 0]; // Name unter den Fuß des Bergs
   if (rockHeight) frames["Barad-dûr"] = [-8, -11, 8, 12, 0]; // Name unter den Felssockel des Körpers
   if (rockHeight) for (const { props } of list) if (SITES[props.name_en]) frames[props.name_de] = SITES[props.name_en].frame;
   if (rockHeight) for (const c of names.cities || []) if (c.key && SITES[c.name_en]) frames[c.key] = SITES[c.name_en].frame; // Dörfer aus more_names.js
@@ -288,7 +288,7 @@ async function init(origin, peaks, names) {
   for (const c of names.cities || []) if (c.kind === "beacon_peak") { const i = peaks.findIndex(([x, y]) => Math.hypot(x - c.x, y - c.y) < 9); if (i >= 0) pivots[c.name_de] = [summits[i][0] - c.x, summits[i][1] - c.y]; }
   const extents = { ...placeExtents(places), ...heroes };
   const onBody = (q) => { const [dx, dy] = bodyOf(q)?.hit ?? [0, 0]; return dx || dy ? { ...q, x: q.x + dx, y: q.y + dy } : q; }; // die Klickfläche rückt mit dem Körper
-  const hits = [...placeHits(places.map(onBody), (q) => bodyOf(q)?.tip), ...detailHits(details)], feet = [...places.map((q) => { const y = q.y + q.axis; return [bodyOf(q)?.at[0] ?? q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
+  const hits = [...placeHits(places.map(onBody), (q) => bodyOf(q)?.tip), ...detailHits(details.map((d) => (rockHeight && BUILT_IN.get(d.id)?.box ? { ...d, box: BUILT_IN.get(d.id).box } : d)))], feet = [...places.map((q) => { const y = q.y + q.axis; return [bodyOf(q)?.at[0] ?? q.x, y, y]; }), ...details.map((d) => [d.x, d.y, d.ground ?? d.y])];
   clicks = (dir) => toBlobUrl(hits.map((f, i) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((ring) => ring.map((p) => turnedPoint(p, feet[i], dir))) } })));
   postMessage({ type: "places", url: toBlobUrl(hits), count: places.length, details: DETAILS.length, dayEdges: DETAILS.flatMap((d) => d.days ?? []), extents, frames, pivots, summits, far: farMarks });
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }

@@ -9,12 +9,14 @@
 import { hashXY, mulberry32 } from "./hires_art.js";
 import { EDGE, STUFF, Solid } from "./solid_kit.js";
 import { archBridge } from "./solid_parts.js";
+import { KINDS } from "./hires_roads.js";
+import { SITES } from "./solid_sites.js";
 
 /** Stoffe, die es nur hier gibt: fallendes Wasser, Gischt, Mauerwerk, Fahrbahn. Farben in field_layer.js. */
 export const VEIL = 21, SPRAY = 22, MASONRY = 23, DECK = 24;
 
 /** Brücke, 1 lang in Richtung x. Breite und Bögen passen zu einer Straße über einen Bach. */
-const span = (arches) => (plain) => archBridge(new Solid(), [-0.5, 0], [0.5, 0], { wide: 0.36, arches, rise: 0.075, high: 0.075, water: -0.02, rail: 0.05, pier: 0.05, stuff: MASONRY, road: DECK, plain });
+const span = (arches) => (plain) => archBridge(new Solid(), [-0.5, 0], [0.5, 0], { wide: 0.36, arches, rise: arches > 1 ? 0.105 : 0.135, high: 0.008, water: -0.03, rail: arches > 1 ? 0.024 : 0.036, pier: arches > 1 ? 0.05 : 0.17, slab: 0.028, stuff: MASONRY, road: DECK, plain });
 
 /** Fläche aus Punktreihen mit weichem Licht. at(k, i) gibt [x, y, z]. */
 function sheet(b, rows, cols, at, stuff, face = () => [0.5, 0.5]) {
@@ -85,6 +87,9 @@ export function stepsOf(lines, lift, finds = []) {
     for (let i = 0; i + 3 < p.length; i++) {
       const [top, foot] = p[i][2] > p[i + 3][2] ? [p[i], p[i + 3]] : [p[i + 3], p[i]];
       if (top[2] - foot[2] < DROP || out.some((q) => Math.hypot(q.foot[0] - foot[0], q.foot[1] - foot[1]) < 7)) continue;
+      const dir = p[i][2] > p[i + 3][2] ? -1 : 1, first = dir < 0 ? i : i + 3, floor = foot[2] + (top[2] - foot[2]) * 0.55; // Buckel im Bachbett sind kein Fall: Oberhalb muss es oben bleiben
+      let back = false; for (let k = 1, s = 0; k < 14 && s < 9; k++) { const q = p[first + dir * k]; if (!q) break; s += STEP; if (q[2] < floor) back = true; }
+      if (back) continue;
       out.push({ top, foot, w });
     }
   }
@@ -131,7 +136,7 @@ function crossing(ways, wet, x, y) {
   for (const w of ways) {
     if (!w.kind) continue;
     let run = null;
-    const end = () => { if (run) { const [a, b] = [run[0], run.at(-1)], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 9 && (!best || d < best.d)) best = { d, x: mx, y: my, dir: run.dir, wide: Math.hypot(b[0] - a[0], b[1] - a[1]) }; } run = null; };
+    const end = () => { if (run) { const [a, b] = [run[0], run.at(-1)], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, d = Math.hypot(mx - x, my - y); if (d < 9 && (!best || d < best.d)) best = { d, way: w, x: mx, y: my, dir: Math.atan2(b[1] - a[1], b[0] - a[0]) || run.dir, wide: Math.hypot(b[0] - a[0], b[1] - a[1]) }; } run = null; };
     for (let i = 1; i < w.pts.length; i++) {
       const [a, b] = [w.pts[i - 1], w.pts[i]];
       if (Math.hypot(a[0] - x, a[1] - y) > 24) { end(); continue; }
@@ -143,14 +148,41 @@ function crossing(ways, wet, x, y) {
   return best;
 }
 
+/** Alle Stellen, an denen ein Weg über Wasser geht: Dort steht immer eine Brücke, sonst bräche er am Ufer ab. Ausgenommen: Übergänge der 3D-Orte und breite Ströme (Fähren). */
+function crossings(ways, wet) {
+  const out = [], sites = Object.values(SITES);
+  for (const way of ways) {
+    if (!way.kind || way.kind === KINDS.fort_wall) continue;
+    let run = null;
+    const end = () => {
+      if (run && !run.open) {
+        const [a, b] = [run[0], run.at(-1)], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, wide = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (wide < 8.5 && !out.some((q) => Math.hypot(q.x - x, q.y - y) < 4.5) && !sites.some((s) => s.at && Math.hypot(s.at[0] - x, s.at[1] - y) < (s.gap ? 7 : Math.min(6, s.bare ?? s.clear ?? 4)))) out.push({ way, x, y, wide, dir: wide > 0.2 ? Math.atan2(b[1] - a[1], b[0] - a[0]) : run.dir });
+      }
+      run = null;
+    };
+    for (let i = 1; i < way.pts.length; i++) {
+      const [a, b] = [way.pts[i - 1], way.pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.ceil(l / 0.3);
+      for (let k = 0; k < n; k++) { const p = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; if (wet(...p)) { if (!run) { run = []; run.dir = Math.atan2(b[1] - a[1], b[0] - a[0]); run.open = i === 1 && k === 0; } run.push(p); } else end(); }
+    }
+    run = null; // ein Weg, der im Wasser endet, führt zu einem Anleger
+  }
+  return out;
+}
+
 /** Alle Bauten am Wasser: [{ kind, x, y, z, size, rot, hue, long, from, keep }]. wet: Wasser und Bäche, ways: Wege. */
 export function waterWorks({ objects, lines, springs, details, wet, lift, ways }) {
   const out = [], add = (kind, x, y, size, o) => out.push({ kind, x, y, size, rot: 0, hue: 0.4, long: 1, from: 0, keep: 0, ...o });
+  /** Brücke, so breit wie ihr Weg samt Brüstung. Sie beginnt und endet auf Wegeshöhe. */
+  const bridge = (x, y, water, dir, kind) => {
+    const small = kind === KINDS.path, deck = kind.w * 1.12 + (small ? 0.12 : 0.2), long = Math.max(small ? 1.7 : 2.6, Math.min(10.5, water + (small ? 1.1 : 1.9)));
+    add(long > 6.4 ? "bridge3" : "bridge", x, y, long, { rot: dir, long: deck / (long * 0.36), keep: long * 0.45 });
+  };
   for (const o of [...objects, ...details.filter((d) => MILL_FINDS.has(d.id)).map((d) => ({ ...d, mill: true }))]) {
     const x = o.x, y = o.ground ?? o.y;
     if (o.sprite === "detail_stone_bridge") {
-      const at = crossing(ways, wet, x, y), long = Math.max(4.2, Math.min(11, (at?.wide ?? 4) + 2.4));
-      add(long > 7.5 ? "bridge3" : "bridge", at?.x ?? x, at?.y ?? y, long, { rot: at?.dir ?? o.dir ?? 0, long: 2.5 / (long * 0.36), keep: long * 0.45 });
+      const at = crossing(ways, wet, x, y);
+      if (!at) bridge(x, y, 4, o.dir ?? 0, KINDS.neben);
     }
     if (o.sprite === "detail_watermill" || o.mill) {
       let hit = null;
@@ -159,6 +191,7 @@ export function waterWorks({ objects, lines, springs, details, wet, lift, ways }
       add("mill", x + Math.cos(a) * d, y + Math.sin(a) * d, s, { rot: a - Math.PI / 2, keep: 1.6 });
     }
   }
+  for (const { way, x, y, wide, dir } of crossings(ways, wet)) bridge(x, y, wide, dir, way.kind);
   for (const [x, y, long, wide] of FOOTBRIDGES) { const at = crossing(ways, wet, x, y); add("bridge", at?.x ?? x, at?.y ?? y, long, { rot: at?.dir ?? Math.PI / 2, long: wide / (long * 0.36), keep: 1.4 }); }
   const falls = stepsOf(lines, lift, details.filter((d) => FALL_FINDS[d.id]));
   for (const { top, foot, w, wide = 0.95 + (w ?? 0) * 0.7 } of falls) {

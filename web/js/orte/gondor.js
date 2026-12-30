@@ -97,7 +97,7 @@ export default {
     site: { at: [3842, 1956], scale: 1, ring: 5, clear: 7, bare: 6.5, frame: [-5.5, -9, 5.5, 5.5, 0], hit: [0, -1.5], finds: {} },
     bodies: [
       { ...TARNOST, ...HANG, make: "buildTarnostHill", high: 2.6, lawn: 1.4, round: 1, tones: { ...HANG.tones, GREEN: [["HILL_M", 0.8], ["MOSS", 0.68]] } },
-      { ...TARNOST, make: "buildTarnost", high: 6.8, tones: { ...STADT, ROOF: [["ROOF_BD", 0.9], ["ROOF_BD", 0.66]], STONE: [["WHITE_D", 0.94], ["SAND", 0.76]], ROCK: [["ROCK_M", 0.88], ["ROCK_D", 0.88]], WALL: [["SAND", 0.86], ["SAND_D", 0.84]] } },
+      { ...TARNOST, make: "buildTarnost", high: 6.8, floor: false, tones: { ...STADT, ROOF: [["ROOF_BD", 0.9], ["ROOF_BD", 0.66]], STONE: [["WHITE_D", 0.94], ["SAND", 0.76]], ROCK: [["ROCK_M", 0.88], ["ROCK_D", 0.88]], WALL: [["SAND", 0.86], ["SAND_D", 0.84]] } },
       { ...TARNOST, make: "buildTarnostTrees", high: 2.6, tones: BAUM, round: 1, floor: false },
     ],
   },

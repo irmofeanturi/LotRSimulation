@@ -121,7 +121,7 @@ export function scatterObjects(entries, ground, taken, takenInWood = taken) {
 /** Klickflächen mit den Texten für die Info-Karte. */
 export function detailHits(details) {
   return details.map((d) => {
-    const [x0, y0, x1, y1] = detailBox(d);
+    const [x0, y0, x1, y1] = d.box ? d.box.map((v, i) => v + (i % 2 ? d.y : d.x)) : detailBox(d);
     const { id, area, stage, name_de, name_en, text_de, text_en, source, canon } = d;
     const [from, to] = d.days ?? [-1e6, 1e6];
     return {

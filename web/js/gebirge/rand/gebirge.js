@@ -180,6 +180,10 @@ export const TERRAIN = [
   { kind: "grat", w: 3, pts: [[3997, 1656, 6], [3987, 1660, 4], [3980, 1667, 1]] },
   { kind: "spitze", at: [4004, 1653], r: 11, h: 10, e: 0.95 },   // Amon Hen
   { kind: "spitze", at: [4056, 1655], r: 9, h: 4, e: 1.1 },      // Schulter hinter Amon Lhaw, der Hügel selbst steht in solid_amonlhaw.js
+  { kind: "grund", h: 0, saum: 4, rand: [[3047, 1084], [3059, 1084], [3059, 1094], [3047, 1094]] }, // Maggots Hof
+  { kind: "grund", h: 0, saum: 4, rand: [[3029, 1103], [3043, 1103], [3043, 1116], [3029, 1116]] }, // Langgrund
+  { kind: "grund", h: 0, saum: 3, rand: [[2940, 1021], [2954, 1021], [2954, 1032], [2940, 1032]] }, // Nadelhohl
+  { kind: "grund", h: 0, saum: 5, rand: [[3726, 1703], [3744, 1703], [3744, 1717], [3726, 1717]] }, // Aldburg
   { kind: "grund", h: 1.8, saum: 5, rand: [[4047, 1652], [4052, 1642], [4061, 1641], [4063, 1650], [4060, 1656], [4049, 1656]] }, // sanfter Hang dahinter
   { kind: "grund", h: 0.5, saum: 2, rand: [[4044.5, 1641.5], [4050.5, 1641], [4052, 1645], [4051.5, 1652], [4044.5, 1652]] }, // flaches Ufer davor
 

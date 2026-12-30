@@ -13,10 +13,11 @@ const MOVED = { "Methedras (Letzter Berg)": [3553, 1488], "Graue Berge": [4040, 
 /** Reiche, die heißen wie ihre Stadt, stünden sonst zweimal gleich nebeneinander. */
 const RENAMED = { Thal: { text: "Königreich Thal", en: "Kingdom of Dale" } };
 
-/** Dörfer ohne Ortszeichen in den Kartendaten, sie stehen nur als Körper da (orte/breeland.js). key: eigener Schlüssel, denn eine Schlucht gibt es auch im Auenland. */
+/** Dörfer ohne Ortszeichen in den Kartendaten, sie stehen nur als Körper da (orte/breeland.js), dazu der Hügel des Hörens (orte/natur.js). key: eigener Schlüssel, denn eine Schlucht gibt es auch im Auenland. */
 const VILLAGES = [
   { key: "Schlucht (Breeland)", name_de: "Schlucht", name_en: "Combe", x: 3233.8, y: 1031.6, tier: 3, size: 1 },
   { key: "Archet", name_de: "Archet", name_en: "Archet", x: 3241.2, y: 1023.6, tier: 3, size: 1 },
+  { key: "Amon Lhaw", name_de: "Amon Lhaw", name_en: "Amon Lhaw", x: 4048.3, y: 1646.6, tier: 3, size: 1 },
 ];
 
 export function moreNames(world) {

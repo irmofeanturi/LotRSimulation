@@ -12,10 +12,10 @@ import { blob, fx, hashXY, mulberry32, ribbon, TONE as T } from "./hires_art.js"
 const CHUNK = 26;      // so viele Stützpunkte hat ein Zeichenstück
 const ROAD_SORT = 6000; // über Feldern (0 bis 5632), unter Brücken (7000) und allem Aufrechten (ab 20000)
 /** w: Breite des Betts in Daten-Pixeln. */
-const KINDS = {
-  haupt: { w: 1.3 },
-  neben: { w: 0.86 },
-  path: { w: 0.4 },
+export const KINDS = {
+  haupt: { w: 0.78 },
+  neben: { w: 0.48 },
+  path: { w: 0.24 },
   fort_wall: { w: 0.9 },
 };
 export const PATH = KINDS.path;
@@ -85,7 +85,7 @@ function buildRoad(o, out) {
     return [-(by - ay) / l, (bx - ax) / l];
   };
   const at = (i, d) => { const [nx, ny] = normal(i), [x, y] = pts[i]; return [x + nx * d, y + ny * d]; };
-  const rough = (i, side) => 1 + 0.16 * Math.sin(i * 1.9 + side * 2.1 + way.n) + 0.13 * Math.sin(i * 0.73 + side * 4 + way.n);
+  const rough = (i, side) => 1 + 0.20 * Math.sin(i * 1.9 + side * 2.1 + way.n) + 0.17 * Math.sin(i * 0.73 + side * 4 + way.n);
   const band = (a, b, half) => {
     const l = [], r = [];
     for (let i = a; i <= b; i++) { l.push(at(i, -half * rough(i, 1))); r.push(at(i, half * rough(i, 2))); }
@@ -108,28 +108,29 @@ function buildRoad(o, out) {
   }
   if (props.kind === "path") { // Trittspur: mal deutlich, mal vom Gras überwachsen
     add(0, soil, band(from, to, half * 1.5), 0.3);
-    dashes(4, 9, 1, (a, b) => add(1, dark ? T.ASH : T.EARTH, side(a, b, 0.02, 0.34, 0.2), 0.8));
-    dashes(2, 6, 4, (a, b) => add(2, T.INK, side(a, b, half * (rng() < 0.5 ? -1 : 1), 0.07, 0.03), 0.45));
+    dashes(4, 9, 1, (a, b) => add(1, dark ? T.ASH : T.EARTH, side(a, b, 0.02, 0.19, 0.11), 0.6));
+    dashes(2, 6, 4, (a, b) => add(2, T.INK, side(a, b, half * (rng() < 0.5 ? -1 : 1), 0.045, 0.02), 0.3));
   } else {
     const main = props.kind === "haupt";
-    add(0, soil, band(from, to, half * 1.75), 0.16);
-    add(1, soil, band(from, to, half * 1.35), 0.3);
-    add(2, dark ? T.ASH : T.EARTH, band(from, to, half));
-    add(3, vale ? T.STONE : dark ? T.MORD_M : T.SAND, band(from, to, half * 0.8), main || vale ? 0.8 : 0.6);
+    add(0, soil, band(from, to, half * 2.1), 0.16); // ausgetretener Saum, läuft ins Gras aus
+    add(1, soil, band(from, to, half * 1.4), 0.3);
+    add(2, dark ? T.ASH : T.EARTH, band(from, to, half), 0.6);
+    add(3, vale ? T.STONE : dark ? T.MORD_M : T.SAND, band(from, to, half * 0.76), vale ? 0.8 : main ? 0.45 : 0.3);
     if (vale) for (let i = from; i < to; i++) if (pts[i][0] > STAIRS_FROM) for (const k of [0, 0.5]) { // Stufen
       const p = (d) => { const [ax, ay] = at(i, d), [bx, by] = at(i + 1, d); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
       add(6, T.INK, ribbon([p(-half), p(half)], 0.14, 0.14), 0.8);
     }
-    for (const d of [-half, half]) dashes(5, 12, main ? 1 : 3, (a, b) => add(5, T.INK, side(a, b, d, 0.12, 0.05), 0.6)); // Rand, Feder setzt ab
+    for (const d of [-half, half]) dashes(3, 8, main ? 4 : 7, (a, b) => add(5, T.INK, side(a, b, d, main ? 0.07 : 0.05, 0.02), 0.45)); // Rand, Feder setzt ab
     if (paved) { // Reste des alten Pflasters
       for (let i = from; i < to; i++) {
         if (rng() < 0.42) continue;
-        const d = (rng() - 0.5) * half * 1.25, r = 0.13 + rng() * 0.09, [x, y] = at(i, d);
+        const d = (rng() - 0.5) * half * 1.25, r = 0.08 + rng() * 0.06, [x, y] = at(i, d);
         add(4, rng() < 0.6 ? T.STONE_L : T.STONE, blob(x, y, r * 1.3, r * 0.85, 5, rng, 0.18, rng() * 3), 0.8);
       }
     }
-    for (const d of [-0.42, 0.42]) dashes(6, 14, 3, (a, b) => add(6, dark ? T.MORD_D : T.EARTH, side(a, b, d * half, main ? 0.13 : 0.1, 0.06), 0.8)); // Wagenspuren
-    if (!dark) dashes(2, 5, 9, (a, b) => add(7, T.GRASS, side(a, b, 0, 0.12, 0.04), 0.45)); // Grasnarbe
+    for (const d of [-0.42, 0.42]) dashes(6, 14, 3, (a, b) => add(6, dark ? T.MORD_D : T.EARTH, side(a, b, d * half, main ? 0.08 : 0.055, 0.03), 0.6)); // Wagenspuren
+    if (!dark) dashes(2, 5, 9, (a, b) => add(7, T.GRASS, side(a, b, 0, main ? 0.09 : 0.07, 0.03), 0.45)); // Grasnarbe
+    if (!dark) for (const d of [-1.05, 1.05]) dashes(1, 3, 6, (a, b) => add(7, T.GRASS, side(a, b, d * half, 0.17, 0.03), 0.3)); // Gras greift über den Rand
   }
   // Wegrand: Grasbüschel, Feldsteine, selten ein Meilenstein
   for (let i = from; i < to; i++) {

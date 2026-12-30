@@ -431,7 +431,7 @@ def huegelland(h, fest):
     return h
 
 
-WETTERSPITZE = (3330, 1071, 16, 13.4)  # der Ring von Amon Sûl liegt in dieser Höhe, siehe weathertop in web/js/areas/eriador/nah_tal.js
+WETTERSPITZE = (3330, 1071, 17, 6.8)  # der Ring von Amon Sûl liegt in dieser Höhe, siehe weathertop in web/js/areas/eriador/nah_tal.js
 KLIPPEN = [(4384, 1786, 11, 12), (4372, 1793, 9, 9), (4394, 1796, 9, 9), (4400, 1806, 8, 7), (4396, 1817, 7, 5), (4365, 1801, 7, 6), (4408, 1798, 6, 4), (4361, 1809, 4, 2.5)]
 
 

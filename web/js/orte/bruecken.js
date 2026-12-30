@@ -56,7 +56,7 @@ export default {
     site: { at: [3494.5, 1047.6], scale: 1, ring: 5, clear: 7, bare: 4.6, frame: [-4.6, -5, 5, 6.5, 0], finds: {}, gap: [[3491.1, 1047.18], [3497.9, 1047.9]] },
     bodies: [
       { ...KIES, ...OSTEN, make: "buildLastBed" },
-      { ...UFER, ...OSTEN, make: "buildLastBridge", high: 1.8, tones: { ...UFER.tones, ROCK: [["ROCK_M", 0.86], ["ROCK_D", 0.86]], ROOF: NADELN, GREEN: [["HILL_M", 0.86], ["HILL_D", 0.84]] }, lawn: 1.3 },
+      { ...UFER, ...OSTEN, make: "buildLastBridge", high: 1.8, tones: { ...UFER.tones, ROCK: [["ROCK_M", 0.86], ["ROCK_D", 0.86]], WALL: [["SAND", 0.8], ["EARTH", 0.86]], ROOF: NADELN, GREEN: [["HILL_M", 0.86], ["HILL_D", 0.84]] }, lawn: 1.3 },
     ],
   },
   "Ford of Bruinen": {

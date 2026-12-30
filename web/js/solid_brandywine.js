@@ -30,10 +30,10 @@ const onRoad = (s, side, z = 0) => [UX * s - UY * side, UY * s + UX * side, z];
  */
 function stoneBowBridge(b, { plain = false } = {}) {
   const halfLen = 2.70; // Gesamtlänge der Steinbrücke samt Widerlagern: 5,40
-  const roadHalf = 0.84; // Fahrbahnbreite 1,68 (~1,3× gezeichnete Oststraße 1,30)
-  const railThick = 0.14;
-  const outerHalf = roadHalf + railThick; // Gesamtbreite 1,96
-  const deckEnd = 0.24, rise = 0.76; // Scheitel = 1,00 über dem Land
+  const roadHalf = 0.46; // Fahrbahn so breit wie die Oststraße (0,78) samt Saum
+  const railThick = 0.12;
+  const outerHalf = roadHalf + railThick; // Gesamtbreite 1,16
+  const deckEnd = 0.06, rise = 0.88; // Scheitel = 0,94 über dem Land
   const railH = 0.22;
   const baseZ = WATER_Z - 0.20; // Pfeiler reichen sicher unter den Wasserspiegel (-0,43)
 
@@ -87,7 +87,7 @@ function stoneBowBridge(b, { plain = false } = {}) {
     // Tiefe, dunkle Bogenleibung (Gewölbe-Untersicht)
     b.quad(onRoad(s0, -outerHalf, z0), onRoad(s0, outerHalf, z0), onRoad(s1, outerHalf, z1), onRoad(s1, -outerHalf, z1), STUFF.DARK, EDGE.NONE);
     // Fahrbahn aus hellerem, abgetretenem Steinpflaster (STUFF.ROCK)
-    b.quad(onRoad(s0, -roadHalf, d0), onRoad(s0, roadHalf, d0), onRoad(s1, roadHalf, d1), onRoad(s1, -roadHalf, d1), STUFF.ROCK, EDGE.NONE);
+    b.quad(onRoad(s0, -roadHalf, d0), onRoad(s0, roadHalf, d0), onRoad(s1, roadHalf, d1), onRoad(s1, -roadHalf, d1), STUFF.WALL, EDGE.NONE);
     // Niedrige Steinbrüstung außen auf der Fahrbahn (außen, innen, Krone)
     for (const sign of [-1, 1]) {
       const o = sign * outerHalf, inn = sign * roadHalf;
@@ -152,14 +152,14 @@ function stoneBowBridge(b, { plain = false } = {}) {
 function approachRamp(b, sOuter, sBridge, zDeck, { plain = false } = {}) {
   const sMid = sOuter + (sBridge - sOuter) * 0.52;
   const zMid = zDeck * 0.44;
-  const wOuter = 0.65; // halbe Breite der gezeichneten Großen Oststraße (1,30)
-  const wMid = 0.74;
-  const wBridge = 0.84; // halbe Fahrbahnbreite der Steinbrücke (1,68)
+  const wOuter = 0.4; // halbe Breite der gezeichneten Großen Oststraße
+  const wMid = 0.43;
+  const wBridge = 0.46; // halbe Fahrbahnbreite der Steinbrücke
 
   // Äußerer Teil (sOuter -> sMid): Straßenfarbe (STUFF.WALL), Kante leicht unter 0 für nahtlosen Übergang
   b.quad(onRoad(sOuter, -wOuter, -0.004), onRoad(sOuter, wOuter, -0.004), onRoad(sMid, wMid, zMid), onRoad(sMid, -wMid, zMid), STUFF.WALL, EDGE.NONE);
-  // Innerer Teil (sMid -> sBridge): abgetretenes graues Steinpflaster (STUFF.ROCK), leitet in die Brücke über
-  b.quad(onRoad(sMid, -wMid, zMid), onRoad(sMid, wMid, zMid), onRoad(sBridge, wBridge, zDeck), onRoad(sBridge, -wBridge, zDeck), STUFF.ROCK, EDGE.NONE);
+  // Innerer Teil (sMid -> sBridge): dieselbe Straßenfarbe, damit der Weg ohne Bruch auf die Brücke läuft
+  b.quad(onRoad(sMid, -wMid, zMid), onRoad(sMid, wMid, zMid), onRoad(sBridge, wBridge, zDeck), onRoad(sBridge, -wBridge, zDeck), STUFF.WALL, EDGE.NONE);
 
   // Seitliche Bruchstein-Wangenmauern, die von der Brückenbrüstung sanft ins Gras auslaufen
   for (const sign of [-1, 1]) {

@@ -517,11 +517,11 @@ export function applyMoriaZoom(map, day = 0) {
 const ROADS = [
   ["roads-fort-wall", "fort_wall", "roadFortWall", 5.8, [5.8, 0.9, 8.2, 1.8, 10.5, 3], 0.9],
   ["roads-dashed", "dashed", "roadDashed", 5.6, [5.6, 0.5, 8.2, 0.8, 10.5, 1.1], 0.5, [1.5, 4]],
-  ["roads-path", "path", "roadPath", 5.2, [5.2, 0.6, 7.6, 1.2, 10.5, 2], 0.7, [3.5, 1.8]],
-  ["roads-neben-bed", "neben", "roadNeben", 5.0, [5.0, 0.8, 7.4, 2.1, 10.5, 4.4], 0.72],
-  ["roads-neben", "neben", "roadHauptBed", 5.6, [5.6, 0.4, 7.4, 1.2, 10.5, 3.2], 0.8],
-  ["roads-haupt-casing", "haupt", "roadHauptCasing", 4.4, [4.4, 0.9, 6.0, 1.9, 7.4, 3.3, 10.5, 7], 0.85],
-  ["roads-haupt-bed", "haupt", "roadHauptBed", 4.4, [4.4, 0.4, 6.0, 1.1, 7.4, 2.1, 10.5, 5.4], 0.92],
+  ["roads-path", "path", "roadPath", 5.2, [5.2, 0.5, 7.6, 0.8, 10.5, 1.2], 0.66, [3.5, 1.8]],
+  ["roads-neben-bed", "neben", "roadNeben", 5.0, [5.0, 0.7, 7.4, 1.4, 10.5, 2.8], 0.66],
+  ["roads-neben", "neben", "roadHauptBed", 5.6, [5.6, 0.35, 7.4, 0.8, 10.5, 2], 0.76],
+  ["roads-haupt-casing", "haupt", "roadHauptCasing", 4.4, [4.4, 0.8, 6.0, 1.5, 7.4, 2.4, 10.5, 4.8], 0.78],
+  ["roads-haupt-bed", "haupt", "roadHauptBed", 4.4, [4.4, 0.4, 6.0, 0.85, 7.4, 1.5, 10.5, 3.6], 0.9],
 ];
 /** Im Nahzoom blenden die Linien langsam aus, weil dort die Zeichnung liegt. Ist sie abgeschaltet (drawn = false), bleiben sie. */
 const roadOpacity = ([, kind, , from, , alpha], drawn) => ["interpolate", ["linear"], ["zoom"], from, 0, from + 0.4, alpha,
@@ -1278,7 +1278,7 @@ export function buildMapStyle(styleName = "papier", world = null) {
       id: "hires-landmarks", // nur Klickflächen, gezeichnet werden die Orte in "hires-gl"
       type: "fill",
       source: "hires-landmarks",
-      minzoom: PLACES_MIN_ZOOM, // sobald die ersten Entdeckungen zu sehen sind
+      minzoom: 4.4, // von Anfang an: Auch bei 1x stehen Körper statt der alten Symbole da. Entdeckungen zählen erst, wenn sie zu sehen sind (pickHitFeature)
       paint: { "fill-opacity": 0 },
     },
     {

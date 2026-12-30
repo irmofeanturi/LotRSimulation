@@ -115,10 +115,10 @@ export function palisade(b, line, { high = 0.45, gaps = [], stuff = STUFF.WALL, 
  * Bogenbrücke von a nach e [x, y, z?]. arches: Zahl der Bögen, rise: so weit steigt die Fahrbahn zur Mitte, high: Höhe der Fahrbahn an den Enden,
  * water: Höhe des Wassers, dort stehen die Pfeiler. rail: Brüstung.
  */
-export function archBridge(b, a, e, { wide = 0.7, arches = 3, rise = 0.25, high = 0.25, water = -0.1, rail = 0.13, pier = 0.22, stuff = STUFF.STONE, road = STUFF.WALL, plain = false } = {}) {
+export function archBridge(b, a, e, { wide = 0.7, arches = 3, rise = 0.25, high = 0.25, water = -0.1, rail = 0.13, pier = 0.22, slab = 0.1, stuff = STUFF.STONE, road = STUFF.WALL, plain = false } = {}) {
   const dx = e[0] - a[0], dy = e[1] - a[1], l = Math.hypot(dx, dy), [ux, uy] = [dx / l, dy / l], w = wide / 2, za = a[2] ?? 0, ze = e[2] ?? 0;
   const deck = (s) => za + (ze - za) * (s / l) + high + rise * Math.sin((s / l) * Math.PI), at = (s, side, z) => [a[0] + ux * s - uy * side, a[1] + uy * s + ux * side, z];
-  const span = (l - pier * (arches + 1)) / arches, seg = plain ? 4 : 8, slab = 0.1, cols = [[0, water - 0.1]];
+  const span = (l - pier * (arches + 1)) / arches, seg = plain ? 4 : 8, cols = [[0, water - 0.1]];
   for (let k = 0; k < arches; k++) { // Unterkante: Pfeiler, dann Bogen
     const s0 = pier + k * (span + pier);
     cols.push([s0, water - 0.1]);

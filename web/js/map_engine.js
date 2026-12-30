@@ -458,6 +458,15 @@ function activeQueryableLayers() {
   });
 }
 
+/** Bei 1x liegen Nachbarorte unter demselben Klick: Es gilt der nächste, ein großer Ort zählt etwas mehr als ein Dorf daneben. */
+function nearestPlace(found, point) {
+  const far = (f) => {
+    const [a, , c] = f.geometry.coordinates[0], p = mapInstance.project([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]);
+    return Math.hypot(p.x - point.x, p.y - point.y) + 5 * (Number(f.properties.tier) || 1);
+  };
+  return found.reduce((best, f) => (far(f) < far(best) ? f : best));
+}
+
 function pickHitFeature(point, useTouchBox = false) {
   if (!mapInstance) return null;
   const battle = hitArmy(point, useTouchBox ? 8 : 1); // Heere liegen auf der Leinwand über der Karte
@@ -480,8 +489,9 @@ function pickHitFeature(point, useTouchBox = false) {
   if (discovery) return discovery;
 
   for (const lid of INTERACTIVE_HIT_LAYERS) {
-    const match = features.find((f) => f.layer?.id === lid && !f.properties.detail);
-    if (match) return match;
+    const found = features.filter((f) => f.layer?.id === lid && !f.properties.detail);
+    if (found.length > 1 && lid === "hires-landmarks") return nearestPlace(found, point);
+    if (found.length) return found[0];
   }
   return null;
 }

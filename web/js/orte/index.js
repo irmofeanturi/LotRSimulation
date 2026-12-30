@@ -5,7 +5,7 @@
  *
  *   "<name_en des Orts>": {
  *     site: { at: [x, y], scale: 1, frame: [links, oben, rechts, unten, Mitte], finds: {}, ring, gate, clear, bare }, // siehe solid_sites.js
- *     // finds: { "<Kennung>": { x, ground, high, solid } }: Entdeckung am Körper. solid: Der Körper zeigt sie selbst, ihre Zeichnung fällt weg
+ *     // finds: { "<Kennung>": { x, ground, high, solid } }: Entdeckung am Körper. solid: Der Körper zeigt sie selbst, ihre Zeichnung fällt weg. box: [links, oben, rechts, unten] der Klickfläche, wenn die der alten Zeichnung zu groß ist
  *     bodies: [{ load: () => import("../solid_<ort>.js"), make: "build<Ort>", // Baufunktion(plain), gibt ein Solid zurück
  *       reach, high,       // Halbmesser und Höhe, die der Körper höchstens braucht
  *       plainBelow,        // unter so vielen Bildpunkten je Daten-Pixel steht die ruhige Fassung

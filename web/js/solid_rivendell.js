@@ -8,7 +8,7 @@
  */
 
 import { mulberry32 } from "./hires_art.js";
-import { EDGE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
+import { EDGE, STRIDE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
 import { Slope, boulder, cliffWall, finer, noiseOf, ribbon, smooth } from "./solid_slope.js";
 import { SITES } from "./solid_sites.js";
 
@@ -31,24 +31,31 @@ function terracePath(b, slope, line, wide, { stuff = TRACK, lift = 0.09, plain =
   return mid;
 }
 
-/** Fall über einen Hang: Wasser folgt dem Fels an der Stelle u, oben schmal, unten breiter. from, to: v von oben nach unten. */
+/**
+ * Fall über einen Hang: ein zusammenhängender Schleier, der dem Fels an der Stelle u folgt, oben als schmaler Bach über die Kante geht,
+ * sich nach unten auffächert und in Gischt endet. Daneben ein, zwei dünne Adern. from, to: v von oben nach unten.
+ */
 function cascade(b, slope, u, [v0, v1], wide, rng, plain) {
-  const n = 12, pts = Array.from({ length: n + 1 }, (_, i) => { const v = v0 + ((v1 - v0) * i) / n, p = slope.at(u, v), d = slope.down(u, Math.max(0.08, Math.min(0.5, v))); return { p: [p[0] + d[0] * 0.16, p[1] + d[1] * 0.16, p[2] + 0.07], d }; });
-  for (let i = 1; i <= n; i++) if (pts[i].p[2] > pts[i - 1].p[2] - 0.01) pts[i].p[2] = pts[i - 1].p[2] - 0.01; // Wasser läuft nie bergauf
-  const sway = Array.from({ length: n + 1 }, () => [(rng() - 0.5) * wide * 0.5, 0.62 + rng() * 0.5]);
-  const strand = (off, w0, w1, out, a = 0, z = n) => { for (let i = a; i < z; i++) { const edge = (k, s) => { const { p, d } = pts[k], w = off + sway[k][0] + s * ((w0 + ((w1 - w0) * (k - a)) / (z - a)) / 2) * sway[k][1]; return [p[0] - d[1] * w + d[0] * out, p[1] + d[0] * w + d[1] * out, p[2] + out * 0.4]; }; b.quad(edge(i + 1, -1), edge(i + 1, 1), edge(i, 1), edge(i, -1), WATER, EDGE.NONE); } };
-  // Drei Stufen: Auf jedem Absatz staut sich das Wasser, wird breiter und fällt ein Stück versetzt weiter. Nah dran teilt es sich in Adern
-  for (let t = 0, off = 0; t < 3; t++) {
-    const from = t * 4, to = from + 4, next = off + (t % 2 ? -1 : 1) * wide * (0.3 + rng() * 0.35);
-    const veins = plain ? [[0, 1]] : [[-0.42, 0.34], [0.02, 0.5], [0.46, 0.26]];
-    for (const [side, part] of veins) strand(off + side * wide * (0.8 + t * 0.25), wide * part * 0.7, wide * part * (1.15 + t * 0.25), side ? 0.05 : 0, from, to - (side && rng() < 0.5 ? 1 : 0));
-    const { p } = pts[to];
-    if (t < 2) b.cap(ring(8, 1, p[2] + 0.03).map(([u, v, z]) => [p[0] - pts[to].d[1] * next + u * wide * 0.75, p[1] + pts[to].d[0] * next + v * wide * 0.3, z]), WATER);
-    off = next;
-  }
+  const n = plain ? 10 : 26, raw = Array.from({ length: n + 1 }, (_, i) => { const v = v0 + ((v1 - v0) * i) / n; return { p: slope.at(u, v), d: slope.down(u, Math.max(0.08, Math.min(0.5, v))) }; });
+  for (let i = 1; i <= n; i++) if (raw[i].p[2] > raw[i - 1].p[2] - 0.01) raw[i].p[2] = raw[i - 1].p[2] - 0.01; // Wasser läuft nie bergauf
+  const reach = plain ? 1 : 2, pts = raw.map((q, i) => { // geglättet: Der Schleier hängt vor den Kanten, statt jede mitzumachen
+    let m = [0, 0, 0], e = [0, 0], k = 0;
+    for (let j = Math.max(0, i - reach); j <= Math.min(n, i + reach); j++, k++) { m = m.map((v, c) => v + raw[j].p[c]); e = e.map((v, c) => v + raw[j].d[c]); }
+    const l = Math.hypot(...e) || 1, d = [e[0] / l, e[1] / l], out = 0.17 + 0.14 * Math.sin((i / n) * Math.PI);
+    return { p: [m[0] / k + d[0] * out, m[1] / k + d[1] * out, (i === 0 || i === n ? q.p[2] : m[2] / k) + 0.06], d };
+  });
+  const phase = rng() * 6, put = (i, side, w, off, lift) => { const { p, d } = pts[i], r = side * w + off; return [p[0] - d[1] * r + d[0] * lift, p[1] + d[0] * r + d[1] * lift, p[2] + lift * 0.4]; };
+  const veil = (w, off, lift, a, z) => { for (let i = a; i < z; i++) {
+    const at = (k) => { const t = (k - a) / (z - a), ragged = 1 + 0.16 * Math.sin(k * 1.7 + phase) + 0.1 * Math.sin(k * 3.1 + off * 9); return [w(t) * ragged, off + Math.sin(t * 5 + phase) * wide * 0.16]; }, [w0, o0] = at(i), [w1, o1] = at(i + 1), first = b.data.length;
+    b.quad(put(i, -1, w0, o0, lift), put(i, 1, w0, o0, lift), put(i + 1, 1, w1, o1, lift), put(i + 1, -1, w1, o1, lift), STUFF.FALL, EDGE.NONE);
+    if (b.data.length > first) [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(([x, y], c) => { b.data[first + c * STRIDE + 6] = off * 2 + x * (0.5 + wide); b.data[first + c * STRIDE + 7] = (i + y) / n; });
+  } };
+  veil((t) => wide * (0.34 + 0.5 * t ** 0.8 + 0.5 * t ** 5), 0, 0, 0, n);
+  if (!plain) { veil((t) => wide * 0.17 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.08)) + 0.02, wide * 1.15, -0.03, Math.round(n * 0.3), n); veil((t) => wide * 0.12 * Math.sin(Math.PI * Math.min(1, t + 0.1)) + 0.02, -wide * 0.95, -0.03, Math.round(n * 0.12), Math.round(n * 0.72)); }
   const foot = pts[n].p; // Gischt und nasse Blöcke am Fuß
-  b.cap(ring(10, wide * 1.6, Math.max(0.06, foot[2]), { cx: foot[0], cy: foot[1] }), WATER);
-  if (!plain) for (let k = 0; k < 5; k++) { const a = rng() * TAU; boulder(b, [foot[0] + Math.cos(a) * wide * 1.7, foot[1] + Math.sin(a) * wide * 1.5, Math.max(0, foot[2] - 0.1)], 0.1 + rng() * 0.12, rng); }
+  const spray = Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * TAU, r = wide * (k % 2 ? 1.5 : 0.95) * (0.8 + rng() * 0.4); return [foot[0] + pts[n].d[0] * wide * 0.4 + Math.cos(a) * r, foot[1] + pts[n].d[1] * wide * 0.4 + Math.sin(a) * r * 0.8, Math.max(0.06, foot[2])]; });
+  b.cap(spray, WATER);
+  if (!plain) for (let k = 0; k < 7; k++) { const a = rng() * TAU; boulder(b, [foot[0] + Math.cos(a) * wide * 2.0, foot[1] + Math.sin(a) * wide * 1.7, Math.max(0, foot[2] - 0.1)], 0.12 + rng() * 0.14, rng); }
 }
 
 /** Laubbaum: Stamm und eine unregelmäßige Krone aus Ballen. */
@@ -226,7 +233,7 @@ const NORTH = [
   { foot: [3666.8, 1047.6], edge: [3666.6, 1045.0], back: [3666.6, 1040.6], h: 2.8, low: 4.4 },
   { foot: [3671.0, 1047.3], edge: [3671.0, 1046.0], back: [3671.0, 1044.0], h: 0.8, low: 2.0 },
 ];
-const FALLS = [[3650.2, 0.42], [3659.4, 0.3]]; // Wasserfälle der Nordwand: x am Fuß, Breite
+const FALLS = [[3650.2, 0.66], [3659.4, 0.52]]; // Wasserfälle der Nordwand: x am Fuß, Breite
 /** Südseite: ein Felsrücken, der von Osten aus den Bergen kommt und nach Westen ausläuft. Hier liegt der Rand, über den man kommt. */
 const SOUTH = [
   { foot: [3634.6, 1070.8], edge: [3634.8, 1071.4], back: [3635.2, 1072.6], h: 0.1 },
@@ -251,7 +258,7 @@ export function buildValley(plain = false) {
   // Wasserfälle: zwei von der Nordwand, dazu der Bach aus dem Garten über die Südkante der Terrasse
   for (const [x, w] of FALLS) cascade(b, north, uAt(north, x), [0.69, 0.02], w, rng, plain);
   const garden = isle(VALLEY.at);
-  cascade(b, garden, nearU(garden, here([3653.8, 1066.4])), [0.72, 0.03], 0.26, rng, plain);
+  cascade(b, garden, nearU(garden, here([3653.8, 1066.4])), [0.72, 0.03], 0.4, rng, plain);
   // Von der Brücke in zwei Kehren hinauf in den Garten, im Osten ein Weg durch die Wiese ins obere Tal
   const u0 = nearU(garden, here([BRIDGE.x, 1066.0])), u1 = nearU(garden, here([3652.9, 1066.4])), side = Math.sign(u1 - u0), east = nearU(garden, here([3666.6, 1060.6]));
   terracePath(b, garden, [[u0, 0.04], [u1, 0.22], [u1 + side * 0.003, 0.28], [u0 - side * 0.03, 0.46], [u0 - side * 0.03, 0.53], [u0 + (u1 - u0) * 0.3, 0.95]], 0.32, { plain });
