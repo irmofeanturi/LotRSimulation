@@ -114,6 +114,14 @@ export function leadToValley(way) {
   return [{ ...way, pts: road }, { ...way, props: { ...way.props, kind: "path" }, pts: path }].filter((w) => w.pts.length > 1);
 }
 
+/** Die Pfade der Toten: Der Weg endet am Dunklen Tor und kommt erst auf der Südseite des Bergs wieder ans Licht, oberhalb von Erech. */
+const DOOR = [[3671.6, 1757], [3671.9, 1759], [3672.8, 1760.8], [3674.2, 1761.8], [3675.6, 1761.8], [3676.6, 1761.2]], CLEFT = [[3668.2, 1777.4], [3667.9, 1779.4], [3667.6, 1781.4], [3667.3, 1783.6], [3666.8, 1785.6]];
+export function underMountain(way) {
+  if (way.props.id !== "dunharg") return [way];
+  const south = way.pts[0][1] < way.pts.at(-1)[1], pts = south ? way.pts : [...way.pts].reverse();
+  return [[...pts.filter((p) => p[1] < 1756), ...DOOR], [...CLEFT, ...pts.filter((p) => p[1] > 1786.8)]].map((l) => ({ ...way, pts: south ? l : l.reverse() }));
+}
+
 /** Große Bäume, Ruinen und Meilensteine wären neben einem Ort im wahren Maßstab Riesen. */
 export const besideSite = (x, y) => Object.values(SITES).some(({ at, clear }) => clear && Math.hypot(x - at[0], y - at[1]) < clear);
 

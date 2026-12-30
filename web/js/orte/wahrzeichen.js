@@ -58,7 +58,7 @@ export default {
     ],
   },
   "Paths of the Dead": { // Das Dunkle Tor steckt im Fuß des Dwimorbergs, östlich des Wegs von Dunharg nach Erech
-    site: { at: [3677.5, 1760.1], scale: 1, clear: 7, bare: 3, frame: [-5, -17, 11, 4, 3], hit: [3.2, -4], finds: { "gondor-baldor": { x: 3674.4, ground: 1766.4, high: 0.3, solid: true } } },
+    site: { at: [3677.5, 1760.1], scale: 1, clear: 7, bare: 3, frame: [-5, -17, 11, 4, 3], hit: [3.2, -4], finds: { "gondor-baldor": { x: 3674.4, ground: 1766.4, high: 0.3, solid: true }, "gebirge-weisse_berge-greis": { x: 3676, ground: 1762.4, high: 0.4, solid: true }, "gebirge-weisse_berge-dimholt": { x: 3671, ground: 1764.5, high: 1.5, solid: true } } },
     bodies: [
       { load: () => import("../solid_deadpaths.js"), make: "buildDeadDoor", plainBelow: 6, reach: 5.6, high: 5.6, // ROOF ist hier dunkler Fels, WALL das Schwarz im Eingang
         tones: { STONE: [["STONE", 0.88], ["ROCK_D", 0.86]], ROOF: [["ROCK_D", 0.62], ["TOWER_M", 0.8]], WALL: [["INK", 0.24], ["INK", 0.16]] }, row: 60, fray: 0, dust: [0, 0, 1] },

@@ -13,7 +13,7 @@ const CLEAR = 0.85; // so viel der halben Breite bleibt frei von Bäumen und Hä
 
 /** So groß stehen die Orte bei 1x da, in Bildschirm-Pixeln. Je Region eines, zwei bis drei, wo die Handlung spielt. */
 const SIZE = {
-  "Minas Tirith": 34, "Barad-dûr": 21, "Hobbiton": 29, "Grey Havens": 40, "Rivendell": 42, "Caras Galadhon": 32, "Isengard": 25, "Edoras": 29,
+  "Minas Tirith": 34, "Barad-dûr": 14, "Hobbiton": 29, "Grey Havens": 40, "Rivendell": 34, "Caras Galadhon": 32, "Isengard": 25, "Edoras": 29,
   "Helm's Deep": 38, "Black Gate": 40, "Minas Morgul": 34, "Dol Guldur": 31, "Elvenking's Halls": 29, "Dale": 28, "Bree": 26,
   "Dol Amroth": 32, "Umbar": 34, "Carn Dûm": 30, "West Gate": 22, "Argonath": 25,
 };
@@ -21,10 +21,14 @@ const SIZE = {
  * Ein einzeln stehender Berg wächst wie die Orte, sonst überragt ihn der Turm nebenan. Barad-dûr (oben) bleibt in jeder Stufe
  * bei gut zwei Dritteln seiner Höhe.
  */
-export const DOOM_GROW = 2;
+export const DOOM_GROW = 1.25;
 
 /** Gegenden ohne Stadt zeigen eine Entdeckung, die für sie steht: Kennung und Größe bei 1x. */
-export const FIGURES = { "mordor-mumak": 30, "rohan-herde": 34 };
+export const FIGURES = {
+  "mordor-mumak": 30, "rohan-herde": 34, "eriador-lond-daer": 22, "eriador-dunlaender-weiler": 20, "eriador-lossoth-lager": 20, "rhovanion-rhosgobel": 20,
+  "gondor-wallburg": 21, "gebirge-eisenberge-grosses-tor": 20, "mordor-wagenburg": 24, "mordor-araws-rinder": 24, "landschaft-harad-oasenquelle": 30, "mordor-wilde-muemakil": 28,
+  "landschaft-rhun-felstuerme": 26, "gebirge-rand-palmenschlucht": 24,
+};
 /** Rohans Pferde: dieselbe Zeichnung wie die Wildpferde der Ostebene, auf einer freien Weide. */
 export const HERD = { id: "rohan-herde", like: "landschaft-ostebene-wildpferde", x: 3868, y: 1556 };
 const share = (zoom) => Math.max(0, Math.min(MOST, (FULL_ZOOM - zoom) / SPAN));

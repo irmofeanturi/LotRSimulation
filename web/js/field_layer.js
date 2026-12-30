@@ -23,9 +23,9 @@ const STEP = 1.12;   // Vergrößerung, nach der neu gesammelt wird, weil Kleine
 const GROW_MS = 500; // so lange wächst Neues aus dem Boden
 const OUT = PER + 1; // dazu, wann es erschienen ist
 const FINE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 20 : 13; // ab so vielen Bildpunkten je Daten-Pixel lohnt das feine Modell
-/** Farbpaare hell und dunkel: Mauer, Fels, zwei Dächer, zwei Laubfarben, drei Äcker, Holz, Heu, dann Mallorn, Düsterwald, Dschungel, Schnee, Gras, Lehm, Schiefer, Silberholz. */
+/** Farbpaare hell und dunkel: Mauer, Fels, zwei Dächer, zwei Laubfarben, drei Äcker, Holz, Heu, dann Mallorn, Düsterwald, Dschungel, Schnee, Gras, Lehm, Schiefer, Silberholz, Wasser, Gischt. */
 const TONES = ["WHITE", "STONE", "ROCK_M", "ROCK_D", "THATCH", "THATCH_D", "ROOF_RD", "BARK_D", "LEAF_M", "LEAF_D", "PINE_M", "PINE_D", "THATCH", "SAND_D", "GRASS_L", "GRASS", "EARTH", "BARK_L", "BARK_L", "BARK_D", "THATCH", "THATCH_D",
-  "MALL_L", "MALL_M", "MIRK_M", "MIRK_D", "JUNG_L", "JUNG_M", "SNOW", "SNOW_S", "GRASS_L", "HILL_D", "SAND", "SAND_D", "ROOF_B", "ROOF_BD", "STONE_L", "STONE"];
+  "MALL_L", "MALL_M", "MIRK_M", "MIRK_D", "JUNG_L", "JUNG_M", "SNOW", "SNOW_S", "GRASS_L", "HILL_D", "SAND", "SAND_D", "ROOF_B", "ROOF_BD", "STONE_L", "STONE", "WATER", "WATER_L", "FOAM"];
 
 const PLACE = `
 layout(location = 0) in vec3 a_pos;
@@ -36,7 +36,9 @@ uniform float u_k;    // Vergrößerung der Karte
 uniform float u_swell;
 uniform float u_rise;
 uniform float u_now;
+uniform float u_stretch; // 1: Der Farbwert ist die Länge in x, geteilt durch 4 (field_water.js)
 float sizeOf() { return a_at.w * u_swell * u_rise * smoothstep(0.0, 1.0, (u_now - a_last.z) / ${GROW_MS}.0) * (a_more.z > 0.0 ? smoothstep(a_more.z, a_more.z * 1.25, u_k) : 1.0); }
+vec3 body(float g) { return a_pos * g * vec3(u_stretch > 0.5 ? a_more.y * 4.0 : 1.0, 1.0, 1.0); }
 vec2 spin(vec2 p) { float c = cos(a_more.x), s = sin(a_more.x); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }`;
 const VS = (peak) => `#version 300 es
 precision highp float;
@@ -56,7 +58,7 @@ flat out vec3 v_foot;
 flat out int v_row;
 void main() {
   float g = sizeOf();
-  vec3 p = a_pos * g;
+  vec3 p = body(g);
   vec3 at = vec3(a_at.xy + spin(vec2(p.x, p.y * a_last.x)), a_at.z + p.z);
   vec2 s = sheet(at.xy), c = (s - vec2(0.0, at.z) - u_box.xy) / (u_box.zw - u_box.xy);
   float d = depthOf(s.y, u_box, ${peak}.0);
@@ -77,6 +79,7 @@ layout(location = 0) out vec4 o_col;
 layout(location = 1) out vec4 o_geo;
 uniform vec4 u_box;
 uniform float u_px;
+uniform float u_now;
 uniform float u_night;
 uniform float u_paper;
 uniform sampler2D u_tones; // Farben der Gegend: Spalte Farbe, Zeile v_row
@@ -107,6 +110,15 @@ void main() {
     o_col = vec4(col, 1.0) * mix(0.9, 0.5, smoothstep(0.35, 0.0, rim) * rag) * smoothstep(0.0, 0.25, rim + 0.1);
     return;
   }
+  if (kind > 20.5 && kind < 22.5) { // Wasserfall und Gischt, wie an den großen Fällen (solid_layer.js)
+    vec3 white = mix(vec3(1.0), tone(40), 0.55) * mix(0.98, 0.62, u_night), wet = mix(tone(38), tone(39), 0.35); float t = u_now / 1000.0;
+    if (is(22.0)) { float churn = noise(q * 5.0 + vec2(t * 0.25, -t * 0.2) + seed); if (churn < 0.30 + v_face.x * 0.42) discard; o_geo.a = 0.0; o_col = vec4(mix(wet, white, smoothstep(0.42, 0.7, churn) * 0.8), 1.0); return; }
+    float down = v_face.y, slip = down * down * 1.8 - t * 0.5, strand = noise(vec2(v_face.x * 4.0 + seed, slip * 0.6 + 9.0)) * 0.55 + noise(vec2(v_face.x * 11.0 + 40.0, slip)) * 0.45;
+    float lit = smoothstep(0.34, 0.66, strand + down * 0.12), rim = min(v_face.x, 1.0 - v_face.x);
+    if (rim < 0.10 * noise(vec2(down * 6.0 + seed, v_face.x > 0.5 ? 3.0 : 9.0))) discard;
+    o_col = vec4(mix(wet * (0.8 + 0.3 * strand), white, max(lit * mix(0.62, 0.92, smoothstep(0.22, 0.5, down)), smoothstep(0.72, 1.0, down) * 0.8)), 1.0);
+    return;
+  }
   if (leaf && face < 0.30 * noise(vec2(q.x + q.y, up) * 6.0 + seed) - 0.02) discard; // Laub franst am Rand aus
   if (kind > 7.5 && kind < 8.5) { o_col = vec4(mix(mix(u_ink, tone(1), 0.2), u_glow, u_night * 0.85), 1.0); return; }
   vec2 lie = leaf || rock || hay ? vec2(dot(q, vec2(u_dir.x, u_dir.y)), up) : vec2(dot(q, normalize(vec2(-n.y, n.x) + 1e-5)), up);
@@ -122,6 +134,8 @@ void main() {
   else if (is(16.0)) { light_ = mix(tone(32), tone(0), 0.16 + 0.2 * hue) * mix(0.96, 0.72, u_night); dark_ = tone(33) * mix(0.92, 0.7, u_night); }
   else if (is(17.0)) { light_ = tone(34); dark_ = tone(35); }
   else if (is(18.0)) { light_ = tone(36); dark_ = tone(37); }
+  else if (is(23.0)) { light_ = mix(tone(37), tone(2), 0.45) * 0.98; dark_ = mix(tone(37), tone(3), 0.6) * 0.74; }
+  else if (is(24.0)) { light_ = mix(tone(33), tone(37), 0.4) * 0.92; dark_ = mix(tone(33), tone(3), 0.5) * 0.74; }
   else if (rock) { light_ = tone(2); dark_ = tone(3); }
   else if (hay) { light_ = tone(20); dark_ = tone(21); }
   else if (abs(kind - 5.0) < 0.5) { float tile = step(0.62, hue); light_ = mix(tone(4), tone(6), tile * 0.75); dark_ = mix(tone(5), tone(7), tile * 0.75);
@@ -142,6 +156,10 @@ void main() {
   col *= 1.0 + 0.16 * spot;
   if (leaf) col = mix(col, dark_ * 0.6, smoothstep(0.30, 0.0, up / max(0.05, v_face.w)) * 0.35);
   if (abs(kind - 5.0) < 0.5) col *= 1.0 - 0.22 * smoothstep(0.55, 0.9, abs(fract(v_face.y * v_face.w / 0.09) - 0.5) * 2.0) * smoothstep(9.0, 20.0, u_px); // Lagen auf dem Dach
+  if (is(23.0) && abs(n.z) < 0.6) { // Mauerwerk in Lagen
+    float course = up / 0.16, pen = smoothstep(0.62, 0.92, abs(fract(course) - 0.5) * 2.0), joint = smoothstep(0.80, 0.96, abs(fract(lie.x / 0.36 + 0.5 * mod(floor(course), 2.0)) - 0.5) * 2.0);
+    col = mix(col, u_ink, max(pen, joint) * 0.30 * smoothstep(9.0, 20.0, u_px)); col *= 0.94 + 0.12 * noise(vec2(floor(lie.x / 0.36), floor(course)) * 3.7);
+  }
   if (leaf) { // Blattbögen mit der Feder, auf der Schattenseite dichter
     float pitch = max(0.13, 3.6 / u_px), lane = (lie.y + 0.06 * sin(lie.x * 24.0 + seed)) / pitch, pen = smoothstep(0.30, 0.10, abs(fract(lane) - 0.5)) * smoothstep(0.42, 0.60, noise(lie * vec2(9.0, 5.0) + seed));
     col = mix(col, u_ink, pen * smoothstep(0.45, -0.05, sun) * 0.42 * smoothstep(9.0, 18.0, u_px));
@@ -166,7 +184,7 @@ ${DIR_GLSL}
 ${DEPTH_GLSL}
 void main() {
   float g = sizeOf();
-  vec3 p = a_pos * g;
+  vec3 p = body(g);
   vec2 at = a_at.xy + spin(vec2(p.x, p.y * a_last.x)) + max(0.0, p.z) * vec2(${LEAN});
   vec2 s = sheet(at), c = (s - vec2(0.0, a_at.z) - u_box.xy) / (u_box.zw - u_box.xy);
   gl_Position = g < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, depthOf(s.y, u_box, ${peak}.0) - 0.0003, 1.0);
@@ -204,9 +222,9 @@ export class FieldPainter {
   constructor(gl, program, peak) {
     const uniforms = (prog, names) => Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(prog, k)]));
     this.prog = program(VS(peak), FS(peak));
-    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_k", "u_swell", "u_rise", "u_now", "u_px", "u_night", "u_paper", "u_tones", "u_ink", "u_glow", "u_noise", "u_casts", "u_castN", "u_castMap"]);
+    this.u = uniforms(this.prog, ["u_box", "u_dir", "u_k", "u_swell", "u_rise", "u_now", "u_stretch", "u_px", "u_night", "u_paper", "u_tones", "u_ink", "u_glow", "u_noise", "u_casts", "u_castN", "u_castMap"]);
     this.shadeProg = program(SHADE_VS(peak), SHADE_FS);
-    this.su = uniforms(this.shadeProg, ["u_box", "u_dir", "u_k", "u_swell", "u_rise", "u_now", "u_shade"]);
+    this.su = uniforms(this.shadeProg, ["u_box", "u_dir", "u_k", "u_swell", "u_rise", "u_now", "u_stretch", "u_shade"]);
     this.kinds = this.held = null;
     this.tones = {};
   }
@@ -214,7 +232,7 @@ export class FieldPainter {
   /** Jedes Modell einmal hochladen, fein und schlicht. */
   load(gl) {
     this.kinds = KINDS.map((name) => {
-      const { make, still, flat, faint } = MODELS[name], at = gl.createBuffer();
+      const { make, still, flat, faint, stretch } = MODELS[name], at = gl.createBuffer();
       const mesh = (plain) => {
         const verts = new Float32Array(make(plain).data), vao = gl.createVertexArray(), buf = gl.createBuffer();
         gl.bindVertexArray(vao);
@@ -226,7 +244,7 @@ export class FieldPainter {
         gl.bindVertexArray(null);
         return { vao, buf, count: verts.length / STRIDE };
       };
-      return { name, still, flat, faint, n: 0, at, full: mesh(false), plain: mesh(true) };
+      return { name, still, flat, faint, stretch, n: 0, at, full: mesh(false), plain: mesh(true) };
     });
   }
 
@@ -280,6 +298,7 @@ export class FieldPainter {
       if (!o.n || !pick(o)) continue;
       const mesh = u !== this.su && px >= FINE ? o.full : o.plain;
       gl.uniform1f(u.u_swell, o.still ? 1 : swell);
+      gl.uniform1f(u.u_stretch, o.stretch ? 1 : 0);
       gl.bindVertexArray(mesh.vao);
       if (o.flat) { gl.enable(gl.BLEND); gl.depthMask(false); }
       gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.count, o.n);

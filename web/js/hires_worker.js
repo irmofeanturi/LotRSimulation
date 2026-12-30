@@ -22,7 +22,7 @@ import { buildPlace, isPlace, nestle, placeAxis, placeBox, placeExtents, placeFr
 import { buildSmall, duneWind, isSmallSprite } from "./hires_small.js";
 import { ELVEN_WIDTH, isElven } from "./hires_elves.js";
 import { folkVillage } from "./hires_peoples.js";
-import { DEEP, SITES, besideSite, breakBridge, leadBrook, leadToGate, leadToValley, wallBesideRoad, withSpur } from "./solid_sites.js";
+import { DEEP, SITES, besideSite, breakBridge, leadBrook, leadToGate, leadToValley, underMountain, wallBesideRoad, withSpur } from "./solid_sites.js";
 import { pathsToHalls, roadToHavens } from "./orte/elbenhaefen.js";
 import { roadToPelargir } from "./orte/gondor.js";
 import { DOOM_GROW, FIGURES, HERD, clearOf, figureGrow, growAt, growOf, hiddenUntil } from "./far_marks.js";
@@ -44,8 +44,10 @@ import { FROZEN } from "./hires_marsh.js";
 import { shipObjects } from "./hires_ships.js";
 import { belongs, footpaths, groundingOf, isBuilt } from "./hires_grounding.js";
 import { buildSpring, springFeatures, springsOf } from "./hires_springs.js";
-import { buildFall, flowing, raiseSprings, turnSprings } from "./hires_flow.js";
+import { flowing, raiseSprings, turnSprings } from "./hires_flow.js";
 import { isReplaced, makePlanter } from "./field_sites.js";
+import { SPRING_BROOK } from "./orte/quellen.js";
+import { FALL_FINDS, MILL_FINDS, waterWorks } from "./field_water.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { onlyFar, shireFeatures } from "./hires_overview.js";
 import { sight } from "./hires_space.js";
@@ -119,7 +121,6 @@ let lateLabels = null;
 let towns = [], southFrames = {}, turnedFrames = null; // turnedFrames: { dir, frames } der letzten Drehung
 let clicks = null;       // Klickflächen der Orte für eine Blickrichtung
 let sources = [];        // Quellen
-let falls = [];          // Wasserfälle, wo ein Bachbett eine Stufe hat
 let rockHeight = null;   // wie hoch liegt hier Fels über dem Tal? 0 bis 1
 let lift = () => 0;      // so hoch liegen Berge und Hügel hier, in Daten-Pixeln. Danach richtet sich, was wo stehen darf
 let rise = () => 0;      // so weit rückt der Boden nach oben: lift und dazu die sanften Wellen der Ebenen (swell.js)
@@ -162,15 +163,17 @@ async function init(origin, peaks, names) {
   if (ground) wet = (x, y) => { const g = ground(Math.round(x), Math.round(y)); return g === 1 || g === 2; };
   if (water && rockHeight) water.features = leadBrook(water.features, lngLatToData, dataToLngLat);
   if (heights) roads.features.push({ type: "Feature", properties: { kind: "neben", name: "Weg zur Hornburg", wind: 0 }, geometry: { type: "LineString", coordinates: DEEP.track.map((p) => dataToLngLat(...p)) } });
+  if (water && heights) { // Bach aus der Morthondhöhle, er mündet genau an einer Stützstelle der Karte
+    const [mx, my] = SPRING_BROOK.at(-1), joint = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.flat()).map((c) => lngLatToData(...c)).reduce((m, p) => (Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(m[0] - mx, m[1] - my) ? p : m), [0, 0]), run = [...SPRING_BROOK.slice(0, -1), joint];
+    run.slice(1).forEach((q, i) => water.features.push({ type: "Feature", properties: { kind: "stream", tier: 1, c: 0.5, w: 0.7 }, geometry: { type: "MultiLineString", coordinates: [[run[i], q].map((p) => dataToLngLat(...p))] } }));
+  }
   if (water && heights) DEEP.brook.slice(1).forEach((q, i) => water.features.push({ type: "Feature", properties: { kind: "stream", tier: 1, c: 0.4, w: 0.3 + i * 0.02 }, geometry: { type: "MultiLineString", coordinates: [[DEEP.brook[i], q].map((p) => dataToLngLat(...p))] } })); // der Klammbach, siehe solid_helmsdeep.js
   if (water) {
     brook = brookMask(water.features);
     wet = waterMask(water.features); // die gezeichnete Uferlinie, genauer als das Bodenraster
     const open = wavesWithLand(clouded(openMouths(water.features, wet).features), wet), tides = tideLines(water.features, wet);
     streams = (dir) => {
-      const flow = rockHeight ? flowing(open, lift, dir) : { features: open, falls: [] };
-      falls = flow.falls;
-      postMessage({ type: "water", url: toBlobUrl([...flow.features, ...tides]) });
+      postMessage({ type: "water", url: toBlobUrl([...(rockHeight ? flowing(open, lift, dir) : open), ...tides]) });
     };
     streams(facing);
     const low = (c) => !rockHeight || lift(...lngLatToData(...c)) < 0.12; // Betten nur in der Ebene, im Gebirge hebt flowing() den Bach
@@ -291,7 +294,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).flatMap(leadToValley).map((w) => (w.props.kind === "path" ? { ...w, kind: PATH } : w)).flatMap(pathsToHalls).map(roadToHavens).flatMap(roadToPelargir).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).flatMap(leadToValley).flatMap(underMountain).map((w) => (w.props.kind === "path" ? { ...w, kind: PATH } : w)).flatMap(pathsToHalls).map(roadToHavens).flatMap(roadToPelargir).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {
@@ -305,7 +308,7 @@ async function init(origin, peaks, names) {
   } else if (SCATTER.length) console.warn("[hires_details] ground.bin fehlt, Streu-Elemente entfallen. Abhilfe: tools/web_export/export_ground.py");
   for (const o of objects) if (o.sprite === "detail_stone_bridge") o.sort = BRIDGE_SORT + Math.round(o.y);
   if (rockHeight) liftObjects(objects, gone, details);
-  const found = detailObjects(details).filter((o) => !(rockHeight && BUILT_IN.get(o.d.id)?.solid)), herd = figures.find((g) => g.d.id === HERD.id);
+  const found = detailObjects(details).filter((o) => !(rockHeight && (BUILT_IN.get(o.d.id)?.solid || FALL_FINDS[o.d.id] || MILL_FINDS.has(o.d.id)))), herd = figures.find((g) => g.d.id === HERD.id);
   if (herd) append(found, detailObjects([herd.d]));
   for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
     const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
@@ -313,13 +316,14 @@ async function init(origin, peaks, names) {
     files[0].features.push(f);
   }
   append(objects, found, roadObjects(ways, ground), shipObjects());
+  let works = null; // Bäche und Quellen für Brücken, Fälle und Mühlen (field_water.js)
   if (water) {
     const lines = water.features.filter((f) => f.properties.kind === "stream").flatMap((f) => f.geometry.coordinates.map((l) => ({ pts: l.map((c) => lngLatToData(...c)), props: f.properties })));
     const springs = springsOf(lines, wet).filter((s) => !(rockHeight && [...BUILT_IN.values()].some((f) => f.solid && Math.hypot(f.x - s.x, f.ground - s.y) < 1.5))); // Wasser, das aus einem Körper tritt, hat keine Quelle am Hang
     if (rockHeight) raiseSprings(springs, lift);
-    append(objects, falls.map(fallObject));
+    if (rockHeight) works = { lines: lines.map(({ pts, props }) => ({ pts, w: props.w })), springs };
     sources = springs;
-    for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
+    if (!rockHeight) for (const s of springs) objects.push({ ...s, sprite: "quelle", tier: 0, sort: 5700, draw: buildSpring });
     postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(springs, facing))) });
   }
   if (ground && names.labels) lateLabels = () => postMessage({ type: "labels", ...placeLabels({ ...names, objects, places: places.map(({ x, y, props }) => { const [dx, dy] = shoreShift(props.name_en), f = frames[props.name_de]; return [x - dx + f[0], y - dy + f[1], x - dx + f[2], y - dy + f[3]]; }), frames, ways, ground }) });
@@ -343,7 +347,7 @@ async function init(origin, peaks, names) {
     for (const { at, clear, ring } of Object.values(SITES)) if (at) keep.push([...at, (ring ?? clear ?? 3) + 1, (ring ?? clear ?? 3) + 1]);
     for (const q of places) if (!bodyOf(q)) { const [x0, top, x1, low] = frames[q.props.name_de]; keep.push([q.x + (x0 + x1) / 2, q.y + (top + low) / 2 + 1, (x1 - x0) / 2, (low - top) / 2 + 1.5]); }
     for (const o of objects) if (!isReplaced(o)) { const b = BASE.find(([k]) => k.test(o.sprite)); if (b) keep.push([o.x, (o.ground ?? o.y) + (b[2] + b[3]) / 2, b[1], (b[3] - b[2]) / 2 + 2]); }
-    planter = makePlanter({ lift, rise, bog: lift.bog, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter((o) => isReplaced(o) && !onlyFar(o)), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
+    planter = makePlanter({ works: works ? waterWorks({ ...works, objects, details, ways, wet: (x, y) => wet(x, y) || brook(x, y), lift }) : [], lift, rise, bog: lift.bog, wet: (x, y) => wet(x, y) || brook(x, y), ways, details, replaced: objects.filter((o) => isReplaced(o) && !onlyFar(o)), keep, nameOf: nameAt, rowOf: rowAt, barren: (x, y) => isBarren(rowAt(x, y)) || close(mordor, { x, y }, BURNT_RADIUS) });
   }
   const rock = occupied(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), []);
   for (const o of roadObjects(footpaths(objects, ways, (x, y) => !wet(x, y) && !rock(x, y, 0.5) && !(rockHeight?.(Math.round(x), Math.round(y)) > 0.12)), ground)) {
@@ -473,9 +477,7 @@ function turnedPoint(p, [fx, fy, ground], dir) {
   return dataToLngLat(fx + dx, ground + dy);
 }
 
-const fallObject = (f) => ({ ...f, y: f.y - f.h, ground: f.y, sprite: "quelle", tier: 0, sort: 5710, draw: buildFall });
-
-/** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben, Wasserfälle entstehen, wo das Wasser jetzt auf uns zuläuft. */
+/** Andere Blickrichtung: Bäche und Quellen rücken neu nach oben. Alles Gebaute und die Wasserfälle stehen fest (field_water.js). */
 function face(bearing, turning) {
   const dir = dirOf(bearing), same = dir[0] === facing[0] && dir[1] === facing[1];
   if (!same) {
@@ -490,13 +492,6 @@ function face(bearing, turning) {
   if (!streams || !rockHeight) return;
   streams(dir);
   postMessage({ type: "springs", url: toBlobUrl(springFeatures(turnSprings(sources, dir))) });
-  for (const [k, cell] of grid) if (cell.some((o) => o.draw === buildFall)) grid.set(k, cell.filter((o) => o.draw !== buildFall));
-  for (const o of falls.map(fallObject)) {
-    o.row = rowAt(o.x, o.y);
-    const k = cellKey(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
-    if (!grid.has(k)) grid.set(k, []);
-    grid.get(k).push(o);
-  }
 }
 
 /** Ein Leuchtfeuer steht im Bild auf einem Gipfel. Der Berg darunter liegt weiter südlich auf der Karte: Um diesen Punkt dreht es sich. */

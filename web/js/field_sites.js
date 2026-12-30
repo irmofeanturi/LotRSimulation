@@ -14,13 +14,14 @@ import { SITES } from "./solid_sites.js";
 export const FIELD = { at: [4118, 1884], r: [100, 78] };
 export const KINDS = ["log", "oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
   "spruce", "mirk", "mallorn", "flet", "ancient", "elder", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder",
-  "spire", "spirepair", "rotunda", "elfarcade", "elfring", "elfgate", "elfstub", "keep", "arches", "husk", "pillars", "fang", "fangs", "barrowdoor", "barrowstone", "barrowmark"]; // ab hier field_relics.js
+  "spire", "spirepair", "rotunda", "elfarcade", "elfring", "elfgate", "elfstub", "keep", "arches", "husk", "pillars", "fang", "fangs", "barrowdoor", "barrowstone", "barrowmark", // ab spire field_relics.js
+  "bridge", "bridge3", "fall", "mill"]; // field_water.js
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
 export const edgeOf = (x, y) => Math.hypot((x - FIELD.at[0]) / FIELD.r[0], (y - FIELD.at[1]) / FIELD.r[1]);
 /** Diese Zeichnungen ersetzt die Landschaft. Was einen eigenen Namen hat, bleibt. */
-const GIVES_WAY = /^(tree_|dead_tree|bush|grass|rock|village|detail_tall|detail_gnarled|detail_mallorn|detail_fallen|detail_standing)/, FARMED = /^(field_|vineyard)/;
+const GIVES_WAY = /^(tree_|dead_tree|bush|grass|rock|village|detail_tall|detail_gnarled|detail_mallorn|detail_fallen|detail_standing|detail_stone_bridge|detail_watermill)/, FARMED = /^(field_|vineyard)/;
 /** Bäume, Hecken und Felsen aus der Streu wären neben den Körpern Riesen. */
 const BIG_STREU = /busch|erle|weide|wacholder|ginster|dornstrauch|schopf|hecke|birken|schirmbaeume|kiefer|fichte|zedern|latschen|hain|stechpalme|hagebutten|weissdorn|hofrest|einoedhof|felsnase|findlinge|trollhoehen-felsen|harad-felsen|lorbeer|auwald|-gras$|federgras|suedgras|berggras|steppengras|streu-steppe|totholz|stuempfe|stumpf|farn/;
 /** Elbentürme, kleine Ruinen und Gräber: je Bild (elven_spire_0, _1 ...) ein Modell aus field_relics.js. */
@@ -175,7 +176,7 @@ const within = (line, x, y) => { let hit = false; for (let i = 0, j = line.lengt
 
 /** env wie oben, dazu keep: [x, y, rx, ry] Flächen, die frei bleiben, nameOf(x, y) Gegend, rowOf(x, y) Farbzeile, barren(x, y). */
 export function makePlanter(env) {
-  const { lift, rise = lift, bog = () => 0, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
+  const { lift, rise = lift, bog = () => 0, wet, ways, details, replaced, keep, nameOf, rowOf, barren, works: built = [] } = env, bins = new Map();
   const bin = (kind, x, y) => { const k = `${kind}${Math.floor(x / BIN)},${Math.floor(y / BIN)}`; return bins.get(k) ?? bins.set(k, []).get(k); };
   const near = function* (kind, x0, y0, x1, y1) { for (let j = Math.floor(y0 / BIN); j <= Math.floor(y1 / BIN); j++) for (let i = Math.floor(x0 / BIN); i <= Math.floor(x1 / BIN); i++) yield* bins.get(`${kind}${i},${j}`) ?? []; };
   for (const w of ways) if (w.kind) for (let i = 1; i < w.pts.length; i++) {
@@ -204,9 +205,12 @@ export function makePlanter(env) {
   const relics = replaced.filter((o) => relicOf(o.sprite)).map((o) => {
     const barrow = /^barrow/.test(o.sprite), size = (barrow ? 1.15 : o.f?.properties.name_de === "Cair Andros" ? 0.6 : 1.05) * (o.scale || 1), ground = o.ground ?? o.y;
     const [x, y] = barrow ? beside(o.x, ground + 1.4, size * 2.4) : [o.x, ground + 1.4];
-    return { kind: relicOf(o.sprite), x, ground: y - 1.4, y, size };
+    let v = y;
+    if (barrow) for (let k = 0; k < 6 && Math.max(...[0, 1.57, 3.14, 4.71].map((a) => lift(x + Math.cos(a) * size * 2.6, v + Math.sin(a) * size * 2.6))) > 1.4; k++) v -= 1; // nicht halb in einer Klippe
+    return { kind: relicOf(o.sprite), x, ground: v - 1.4, y: v, size };
   }); // Ruinen bleiben kleiner als die Orte daneben
   for (const { x, ground } of relics) bin("keep", x, ground + 2.25).push([x, ground + 2.25, 6.5, 4.25]); // genau der freie Platz, den vorher die Zeichnung hatte (BASE in hires_worker.js): So bleibt ringsum alles, wie es war
+  for (const o of built) if (o.keep) bin("keep", o.x, o.y).push([o.x, o.y, o.keep, o.keep]);
   for (const o of replaced) {
     const q = { x: o.x, y: o.ground ?? o.y + (o.h || 0) * 0.4, sprite: o.sprite, h: o.h || 6, late: o.late };
     if (/^(tree_|dead_tree|detail_(tall|gnarled|mallorn))/.test(o.sprite)) bin("tree", q.x, q.y).push(q);
@@ -320,6 +324,7 @@ export function makePlanter(env) {
       else if (rng() < land.grass && z < 1.5 && patch(x, y, 7, 9) > 0.36) put("tuft", x, y, 0.3 + rng() * 0.22, { from: 9 + rng() * 9 });
     }
 
+    for (const o of built) if (o.from >= first && o.from < last && o.x >= x0 && o.x < x1 && o.y >= y0 && o.y < y1) out[K[o.kind]].push([o.x, o.y, o.z ?? Math.max(0, rise(o.x, o.y)), o.size, o.rot, o.hue, o.from, 0.5, o.long, rowAt(o.x, o.y)]);
     for (const o of relics) if (o.x >= x0 && o.x < x1 && o.y >= y0 && o.y < y1) { rng = mulberry32(hashXY(o.x, o.y, 0x2e1c)); put(o.kind, o.x, o.y, o.size, /^barrow/.test(o.kind) ? { rot: (rng() - 0.5) * 0.5, hue: 1 } : { rot: (rng() - 0.5) * 1.6 }); }
 
     // Was der eigene Plan des Pelennor hier vorsieht

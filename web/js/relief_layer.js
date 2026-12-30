@@ -205,7 +205,8 @@ void main() {
   float tongue = (noise(vec2(u1 * 0.55, v1 * 0.10 + 5.0)) - 0.5) * 0.30 + (noise(vec2(u1 * 1.7, v1 * 0.3 + 25.0)) - 0.5) * 0.14;
   tongue = mix((patches - 0.5) * 0.16, tongue, smoothstep(0.35, 0.9, steep)); // im flachen Talgrund gibt es keine Falllinie
   vec3 col = mix(mix(grass.rgb, scree.rgb, 0.35 + 0.65 * hang), rock, smoothstep(0.03, 0.16, top + tongue * 0.6 + hang * 0.06) * smoothstep(0.1, 0.5, steep + top));
-  float green = smoothstep(0.03, -0.03, top + max(ridge, 0.0) * 0.05 - meadow * 1.15 + tongue - dip * 0.07);
+  float cliff = smoothstep(1.55, 2.3, steep + (patches - 0.5) * 0.5); // an einer Klippe hält sich keine Wiese
+  float green = smoothstep(0.03, -0.03, top + max(ridge, 0.0) * 0.05 - meadow * 1.15 + tongue - dip * 0.07) * (1.0 - 0.92 * cliff);
   col = mix(col, grass.rgb * (0.90 + 0.2 * patches) * (1.0 + (noise(s * vec2(7.0, 2.6)) - 0.5) * 0.30 * close2), green * smoothstep(0.0, 0.06, meadow) * 0.92);
   float trees = smoothstep(0.05, -0.03, top - meadow * 0.8 + tongue) * smoothstep(0.46, 0.58, noise(s / 11.0 + 3.0) * 0.6 + noise(s * vec2(1.6, 0.9)) * 0.4 + dense * 0.5 - 0.25) * smoothstep(0.0, 0.08, dense) * smoothstep(0.25, 0.8, steep);
   col = mix(col, wood.rgb * (0.78 + 0.44 * noise(s * vec2(2.2, 1.1))), trees * 0.7);
@@ -273,23 +274,25 @@ void main() {
   col = mix(col, mix(vec3(0.72, 0.13, 0.05), vec3(0.98, 0.45, 0.12), smoothstep(0.66, 0.96, heat)), smoothstep(0.42, 0.62, heat));
   float a = smoothstep(0.10, 1.3, h + (patches - 0.5) * 0.9);          // der Fuß läuft in den Boden der Karte aus
   o_col = vec4(clamp(col, 0.0, 1.0) * a, a);
-  float turfy = max(knoll, fore * green * smoothstep(9.0, 3.5, h));     // seine Wiesen sind der Boden der Gegend
+  float turfy = max(max(knoll * (1.0 - cliff), fore * green * smoothstep(9.0, 3.5, h)), green * smoothstep(0.30, 0.10, steep) * smoothstep(12.0, 8.0, h)); // auch ebene Hochwiesen     // seine Wiesen sind der Boden der Gegend
   if (turfy > 0.0) { // Hügel: Licht und Schatten auf dem Boden der Karte wie die Bodenwellen (swell_layer.js), dazu Federstriche den Schattenhang hinab
     float rough_ = (noise(s * 0.9 + 21.0) - 0.5) * 0.5 + (noise(s * 2.6 + 5.0) - 0.5) * 0.3 * smoothstep(5.0, 10.0, u_px);
     float lit = dot(normalize(vec3(-raw * (1.8 + rough_), 1.0)), normalize(vec3(-0.80, 0.20, 0.56))) - 0.555, body = smoothstep(0.3, 1.7, h); // eben 0
     float brush = (noise(vec2(u1 * 1.1, v1 * 0.3) + 11.0) - 0.5) * 0.17 + (noise(s * 0.33 + 71.0) - 0.5) * 0.10;
     float gloom = 0.72 * smoothstep(0.13, 0.25, -lit + brush) + 0.28 * smoothstep(0.02, 0.62, -lit), gleam = 0.60 * smoothstep(0.09, 0.19, lit + brush) + 0.40 * smoothstep(0.02, 0.42, lit);
+    float far_ = 1.0 - smoothstep(0.9, 2.6, u_px); // Übersicht: Hügel gehen weich im Land auf, statt als Körner darauf zu liegen
+    gloom = mix(gloom, smoothstep(0.05, 0.70, -lit) * 0.62, far_); gleam = mix(gleam, smoothstep(0.05, 0.50, lit) * 0.62, far_);
     float gap = max(0.75, 4.2 / u_px), lane = u1 / gap + (noise(s * 0.4) - 0.5) * 0.9, thin = clamp(1.3 / u_px, 0.07, 0.4) / gap;
     float blade = smoothstep(thin, thin * 0.3, abs(fract(lane) - 0.5)) * smoothstep(0.40, 0.56, noise(vec2(floor(lane) * 7.3, v1 * 0.35)) + gloom * 0.22 - 0.06);
     float pen = blade * smoothstep(0.12, 0.45, steep) * smoothstep(0.02, 0.25, gloom) * smoothstep(1.5, 3.0, u_px) * 0.34;
     float crest = max(smoothstep(0.50, 0.85, g.y) * 0.62, smoothstep(0.35, 1.0, ridge) * smoothstep(0.35, 0.7, steep) * 0.22) * smoothstep(0.8, 2.0, h);
-    pen = max(pen, crest);
+    pen = max(pen, crest * (1.0 - far_));
     float dark_ = max(gloom * mix(mix(0.66, 0.62, u_paper), 0.76, u_night) * body, pen * body), light_ = gleam * mix(mix(0.44, 0.48, u_paper), 0.16, u_night) * body * (1.0 - dark_);
     vec3 dusk = mix(mix(vec3(0.17, 0.20, 0.13), vec3(0.34, 0.21, 0.10), u_paper), vec3(0.02, 0.03, 0.07), u_night), sun_ = mix(vec3(1.0, 0.95, 0.66), vec3(0.62, 0.72, 0.86), u_night);
     // Kuppen sind trocken und steinig, in den Kehlen steht das Gras satt und dunkel
     float high = smoothstep(2.2, 6.5, h + (patches - 0.5) * 2.4), low = smoothstep(0.1, 0.8, -ridge) + smoothstep(2.4, 0.8, h) * 0.4;
     vec4 turf = vec4(mix(scree.rgb, grass.rgb, 0.55), 1.0) * high * 0.55 + vec4(grass.rgb * 0.74, 1.0) * (0.22 + 0.34 * clamp(low, 0.0, 1.0)) * (1.0 - high * 0.55);
-    turf *= body;
+    turf *= body * (1.0 - 0.6 * far_);
     vec4 shape = vec4(mix(dusk, u_ink, clamp(pen * 2.0, 0.0, 1.0)) * dark_ + sun_ * light_, dark_ + light_);
     o_col = mix(o_col, shape + turf * (1.0 - shape.a), turfy);
   }

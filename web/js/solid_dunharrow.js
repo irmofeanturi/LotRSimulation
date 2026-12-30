@@ -39,6 +39,15 @@ function tent(b, [x, y], a, wide, long, high, stuff, plain) {
   for (const s of [-1, 1]) b.beam(at(0, s * l, high - 0.03), at(0, s * (l + 0.24), -0.05), 0.012, 0.012, STUFF.DARK); // Spannseile
 }
 
+/** Spitzes Rundzelt um einen Mast, von jeder Seite als Zelt zu erkennen. */
+function bell(b, [x, y], a, r, high, stuff, plain) {
+  const n = plain ? 6 : 9, at = (q, z) => ring(n, r * q, TOP + z, { cx: x, cy: y, rot: a });
+  b.loft([at(1, -0.12), at(0.94, high * 0.2), at(0.42, high * 0.62), at(0.03, high)], { stuff, edge: plain ? EDGE.NONE : EDGE.SIDES });
+  if (plain) return;
+  const c = frameAt([x, y, TOP], a);
+  b.quad(c(-0.09, r * 1.0, -0.02), c(0.09, r * 1.0, -0.02), c(0.02, r * 0.72, high * 0.42), c(-0.02, r * 0.72, high * 0.42), STUFF.DARK, EDGE.NONE);
+}
+
 /** Rundes Prunkzelt mit Banner. */
 function pavilion(b, [x, y], r, plain) {
   const at = (q, z) => ring(plain ? 8 : 14, r * q, TOP + z, { cx: x, cy: y });
@@ -59,7 +68,8 @@ export function buildDunharrow(plain = false) {
   for (let r = 0; r < 6; r++) for (let k = 0; k < 9; k++) {
     const x = 3672.4 + k * 1.55 + (r % 2) * 0.7 + (rng() - 0.5) * 0.3, y = 1727.2 + r * 1.62 + (rng() - 0.5) * 0.24, p = here([x, y]), row = (y - 1727) / 10, dice_ = rng();
     if (x < 3673.4 + Math.max(0, 1731.6 - y) * 1.35 || x > 3686.6 || x > 3683.6 && y > 1732.4 || y > 1736.8 || free.some(([u, v, d]) => Math.hypot(p[0] - u, p[1] - v) < d)) continue;
-    tent(b, p, Math.PI / 2 + (rng() - 0.5) * 0.3, 0.72 + rng() * 0.12, 0.95 + rng() * 0.2, 0.62 + rng() * 0.1 - row * 0.04, dice_ < 0.18 ? STUFF.ROOF : STUFF.WALL, plain);
+    const face = Math.PI / 2 + (rng() - 0.5) * 1.5, cloth = (dice_ * 7.3) % 1 < 0.16 ? STUFF.ROOF : STUFF.WALL;
+    if (dice_ > 0.42) bell(b, p, face, 0.38 + rng() * 0.08, 0.74 + rng() * 0.14, cloth, plain); else tent(b, p, face, 0.72 + rng() * 0.12, 0.95 + rng() * 0.2, 0.62 + rng() * 0.1 - row * 0.04, cloth, plain);
   }
   if (!plain) for (const [x, y] of [[3675.3, 1735.2], [3680.6, 1734.6], [3679.8, 1729.3], [3684, 1729.9]]) { // Feuerstellen
     const [u, v] = here([x, y]); for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; rock(b, [u + Math.cos(a) * 0.17, v + Math.sin(a) * 0.17, TOP - 0.02], 0.05, rng); }

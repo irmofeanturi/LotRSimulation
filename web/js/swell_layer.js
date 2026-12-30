@@ -13,7 +13,7 @@ import { SH, SW, SWELL_GLSL, ZERO } from "./swell.js";
 let floor = null, fresh = false; // Waldboden aus field_sites.js, sobald er gerechnet ist
 export const setFloor = (data) => { floor = data; fresh = true; };
 
-const BLOCK = 128, FROM = 0.8; // Breite eines Stücks in Daten-Pixeln; ab so vielen Bildpunkten je Daten-Pixel sieht man die Wellen
+const BLOCK = 128, FROM = 0.2; // Breite eines Stücks in Daten-Pixeln; ab so vielen Bildpunkten je Daten-Pixel sieht man die Wellen, auch in der Übersicht
 
 const VS = `#version 300 es
 precision highp float;
@@ -52,8 +52,8 @@ void main() {
   // Waldboden: dunkel unter den Kronen, der Rand läuft in Zungen und einzelnen Flecken aus
   float wood = texture(u_wood, uv).r, bog = texture(u_wet, uv).r, near_ = smoothstep(4.0, 10.0, u_px);
   float n1 = noise(v_pos / 2.6 + 40.0), n2 = noise(v_pos / 0.8 + 90.0), rag = (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.25 * near_;
-  float show = smoothstep(${FROM}, 1.9, u_px);
-  wood = smoothstep(0.12, 0.75, wood + rag * smoothstep(0.02, 0.3, wood)) * mix(0.56, 0.42, u_paper) * smoothstep(${FROM}, 3.0, u_px);
+  float show = smoothstep(${FROM}, 0.4, u_px), far_ = 1.0 - smoothstep(0.9, 2.6, u_px); // far_: Übersicht. Dort trägt das Licht die Form des Landes allein, deshalb steht es kräftiger
+  wood = smoothstep(0.12, 0.75, wood + rag * smoothstep(0.02, 0.3, wood)) * mix(0.56, 0.42, u_paper) * smoothstep(0.8, 3.0, u_px);
   vec3 moss = mix(mix(vec3(0.07, 0.13, 0.06), vec3(0.33, 0.24, 0.12), u_paper), vec3(0.01, 0.03, 0.03), u_night) * (0.85 + 0.5 * noise(v_pos / 1.7 + 12.0));
 
   // Gestalt des Bodens: Gefälle für Licht und Schatten, dazu ob die Stelle im Tal oder auf dem Rücken liegt
@@ -82,7 +82,7 @@ void main() {
 
   // Im Talgrund ist das Gras satt, auf dem Rücken trocken und dünn
   vec3 lush = mix(mix(vec3(0.16, 0.33, 0.11), vec3(0.46, 0.38, 0.20), u_paper), vec3(0.02, 0.06, 0.05), u_night), dry = mix(mix(vec3(0.80, 0.72, 0.46), vec3(0.90, 0.78, 0.56), u_paper), vec3(0.20, 0.20, 0.22), u_night);
-  float a1 = vale * 0.26 * show * (0.6 + 0.8 * n1), a2 = crest * 0.24 * show * (0.5 + n1);
+  float a1 = vale * (0.26 + 0.08 * far_) * show * (0.6 + 0.8 * n1), a2 = crest * (0.24 + 0.06 * far_) * show * (0.5 + n1);
   vec4 soil = vec4(lush * a1 + dry * a2, a1 + a2);
   soil = vec4(moss, 1.0) * wood + soil * (1.0 - wood);
 
@@ -176,7 +176,7 @@ export class SwellPainter {
 
   /** Als Erstes ins leere Bild. Wasser bleibt durch die Schablone des Aufrufers frei. */
   draw(gl, blocks, { box, dir, px, style, noise, ink, solids, near }) {
-    const n = px > 8 ? 64 : px > 3 ? 48 : 32;
+    const n = px > 8 ? 64 : px > 3 ? 48 : px > 1.4 ? 32 : 8;
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
     this.mesh(gl, n);

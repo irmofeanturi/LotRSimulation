@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.50.0 (2026-12-30) Brücken und Wasserfälle als Körper, Pfade der Toten mit Ausgang, ruhigere Übersicht
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Brücken und Wasserfälle sollen sich beim Drehen der Kamera nicht mitdrehen. Dunharg, Edoras, Erech und das Tal südwestlich davon ganz in 3D, ohne Mischung mit Zeichnungen. Ein- und Ausgang der Pfade der Toten sollen Sinn ergeben. Bei 1x ist der Schicksalsberg zu groß, das flache Land zu flach, die Hügel wirken aufgesetzt, und es fehlen Einzelheiten.
+- **Warum:** Brücken, Fälle, Quellen und Mühlen waren noch gezeichnete Bilder. Der Weg der Pfade der Toten lief als Linie über den Bergkamm, und auf der Südseite gab es keinen Ausgang. In der Übersicht war das Land zwischen den Gebirgen kaum schattiert, die Hügel dagegen voll.
+- **Änderung:**
+  - `web/js/field_water.js` (neu): Brücken, Wasserfälle und Mühlen als Körper. Brücken rasten auf der Kreuzung von Weg und Wasser ein, Fälle stehen an den steilsten Stellen eines Bachs. Eingebunden in `field_models.js`, `field_sites.js`, `field_layer.js`, `hires_worker.js` und `hires_flow.js`.
+  - `web/js/solid_quellen.js` und `web/js/orte/quellen.js` (neu): Felsspalt als Ausgang der Pfade der Toten über Erech und Höhle der Morthondquelle mit Fall und Bach.
+  - `web/js/solid_sites.js`: Der Weg endet am Dunklen Tor und beginnt erst am Ausgang wieder. Ein Steg führt dort über den Bach.
+  - Dunharg: Klippe im Norden und Westen der Hochfläche, runde und eckige Zelte, die Púkel-Männer nur noch als Körper. An steilen Klippen wächst keine Wiese mehr (`relief_layer.js`).
+  - Übersicht: Das Land zwischen den Gebirgen ist schon bei 1x schattiert (`swell_layer.js`), Hügel sind dort weicher (`relief_layer.js`). Schicksalsberg, Barad-dûr und Bruchtal sind kleiner, zwölf weitere Gegenden zeigen ein eigenes Bild (`far_marks.js`).
+- **Entfernt oder reduziert:** die gezeichneten Brücken, Mühlen, Wasserfälle und Quellen, sobald das Höhenmodell geladen ist.
+- **Geprüft:** rauchtest, befunde, daten, bilder, karte_fest (90 Orte, 0 Fehler), film_szenen (130 Szenen, 0 Fehler) und leistung (Schieben 7,0 ms, Zoomen 10,7 ms) bestanden. Drehen kostet 28 bis 37 ms je Bild, wie vorher. Im Safari-Kern des Mac angesehen: rund 40 Ausschnitte, viele gedreht, Übersicht, Dunharg, Erech und Quelle auch in Papier und Nacht. Fehlschlag unterwegs: Der Steg lag von Osten gesehen neben dem Weg, deshalb ist der Talgrund vor dem Ausgang jetzt eben.
+- **Offen:** Auf echten iPads und iPhones nicht geprüft. Aldburg neben Dunharg ist noch eine flache Zeichnung. Kleine Fälle an flachen Bächen wirken aus der Nähe noch blockig. Erech behält seinen alten Hügel, bis das Paket der Naturorte dazukommt. Das neue Gelände muss mit `export_gebirge.py` neu berechnet werden.
+
 ## v3.49.0 (2026-12-30) Vorgebirge, bewegtere Ebenen, geschlossene Gebirgsketten
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
