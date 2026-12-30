@@ -2300,12 +2300,23 @@ function drawTypographyLayer(day, kZoom, style, lang) {
       placed,
       avoid: others(c.nameDe),
     };
-    if (drawLabelText(label) || !marks.length || !art) return;
-    // Kein Platz: eine andere Seite der Zeichnung
-    const px = cssPxPerDataUnit(zoomNow) * grown, side = (art[1] * 0.35 + art[3] * 0.65) * px;
-    for (const [ax, ay, al] of [[art[4] * px, art[3] * px + sz * 0.8, "center"], [art[2] * px + 3, side, "left"], [art[0] * px - 3, side, "right"], [art[4] * px, art[1] * px - sz * 0.75, "center"]]) {
-      if (drawLabelText({ ...label, sx: sx + ax, sy: sy + ay, align: al })) return;
+    // Andere Seiten der Zeichnung
+    const px = cssPxPerDataUnit(zoomNow) * grown, side = art ? (art[1] * 0.35 + art[3] * 0.65) * px : 0;
+    const sides = marks.length && art ? [[art[4] * px, art[3] * px + sz * 0.8, "center"], [art[2] * px + 3, side, "left"], [art[0] * px - 3, side, "right"], [art[4] * px, art[1] * px - sz * 0.75, "center"]].map(([ax, ay, al]) => ({ ...label, sx: sx + ax, sy: sy + ay, align: al })) : [];
+    // Deckt der Name ein Zeichen in der Nähe zu, weicht er aus: andere Seite, sonst über oder unter das Zeichen
+    ctx.font = fontStr;
+    const wide = ctx.measureText(txt).width, covers = (l) => {
+      const x0 = l.align === "left" ? l.sx : l.align === "right" ? l.sx - wide : l.sx - wide / 2;
+      return travellers.find(([gx, gy, r]) => gx + r * 0.7 > x0 && gx - r * 0.7 < x0 + wide && Math.abs(gy - l.sy) < r * 0.7 + sz * 0.5);
+    };
+    const travellers = (appState.sealSpots || []).map((s) => [...projectLngLat(s.lngLat), s.r]), hit = covers(label);
+    if (hit) {
+      const away = [1, -1].map((v) => ({ ...label, sy: hit[1] + v * (hit[2] + sz * 0.8) }));
+      if (label.sy < hit[1]) away.reverse();
+      for (const l of [...sides, ...away]) if (!covers(l) && drawLabelText(l)) return;
     }
+    if (drawLabelText(label)) return;
+    for (const l of sides) if (drawLabelText(l)) return; // kein Platz
   }
 
   /** Flussnamen folgen dem Lauf: im breiten Strom auf dem Wasser, sonst am Ufer entlang. */

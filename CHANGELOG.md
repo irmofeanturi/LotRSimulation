@@ -41,6 +41,22 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.48.0 (2026-12-30) Film-Abgleich mit der Karte zusammengeführt, Routen nachgezogen
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code). Der Film-Abgleich entstand in einer eigenen Sitzung mit demselben Modell, seine sieben Einträge stehen weiter unten als „Film-Abgleich v3.3.0“ bis „v3.7.0“.
+- **Wunsch des Nutzers:** Routen und Szenen sollen zu Film und Karte passen.
+- **Warum:** Beide Zweige gingen von v3.2.0 aus. Acht Szenen passten in der Karte noch nicht zu den Routen.
+- **Änderung:**
+  - Zusammengeführt: Filmuhr, Szenen-Stopper, Filmkamera, belegte Kapitelzeiten, neue Krieger und Rückzüge, schlankeres HUD. Die Heere drehen sich weiter mit der Karte (`armies.js`), Zoomknöpfe bleiben schmal und ohne Anzeige in der Mitte (`hud.css`, `index.html`, `hud.js`).
+  - Westtor von Moria: Die Gefährten gehen zwischen Fels und See zum Tor statt durch das Wasser.
+  - Amon Hen: Jäger, Pippin und Uruk-hai gehen nördlich am Berg vorbei. Kleine Umwege um Hügel in der Ostemnet, am Saum von Fangorn und am Ausgang des Tals von Isengart.
+  - Éomer und Merry ziehen mit dem Westheer zum Schwarzen Tor, nach Cormallen und zur Krönung (`film_times.js`). Merry blieb vorher in Minas Tirith, im Film reitet er mit.
+  - Telefon: Zoom und Kompass flacher und direkt übereinander, der Maßstab steht darüber.
+  - Ortsnamen decken Zeichen der Reisenden nicht mehr zu (`overlay_fx.js`). Am Amon Hen lag Frodos Zeichen unter dem Namen Argonath.
+- **Entfernt:** Die große Zoomleiste des Film-Abgleichs für das iPad, weil die schmalen Knöpfe gewünscht sind.
+- **Geprüft:** film_szenen: 130 Szenen, 0 Abweichungen. rauchtest, befunde, daten, bilder, karte_fest und leistung bestanden. Wege gegen Gelände und Wasser gerechnet: Uruk-hai und Jäger steigen nicht mehr über den Berg, Merry und Éomer bleiben höchstens 2 Einheiten neben Aragorn. Im Safari-Kern des Mac angesehen: Moria, Amon Hen, Marsch und Schlacht am Schwarzen Tor (auch gedreht), Cormallen, Pelennor, Helms Klamm, Telefon hochkant und quer, Film-Modus kurz in der Wiedergabe. Nicht geprüft: echtes iPad und iPhone, ein ganzer Film am Stück.
+- **Offen:** Baumbart trägt Merry und Pippin weiter über einen niedrigen Hügel am Fuß des Methedras, der Schauplatz der Szenen liegt dort. Gandalf der Graue und Haldirs Elben haben keine eigenen Wege.
+
 ## v3.47.0 (2026-12-30) Orte wachsen aus dem Gelände, dichte alte Wälder, Leuchtfeuer und Dunharg als Körper
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code). Die Nacharbeit an Festungen, Furten und Bergorten (Pakete N1 bis N3) kommt aus drei weiteren Sitzungen mit Claude Opus 5.6.
@@ -875,6 +891,96 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
   - `web/js/hires_stamps.js`, `hires_worker.js`: Übersichtsbilder werden mit weniger Aufwand gemalt. Die Speichergrenze für große Ausschnitte greift jetzt auch im dichten Düsterwald.
 - **Geprüft:** Angesehen im Browser der Claude-App am Mac: 15 Gegenden zwischen 1× und 16×, die meisten in Farbe, dazu vier Ansichten in Papier und Nacht, zwei in iPhone-Größe und der Film-Modus bis zur Szene in Isengart. Start im normalen Fenster 3,9 statt 4,3 Sekunden (gleiches Fenster, vor und nach der Optimierung). Düsterwald bei 5× in iPhone-Größe 0,79 statt 1,2 Millionen Dreiecke. 9 bis 16 ms je Bild an sechs Stellen, die Licht-Ebene kostet keine messbare Zeit. Die Luft-Leinwand wurde nicht einzeln gemessen. Alle neun Schaukästen 0 Fehler. `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `tools/pruefen.py` bestanden. Nicht geprüft: Safari, echtes iPhone und iPad, Fenster über 1100 Pixel Breite, Sichtbarkeits-Prüfung im Schaukasten.
 - **Offen:** Orte und Zeiten der Szenen sind unverändert, der Abgleich von Film und Karte läuft getrennt. Einige neue Zeichnungen (Farn, Einzelhöfe) haben mehr Punkte als der Richtwert im Schaukasten.
+## Film-Abgleich v3.7.0 (2026-12-26) Banner bleiben beim Zoomen stehen, mehr Krieger aus der Nähe
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Beim Rauszoomen wanderten die Flaggen nach hinten, das wirkte falsch. Beim Reinzoomen sollen die Einheiten mehr werden.
+- **Warum:** Eine Kolonne hatte immer gleich viele Reihen mit festem Abstand auf dem Bildschirm. Beim Rauszoomen wurde das Heer dadurch auf der Karte länger, und die Banner rutschten mit.
+- **Änderung:** `web/js/armies.js`: Länge und Breite der Kolonnen liegen auf der Karte fest, ebenso die Plätze der Banner. Wird es eng, blendet jedes zweite Banner aus. Beim Heranzoomen kommen Reihen und Nebenreihen dazu.
+- **Geprüft:** Bei acht Zoomstufen gemessen, Isengarts Marsch und Ritt der Rohirrim: Die Banner bleiben am selben Ort, die Zahl der Krieger im Bild steigt von 33 auf 215 und von 23 auf 307. Den Ritt der Rohirrim in drei Zoomstufen angesehen. rauchtest, befunde, daten, karte_fest, film_szenen, bilder und leistung bestanden. Die Heere brauchen im Mittel unter 1 ms je Bild, einzelne Bilder bis 12,5 ms. Nicht geprüft: echtes iPad und iPhone.
+- **Offen:** Weit draußen sind Kolonnen kürzer als vorher und teils vom Zeichen der Anführer verdeckt.
+
+## Film-Abgleich v3.6.0 (2026-12-26) Rückzüge auf Wegen, Heere meiden Berge, Totenheer am Westufer
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Rückzüge und Anmärsche sollen Wege nehmen, die man wirklich wählen würde, und nicht durch Berge führen. Die Toten sollen am Westufer des Anduin an Land gehen. Dazu noch mehr Abwechslung in den Einheiten.
+- **Warum:** Geschlagene Heere liefen sternförmig auseinander. Die Toten griffen vom Ostufer aus an und querten den Strom. Mordors Heere kürzten neben der Straße ab, eines über einen Berg. An der Hornburg stand Isengarts Heer auf dem Burgberg, und Éomers Reiter stürmten über den Fels.
+- **Änderung:**
+  - `web/js/armies.js`, Rückzug: Vom Pelennor geht es über Osgiliath auf die Morgulstraße, am Schwarzen Tor durch das Tor nach Udûn. Isengarts Reste fliehen aus dem Tal nach Norden in den Wald, wie in der erweiterten Filmfassung. Mûmakil fliehen nicht, sie fallen.
+  - Mordors drei Heerzüge folgen den gezeichneten Straßen, die Besatzung von Durthang geht durch den Talgrund von Udûn.
+  - Helms Klamm: Belagerung und Sturm liegen im offenen Tal vor dem Klammwall. Niemand steht auf dem Fels oder im Bach.
+  - Pelennor: Schiffe und Tote landen am Harlond auf der Stadtseite. Im Strom und auf der Stadt steht niemand.
+  - `web/js/film_times.js`: Faramirs Rückzug und der Weg der Gefangenen Frodo und Sam folgen den Straßen. Der Ritt von Fangorn nach Edoras führt östlich um den Burgberg. Gandalf reitet beim Angriff mit Éomer.
+  - Mehr Krieger je Volk: 15 Uruk-hai, 19 Orks, 15 Krieger Gondors zu Fuß und 5 zu Pferd, 15 Reiter Rohans, 15 Tote, 4 Trolle, neu 4 Haradrim und Mûmakil auf dem Pelennor. Je Volk drei Bannerträger.
+- **Geprüft:** rauchtest, befunde, daten, karte_fest, film_szenen und bilder bestanden. leistung fiel einmal knapp durch (Schieben 9,06 statt unter 9,0 ms), danach bestanden zwei Läufe allein. Der Test misst nur die unveränderte Pygame-Version. Die Wege aller Reisenden wurden gegen die Gebirgszeichen gemessen: Abseits der Straßen durch dichtes Gebirge führen nur noch Frodo und Gollum in den Emyn Muil und wenige Schritte am Tor von Moria. Die Burgberge gehören zu den Ortsbildern und fehlen in dieser Messung, Helms Klamm wurde deshalb im Bild geprüft. Alle drei Rückzüge und der Anmarsch durch Mordor sind im Browser angesehen. Die Heere brauchen etwa 1 ms je Bild. Nicht geprüft: der Film in ganzer Länge, echtes iPad und iPhone.
+- **Offen:** Beim Angriff verdecken die dichten Reihen einander und Teile der Landschaft. Der Ritt von Fangorn nach Edoras steht nur in `film_times.js`, die Etappe in `wege.json` führt noch über den Burgberg.
+
+## Film-Abgleich v3.5.0 (2026-12-26) Verschiedene Krieger je Heer, HUD für iPad Air 13 Zoll und iPhone
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Das HUD besonders für das iPad Air 13 Zoll und das iPhone optimieren. In den Armeen mehr unterschiedliche Einheiten, bisher sahen sie kopiert aus.
+- **Warum:** Jedes Volk hatte genau eine Figur, die in festen Reihen wiederholt wurde. Auf dem großen iPad galten die kleinen Schriften des Mac, und Namen wurden gekürzt.
+- **Änderung:**
+  - `web/js/armies.js`: Je Volk mehrere Krieger mit eigener Waffe, Schild, Helm, Haltung und Größe: 5 Uruk-hai, 6 Orks, dazu Ostlinge in Mordors Heeren, 5 Krieger Gondors, 3 Reiter Gondors, 6 Reiter der Mark auf verschiedenen Pferden, 2 Trolle, 5 Tote von Dunharg. Die Abstände in den Reihen sind unregelmäßiger. Jeder Krieger behält beim Zoomen seine Gestalt.
+  - `web/css/hud.css`, iPad: größere Schriften, höhere Leisten, schmale Zoomleiste und Szenenzeile mit voller Tippfläche, Namen unter „Weitere Wege“ ohne Kürzung. Der Knopf für Tastenkürzel entfällt bei Fingerbedienung, die Taste ? bleibt.
+  - iPhone hochkant: Abgleich in einer Zeile, Datum und Ereignis im Blatt nebeneinander. Das gibt der Karte neben dem Film rund 58 px mehr Höhe.
+  - Abgleich und Szenenzeile stehen mittig über der sichtbaren Karte statt über der Seitenleiste.
+- **Geprüft:** rauchtest, befunde, daten, karte_fest, film_szenen und bilder bestanden. leistung schwankte mit der Last des Mac: Unter Last fiel auch der alte Stand durch, zuletzt bestanden zwei von drei Läufen, einer scheiterte an einem einzelnen Bild mit 74,8 ms. Der Test misst nur die unveränderte Pygame-Version. In der Web-Karte brauchen die Heere etwa 1 ms je Bild, rund 0,3 ms mehr als vorher. Angesehen in nachgestellten Maßen: iPad 1366 × 950 und 1024 × 1290, iPhone 393 × 660 und 852 × 345. Nicht geprüft: echtes iPad und iPhone, Safari, Ränder an Kamera und Home-Balken.
+- **Offen:** Bannerträger sehen je Volk weiter gleich aus. Lange Ereignisnamen werden im Blatt auf dem iPhone gekürzt.
+
+## Film-Abgleich v3.4.0 (2026-12-26) Schlankeres HUD mit feinen Linien
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die Elemente im HUD noch schlanker und eleganter, auch in den Formen.
+- **Warum:** Fast jeder Knopf war ein eigener Kasten mit Fläche, Rahmen, Rundung und Schatten, oft in einem weiteren Kasten. In Fenstern unter 1100 px galten die großen Maße für Finger auch mit der Maus.
+- **Änderung:**
+  - `web/css/hud.css`: Feine Linien statt Kästen. Knöpfe stehen frei, Aktives trägt einen goldenen Strich. Ecken fast gerade, Schriften leichter. Ereignisse, Szene und Kamera tragen dieselbe kleine Raute wie der Abspielzeiger. Fenster und Infokarte haben eine doppelte Linie wie eine Kartusche.
+  - Kopfleiste 44 statt 54 px, Zeitleiste 62 statt 78 px, auf dem iPhone hochkant 112 statt 144 px. Der Abgleich neben dem Film steht auf breiten Fenstern in einer Zeile, die laufende Szene immer.
+  - Mit Fingern bleiben die Tippflächen 44 px groß, sichtbar ist nur das Zeichen.
+  - `web/index.html`, `web/js/hud.js`: dünnere Symbole, die Zoomanzeige auf der Karte nennt die Stufe nicht mehr.
+- **Entfernt oder reduziert:** Rahmen und Fläche um Datum, Kartenstil, Tempo, Zoomknöpfe und Maßstab. Die Stufe steht weiter in der Seitenleiste.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden. Angesehen im Browser der Claude-App am Mac: 1440 × 900, 852 px breit, iPad hochkant, iPhone hochkant und quer, verteilt auf Papier, Farbe und Nacht, dazu Filmzeit, Abgleich, Ebenen, Tastenkürzel, Infokarte, Vollbild und Englisch. Nicht geprüft: Safari, echtes iPhone und iPad, iPad quer mit Fingerbedienung.
+- **Offen:** Lange Ereignisnamen in der Kopfleiste werden in schmalen Fenstern weiter gekürzt.
+
+## Film-Abgleich v3.3.2 (2026-12-26) Belegte Kapitelzeiten auch für Film 3
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Die genauen Zeiten auch für Film 3 im Netz finden.
+- **Warum:** In Film 3 waren nur sieben Zeiten belegt, einzelne Szenen lagen bis zu zehn Minuten daneben.
+- **Änderung:**
+  - `web/js/film_clock.js`: Film 3 richtet sich nach den Kapitelanfängen der beiden Blu-rays aus ChaptersDb.
+  - `web/js/film_scenes.js`: 13 Szenen mehr in Film 3, etwa Scheideweg, Frodo schickt Sam fort, Aufbruch Rohans, Éowyn und der Hexenkönig, das Öffnen des Schwarzen Tors. Der Marsch zum Tor steht jetzt vor dem Weg durch Mordor.
+  - `web/js/film_times.js`, `armies.js`: Gandalf und Pippin erreichen Minas Tirith früher, Faramir ist rechtzeitig zurück, Aragorn und Rohan verlassen Dunharg erst zu ihrer Szene. Das Heer der Toten erscheint entsprechend später.
+  - `tests/film_szenen.mjs`: Schauplätze der neuen Szenen.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden, darunter 130 Szenen mit ihren Schauplätzen. Im Browser der Claude-App acht Filmzeiten aus Film 3 eingegeben, Aufbruch Rohans, Angriff der Rohirrim und Schwarzes Tor angesehen. Die Kapitelzeiten passen auf etwa eine Minute zu den bisher belegten Marken. Nicht geprüft: der Abgleich mit dem laufenden Film.
+- **Offen:** ChaptersDb nennt die Fassung nicht. Kapitelnamen und Länge passen nur zur Extended Edition. Der Übergang zur zweiten Disc kann im Stream um wenige Sekunden abweichen. Kapitel mit mehreren Orten zeigen meist nur den Hauptort. In Film 1 sind zwei Zeiten weiter geschätzt.
+
+## Film-Abgleich v3.3.1 (2026-12-26) Belegte Kapitelzeiten für Film 1 und 2
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Genaue Szenenzeiten statt Schätzungen. Der Nutzer hat dafür die Kapitellängen von Film 1 und 2 bei Tolkien Gateway herausgesucht.
+- **Warum:** In Film 1 und 2 waren nur einzelne Zeiten belegt, der Rest war dazwischen gerechnet. Die Kapitellängen ergeben zusammen 3:47:54 und 3:55:00, also genau die Fassung des Nutzers.
+- **Änderung:**
+  - `web/js/film_clock.js`: Film 1 und 2 richten sich nach den aufsummierten Kapitelanfängen. Boromirs Tod kommt jetzt bei 3:11:20 statt 3:09, Schlangenzunge bei Saruman bei 1:32:19 statt 1:28:40.
+  - `web/js/film_scenes.js`: Drei Szenen in Film 2 ergänzt: die Ents kurz vor der Schlacht, Abschied von Faramir, Blick nach Mordor. Bisher blieb die Karte dort bis zu sechs Minuten in Isengart oder Helms Klamm stehen.
+  - `tests/film_szenen.mjs`: Schauplätze der neuen Szenen.
+- **Geprüft:** Alle sieben Teile des Prüfstands einzeln bestanden, darunter 117 Szenen mit ihren Schauplätzen. Im Browser der Claude-App sieben Filmzeiten eingegeben, jedes Mal kam die richtige Szene. Nicht geprüft: der Abgleich mit dem laufenden Film.
+- **Offen:** Film 3 hat keine Kapitelliste, dort sind weiter nur sieben Zeiten belegt. In Film 1 sind der Aufbruch aus Beutelsend und Gandalfs Sturz geschätzt, weil sie mitten in einem Kapitel liegen. Wechselt ein Kapitel zwischen mehreren Orten, folgt die Karte nur dem Hauptort. Welches Kapitel zu welcher Szene gehört, ist nach Kenntnis der Filme zugeordnet und nicht am laufenden Film geprüft.
+
+## Film-Abgleich v3.3.0 (2026-12-26) Filmuhr, Szenen-Stopper und neue Filmkamera
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code). Ideen zu Feintasten, Kamerabogen und Schlachtausschnitt auch von Gemini Neon.
+- **Wunsch des Nutzers:** Karte und Extended Editions sollen Szene für Szene zusammenpassen, mit weichem Herauszoomen bei Szenenwechseln und Schlachten. Geschaut wird am Fernseher mit der Apple-TV-App, die Karte läuft daneben.
+- **Warum:** Die Szenenzeiten waren geschätzt. Bruchtal kam in Film 1 rund 20 Minuten zu spät, in Film 3 begannen Krönung, Heimkehr und Graue Anfurten erst nach dem Ende der Handlung. Die Kamera fuhr weite Strecken flach über die Karte.
+- **Änderung:**
+  - `web/js/film_clock.js` (neu): rechnet die Zeit am Player in Kartenminuten um. Ereignisse, Wege, Heere und Schlachten bleiben aufeinander abgestimmt und verschieben sich gemeinsam, wenn eine Zeit berichtigt wird. `data.py` und die Pygame-Version sind unverändert.
+  - `web/js/film_sync.js` (neu): Feld zum Abgleichen mit ±2 und ±10 Sekunden und der Szenen-Stopper. Eigene Zeiten bleiben im Browser und lassen sich kopieren.
+  - `web/js/film_scenes.js`: Film 1 hat 29 statt 16 Szenen, in Film 2 kommt die Ankunft der Elben dazu.
+  - `web/js/film_times.js`: Rast an der Wetterspitze, Frodo bleibt bis zum Ende am Schicksalsberg, zur Krönung sind alle in Minas Tirith.
+  - `web/js/film_camera.js` (neu), `routes_follow.js`, `armies.js`: Nahe Wechsel gleiten, weite steigen im Bogen auf. Schlachten mit Heeren zeigen das ganze Feld, beim Angriff geht die Kamera näher heran. Bricht ein Wechsel ins Vollbild die Fahrt ab, setzt sie neu an.
+  - `tests/film_szenen.py` und `.mjs` (neu, A.7 in `tools/pruefen.py`): prüft die Uhr und ob jede Gruppe während ihrer Szene am Schauplatz ist.
+- **Geprüft:** `tools/pruefen.py` 7/7 bestanden. Im Browser der Claude-App am Mac: Filmzeit, Feintasten, Stoppen und Zurücknehmen, weite und nahe Wechsel, Helms Klamm, Pelennor, Schwarzes Tor, Zeitraffer 120×, iPhone-Größe in Nacht. Etwa 45 Bilder je Sekunde während der Fahrten. Nicht geprüft: der Abgleich mit dem laufenden Film, Safari, echtes iPhone und iPad.
+- **Offen:** Belegt sind 20 Zeitmarken aus Marathonplan, Disc-Längen und OFDb, einige nur auf die Minute genau. Die Kapitelnamen sind den Szenen nach Kenntnis der Filme zugeordnet. Alles dazwischen ist gerechnet oder geschätzt und kann um Minuten abweichen, vor allem in Film 1 ab Bruchtal und in Film 3 ab der Belagerung. Diese Szenen sollten mit dem Stopper nachgemessen werden.
 
 ## v3.2.0 (2026-12-26) Neuer Zeichenstil auf der ganzen Karte, Zoom bis 16×
 
