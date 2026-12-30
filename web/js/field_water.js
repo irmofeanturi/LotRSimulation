@@ -47,6 +47,14 @@ function fall(plain) {
   for (const [x, y, r] of plain ? [[0.25, -0.72, 0.17], [0.3, 0.7, 0.14]] : [[0.22, -0.74, 0.17], [0.3, 0.72, 0.15], [0.6, -0.5, 0.1], [0.55, 0.42, 0.08], [0.1, 0.98, 0.12]]) stone(b, x, y, r, rng);
   return b;
 }
+
+/** Stromschnelle: Das Wasser, 1 breit, geht über ein paar flache Steine und schäumt dahinter. Es fließt in Richtung +x. */
+function rapid(plain) {
+  const b = new Solid(), rng = mulberry32(311), run = [[-0.42, 0.03, 0.55], [-0.2, 0.1, 0.8], [-0.02, 0.12, 0.92], [0.12, 0.05, 0.96], [0.34, 0.03, 0.86], [0.7, 0.02, 0.5]], n = plain ? 3 : 8;
+  sheet(b, run.length - 1, n, (k, i) => { const v = i / n - 0.5, [x, z, w] = run[k]; return [x + 0.1 * Math.cos(v * 9 + 1) * (k > 0 && k < 5 ? 1 : 0.4), v * w, z - 0.05 * Math.abs(v)]; }, VEIL, (t, u) => [u, t]);
+  for (const [x, y, r] of plain ? [[-0.05, -0.58, 0.15], [0.02, 0.6, 0.17]] : [[-0.08, -0.6, 0.15], [0.02, 0.6, 0.18], [0.3, -0.66, 0.1], [-0.3, 0.64, 0.11], [0.0, -0.2, 0.09], [0.06, 0.24, 0.08], [0.55, 0.6, 0.09]]) stone(b, x, y, r, rng);
+  return b;
+}
 function stone(b, x, y, r, rng) {
   const n = 7, a0 = rng() * 6, ring = (q, z) => Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * Math.PI * 2; return [x + Math.cos(a) * r * q, y + Math.sin(a) * r * q, z * r]; }), rows = [ring(1, -0.4), ring(1.05, 0.25), ring(0.75, 0.75), ring(0.05, 0.95)];
   for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (const p of [rows[k][i], rows[k][j], rows[k + 1][j], rows[k][i], rows[k + 1][j], rows[k + 1][i]]) { const d = [p[0] - x, p[1] - y, p[2] - 0.1 * r], l = Math.hypot(...d) || 1; b.data.push(...p, d[0] / l, d[1] / l, d[2] / l, 0.5, 0.5, 1, 1, STUFF.ROCK, EDGE.NONE); } }
@@ -71,7 +79,7 @@ function mill(plain) {
 /** still, faint: siehe field_models.js. stretch: Der Farbwert des Standorts ist hier die Länge in x, geteilt durch 4. */
 export const WATER_MODELS = {
   bridge: { make: span(1), still: true }, bridge3: { make: span(3), still: true },
-  fall: { make: fall, still: true, stretch: true, faint: true }, mill: { make: mill },
+  fall: { make: fall, still: true, stretch: true, faint: true }, rapid: { make: rapid, still: true }, mill: { make: mill },
 };
 
 const STEP = 1.2, DROP = 1.3; // wie in hires_flow.js: Abstand der Stützpunkte, ab dieser Höhe zählt eine Stufe als Wasserfall
@@ -195,6 +203,11 @@ export function waterWorks({ objects, lines, springs, details, wet, lift, ways }
   for (const [x, y, long, wide] of FOOTBRIDGES) { const at = crossing(ways, wet, x, y); add("bridge", at?.x ?? x, at?.y ?? y, long, { rot: at?.dir ?? Math.PI / 2, long: wide / (long * 0.36), keep: 1.4 }); }
   const falls = stepsOf(lines, lift, details.filter((d) => FALL_FINDS[d.id]));
   for (const { top, foot, w, wide = 0.95 + (w ?? 0) * 0.7 } of falls) {
+    if (top[2] - foot[2] < Math.hypot(foot[0] - top[0], foot[1] - top[1]) * 0.95) { // sanfter Hang: Stromschnellen statt einer Felsstufe
+      const rot = Math.atan2(foot[1] - top[1], foot[0] - top[0]), size = Math.min(1.15, wide * 0.72);
+      for (const t of [0.02, 0.5, 0.98]) { const x = top[0] + (foot[0] - top[0]) * t, y = top[1] + (foot[1] - top[1]) * t; add("rapid", x, y, size * (0.85 + 0.15 * Math.cos(t * 9)), { z: lift(x, y), rot, keep: 1.5 }); }
+      continue;
+    }
     const dx = foot[0] - top[0], dy = foot[1] - top[1], run = Math.hypot(dx, dy) || 1, x = foot[0] - dx * 0.24, y = foot[1] - dy * 0.24, z = Math.max(foot[2], Math.min(lift(x, y), foot[2] + (top[2] - foot[2]) * 0.4)) - 0.1, up = Math.max(0.9, (top[2] - z) * 0.8);
     add("fall", x, y, up, { z, rot: Math.atan2(dy, dx), long: wide / up, hue: Math.min(1, (run * 0.44) / up / 4), keep: 1.5 });
   }

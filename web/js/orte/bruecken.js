@@ -45,7 +45,7 @@ export default {
   },
   "Fords of Isen": {
     // Mitte des Flusses auf der Straße. Zwischen den Erdwällen führt der Kies des Körpers durch das Wasser
-    site: { at: [3524.4, 1598], scale: 1, ring: 5, clear: 8, bare: 5, frame: [-6.2, -5, 5, 8, -1], finds: {}, gap: [[3522.5, 1598.5], [3526.2, 1598.4]] },
+    site: { at: [3524.4, 1598], scale: 1, ring: 5, clear: 8, bare: 5, frame: [-6.2, -5, 5, 8, -1], finds: { "gondor-furten-grab": { x: 3522.1, ground: 1602.5, high: 0.7, solid: true, box: [-1.4, -1.6, 1.4, 1] } }, gap: [[3522.5, 1598.5], [3526.2, 1598.4]] },
     bodies: [
       { ...KIES, ...ISEN, make: "buildIsenBed", tones: { ...KIES.tones, WALL: [["STONE", 0.9], ["ROCK_D", 0.9]], GREEN: [["EARTH", 1.07], ["EARTH", 0.98]] } },
       { ...UFER, ...ISEN, make: "buildIsenFords", high: 1.4, tones: ISEN_TON, lawn: 0.5 },

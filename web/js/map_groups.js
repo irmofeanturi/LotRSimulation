@@ -4,7 +4,8 @@
  * Zoomstufe. Fremde Gruppen, die sich am Bildschirm überdecken würden, rücken nur so weit wie nötig ab.
  */
 
-import { cssPxPerDataUnit, dataToLngLat } from "./proj.js";
+import { raised } from "./army_ground.js";
+import { cssPxPerDataUnit } from "./proj.js";
 import { TOKEN_HALF } from "./map_tokens.js";
 
 /** Größe eines Zeichens je Zoomstufe: [Zoom, Faktor]. */
@@ -52,7 +53,7 @@ export const ringRadius = (n) => (n > 1 ? seats(n).ring * IN_GROUP : TOKEN_HALF 
  * members: { id, x, y, active, allied, props }. Rückgabe: { marks, rings, spots, hits } mit GeoJSON-Punkten,
  * marks in der Reihenfolge der members, spots = belegte Kreise, hits = einzelne Zeichen in Bildschirmpunkten.
  */
-export function arrange(members, zoom) {
+export function arrange(members, zoom, dir = [1, 0]) {
   const groups = [];
   const seen = new Set();
   for (const m of members) {
@@ -84,7 +85,7 @@ export function arrange(members, zoom) {
   });
   const marks = new Map(), rings = [], spots = [], hits = [];
   for (const g of groups) {
-    const coordinates = dataToLngLat(g.sx / px, g.sy / px);
+    const coordinates = raised(g.sx / px, g.sy / px, dir, [g.x, g.y]);
     const scale = size * (g.ring ? IN_GROUP : 1);
     g.list.forEach((m, i) => {
       const target = m.props.trackName || `other:${m.id}`;

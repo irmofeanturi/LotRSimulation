@@ -30,7 +30,7 @@ const ROHAN = [...VICTORY, ...TO_DUNHARROW, [169.9, 172.4], [170, 172.45], [174.
 // Bei Sonnenaufgang über das Westfold in den Talgrund vor dem Klammwall, dann zum Tor der Hornburg
 const DAWN = { cut: [163.79, 164.31], way: [[163.9, 3626, 1657], [164.08, 3588, 1656], [164.3, 3567, 1656]] };
 // Fangorn – Edoras: östlich um den Burgberg von Helms Klamm herum durch das Westfold zur Rohanstraße. from: Aufbruch, days: Dauer
-const WESTFOLD = [[3628, 1549], [3630.5, 1572], [3629, 1594], [3624, 1614], [3622, 1636], [3618.5, 1658], [3617, 1677]];
+const WESTFOLD = [[3628, 1549], [3623.5, 1559.5], [3620.5, 1568.5], [3620.5, 1589.5], [3620.5, 1600], [3618.9, 1609.1], [3615.1, 1617.4], [3616.6, 1626.6], [3622, 1636], [3615.5, 1642.9], [3609.5, 1651.5], [3606.1, 1659.9], [3611, 1668.5], [3617, 1677]];
 const fromFangorn = (from, days) => ({ cut: [from + days * 0.073, from + days * 0.717], way: ride(from + days * 0.074, from + days * 0.716, WESTFOLD) });
 const PELENNOR = { cut: [173.67, 174.998], way: [[173.72, 4111, 1848], [174.15, 4118, 1873], [174.74, 4118, 1873]] };
 // Der Marsch zum Schwarzen Tor endet zur Schlachtszene, das Heer steht auf dem Hügel, bis der Ring vergeht
@@ -49,10 +49,17 @@ const MORGUL = [[170, 170], [171.99, 170.5], [171.99, 171.85], [172.84, 172.55],
 
 // Umwege, wo die gerade Linie über einen Berg oder durch Wasser ginge. Anfang und Ende liegen auf dem Weg in den Daten.
 const detour = (from, to, road) => ({ cut: [from, to], way: ride(from, to, road) });
-const AMON_HEN = [[4018, 1649], [4014.7, 1643.7], [4010, 1641.7], [4003, 1635.7], [3996, 1633.3], [3986, 1632.2], [3974.7, 1627.7]]; // nördlich am Berg vorbei
-const WOLD = [[3886, 1598], [3874, 1595], [3864, 1589], [3856, 1587.5], [3846, 1590.5], [3833, 1588.5], [3825.5, 1584.5]];
+const EMYN_MUIL = [[4014.7, 1643.7], [4009, 1641.5], [3999.1, 1636.1], [3989.6, 1635.6], [3979.9, 1637.6], [3971.6, 1641.4], [3962.5, 1643], [3954, 1640], [3946, 1635.5], [3937, 1631], [3928, 1626.5], [3919, 1620.5], [3911.5, 1613], [3903.4, 1605.5], [3895, 1601]]; // vom Amon Hen durch die Täler nach Westen
+const EMYN_MUIL_EAST = [[3866, 1609], [3875, 1612], [3884, 1616.5], [3893, 1619.5], [3903.5, 1619.5], [3912.5, 1622.5], [3921.5, 1627], [3930.5, 1631.5], [3939.4, 1635.9], [3950, 1640.5], [3958.4, 1644.4], [3968.9, 1642.6], [3979.9, 1639.1], [3989.9, 1635.1], [3999.6, 1636.1], [4008, 1640], [4014.7, 1643.7]];
+const WOLD = [[3895, 1601], [3886.2, 1597.8], [3875.8, 1593.3], [3866.3, 1587.4], [3857.8, 1582.9], [3849.4, 1579], [3839.9, 1577], [3830.8, 1573.9], [3824, 1572.5]]; // bis zum Treffen mit Éomer
+const TO_FOREST = [[3824, 1572.5], [3815.4, 1569.9], [3807, 1566], [3796, 1561], [3787, 1556.5], [3778, 1552], [3776, 1550]], TO_EAVES = [[3776, 1550], [3769, 1547.5], [3760, 1543], [3751, 1538.5], [3742.6, 1534.6], [3733.6, 1531.6], [3723, 1530], [3716.5, 1528]];
+const EASTEMNET = [[3748.8, 1591.2], [3758.6, 1591.8], [3767.6, 1594.8], [3778.1, 1597.8], [3788, 1600.2], [3798.5, 1600.2], [3809.1, 1600.1], [3816.6, 1598.7]], FOREST_EDGE = [[3592.9, 1572.8], [3603.4, 1575.8], [3612.4, 1580.3], [3621.4, 1584.8], [3630.4, 1589.3], [3637, 1592.5]];
+// Éomers Ritt nach Norden zum Fangorn, der Nachtlagerplatz, dann zurück über die Entfurt
+const RIDE_OUT = [[3763.9, 1632.6], [3768.5, 1623.6], [3774.6, 1616], [3785, 1610], [3793.5, 1605.5], [3801.5, 1601], [3809.9, 1596], [3816.5, 1587.5], [3822.5, 1577], [3824, 1574]];
+const RIDE_NORTH = [[3824, 1574], [3824.8, 1570.9], [3827.2, 1561.5], [3828.4, 1551.3], [3832.2, 1543], [3834.9, 1532.8], [3838.4, 1523.3], [3841.3, 1514.4], [3840.7, 1503.9]], RIDE_WEST = [[3840.7, 1503.9], [3835.5, 1514.4], [3829.5, 1523.4], [3820.6, 1529.4], [3813, 1535.4], [3803.9, 1542.9], [3798, 1546]];
+const RIDE_HOME = [[3798, 1546], [3793.4, 1555], [3788.9, 1564], [3784.4, 1573], [3779.9, 1582], [3775.4, 1591], [3770.9, 1599], [3766.4, 1607.5], [3762.4, 1616], [3758.9, 1624.9]];
 const EAVES = [[3716.5, 1528], [3700, 1529], [3680, 1527], [3664, 1523], [3650, 1516], [3638.7, 1514.2]]; // am Saum von Fangorn
-const NAN_CURUNIR = [[3528.9, 1534.3], [3531, 1552], [3540, 1564], [3549, 1570.7], [3558, 1572], [3575, 1571], [3592.9, 1572.8]]; // aus dem Tal hinaus, dann nach Osten
+const NAN_CURUNIR = [[3528.9, 1534.3], [3531, 1552], [3531, 1562.5], [3531.1, 1571.6], [3535.5, 1581.9], [3543, 1589.4], [3552.6, 1590.4], [3562.6, 1586.4], [3572.1, 1582.9], [3580.5, 1579], [3589.5, 1574.5], [3592.9, 1572.8]]; // aus dem Tal hinaus, dann nach Osten
 const LAKESIDE = [[3644.9, 1309.9], [3641.6, 1311.4], [3638.5, 1310.9], [3635, 1310.4], [3631, 1310.7], [3628, 1310.3], [3626, 1309.8]]; // zwischen Fels und See zum Westtor
 
 /** Weg des Westheers, wie Aragorn ihn reitet: zum Schwarzen Tor, nach Cormallen, zur Krönung. Für alle, die mitziehen, sonst hinken sie hinterher. */
@@ -76,20 +83,20 @@ const TIMES = {
   "Aragorn, Legolas & Gimli": {
     knots: [[156, 156], [159, 159.4], [159, 159.7], [161, 160.5], [161, 160.87], [162, 161.6], [162, 162.93], [163, 163.5], ...VICTORY, ...TO_DUNHARROW,
       [169.9, 172.26], [170.5, 172.66], [173, 172.82], [173.2, 173.2], [174.77, 174.44], [174.999, 174.999], ...TO_GATE, ...CROWNING],
-    rides: [detour(156, 156.851, AMON_HEN), detour(160.203, 160.448, EAVES), fromFangorn(160.87, 0.73), { cut: [174.45, 174.998], way: [[174.45, 4103, 1902], [174.48, 4110, 1898.5], [174.5, 4112, 1894], [174.7, 4125, 1884], [174.78, 4125, 1884]] }, GATE],
+    rides: [detour(156, 158.326, [[4018, 1649], ...EMYN_MUIL]), detour(158.326, 159.4, WOLD), detour(159.7, 160.203, [...TO_FOREST, ...TO_EAVES.slice(1)]), detour(160.203, 160.448, EAVES), fromFangorn(160.87, 0.73), { cut: [174.45, 174.998], way: [[174.45, 4103, 1902], [174.48, 4110, 1898.5], [174.5, 4112, 1894], [174.7, 4125, 1884], [174.78, 4125, 1884]] }, GATE],
   },
-  Pippin: { knots: [[156, 156], [161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [detour(156, 156.341, AMON_HEN), detour(157, 157.651, WOLD), detour(158.469, 158.911, EAVES), GATE] },
-  uruk_hai: { knots: [[149, 149]], rides: [detour(149, 150.011, NAN_CURUNIR), detour(153.69, 154.041, [[3851.8, 1599.8], [3857, 1607.5], [3866, 1609], [3876.6, 1606.6]]),
-    detour(155.4, 155.93, back(AMON_HEN).slice(0, -1)), detour(156.06, 156.33, AMON_HEN.slice(1)), detour(157, 157.651, WOLD)] },
+  Pippin: { knots: [[156, 156], [161, 161], [161.82, 163.5], [161.82, 163.97], [163, 164.3], [165, 168], [166.5, 168.3], [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING], rides: [detour(156, 156.933, [[4018, 1649], ...EMYN_MUIL]), detour(156.933, 158.2, [...WOLD, ...TO_FOREST.slice(1)]), detour(158.2, 158.469, TO_EAVES), detour(158.469, 158.911, EAVES), GATE] },
+  uruk_hai: { knots: [[149, 149]], rides: [detour(149, 150.011, NAN_CURUNIR), detour(150.011, 150.702, FOREST_EDGE), detour(152.302, 153.238, EASTEMNET), detour(153.69, 153.911, [[3851.8, 1599.8], [3857, 1607.5], [3866, 1609]]),
+    detour(153.911, 155.93, EMYN_MUIL_EAST), detour(156.06, 156.933, EMYN_MUIL), detour(156.933, 158.2, [...WOLD, ...TO_FOREST.slice(1)])] },
   Merry: { knots: [[165, 165], ...VICTORY.slice(2), ...ROHAN.slice(VICTORY.length)], rides: [PELENNOR, WITH_HOST] }, // im Film reitet Merry mit zum Schwarzen Tor
   "Gandalf the White": {
     knots: [[161, 161], [161, 161.01], [162, 161.6], [162, 162.93], [163, 163.4], [163.98, 163.98], ...VICTORY, [166.5, 169], [169, 169.38], [169.96, 169.96], ...TO_GATE, ...CROWNING],
-    rides: [fromFangorn(161.01, 0.59), DAWN, GATE],
+    rides: [fromFangorn(161.01, 0.59), detour(163.243, 163.4, back(RIDE_HOME)), detour(163.4, 163.56, RIDE_HOME), DAWN, GATE],
   },
   theoden_eowyn: { knots: [[162, 162], [162, 162.93], [163, 163.35], ...ROHAN], rides: [PELENNOR] },
   eomer: {
     knots: [[157, 157], [159, 159.4], [159, 159.7], [163, 163], [163.98, 163.98], ...ROHAN],
-    rides: [DAWN, PELENNOR, WITH_HOST],
+    rides: [detour(158.611, 159.4, RIDE_OUT), detour(159.7, 161.177, RIDE_NORTH), detour(161.177, 163, RIDE_WEST), detour(163, 163.271, RIDE_HOME), DAWN, PELENNOR, WITH_HOST],
   },
   faramir: { // Henneth Annûn, Osgiliath, Rückzug, der Ritt aus der Stadt und verwundet zurück
     knots: [[156, 156], [167, 163.2], [168, 163.65], [168.71, 163.85], [174, 174]],

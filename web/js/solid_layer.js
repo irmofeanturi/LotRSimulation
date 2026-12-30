@@ -236,6 +236,7 @@ void main() {
   o_col = vec4(clamp(col, 0.0, 1.0), 1.0);
   if (u_lawn > 0.0 && pair == 8) {
     float whole = smoothstep(0.0, u_lawn, v_pos.z + (noise(v_pos.xy * 1.7) - 0.5) * u_lawn * 0.7);
+    whole *= smoothstep(0.0, u_lawn * 0.3, v_pos.z); // am untersten Rand ganz durchsichtig, sonst zeichnet er eine Linie um den Hügel
     if (whole < 0.02 || (whole < 0.9) != (u_rim > 0.5)) discard;
     if (u_rim > 0.5) { o_col *= whole / 0.9; o_geo = vec4(0.0); } // Licht und Schatten des Bodens bleiben darunter stehen
   }
@@ -245,11 +246,12 @@ const CAST_VS = `#version 300 es
 layout(location = 0) in vec3 a_pos;
 layout(location = 3) in vec2 a_kind;
 uniform vec3 u_cast;
+uniform float u_lawn; // Gras, das in den Boden der Karte ausläuft, wirft dort keinen Schatten: Er läge als dunkle Scheibe darunter
 out float v_z;
 void main() {
   vec2 q = (a_pos.xy + a_pos.z * vec2(${LEAN}) - u_cast.xy) / u_cast.z;
   gl_Position = abs(a_kind.x - 4.0) < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(q * 2.0 - 1.0, 0.0, 1.0);
-  v_z = a_pos.z;
+  v_z = abs(a_kind.x - 7.0) < 0.5 ? a_pos.z - u_lawn : a_pos.z;
 }`;
 const CAST_FS = `#version 300 es
 precision highp float;
@@ -285,7 +287,7 @@ export class SolidPainter {
     this.prog = program(VS(peak), FS(peak));
     this.u = uniforms(this.prog, ["u_box", "u_dir", "u_px", "u_night", "u_paper", "u_time", "u_tone", "u_fire", "u_ink", "u_eye", "u_noise", "u_tint", "u_row", "u_fray", "u_lawn", "u_rim", "u_round", "u_dust", "u_pale", "u_grow", "u_wet", "u_bank", "u_casts", "u_castN", "u_castMap"]);
     this.castProg = program(CAST_VS, CAST_FS);
-    this.cu = uniforms(this.castProg, ["u_cast"]);
+    this.cu = uniforms(this.castProg, ["u_cast", "u_lawn"]);
     this.floorProg = program(FLOOR_VS(peak), FLOOR_FS);
     this.fu = uniforms(this.floorProg, ["u_box", "u_dir", "u_ink", "u_casts", "u_castN", "u_castMap"]);
     this.none = gl.createVertexArray();
@@ -419,6 +421,7 @@ export class SolidPainter {
     gl.blendEquation(gl.MAX); // es zählt der höchste Punkt auf dem Weg des Lichts
     gl.useProgram(this.castProg);
     gl.uniform3f(this.cu.u_cast, ...o.home);
+    gl.uniform1f(this.cu.u_lawn, o.lawn ?? 0);
     gl.bindVertexArray(shape.vao);
     gl.drawArrays(gl.TRIANGLES, 0, shape.count);
     gl.bindVertexArray(null);

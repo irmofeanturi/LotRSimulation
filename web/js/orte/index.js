@@ -27,6 +27,7 @@ import elbenhaefen from "./elbenhaefen.js";
 import gondor from "./gondor.js";
 import natur from "./natur.js";
 import quellen from "./quellen.js";
+import weiler from "./weiler.js";
 
-export const PACKS = { auenland, breeland, rohan, wilderland, bruecken, ruinen, festungen, wahrzeichen, elbenhaefen, gondor, natur, quellen };
+export const PACKS = { auenland, breeland, rohan, wilderland, bruecken, ruinen, festungen, wahrzeichen, elbenhaefen, gondor, natur, quellen, weiler };
 export const ORTE = Object.assign({}, ...Object.values(PACKS));

@@ -31,7 +31,7 @@ function smial(b, at, wide, high, deep, plain) {
 const bend = (line) => { let l = line; for (let k = 0; k < 2; k++) l = [l[0], ...l.slice(1).flatMap(([x, y], i) => { const [a, c] = l[i]; return [[a + (x - a) * 0.25, c + (y - c) * 0.25], [a + (x - a) * 0.75, c + (y - c) * 0.75]]; }), l.at(-1)]; return l; };
 
 /** Getretener Weg, läuft an den Enden schmal aus. */
-function lane(b, points, wide = 0.2) {
+export function lane(b, points, wide = 0.2) {
   const line = bend(points);
   const side = line.map(([x, y], i) => {
     const p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = (i === 0 || i === line.length - 1 ? 0.2 : 0.5) * wide;
@@ -48,13 +48,13 @@ function garden(b, [x, y], a, wide, deep, plain) {
 }
 
 /** Heuhaufen: runder Schober mit Spitze. */
-function rick(b, [x, y], r, plain) {
+export function rick(b, [x, y], r, plain) {
   const n = plain ? 6 : 9, at = (k, z) => ring(n, r * k, z, { cx: x, cy: y });
   b.loft([at(0.9, -0.05), at(1.05, r * 0.7), at(0.85, r * 1.2), at(0.1, r * 1.9)], { stuff: STUFF.ROOF, edge: EDGE.NONE });
 }
 
 /** Scheune: langes Haus aus Holz mit großem Tor. open: seitlich offen auf Pfosten, zum Trocknen von Pfeifenkraut. */
-function barn(b, [x, y], a, wide, deep, { open = false, plain = false } = {}) {
+export function barn(b, [x, y], a, wide, deep, { open = false, plain = false } = {}) {
   if (!open) { house(b, [x, y, 0], a, wide, deep, 0.42, { wall: STUFF.ROCK, roof: 0.44, chimney: false, windows: 0, door: false, plain }); if (!plain) opening(b, frameAt([x, y, 0.06], a), 0, deep / 2, 0, 0.34, 0.34); return; }
   const at = frameAt([x, y, 0], a), n = Math.max(2, Math.round(wide / 0.5));
   for (let i = 0; i <= n; i++) for (const s of [-1, 1]) b.beam(at((i / n - 0.5) * wide, (s * deep) / 2, -0.1), at((i / n - 0.5) * wide, (s * deep) / 2, 0.4), 0.05, 0.05, STUFF.ROCK);

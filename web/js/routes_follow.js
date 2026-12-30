@@ -14,6 +14,8 @@ import { atFilmPace } from "./film_times.js";
 import { isPrologueMinute } from "./i18n.js";
 import { addTokenImages, TOKEN_OF, tokenOf } from "./map_tokens.js";
 import { prepareArmies } from "./armies.js";
+import { hasGround, raised } from "./army_ground.js";
+import { dirOf } from "./view_dir.js";
 import { arrange, IN_GROUP, TOKEN_SIZE } from "./map_groups.js";
 
 /**
@@ -416,23 +418,30 @@ function posAtDay(dense, d) {
   return { d, x, y, ll: dataToLngLat(x, y) };
 }
 
+/** So oft folgen die Linien der Drehung: aus der Nähe alle 6 Grad, in der Übersicht reicht es am Achtel. */
+function turnKey() {
+  if (!boundMap || !hasGround()) return "flach";
+  return Math.round(boundMap.getBearing() / (boundMap.getZoom() < 5.8 ? 45 : 6));
+}
+const lift = (pt) => raised(pt.x, pt.y, dirOf(boundMap ? boundMap.getBearing() : 0));
+
 function sameCoord(a, b) {
   return Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
 }
 
 function buildSubCoords(dense, dStart, dEnd, startTip = null, endTip = null) {
   const coords = [];
-  if (startTip) coords.push(startTip.ll);
+  if (startTip) coords.push(lift(startTip));
   for (let i = 0; i < dense.length; i++) {
     const pt = dense[i];
     if (pt.d < dStart) continue;
     if (pt.d > dEnd) break;
-    if (coords.length === 0 || !sameCoord(coords[coords.length - 1], pt.ll)) {
-      coords.push(pt.ll);
-    }
+    const at = lift(pt);
+    if (coords.length === 0 || !sameCoord(coords[coords.length - 1], at)) coords.push(at);
   }
-  if (endTip && (coords.length === 0 || !sameCoord(coords[coords.length - 1], endTip.ll))) {
-    coords.push(endTip.ll);
+  if (endTip) {
+    const at = lift(endTip);
+    if (coords.length === 0 || !sameCoord(coords[coords.length - 1], at)) coords.push(at);
   }
   return coords;
 }
@@ -995,7 +1004,7 @@ function syncFellowshipSources(map, day, minute, force = false) {
   const pal = getStylePalette(appState.style);
   const show = Boolean(appState.layers.fellowship);
   const activeFollowTrack = appState.followActive ? resolveFollowTrackName(day, minute) : null;
-  const key = `${show ? 1 : 0}|${day.toFixed(3)}|${activeFollowTrack || ""}|${appState.style}`;
+  const key = `${show ? 1 : 0}|${day.toFixed(3)}|${activeFollowTrack || ""}|${appState.style}|${turnKey()}`;
   if (!force && key === lastFellowshipKey) return;
   lastFellowshipKey = key;
 
@@ -1090,7 +1099,7 @@ function syncOtherPathSources(map, day, minute, force = false) {
       : "";
   // Prolog-Minute nur relevant, solange day <= 0
   const minPart = day <= 0.0 ? minute.toFixed(3) : "0";
-  const key = `${show ? 1 : 0}|${day.toFixed(3)}|${minPart}|${enabledFlags}|${followOtherId}`;
+  const key = `${show ? 1 : 0}|${day.toFixed(3)}|${minPart}|${enabledFlags}|${followOtherId}|${turnKey()}`;
   if (!force && key === lastOtherKey) return;
   lastOtherKey = key;
 
@@ -1154,10 +1163,10 @@ function syncOtherPathSources(map, day, minute, force = false) {
 /** Zeichen und Gruppenkreise setzen. Hängt auch am Zoom, weil Abstände in Bildschirmpunkten zählen. */
 function syncSeals(map, force = false) {
   const zoom = Math.round(map.getZoom() * 20) / 20;
-  const key = `${lastFellowshipKey}|${lastOtherKey}|${zoom}`;
+  const key = `${lastFellowshipKey}|${lastOtherKey}|${zoom}|${hasGround() ? Math.round(map.getBearing()) : ""}`;
   if (!force && key === lastSealKey) return;
   lastSealKey = key;
-  const { marks, rings, spots, hits } = arrange([...trackSeals, ...otherSeals], zoom);
+  const { marks, rings, spots, hits } = arrange([...trackSeals, ...otherSeals], zoom, dirOf(map.getBearing()));
   const byFollow = (a, b) => Number(a.properties.isFollow) - Number(b.properties.isFollow);
   const fc = (features) => ({ type: "FeatureCollection", features });
   setSourceData(map, SRC_ROUTES_SEALS, fc(marks.slice(0, trackSeals.length).sort(byFollow)));
@@ -1437,6 +1446,8 @@ function onMapReady({ map } = {}) {
   // Bei jedem Stilwechsel (papier / farbe / nacht) alle Layer flackerfrei neu aufbauen
   boundMap.on("style.load", onStyleLoad);
   boundMap.on("zoom", scheduleSync); // Gruppen neu auslegen
+  boundMap.on("rotate", scheduleSync); // was auf einem Hügel steht, rückt in jeder Richtung auf dem Bildschirm nach oben
+  boundMap.on("ground", scheduleSync);
 
   // Touch-Erkennung + sofortiges Lösen von Follow-Along bei manuellem Pan/Touch-Pan
   boundMap.on("touchstart", () => {

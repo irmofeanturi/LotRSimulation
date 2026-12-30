@@ -14,4 +14,18 @@ export default {
         tones: { STONE: [["STONE", 0.9], ["ROCK_D", 0.86]], ROCK: [["EARTH", 0.84], ["BARK", 0.88]], ROOF: [["THATCH", 0.74], ["THATCH_D", 0.74]], WALL: [["BARK", 0.96], ["BARK_D", 0.9]], GREEN: [["HILL_M", 0.78], ["HILL_D", 0.76]] }, row: 0.12, fray: 0, lawn: 0.4, dust: [0, 0, 1] },
     ],
   },
+  Grimslade: { // Hof östlich der Straße zur Hornburg, sein Karrenweg nach Südosten beginnt am Tor
+    site: { at: [3547.7, 1616.4], scale: 1, clear: 6.4, bare: 5.4, frame: [-4.8, -4, 5.2, 4.6, 0], finds: {} },
+    bodies: [
+      { load: () => import("../solid_weiler.js"), make: "buildGrimslade", plainBelow: 8, reach: 7, high: 3,
+        tones: { STONE: [["STONE", 0.9], ["ROCK_D", 0.86]], ROCK: [["EARTH", 0.84], ["BARK", 0.88]], ROOF: [["THATCH", 0.72], ["THATCH_D", 0.72]], WALL: [["BARK", 0.96], ["BARK_D", 0.9]], GREEN: [["HILL_M", 0.76], ["HILL_D", 0.74]] }, row: 0.12, fray: 0, lawn: 0.02, dust: [0, 0, 1] },
+    ],
+  },
+  "Eorl's Hallow": {
+    site: { at: [3943.6, 1491.7], scale: 1, clear: 6, bare: 5, frame: [-4, -5, 4, 4, 0], finds: {} },
+    bodies: [
+      { load: () => import("../solid_weiler.js"), make: "buildEorlMound", plainBelow: 8, reach: 4.4, high: 2.4, round: 1, // WALL sind die weißen Blumen
+        tones: { STONE: [["STONE_L", 0.96], ["STONE", 0.9]], ROCK: [["ROCK_M", 0.86], ["ROCK_D", 0.86]], ROOF: ["THATCH", "THATCH_D"], WALL: [["WHITE", 1.02], ["WHITE", 0.94]], GREEN: [["HILL_M", 0.84], ["MOSS", 0.72]] }, row: 0.12, fray: 0, lawn: 0.35, dust: [0, 0, 1] },
+    ],
+  },
 };

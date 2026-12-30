@@ -15,7 +15,7 @@ export const FIELD = { at: [4118, 1884], r: [100, 78] };
 export const KINDS = ["log", "oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
   "spruce", "mirk", "mallorn", "flet", "ancient", "elder", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder",
   "spire", "spirepair", "rotunda", "elfarcade", "elfring", "elfgate", "elfstub", "keep", "arches", "husk", "pillars", "fang", "fangs", "barrowdoor", "barrowstone", "barrowmark", // ab spire field_relics.js
-  "bridge", "bridge3", "fall", "mill"]; // field_water.js
+  "bridge", "bridge3", "fall", "mill", "rapid"]; // field_water.js
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 

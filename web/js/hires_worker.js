@@ -50,6 +50,7 @@ import { SPRING_BROOK } from "./orte/quellen.js";
 import { FALL_FINDS, MILL_FINDS, waterWorks } from "./field_water.js";
 import { drawnFrom, back, dirOf, turn as turnTo } from "./view_dir.js";
 import { onlyFar, shireFeatures } from "./hires_overview.js";
+import { ROAMED, STEP, WAR_LANDS, WAVE_STEP } from "./army_ground.js";
 import { sight } from "./hires_space.js";
 import { DOOM_AXIS } from "./hires_doom.js";
 import { FEET, buildLandmark } from "./hires_heroes.js";
@@ -311,7 +312,8 @@ async function init(origin, peaks, names) {
   const found = detailObjects(details).filter((o) => !(rockHeight && (BUILT_IN.get(o.d.id)?.solid || FALL_FINDS[o.d.id] || MILL_FINDS.has(o.d.id)))), herd = figures.find((g) => g.d.id === HERD.id);
   if (herd) append(found, detailObjects([herd.d]));
   for (const { d, far } of figures) { // von Anfang an zu sehen, erst als Bild, dann als Zeichnung
-    const o = found.find((q) => q.d === d), f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
+    const o = found.find((q) => q.d === d); if (!o) continue; // steht als Körper da
+    const f = { type: "Feature", geometry: { type: "Point", coordinates: dataToLngLat(d.x, d.y) }, properties: { cat: "landmark", tier: 1, sprite: "" } };
     Object.assign(o, { far, f, late: 0 });
     files[0].features.push(f);
   }
@@ -1128,6 +1130,14 @@ function catchUp() {
   turnedTo = null;
   face(bearing, turning);
 }
+/** Bodenhöhen für die Heere (army_ground.js), einmal nach dem Start. */
+function sendArmyGround() {
+  const [x0, y0, x1, y1] = WAR_LANDS, wide = (x1 - x0) / STEP + 1, tall = (y1 - y0) / STEP + 1, out = new Uint16Array(wide * tall);
+  for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) out[j * wide + i] = Math.max(0, Math.min(65535, rise(x0 + i * STEP, y0 + j * STEP) * 1000));
+  const [a0, b0, a1, b1] = ROAMED, w = (a1 - a0) / WAVE_STEP + 1, t = (b1 - b0) / WAVE_STEP + 1, waves = new Uint16Array(w * t);
+  for (let j = 0; j < t; j++) for (let i = 0; i < w; i++) { const x = a0 + i * WAVE_STEP, y = b0 + j * WAVE_STEP; waves[j * w + i] = Math.max(0, (rise(x, y) - lift(x, y)) * 1000); }
+  postMessage({ type: "armyGround", grid: out, waves }, [out.buffer, waves.buffer]);
+}
 let wantedEighth = 0; // zuletzt verlangte Blickrichtung der Übersicht
 onmessage = async ({ data }) => {
   try {
@@ -1137,7 +1147,8 @@ onmessage = async ({ data }) => {
     if (data.type === "face") turnedTo = data;
     if (data.type === "stamps") wantedEighth = data.eighth ?? 0;
     await ready;
-    if (data.type === "init" && lateLabels) { await pause(); await pause(); lateLabels(); lateLabels = null; } // erst das Bild, dann die beste Seite für jeden Namen
+    if (data.type === "init" && lateLabels) { await pause(); await pause(); lateLabels(); lateLabels = null; }
+    if (data.type === "init" && rockHeight) { await pause(); sendArmyGround(); } // erst das Bild, dann die beste Seite für jeden Namen
     if (data.type === "build") {
       for (const box of [data.quick, data.box]) {
         if (!box) continue;

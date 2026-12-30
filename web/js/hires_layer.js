@@ -22,6 +22,7 @@ import { setFloor } from "./swell_layer.js";
 import { initMoodLayer } from "./mood_layer.js";
 import { landmarkFeatures } from "./hires_heroes.js";
 import { growAt } from "./far_marks.js";
+import { setArmyGround } from "./army_ground.js";
 import { addTile, fieldStats, setPlanter } from "./field_layer.js";
 import { BARAD_DUR_FALL_DAY, HIRES_FULL_ZOOM, HIRES_MIN_ZOOM, SPRITES_END_ZOOM, setRoadsDrawn } from "./map_styles.js";
 
@@ -714,6 +715,10 @@ export function initHiresLayer(map) {
     } else if (data.type === "planted") {
       addTile(data);
       stats.field = fieldStats;
+      map.triggerRepaint();
+    } else if (data.type === "armyGround") {
+      setArmyGround(data.grid, data.waves);
+      map.fire("ground");
       map.triggerRepaint();
     } else if (data.type === "frames") {
       stats.placeFrames = data.frames;

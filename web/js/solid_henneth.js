@@ -40,7 +40,7 @@ export function buildHenneth(plain = false) {
   // Becken und Ablauf in den Bach der Karte
   const n = plain ? 10 : 22, shore = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, q = 1.02 + 0.13 * Math.sin(a * 2 + 1) + 0.07 * Math.sin(a * 5); return [POOL[0] + Math.cos(a) * q * 1.1, POOL[1] + Math.sin(a) * q * 0.95, 0.03]; }), foot = at(0, out + 0.2, 0.03);
   shore.forEach((p, i) => { const q = shore[(i + 1) % n], m = (v) => lerp3(v, foot, 0.55); wetQuad(b, [p, q, m(q), m(p)], [0.03, 0.03, 0.6, 0.6], [0, 0, 0.12, 0.12]); wetQuad(b, [m(p), m(q), lerp3(q, foot, 0.98), lerp3(p, foot, 0.98)], [0.6, 0.6, 0.5, 0.5], [0.12, 0.12, 0.9, 0.9]); });
-  shallows(b, [at(-0.1, 3.9, 0), at(0.05, 4.5, 0), at(0.1, 5.0, 0)], () => 0.32, { z: 0.028, n: plain ? 3 : 8, foamy: () => 0.08 });
+  shallows(b, [at(-0.1, 3.9, 0), at(0.05, 4.5, 0), at(0.1, 5.0, 0)], (t) => 0.34 * (1 - t) ** 0.6 + 0.015, { z: 0.028, n: plain ? 3 : 8, foamy: () => 0.08 });
   if (plain) return b;
   for (let i = 0; i < 34; i++) { const a = rng() * TAU, d = 1.12 + rng() * 0.3, p = [POOL[0] + Math.cos(a) * d * 1.1, POOL[1] + Math.sin(a) * d * 0.95]; if (Math.abs(turnTo(a, FACE)) < 0.35 || Math.abs(turnTo(a, FACE + Math.PI)) < 0.3) continue; boulder(b, [...p, -0.04], 0.09 + rng() * 0.17, rng, STUFF.STONE); }
   for (let i = 0; i < 16; i++) { const a = rng() * TAU, d = wall(a, 0) + rng() * 0.5; if (Math.abs(turnTo(a, FACE)) < 0.6) continue; boulder(b, [Math.cos(a) * d, Math.sin(a) * d, -0.04], 0.1 + rng() * 0.2, rng, STUFF.STONE); }

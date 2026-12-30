@@ -16,19 +16,19 @@ const wobble = (a) => 1 + 0.05 * Math.sin(a * 2 + 0.7) + 0.035 * Math.sin(a * 5 
 const at = (a, k = 1) => [Math.cos(a) * RX * k * wobble(a), Math.sin(a) * RY * k * wobble(a)];
 
 /** Pfosten, die sich über dem Giebel kreuzen, mit Rossköpfen. */
-function horseHeads(b, o, half, top, run, eave) {
+export function horseHeads(b, o, half, top, run, eave) {
   for (const e of [-1, 1]) for (const s of [-1, 1]) b.beam(o(e * half, s * run * 0.5, top - (top - eave) * 0.5), o(e * half, -s * run * 0.22, top + 0.26), 0.05, 0.05, STUFF.ROCK), b.beam(o(e * half, -s * run * 0.22, top + 0.24), o(e * (half + 0.16), -s * run * 0.3, top + 0.2), 0.05, 0.06, STUFF.ROCK);
 }
 
 /** Strohgedecktes Langhaus. */
-function hall(b, [x, y], a, wide, deep, high, plain, heads = false) {
+export function hall(b, [x, y], a, wide, deep, high, plain, heads = false) {
   const roof = deep * 0.62;
   house(b, [x, y, 0], a, wide, deep, high, { roof, base: 0.08, over: 0.1, chimney: false, windows: wide > 2 ? 4 : 2, plain });
   if (heads && !plain) horseHeads(b, frameAt([x, y, 0.08], a), wide / 2 + 0.1, high + roof, deep, high);
 }
 
 /** Weidezaun aus zwei Stangen. */
-function fence(b, line) {
+export function fence(b, line) {
   for (let i = 1; i < line.length; i++) {
     const [ax, ay] = line[i - 1], [bx, by] = line[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 0.5));
     for (const z of [0.13, 0.24]) b.beam([ax, ay, z], [bx, by, z], 0.025, 0.03, STUFF.ROCK);
@@ -37,7 +37,7 @@ function fence(b, line) {
 }
 
 /** Pferd: Rumpf, Hals, Kopf und Beine. */
-function horse(b, [x, y], a, k = 1, stuff = STUFF.WALL) {
+export function horse(b, [x, y], a, k = 1, stuff = STUFF.WALL) {
   const o = frameAt([x, y, 0], a), q = (u, v, z) => o(v * k, u * k, z * k);
   b.beam(q(-0.13, 0, 0.23), q(0.13, 0, 0.24), 0.1 * k, 0.11 * k, stuff); b.beam(q(0.12, 0, 0.26), q(0.21, 0, 0.38), 0.055 * k, 0.07 * k, stuff); b.beam(q(0.19, 0, 0.38), q(0.28, 0, 0.33), 0.045 * k, 0.05 * k, stuff);
   for (const u of [-0.11, 0.1]) for (const v of [-0.03, 0.03]) b.beam(q(u, v, 0), q(u, v, 0.2), 0.026 * k, 0.03 * k, stuff);
@@ -57,10 +57,10 @@ export function buildAldburg(plain = false) {
   const road = [[(gl[0] + gr[0]) / 2, gl[1] - 1.5], [0, -3.0], [0.15, -1.4], [-0.1, 0.4], [0, 1.2]];
   for (let i = 0; i + 1 < road.length; i++) { const [p, q] = [road[i], road[i + 1]], w = i ? 0.24 : 0.2; b.quad([p[0] - w, p[1], 0.018], [p[0] + w, p[1], 0.018], [q[0] + 0.24, q[1], 0.018], [q[0] - 0.24, q[1], 0.018], STUFF.ROCK, EDGE.NONE); }
   // Eorls Halle auf einer Stufe aus Feldstein, die Tür nach Norden
-  b.box([0, 2.15, -0.1], 0, 4.1, 2.0, 0.3, { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ALL });
+  b.box([0, 2.15, -0.1], N, 4.1, 2.0, 0.3, { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.ALL });
   const big = frameAt([0, 2.15, 0.2], N); house(b, [0, 2.15, 0.2], N, 3.5, 1.35, 0.62, { roof: 0.98, base: 0.06, over: 0.16, chimney: false, windows: 6, plain });
   house(b, [0, 1.42, 0.2], N, 0.9, 0.5, 0.5, { gable: true, roof: 0.5, base: 0.06, over: 0.08, chimney: false, windows: 0, plain });
-  if (!plain) { horseHeads(b, big, 1.92, 1.66, 1.3, 0.68); for (let i = 0; i < 3; i++) b.box([0, 1.02 - i * 0.12, -0.1], 0, 0.9, 0.14, 0.28 - i * 0.07, { stuff: STUFF.STONE, edge: EDGE.NONE }); }
+  if (!plain) { horseHeads(b, big, 1.92, 1.66, 1.3, 0.68); for (let i = 0; i < 3; i++) b.box([0, 1.02 - i * 0.12, -0.1], N, 0.9, 0.14, 0.28 - i * 0.07, { stuff: STUFF.STONE, edge: EDGE.NONE }); }
   // Höfe und Häuser
   for (const [x, y, a, w, d, h, k] of [[-2.7, 0.6, 0.15, 1.7, 0.8, 0.4, 1], [2.8, 0.5, Math.PI - 0.15, 1.7, 0.8, 0.4, 1], [-1.5, -1.3, 0.1, 1.2, 0.66, 0.34], [1.6, -1.4, Math.PI - 0.1, 1.2, 0.66, 0.34], [-3.6, -1.2, 0.35, 1.3, 0.68, 0.34], [-2.6, -2.7, S - 0.3, 1.2, 0.64, 0.32], [2.4, -2.9, S + 0.35, 1.15, 0.62, 0.32], [-4.1, 1.5, 0, 1.1, 0.6, 0.32], [3.1, 2.6, Math.PI, 1.3, 0.66, 0.34]]) hall(b, [x, y], a, w, d, h, plain, k);
   // Ställe und Koppel im Osten, darin Pferde

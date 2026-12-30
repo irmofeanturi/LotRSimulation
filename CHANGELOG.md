@@ -41,6 +41,24 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.53.0 (2026-12-30) Grimslade und 21 kleine Orte als Körper, Heere kleiner und auf dem Gelände
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Offene Punkte nachbessern, Grimslade und weitere kleine Orte rund um die großen in 3D bauen. Heere und ihre Wege mit der 3D-Karte und den Filmszenen abgleichen, im Nahzoom kleiner darstellen.
+- **Warum:** Die Soldaten standen flach auf der Karte und liefen über Berge hinweg, die inzwischen Höhe haben. Nah herangezoomt waren sie größer als die Häuser. Viele kleine Orte waren noch Zeichnungen und drehten sich mit der Kamera.
+- **Änderung:**
+  - Orte (neu `solid_weiler.js`, `orte/weiler.js`, dazu `orte/rohan.js`): Grimslade, Eorls Hügel, Fohlenkoppel unter Edoras, Schneemähnes Hügel (ab Tag 176), Hufschmied von Aldburg, Hof am Pelennor (bis Tag 172), König am Scheideweg, Tom Bombadils Haus, Bockenburger Fähre, Verlassenes Wirtshaus, Rhosgobel, Edhellond, Lond Daer, Gilraens Haus, Weiler der Dunländer, Halle des Vidugavia, Pfahlhütten der Fischer, Torfhütte im Mückenwasser, Winterhof der Dúnedain, Pestdorf und Fluthof in Cardolan, Hütte an der Alten Furt.
+  - Heere (`armies.js`, neu `army_ground.js`): Die Soldaten stehen auf dem Gelände, Berge davor verdecken sie. Im Nahzoom sind sie kleiner und stehen dichter. Lager meiden Steilhänge und lassen Höfe frei.
+  - Wege (`film_times.js`, `armies.js`): Uruk-hai, Éomer, Gandalf, die drei Jäger und die Heere aus Gorgoroth und Udûn ziehen durch Täler statt über Berge. Die Tage an den Haltepunkten sind gleich geblieben.
+  - Wegelinien und Gruppenzeichen (`routes_follow.js`, `map_groups.js`) heben sich mit den Hügeln, auch bei gedrehter Karte.
+  - Bäche (`field_water.js`): flache Stellen sind Stromschnellen statt kantiger Fälle. Der Abfluss bei Henneth Annûn läuft schmal aus, der Rand um den Hügel von Tarnost ist weg (`solid_henneth.js`, `solid_layer.js`).
+  - Gelände (`gebirge/rand/gebirge.js`): ebener Boden unter Grimslade, Eorls Hügel und dem Hof am Pelennor.
+- **Entfernt oder reduziert:** die gezeichneten Fassungen dieser Orte in der räumlichen Ansicht.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (90 Orte, 0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler), Leistung (Schieben 7,12 ms, Zoomen 10,60 ms). Körperprüfung im WebKit-Kern für 81 Orte: anfangs waren vier Reichweiten zu klein, nach der Korrektur 0 Fehler. 39 Klicks. Die neuen Orte in Farbe, eine Auswahl gedreht und in Papier und Nacht. Heere an elf Stellen bei 1x bis 24x, Zeichnen kostet höchstens 2,6 ms je Bild. Drehen kostet 32 bis 38 ms je Bild.
+- **Offen:** Am Tag 150 laufen die Uruk-hai über den Südrand des Fangorn, ohne von den Bäumen verdeckt zu werden. Der Weg der Besatzung von Udûn führt weiter über einen Sattel, ein flacheres Tal gibt es dort nicht. Nicht auf iPad oder iPhone geprüft.
+
+---
+
 ## v3.52.0 (2026-12-30) Feinere Wege über alle Brücken, Dörfer des Auenlands und Aldburg als Körper, Wetterspitze, Fälle von Bruchtal
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)
