@@ -16,6 +16,7 @@ import { appState } from "./bus.js";
 import { paintParts } from "./map_tokens.js";
 import { cssPxPerDataUnit, dataToLngLat } from "./proj.js";
 import { dirOf, leanTo, turn } from "./view_dir.js";
+import { PHONE } from "./device.js";
 import { ringRadius, sizeAt as tokenSize } from "./map_groups.js";
 import { MUSTER } from "./film_times.js";
 import { WAR_LANDS, coveredAt, groundAt, hasGround, tooSteep, waveAt } from "./army_ground.js";
@@ -97,6 +98,8 @@ const COLOR = { isengard: "#54405f", rohan: "#4c7a3a", gondor: "#3d5f8c", morgul
 const SIZE = [[3.5, 0.24], [5.2, 0.28], [6.5, 0.29], [7.5, 0.26], [9.6, 0.25]];
 /** Krieger als Körper: ab dieser Zoomstufe, Höhe in Bildpunkten je Zoom. An der Schwelle so groß wie die gezeichneten. */
 const SOLID_ZOOM = 6.3, SOLID_TALL = [[6.3, 8.6], [7.5, 11], [9.6, 16.5]], DRAWN_TALL = 30;
+/** Auf dem kleinen Bildschirm des Handys kleiner, sonst überragen die Krieger Berge und Städte. Der Abstand bleibt, damit es nicht mehr werden. */
+const SMALL = PHONE ? 0.58 : 1;
 const BANNER = 1.6; // so viel größer ist der Bannerträger, damit man das Wappen erkennt
 const COMPANY = 8; // nach so vielen Reihen folgt das nächste Banner
 const RANK = { foot: 4.5, horse: 6.4 }; // Länge einer Reihe auf der Karte. So bleibt das Heer bei jedem Zoom gleich lang
@@ -643,8 +646,8 @@ export function musterArmies(map) {
 
 function lineUp(map, day, now, solid, spaces) {
   // Gedreht und geneigt wird hier selbst: Der Boden wird flacher, Höhen und Krieger bleiben gleich hoch
-  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = solid ? sizeAt(zoom, SOLID_TALL) / DRAWN_TALL : sizeAt(zoom), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing()), flat = 1 / leanTo(map.getPitch());
-  const room = solid ? 1 + 0.45 * smooth((zoom - SOLID_ZOOM) / 1.1) : 1; // Körper brauchen mehr Platz als Bildchen, sonst sieht man nur noch Köpfe
+  const zoom = map.getZoom(), px = cssPxPerDataUnit(zoom), size = SMALL * (solid ? sizeAt(zoom, SOLID_TALL) / DRAWN_TALL : sizeAt(zoom)), zero = map.project(dataToLngLat(0, 0)), dir = dirOf(map.getBearing()), flat = 1 / leanTo(map.getPitch());
+  const room = (solid ? 1 + 0.45 * smooth((zoom - SOLID_ZOOM) / 1.1) : 1) / SMALL; // Körper brauchen mehr Platz als Bildchen, sonst sieht man nur noch Köpfe
   const landAt = (x, y) => groundAt(x, y) || (solid ? waveAt(x, y) : 0);
   const sx = (x, y) => zero.x + turn(dir, x, y)[0] * px, sy = (x, y) => zero.y + (turn(dir, x, y)[1] * flat - landAt(x, y)) * px; // was am Hang steht, rückt mit dem Boden nach oben
   const names = [], time = performance.now(), units = [], trails = [];

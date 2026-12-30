@@ -41,6 +41,21 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.56.1 (2026-12-30) iPhone: feste Bedienung, kleinere Heere und Figuren, flüssigerer Film
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code)
+- **Wunsch des Nutzers:** Nach dem Test von v3.56.0 auf dem iPhone: etwas ruckelig, einmal noch abgestürzt. Heere und Figuren sind im Vergleich zu Karte und Bergen viel zu groß. Die Bedienung lässt sich mitzoomen, sie soll fest sein.
+- **Warum:** Safari beachtet das Zoomverbot im Seitenkopf nicht. Heere und Figuren hatten auf dem kleinen Bildschirm fast dieselbe Größe wie auf dem Mac. Im Film wurden die Effekte je Bild doppelt gezeichnet und alle Weglinien über 30-mal je Sekunde neu zerlegt.
+- **Änderung:**
+  - Bedienung (`hud.css`, `device.js`): Zwei Finger und Doppeltipp zoomen nur noch die Karte (iPhone und iPad).
+  - Größen, nur iPhone (`armies.js`, `company_layer.js`, `map_groups.js`): Krieger und Reisende auf 58 Prozent, die Zeichen um ein Drittel kleiner. Der Abstand der Krieger bleibt, es werden nicht mehr.
+  - Film, alle Geräte (`overlay_fx.js`, `routes_follow.js`): Effekte einmal je Bild. Weglinien elfmal je Sekunde, auf dem iPhone fünfmal, die Zeichen laufen weiter in jedem Bild.
+  - Auflösung, nur iPhone (`map_engine.js`): Kommt das Gerät nicht nach, wird die Karte in höchstens drei Stufen etwas gröber gezeichnet.
+  - Kartendaten, nur iPhone (`map_styles.js`): Linien auf einen Bildpunkt genau, schmalerer Rand je Kachel.
+- **Entfernt oder reduziert:** auf dem iPhone die genannten Größen und Feinheiten.
+- **Geprüft:** Rauchtest, Befunde, Daten, Bilder, `karte_fest.py` (0 Fehler), `film_szenen.py` (130 Szenen, 0 Fehler), Leistung (Schieben 6,90 ms, Zoomen 10,34 ms), 48 Klicks ohne Fehler. Im WebKit-Kern auf dem Mac: Größen an zehn Ansichten im iPhone-Format verglichen, Zoomsperre mit nachgestellten Ereignissen, Auflösungsstufen mit künstlicher Bremse. Film im großen Format 23 statt 35 ms je Bild. Speicherspitze im iPhone-Format beim Rundflug samt Film 1,6 statt 1,95 GB.
+- **Offen:** Der Nutzer hat den Stand auf seinem iPhone ausprobiert, er läuft besser als v3.56.0. Ein längerer Lauf ohne Absturz ist nicht eigens geprüft.
+
 ## v3.56.0 (2026-12-30) Weniger Speicher, eigene Stufe für das iPhone, weiter an derselben Stelle
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

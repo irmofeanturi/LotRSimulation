@@ -20,6 +20,7 @@
 
 import { growExpr } from "./far_marks.js";
 import { LED_MARCHES } from "./armies.js";
+import { PHONE } from "./device.js";
 import { dataToLngLat, karteZoomToMapZoom } from "./proj.js";
 import { addTable } from "./map_table.js";
 import { GRADE, graded, buildToneColorExpression, buildHeroFeatures, buildBaradDurFeatures, sepia } from "./hires_art.js";
@@ -1434,6 +1435,9 @@ export function buildMapStyle(styleName = "papier", world = null) {
   ];
 
   addTable(sources, layers, origin, safeStyle);
+
+  // Auf dem Handy Linien und Flächen auf einen Bildpunkt genau und mit schmalerem Rand je Kachel: weniger Punkte, weniger Speicher
+  if (PHONE) for (const src of Object.values(sources)) if (src.type === "geojson" && src.maxzoom !== 0) { src.tolerance ??= 1; src.buffer ??= 48; }
 
   return {
     version: 8,

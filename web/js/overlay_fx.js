@@ -1172,7 +1172,7 @@ function syncAnimLoop() {
         return;
       }
       const ts = nowMs();
-      if (ts - lastAnimDrawMs >= curInterval - 1 && ts - lastRenderMs >= curInterval - 2) {
+      if (ts - lastAnimDrawMs >= curInterval - 1 && ts - lastRenderMs >= curInterval - 2 && !(mapRef._frameRequest && ts - lastRenderMs < 60)) { // zeichnet gleich die Karte, zeichnet sie die Effekte mit
         lastAnimDrawMs = ts;
         drawFrame();
       }
@@ -2751,6 +2751,7 @@ export function initOverlayFx() {
       const forcedJump = source === "jump" || source === "scrub" || source === "event" || source === "init";
       updateAtmosphereState(getEffectiveMinute(), getEffectiveDay(), Boolean(appState.playing), forcedJump, wallSec());
     }
+    if (appState.playing && animActive) return; // im laufenden Film zeichnet das nächste Bild, nicht jede Änderung der Uhr
     requestDraw();
   });
   bus.on(EV.PLAY_TOGGLE, () => requestDraw());

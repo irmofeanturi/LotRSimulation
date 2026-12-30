@@ -8,13 +8,14 @@ import { waveAt, groundAt, coveredAt } from "./army_ground.js";
 import { appState } from "./bus.js";
 import { cssPxPerDataUnit } from "./proj.js";
 import { buildCompany, buildReach, hasCompany, POINT, stageOf } from "./solid_company.js";
+import { PHONE } from "./device.js";
 import { DEPTH_GLSL } from "./solid_layer.js";
 import { SITES } from "./solid_sites.js";
 import { DIR_GLSL, lean, turn } from "./view_dir.js";
 
 /** Zoom der Karte: Hier beginnt der Wechsel vom Zeichen zur Schar, dort ist er fertig (4-fach und knapp 5-fach). */
 export const COMPANY_ZOOM = [6.95, 7.2];
-const TALL = [[7, 15], [7.5, 17], [9.6, 29]]; // Menschenhöhe in Bildpunkten je Zoom
+const TALL = [[7, 15], [7.5, 17], [9.6, 29]].map(([z, s]) => [z, s * (PHONE ? 0.58 : 1)]); // Menschenhöhe in Bildpunkten je Zoom
 const smooth = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
 const tallAt = (zoom) => { const [[a, s], [b, t]] = zoom < TALL[1][0] ? TALL : TALL.slice(1), k = Math.max(0, Math.min(1, (zoom - a) / (b - a))); return s + (t - s) * k; };
 

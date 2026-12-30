@@ -86,12 +86,30 @@ function getContainerWidth() {
 }
 
 const MAX_PITCH = 55; // flacher sähe man über den Rand der gezeichneten Karte
-const MAX_RATIO = PHONE ? 2 : 4;
+let MAX_RATIO = PHONE ? 2 : 4;
 const MAX_PIXELS = 5.5e6; // mehr Bildpunkte schafft die Zeichnung nicht flüssig, etwa ein 5K-Bildschirm
 /** Bildpunkte je CSS-Pixel. Sehr große Fenster rechnen etwas gröber, übliche in voller Schärfe. */
 function pixelRatio() {
   const el = document.getElementById("map-container"), area = (el?.clientWidth || 1) * (el?.clientHeight || 1);
   return Math.min(MAX_RATIO, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(MAX_PIXELS / area)));
+}
+
+/** Kommt das Handy nicht nach, zeichnet es die Karte etwas gröber statt ruckelig: höchstens drei Stufen, gemessen an je 45 Bildern in Bewegung. */
+const SLOW_MS = 23, LEAST_RATIO = 1.2;
+function easeLoad(map) {
+  if (!PHONE) return;
+  let last = 0, gaps = [];
+  map.on("render", () => {
+    const now = performance.now(), gap = now - last;
+    last = now;
+    if (gap > 150) { gaps = []; return; } // stand dazwischen still oder lädt
+    if (gaps.push(gap) < 45) return;
+    const mid = gaps.sort((a, b) => a - b)[22];
+    gaps = [];
+    if (mid < SLOW_MS || MAX_RATIO <= LEAST_RATIO) return;
+    MAX_RATIO = Math.max(LEAST_RATIO, MAX_RATIO * 0.84);
+    map.setPixelRatio(pixelRatio());
+  });
 }
 
 function setLayerVisibility(layerId, visible) {
@@ -894,6 +912,7 @@ export function initMapEngine() {
     if (Math.abs(c.clientWidth - container.clientWidth) > 1 || Math.abs(c.clientHeight - container.clientHeight) > 1) map.resize();
   };
   // iPhone und iPad entziehen einer Karte im Hintergrund manchmal die Grafik. Die eigenen Schichten kämen nicht zurück, also neu laden.
+  easeLoad(map);
   map.on("webglcontextrestored", () => { window.dispatchEvent(new Event("lotr:reload")); window.location.reload(); }); // keep_place.js merkt sich vorher die Stelle
   map.on("load", matchSize);
   map.on("idle", matchSize);

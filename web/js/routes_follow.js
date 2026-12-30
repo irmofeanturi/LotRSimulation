@@ -16,6 +16,7 @@ import { addTokenImages, TOKEN_OF, tokenOf } from "./map_tokens.js";
 import { prepareArmies } from "./armies.js";
 import { hasGround, raised } from "./army_ground.js";
 import { dirOf, leanTo } from "./view_dir.js";
+import { PHONE } from "./device.js";
 import { arrange, IN_GROUP, TOKEN_SIZE } from "./map_groups.js";
 
 /**
@@ -1013,6 +1014,18 @@ function setSourceData(map, sourceId, fc) {
   }
 }
 
+/** Weglinien im laufenden Film: Jede neue Linie wird im Hintergrund frisch zerlegt. So oft (ms) genügt es, die Zeichen laufen weiter in jedem Bild. */
+const LINE_MS = PHONE ? 220 : 90;
+const lines = new Map(); // Quelle -> { at, fc, timer }
+function setLines(map, id, fc) {
+  const l = lines.get(id) ?? { at: 0, timer: 0 }, wait = appState.playing ? l.at + LINE_MS - performance.now() : 0;
+  lines.set(id, l);
+  l.fc = fc;
+  const send = () => { clearTimeout(l.timer); l.timer = 0; l.at = performance.now(); setSourceData(map, id, l.fc); };
+  if (wait <= 0) send();
+  else l.timer ||= setTimeout(send, wait);
+}
+
 function syncFellowshipSources(map, day, minute, force = false) {
   const pal = getStylePalette(appState.style);
   const show = Boolean(appState.layers.fellowship);
@@ -1022,8 +1035,8 @@ function syncFellowshipSources(map, day, minute, force = false) {
   lastFellowshipKey = key;
 
   if (!show) {
-    setSourceData(map, SRC_ROUTES_FUTURE, EMPTY_FC);
-    setSourceData(map, SRC_ROUTES_PAST, EMPTY_FC);
+    setLines(map, SRC_ROUTES_FUTURE, EMPTY_FC);
+    setLines(map, SRC_ROUTES_PAST, EMPTY_FC);
     trackSeals = [];
     return;
   }
@@ -1063,8 +1076,8 @@ function syncFellowshipSources(map, day, minute, force = false) {
     }
   }
 
-  setSourceData(map, SRC_ROUTES_FUTURE, { type: "FeatureCollection", features: futureFeatures });
-  setSourceData(map, SRC_ROUTES_PAST, { type: "FeatureCollection", features: pastFeatures });
+  setLines(map, SRC_ROUTES_FUTURE, { type: "FeatureCollection", features: futureFeatures });
+  setLines(map, SRC_ROUTES_PAST, { type: "FeatureCollection", features: pastFeatures });
 }
 
 /** Richtung des Wegs an einem Tag. */
@@ -1123,8 +1136,8 @@ function syncOtherPathSources(map, day, minute, force = false) {
   lastOtherKey = key;
 
   if (!show) {
-    setSourceData(map, SRC_OTHER_FUTURE, EMPTY_FC);
-    setSourceData(map, SRC_OTHER_PAST, EMPTY_FC);
+    setLines(map, SRC_OTHER_FUTURE, EMPTY_FC);
+    setLines(map, SRC_OTHER_PAST, EMPTY_FC);
     otherSeals = [];
     return;
   }
@@ -1176,8 +1189,8 @@ function syncOtherPathSources(map, day, minute, force = false) {
     }
   }
 
-  setSourceData(map, SRC_OTHER_FUTURE, { type: "FeatureCollection", features: futureFeatures });
-  setSourceData(map, SRC_OTHER_PAST, { type: "FeatureCollection", features: pastFeatures });
+  setLines(map, SRC_OTHER_FUTURE, { type: "FeatureCollection", features: futureFeatures });
+  setLines(map, SRC_OTHER_PAST, { type: "FeatureCollection", features: pastFeatures });
 }
 
 /** Zeichen und Gruppenkreise setzen. Hängt auch am Zoom, weil Abstände in Bildschirmpunkten zählen. */

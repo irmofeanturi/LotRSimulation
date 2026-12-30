@@ -108,6 +108,9 @@ body[data-style="nacht"] {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Zwei Finger und Doppeltipp zoomen nur die Karte, nie die Bedienung (siehe auch device.js) */
+html, body, :where(body *) { touch-action: pan-x pan-y; }
+
 html, body {
   width: 100%;
   height: 100%;
