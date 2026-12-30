@@ -37,7 +37,7 @@ export const SITES = {
     ...HOUSE, ring: 7.5, frame: [-5, -6, 16, 11, 1], clear: 21, valley: { at: [3652, 1061], scale: 1 }, // valley: Talwände, Pfad und Brücke
     finds: { "eriador-ratsrund-bruchtal": { x: 3660.8, ground: 1060.05, high: 2.4 }, "eriador-elbenlaternen-bruchtal": { x: 3653.7, ground: 1064.3, high: 2.4 } },
     // Wege enden am Rand des Tals und führen jenseits der Terrasse weiter: Der Rest steckt im Körper
-    trails: { oststrasse: [[3636.4, 1076.6], [3639.6, 1077.6], [3643.2, 1077.7]], hulsten: [[3643.2, 1077.8]], hoher_pass: [[3667.2, 1060.9]] }, // letzte Punkte des Wegs, der Rest fällt weg
+    trails: { oststrasse: [[3632.8, 1077.3], [3634.9, 1077.1]], hulsten: [[3639.9, 1080.4], [3637.8, 1079], [3636.2, 1077.4]], hoher_pass: [[3667.2, 1060.9]] }, // letzte Punkte des Wegs, der Rest fällt weg
   },
   Rammas: { // walls: Verlauf der Mauer, gates: Tore mit der Richtung der Straße. Das Tor im Osten sind die Dammfesten
     at: [4109, 1879], scale: 1, finds: { "gondor-rammas": { x: 4119.4, ground: 1886, high: 0, solid: true } },
@@ -100,13 +100,18 @@ export function breakBridge(way) {
   return parts.length === 1 && parts[0].length === way.pts.length ? [way] : parts.filter((l) => l.length > 1).map((pts) => ({ ...way, pts }));
 }
 
+const FORD = [3615.9, 1080.2]; // östliches Ufer der Bruinen-Furt
 /** Nach Bruchtal: Der Weg endet, wo der Pfad des Körpers beginnt, und führt jenseits der Terrasse weiter. */
 export function leadToValley(way) {
   const end = SITES.Rivendell.trails[way.props.id];
-  if (!end) return way;
+  if (!end) return [way];
   const [hx, hy] = SITES.Rivendell.at, home = ([x, y]) => Math.hypot(x - hx, y - hy), back = home(way.pts[0]) < home(way.pts.at(-1)), pts = back ? [...way.pts].reverse() : way.pts;
   const n = pts.findIndex((p) => home(p) < home(end[0]) + 0.8), cut = [...pts.slice(0, n < 0 ? pts.length : n), ...end];
-  return { ...way, pts: back ? cut.reverse() : cut };
+  const whole = back ? cut.reverse() : cut;
+  if (way.props.id !== "oststrasse") return [{ ...way, pts: whole }];
+  // Hinter der Bruinen-Furt gibt es keine Straße mehr, nur einen schmalen Pfad, den man kennen muss
+  const at = whole.reduce((m, p, i) => (Math.hypot(p[0] - FORD[0], p[1] - FORD[1]) < Math.hypot(whole[m][0] - FORD[0], whole[m][1] - FORD[1]) ? i : m), 0), road = back ? whole.slice(at) : whole.slice(0, at + 1), path = back ? whole.slice(0, at + 1) : whole.slice(at);
+  return [{ ...way, pts: road }, { ...way, props: { ...way.props, kind: "path" }, pts: path }].filter((w) => w.pts.length > 1);
 }
 
 /** Große Bäume, Ruinen und Meilensteine wären neben einem Ort im wahren Maßstab Riesen. */

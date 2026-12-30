@@ -1,6 +1,6 @@
 /**
  * Die Höhlen des Goblinkönigs (solid_goblintown.js): drei Spalten im Kessel hoch am Hohen Pass. Die große hinten in der Wand, je
- * eine schmale in den Flanken, dazwischen ein windschiefer Steg auf hohen Stützen, Leitern und Bohlen. Von innen kommt Feuerschein.
+ * eine kleinere in den Flanken, dazwischen ein windschiefer Steg auf hohen Stützen, Leitern und Bohlen. Von innen kommt Feuerschein.
  * Alles folgt dem Gelände, nichts steht über dem Gipfel. Maße in Daten-Pixeln um AT.
  */
 
@@ -46,8 +46,8 @@ const land = landOf(LAND, 3794, 976), ground = (x, y) => land(x + AT[0], y + AT[
 /** Die Spalten: Ort am Fuß, Blickrichtung, Höhe der Schwelle, Umriss der Öffnung [x, z über der Schwelle], wie weit der Fels ausläuft. low staucht die Öffnung, wo der Hang flach ist. */
 const CAVES = [
   { at: [0.1, -0.7], face: Math.PI / 2, sill: 12.3, rim: [[-1.7, -0.1], [-1.85, 0.7], [-1.4, 1.5], [-1.0, 1.7], [-0.55, 2.6], [-0.1, 3.05], [0.3, 2.4], [0.85, 2.2], [1.3, 1.45], [1.75, 0.9], [1.6, -0.1]], side: 2.0, up: 1.7 },
-  { at: [-3.7, 2.2], face: 1.35, sill: 14.3, rim: [[-0.62, -0.1], [-0.7, 0.6], [-0.42, 1.4], [-0.3, 2.2], [0.06, 2.75], [0.28, 1.9], [0.6, 1.1], [0.56, -0.1]], side: 1.0, up: 0.3, low: 0.62 },
-  { at: [4.0, 2.6], face: 1.8, sill: 14.3, rim: [[-0.7, -0.1], [-0.6, 0.9], [-0.28, 1.6], [0.14, 2.3], [0.42, 1.55], [0.66, 0.7], [0.62, -0.1]], side: 1.0, up: 0.3, low: 0.62 },
+  { at: [-2.9, 3.4], face: 1.02, sill: 13.2, rim: [[-1.0, -0.1], [-1.12, 0.6], [-0.84, 1.3], [-0.6, 1.95], [-0.14, 2.7], [0.26, 2.2], [0.72, 1.5], [1.05, 0.75], [0.96, -0.1]], side: 1.1, up: 0.5, low: 0.86 },
+  { at: [2.95, 3.2], face: 2.16, sill: 13.3, rim: [[-0.95, -0.1], [-1.04, 0.8], [-0.7, 1.5], [-0.3, 2.0], [0.12, 2.6], [0.5, 1.8], [0.86, 1.25], [1.08, 0.6], [0.98, -0.1]], side: 1.1, up: 0.5, low: 0.86 },
 ];
 /** Setzt einen Bau, der um den Fuß der Spalte in Richtung Süden gebaut ist, an seinen Platz. */
 function set(b, cave, make) {
@@ -88,10 +88,10 @@ export function buildGoblinTown(plain = false) {
     reveal(part, rim, 0.02, small(0.86, 1), -0.35, STUFF.ROOF);
     plate(part, small(0.88, 1), -0.33, STUFF.DARK);
     if (!plain) reveal(part, small(0.7, 0.72), -0.31, small(0.46, 0.46), -0.305, STUFF.ROOF);
-    plate(part, small(0.48, 0.46), -0.3, STUFF.FIRE);
+    plate(part, cave.low ? small(0.42, 0.4) : small(0.48, 0.46), -0.3, STUFF.FIRE); // in den Seitenspalten glimmt es schwächer
   });
   // Steg zwischen den Flanken, auf hohen Stützen über dem Kessel
-  const W = [-4.0, 2.5, 13.85], E = [4.1, 2.8, 13.75], at = planks(b, W, E, 0.62, 0.35, rng, plain);
+  const W = [-2.7, 3.75, 13.08], E = [2.75, 3.6, 13.22], at = planks(b, W, E, 0.62, 0.35, rng, plain);
   for (const t of plain ? [0.3, 0.7] : [0.2, 0.42, 0.62, 0.83]) {
     const [x, y, z] = at(t), foot = (s, o) => { const u = x + o, v = y + s; return [u, v, ground(u, v) - 0.2]; };
     for (const s of [-1, 1]) post(b, foot(s * 0.42, (rng() - 0.5) * 0.5), [x + (rng() - 0.5) * 0.1, y + s * 0.2, z + (plain ? 0 : 0.25 + rng() * 0.3)]);
@@ -99,10 +99,10 @@ export function buildGoblinTown(plain = false) {
   }
   if (plain) return b;
   // Leiter vom Boden des Kessels zum Steg, Bohlen vor der großen Spalte
-  const L = [1.7, 4.0], g = ground(...L), [tx, ty, tz] = at(0.7);
+  const L = [1.2, 4.75], g = ground(...L), [tx, ty, tz] = at(0.7);
   for (const s of [-0.13, 0.13]) post(b, [L[0] + s, L[1], g - 0.1], [tx + s, ty + 0.3, tz + 0.3], 0.05);
   for (let i = 1; i < 11; i++) { const t = i / 11, y = L[1] + (ty + 0.3 - L[1]) * t, z = g + (tz + 0.2 - g) * t, x = L[0] + (tx - L[0]) * t; pole(b, [x - 0.17, y, z], [x + 0.17, y, z], 0.045); }
-  planks(b, [-1.7, -0.1, 12.32], [1.8, -0.05, 12.32], 0.7, 0, rng); planks(b, [-0.4, 0.3, 12.3], [-0.9, 2.5, 13.45], 0.5, 0, rng);
+  planks(b, [-1.7, -0.1, 12.32], [1.8, -0.05, 12.32], 0.7, 0, rng); planks(b, [-0.4, 0.3, 12.3], [-0.75, 3.3, 12.8], 0.5, 0.1, rng);
   for (const [x, y, h, a] of [[-2.05, 0.2, 1.5, 0.25], [2.1, 0.2, 1.2, -0.25], [-1.8, 0.6, 0.9, -0.3], [1.75, 0.6, 0.8, 0.3]]) { const z = ground(x, y) - 0.3; post(b, [x, y, z], [x + a, y + 0.1, z + 0.3 + h], 0.08); } // zugespitzte Pfähle
   for (let i = 0; i < 22; i++) { const x = -3.4 + rng() * 6.8, y = 1.2 + rng() * 4.4; boulder(b, [x, y, ground(x, y)], 0.1 + rng() * 0.2, rng, STUFF.WALL); }
   return b;

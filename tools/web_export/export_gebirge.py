@@ -89,7 +89,7 @@ def gelaende_daten():
         s = open(f, encoding="utf-8").read()
         m = re.search(r"export const TERRAIN = (\[.*?\n?\]);", s, re.S)
         t = re.sub(r"/\*.*?\*/", "", re.sub(r"//[^\n]*", "", m.group(1)), flags=re.S)
-        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
+        out += eval(re.sub(r"\b(kind|pts|at|w|r|h|e|k|steil|dicht|rau|tal|form|breit|tief|grate|rippen|zack|bieg|hang|neig|stufe|sattel|klein|max|zwilling|platt|rund|arten|frei|rand|wand|saum|hoch|n)\s*:", r'"\1":', t), {"__builtins__": {}}, kurz)
     return out
 
 
@@ -98,7 +98,7 @@ def formen(hoehe, mask, d, terrain):
     H, W = hoehe.shape
     for t in terrain:
         k = t["kind"]
-        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel"):
+        if k in ("spitze", "ruecken", "hoch", "art", "gestalt", "schlucht", "insel", "fels", "grund", "fuss", "rampe"):
             continue  # wirken erst auf die fertige Ausgangsform, siehe rechnen()
         pts = t.get("pts") or [t["at"]]
         r = t.get("r", t.get("w"))
@@ -200,7 +200,7 @@ def leuchtberge(h, fest):
         a, q = np.arctan2(dy, dx), np.hypot(dx, dy) / r
         grat = 0.5 + 0.5 * np.cos(a * (4 + n % 2) + n * 1.7 + 1.6 * q)  # vier, fünf Rücken laufen in die Vorberge aus
         q = q * (1.28 - 0.42 * grat * np.clip(q * 3, 0, 1))
-        berg = hoch * np.clip(1 - q, 0, 1) ** 1.18 + 0.5 * (1 - np.clip(q, 0, 1)) * np.cos(a * 11 + n) * np.clip(q * 4, 0, 1)
+        berg = np.minimum(hoch * np.clip(1 - q, 0, 1) ** 1.05, hoch - 0.9) + 0.4 * (1 - np.clip(q, 0, 1)) * np.cos(a * 11 + n) * np.clip(q * 4, 0, 1)
         frei = np.where(q < 0.3, 1, platz[s])
         h[s] = np.maximum(np.where(q < 0.45, np.minimum(h[s], berg), h[s]), berg * frei)
     return h
@@ -255,6 +255,11 @@ def huegelmaske(h):
         j, i, R = int(y + 3), int(x), int(b * 0.3)
         if 1.5 < h[j, i] < 11 and h[max(0, j - 22):j + 22, max(0, i - 22):i + 22].max() < 12:
             m[max(0, (j - 14) // 16):(j + 14) // 16 + 1, max(0, (i - 14) // 16):(i + 14) // 16 + 1] = 255
+    for f in gelaende_daten():  # das Vorland eines Bergs liegt ebenso auf dem Boden der Gegend, der Berg selbst behält seinen Fels, nur seine Wiesen laufen aus (84)
+        if f["kind"] == "fuss":
+            jj, ii = np.mgrid[:m.shape[0], :m.shape[1]] * 16 + 8.0
+            q = np.hypot(ii - f["at"][0], jj - f["at"][1])
+            m = np.where(q < max(f["r"]) + 16, np.maximum(m, 84 + np.clip((q - 24) / 12, 0, 1) * 171), m).astype(np.uint8)
     return m
 
 
@@ -339,6 +344,78 @@ def schluchten(h, fest, terrain):
         for a, b, r in t.get("frei", []):
             wand *= np.clip((np.hypot(ii - a, jj - b) - r) / 1.6, 0, 1)
         h[s] = np.where(weit < 0.8, h[s], np.maximum(h[s], wand))
+    return h
+
+
+def _rand(rand, s):
+    """Abstand zum Rand eines Vielecks auf dem Ausschnitt s, innen positiv."""
+    jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+    x, y, best, drin = ii + 0.5, jj + 0.5, np.full(ii.shape, 1e9, np.float32), np.zeros(ii.shape, bool)
+    for (ax, ay), (bx, by) in zip(rand, rand[1:] + rand[:1]):
+        dx, dy = bx - ax, by - ay
+        t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        np.minimum(best, np.hypot(x - ax - t * dx, y - ay - t * dy), out=best)
+        if dy:
+            drin ^= ((ay > y) != (by > y)) & (x < (y - ay) / dy * dx + ax)
+    return np.where(drin, best, -best), x, y
+
+
+def felsen(h, fest, terrain):
+    """Von Hand geformtes Gelände um Orte, damit nur die Bauten Körper sind und der Fels zum Gebirge gehört. In dieser Reihenfolge der Dateien:
+    fuss:  at, r, h, n, frei. Ein Berg läuft in n breite Rücken aus. Kleine Kegel im Umkreis verschwinden
+    grund: rand, h, saum. Ebener Boden auf Höhe h, nach außen über saum in das Gelände übergehend
+    rampe: pts [[x, y, Höhe], ...], w, saum. Ein Weg am Hang: w zu beiden Seiten auf seiner Höhe, über saum in den Hang übergehend
+    fels:  rand, hoch [[x, y, Höhe], ...], wand, rau, frei. Fels mit steiler Kante, wand = Breite der Kante, innen je nach Stützpunkt hoch"""
+    nass = np.asarray(Image.fromarray((((fest == 1) | (fest == 2)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
+    for t in terrain:
+        if t["kind"] not in ("fuss", "grund", "fels", "rampe"):
+            continue
+        if t["kind"] == "fuss":
+            (x, y), (rx, ry) = t["at"], t["r"]
+            xs, ys, weit = [x - rx, x + rx], [y - ry, y + ry], 4
+        else:
+            xs, ys = zip(*[p[:2] for p in t.get("rand") or t["pts"]])
+            weit = int(t.get("saum", 2)) + 4
+        s = (slice(int(min(ys)) - weit, int(max(ys)) + weit + 1), slice(int(min(xs)) - weit, int(max(xs)) + weit + 1))
+        wuerfel = np.random.default_rng(int(sum(xs)))
+        weg = np.clip(1 - weich(nass[s], 1.5) * 1.5, 0, 1)
+        if t["kind"] == "fuss":
+            jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+            a, q = np.arctan2((jj - y) / ry, (ii - x) / rx), np.hypot((ii - x) / rx, (jj - y) / ry)
+            welle = rauschen(q.shape, 9, wuerfel)
+            grat = (0.5 + 0.5 * np.cos(a * t["n"] + 0.8 * np.sin(a * 2 + 1) + 1.1 * q + 0.7 * welle)) ** 1.4
+            lauf = np.clip(1 - q * (1.24 - 0.40 * grat), 0, 1)
+            neu = t["h"] * lauf ** 1.5 * (0.60 + 0.40 * grat) * (1 + 0.16 * welle + 0.09 * rauschen(q.shape, 4, wuerfel)) * weg
+            for fx, fy, fr in t.get("frei", []):
+                neu *= np.clip((np.hypot(ii - fx, jj - fy) - fr) / 9, 0, 1)
+            k = np.interp(q, [0.30, 0.48, 1.0, 1.08], [0, 1, 1, 0])  # ab hier zählt nur noch das Vorland
+            h[s] = np.maximum(h[s], neu) * (1 - k) + np.where(q < 1.08, neu, h[s]) * k
+            continue
+        if t["kind"] == "rampe":
+            jj, ii = np.mgrid[s[0], s[1]].astype(np.float32)
+            weit_, z = np.full(ii.shape, 1e9, np.float32), np.zeros(ii.shape, np.float32)
+            for (ax, ay, ah), (bx, by, bh) in zip(t["pts"], t["pts"][1:]):
+                f = np.clip(((ii + 0.5 - ax) * (bx - ax) + (jj + 0.5 - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+                q = np.hypot(ii + 0.5 - ax - f * (bx - ax), jj + 0.5 - ay - f * (by - ay))
+                z, weit_ = np.where(q < weit_, ah + (bh - ah) * f, z), np.minimum(q, weit_)
+            k = np.clip((t["w"] + t["saum"] - weit_) / t["saum"], 0, 1)
+            h[s] = h[s] * (1 - k) + z * k
+            continue
+        d, x, y = _rand([tuple(p) for p in t["rand"]], s)
+        if t["kind"] == "grund":
+            k = np.clip(1 + d / t.get("saum", 2), 0, 1)
+            k = k * k * (3 - 2 * k)
+            h[s] = h[s] * (1 - k) + t["h"] * k
+            continue
+        rau = t.get("rau", 1.0)
+        zahl = sum(1 / ((x - a) ** 2 + (y - b) ** 2 + 1.5) ** 1.5 for a, b, _ in t["hoch"])
+        hoch = sum(z / ((x - a) ** 2 + (y - b) ** 2 + 1.5) ** 1.5 for a, b, z in t["hoch"]) / zahl
+        kante = d + rau * (0.75 * rauschen(d.shape, 4, wuerfel) + 0.35 * rauschen(d.shape, 2, wuerfel))
+        wand = np.clip(kante / t.get("wand", 1.5), 0, 1)
+        neu = hoch * (0.72 * wand + 0.28 * np.clip((kante - t.get("wand", 1.5)) / 4, 0, 1)) * (1 + 0.13 * rau * rauschen(d.shape, 5, wuerfel)) * weg
+        for fx, fy, fr in t.get("frei", []):
+            neu = neu * np.clip((np.hypot(x - fx, y - fy) - fr) / 1.5, 0, 1)
+        h[s] = np.maximum(h[s], np.where(d > -1.5, neu, 0))
     return h
 
 
@@ -766,7 +843,7 @@ def rechnen(kasten=None, log=print):
         jj, ii = np.ogrid[s[0], s[1]]
         frei[s] += np.where(fest[s] == 1, 0, h_ * 1.5 * np.clip(1.3 - 1.3 * np.hypot(ii - x, jj - y) / q, 0, 1))
     h = np.where(rinne > 0, rinne, np.minimum(np.minimum(h, frei), 31.5)).astype(np.float32)
-    h = schluchten(klippen(wasserbetten(vulkan(leuchtberge(huegelland(h, fest), fest))), fest), fest, terrain)
+    h = felsen(schluchten(klippen(wasserbetten(vulkan(leuchtberge(huegelland(h, fest), fest))), fest), fest, terrain), fest, terrain)
     log(f"höchster {h.max():.1f}")
     return eng(h, 1), eng(mask, 2), eng(fest, 1)
 

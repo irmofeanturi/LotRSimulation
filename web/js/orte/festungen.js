@@ -1,8 +1,8 @@
 /** Dunkle Festungen: Dol Guldur, Cirith Ungol, Durthang, Carach Angren. Aufbau eines Eintrags: siehe index.js. */
 const ROCKY = [["ROCK_M", 0.68], ["ROCK_D", 0.7]], DEAD = [["ASH", 0.72], ["BARK_D", 0.9]];
-const GONDOR = { // Turm: Mauerwerk Gondors, WALL dasselbe unter Ruß, ROOF altes Holz
-  tones: { STONE: [["STONE", 0.96], ["ASH", 0.92]], ROOF: DEAD, WALL: [["ASH", 0.86], ["TOWER_M", 0.95]] }, row: 0.3, fray: 0, dust: [0, 0, 1],
-  tint: { papier: [0.8, 0.78, 0.76], farbe: [1, 1, 1], nacht: [1.1, 1.1, 1.1] },
+const GONDOR = { // Turm: Mauerwerk Gondors, heller und kühler als der Fels ringsum, WALL dasselbe unter Ruß, ROOF altes Holz
+  tones: { STONE: [["STONE_L", 0.92], ["STONE", 0.86]], ROOF: DEAD, WALL: [["STONE", 0.66], ["ASH", 0.86]] }, row: 0.3, fray: 0, dust: [0, 0, 1],
+  tint: { papier: [0.8, 0.8, 0.82], farbe: [0.8, 0.82, 0.89], nacht: [0.98, 1.01, 1.08] },
 };
 const EPHEL = { // STONE ist hier der Fels im Ton des Schattengebirges, WALL die Stufen, GREEN Erde am Fuß
   tones: { STONE: [["ROCK_M", 0.46], ["ROCK_D", 0.42]], ROOF: DEAD, WALL: [["STONE", 0.72], ["ASH", 0.8]], GREEN: [["MORD_M", 0.98], ["MORD_D", 1.0]] }, row: 0.02, fray: 0, lawn: 0.8, dust: [0, 0, 1],
@@ -13,8 +13,8 @@ const SPERRE = { // Carach Angren: STONE Mauerwerk aus dem Stein der Aschenberge
   tones: { STONE: [["STONE", 0.66], ["ASH", 0.7]], ROOF: [["BARK_D", 0.95], ["TOWER_D", 0.85]], WALL: [["STONE", 0.72], ["ASH", 0.95]] }, row: 0.3, fray: 0, dust: [0, 0, 1],
   tint: { papier: [0.8, 0.75, 0.7], farbe: [0.97, 0.93, 0.98], nacht: [1.15, 1.12, 1.1] },
 };
-const ERDWERK = { // STONE ist hier der Fels, ROOF die Fahrbahn, WALL der Grund des Grabens, GREEN aufgeworfene Erde
-  tones: { STONE: [["ROCK_M", 0.5], ["ROCK_D", 0.46]], ROOF: [["ASH", 0.72], ["MORD_M", 0.95]], WALL: [["MORD_D", 0.55], ["TOWER_D", 0.5]], GREEN: [["ASH", 0.72], ["MORD_M", 0.72]] }, row: 0.02, fray: 0, lawn: 0.8, dust: [0, 0, 1],
+const ERDWERK = { // STONE ist hier der Fels, ROOF die Fahrbahn, ROCK Erde im Graben, bei Licht wie GREEN, GREEN aufgeworfene Erde
+  tones: { STONE: [["ROCK_M", 0.5], ["ROCK_D", 0.46]], ROOF: [["ASH", 0.72], ["MORD_M", 0.95]], ROCK: [["ASH", 0.72], ["MORD_D", 0.8]], GREEN: [["ASH", 0.72], ["MORD_M", 0.72]] }, row: 0.02, fray: 0, lawn: 0.8, dust: [0, 0, 1],
   tint: { papier: [1.16, 0.99, 0.74], farbe: [1, 0.96, 0.92], nacht: [0.95, 0.97, 1.05] },
 };
 
@@ -22,14 +22,14 @@ const ALTGONDOR = { // Durthang: STONE verwittertes Mauerwerk, heller als der Fe
   tones: { STONE: [["STONE", 0.74], ["ASH", 0.84]], ROOF: [["BARK", 0.52], ["BARK_D", 0.82]], WALL: [["STONE", 0.84], ["ASH", 1.05]], GREEN: [["ROOF_RD", 0.5], ["BARK_D", 0.85]] }, row: 0.28, fray: 0, dust: [0, 0, 1],
   tint: { papier: [0.86, 0.84, 0.82], farbe: [0.97, 0.94, 1.02], nacht: [1.2, 1.2, 1.2] },
 };
-const SPORN = { ...EPHEL, tones: { ...EPHEL.tones, ROOF: [["ASH", 0.8], ["MORD_M", 0.8]], WALL: [["MORD_D", 0.8], ["MORD_D", 0.75]], GREEN: [["ASH", 0.72], ["MORD_M", 0.72]] }, lawn: 0.5 }; // ROOF ist Hof und Fahrweg
+const SPORN = { ...EPHEL, tones: { ...EPHEL.tones, ROOF: [["ASH", 0.8], ["MORD_M", 0.8]], WALL: [["ROCK_D", 0.56], ["ROCK_D", 0.46]], GREEN: [["ASH", 0.72], ["MORD_M", 0.72]] }, lawn: 0.5 }; // ROOF ist Hof und Fahrweg, WALL die Rinnen, kaum dunkler als der Fels
 
 export default {
   "Dol Guldur": { // Der Berg Amon Lanc gehört zum Körper, das Gelände ist hier eben
     site: { at: [4031.6, 1328.7], scale: 1, ring: 7.6, clear: 19, bare: 17, frame: [-7.5, -9, 7.5, 9, 0], finds: {} },
     bodies: [
-      { load: () => import("../solid_dolguldur.js"), make: "buildDolGuldur", plainBelow: 5, reach: 9.4, high: 9.4, // ROOF ist hier totes Holz, WALL das neuere Mauerwerk, GREEN der Waldboden am Fuß
-        tones: { STONE: ["ASH", "TOWER_M"], ROCK: ROCKY, ROOF: DEAD, WALL: [["ROCK_M", 0.74], ["ROCK_D", 0.74]], GREEN: [["PINE_M", 0.72], ["PINE_D", 0.8]] }, row: 0.15, fray: 0, lawn: 0.3, dust: [0, 0, 1],
+      { load: () => import("../solid_dolguldur.js"), make: "buildDolGuldur", plainBelow: 5, reach: 9.9, high: 9.4, // ROOF ist hier totes Holz, WALL das neuere Mauerwerk, GREEN der Waldboden am Fuß
+        tones: { STONE: ["ASH", "TOWER_M"], ROCK: ROCKY, ROOF: DEAD, WALL: [["ROCK_M", 0.74], ["ROCK_D", 0.74]], GREEN: [["HILL_D", 0.68], ["HILL_D", 0.5]] }, row: 0.15, fray: 0, lawn: 0.8, dust: [0, 0, 1],
         tint: { papier: [0.80, 0.89, 1.02], farbe: [1, 1, 1.02], nacht: [1, 1, 1] } },
       { name: "Dol Guldur, Waldrand", load: () => import("../solid_dolguldur.js"), make: "buildGuldurWood", plainBelow: 4, reach: 19.6, high: 1.6, // wächst in der Ferne nicht mit. STONE ist hier Laub
         tones: { STONE: ["MIRK_M", "MIRK_D"], ROCK: ROCKY, ROOF: DEAD }, row: 60, fray: 0, dust: [0, 0, 1],

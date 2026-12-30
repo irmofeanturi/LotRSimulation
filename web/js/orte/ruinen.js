@@ -69,7 +69,7 @@ export default {
     ],
   },
   "Annúminas": { // Punkt der Zeichnung nach shore.js, von dort ans Ufer gerückt; der Kai folgt der Uferlinie
-    site: { at: [2999.5, 919], scale: 0.97, ring: 8, clear: 9.5, frame: [-5.5, -17, 10, 2.6, 2.3], finds: {} },
+    site: { at: [2999.5, 919], scale: 0.97, ring: 8, clear: 9.5, frame: [-17, -27, -2, -4.5, -9.6], finds: {} },
     bodies: [{ load: () => import("../solid_annuminas.js"), make: "buildAnnuminas", plainBelow: 7, reach: 8.3, high: 7, ...NENUIAL }],
   },
   "Amon Hen": { // Hügel am Westufer über dem Rauros, wächst im Westen in die Emyn Muil hinein

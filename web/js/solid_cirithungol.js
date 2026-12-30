@@ -104,6 +104,12 @@ function storey(b, f, half, z0, z1, { deep = 0.4, plain, rng }) {
   b.loft([cut(1.1, z0 - deep), cut(1.035, z0 + tall * 0.2), cut(1, z0 + tall * 0.21), cut(0.965, z1 - 0.2)], { stuff: STONE, edge: plain ? EDGE.NONE : EDGE.SIDES });
   b.loft([cut(0.965, z1 - 0.2), cut(1.05, z1 - 0.1), cut(1.05, z1 + 0.08), cut(0.91, z1 + 0.08), cut(0.91, z1 - 0.06)], { stuff: STONE, edge: plain ? EDGE.NONE : EDGE.ENDS }).cap(cut(0.935, z1 - 0.05), SOOT);
   if (plain) return;
+  for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // Eckpfeiler, sie enden in einem Absatz unter dem Gesims
+    const slab = (k, w, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => f(u * half * k + p * w, v * half * k + q * w, z)), w = half * 0.11 + 0.03;
+    b.loft([slab(1.03, w * 1.15, z0 - deep), slab(1.0, w, z0 + tall * 0.3), slab(0.985, w, z1 - 0.34), slab(0.955, w * 0.7, z1 - 0.2)], { stuff: STONE, edge: EDGE.SIDES });
+  }
+  const mid = z0 + tall * 0.56, out = 1 - 0.035 * 0.45; // Gurt auf halber Höhe
+  b.loft([cut(out, mid - 0.04), cut(out + 0.05 / half, mid), cut(out + 0.05 / half, mid + 0.06), cut(out - 0.01, mid + 0.1)], { stuff: STONE, edge: EDGE.ENDS });
   const n = Math.max(3, Math.round((half * 2) / 0.52)), gap = (half * 2) / n;
   for (let s = 0; s < 4; s++) for (let i = 0; i < n; i++) {
     if (rng() < 0.12) continue; // ausgebrochen
@@ -111,11 +117,13 @@ function storey(b, f, half, z0, z1, { deep = 0.4, plain, rng }) {
     b.box(f(p, q, z1 + 0.05), HALF + s * (Math.PI / 2), gap * 0.6, 0.15, 0.2 - rng() * 0.07, { stuff: STONE, edge: EDGE.NONE });
   }
 }
-/** Schlitz mit Rußfahne darüber. side: 0 Südost, 1 Nordost, 2 Nordwest, 3 Südwest. */
-function slit(b, f, half, side, u, z, high, { lit = false, wide = 0.1, smoke = 0.5 } = {}) {
-  const at = (p, v, h) => { const [q, r] = [[p, v], [v, -p], [-p, -v], [-v, p]][side]; return f(q, r, h); };
-  if (smoke) b.quad(at(u - wide * 0.7, half + 0.012, z + high), at(u + wide * 0.7, half + 0.012, z + high), at(u + wide * 1.7, half + 0.004, z + high + smoke), at(u - wide * 1.1, half + 0.004, z + high + smoke), SOOT, EDGE.NONE);
-  b.quad(at(u - wide / 2, half + 0.02, z), at(u + wide / 2, half + 0.02, z), at(u + wide / 2, half + 0.02, z + high), at(u - wide / 2, half + 0.02, z + high), lit ? STUFF.WINDOW : DARK, EDGE.NONE);
+/** Fenster: dunkler Bogen in hellem Gewände, darunter eine Bank, darüber Ruß. side: 0 Südost, 1 Nordost, 2 Nordwest, 3 Südwest. */
+function pane(b, f, half, side, u, z, high, { lit = false, wide = 0.19, soot = 0.22 } = {}) {
+  const at = (p, v, h) => { const [q, r] = [[p, v], [v, -p], [-p, -v], [-v, p]][side]; return f(q, r, h); }, turn = HALF - side * (Math.PI / 2);
+  if (soot) b.quad(at(u - wide * 0.8, half + 0.018, z + high), at(u + wide * 0.8, half + 0.018, z + high), at(u + wide * 1.1, half + 0.008, z + high + soot), at(u - wide * 0.7, half + 0.008, z + high + soot), SOOT, EDGE.NONE);
+  for (const s of [-1, 1]) b.box(at(u + s * wide * 0.72, half + 0.01, z - 0.02), turn, wide * 0.4, 0.09, high * 0.9, { stuff: STONE, edge: EDGE.SIDES });
+  b.box(at(u, half + 0.02, z - 0.08), turn, wide * 2.3, 0.14, 0.07, { stuff: STONE, edge: EDGE.ENDS });
+  opening(b, at, u, half + 0.012, z, wide, high, { shape: "bogen", stuff: lit ? STUFF.WINDOW : DARK });
 }
 
 /** Der Turm: drei Stockwerke, jedes zum Berg hin zurückgesetzt, darauf der runde Aufsatz mit dem roten Fenster. */
@@ -128,9 +136,9 @@ function keep(b, plain, rng) {
   if (!plain) {
     b.box(f1(0.1, h1 + 0.2, YARD - 0.1), HALF, 0.95, 0.42, 0.18, { stuff: STONE, edge: EDGE.ENDS });
     for (const s of [-1, 1]) b.box(f1(0.1 + s * 0.42, h1 * 1.02, YARD), HALF, 0.13, 0.2, 0.92, { stuff: STONE, edge: EDGE.SIDES });
-    for (const [side, u, lit] of [[0, -0.85, 1], [0, 0.95, 0], [1, -0.7, 0], [1, 0.45, 1], [3, -0.6, 0], [3, 0.65, 0], [2, 0.5, 0]]) slit(b, f1, h1 * 0.985, side, u, YARD + 0.85, 0.32, { lit });
-    for (const [side, u, lit] of [[0, -0.5, 0], [0, 0.55, 1], [1, 0.1, 0], [3, 0.2, 1], [2, -0.3, 0]]) slit(b, floors[1][0], floors[1][1] * 0.985, side, u, z[1] + 0.4, 0.3, { lit, smoke: 0.3 });
-    for (const side of [0, 1, 2, 3]) slit(b, floors[2][0], floors[2][1] * 0.985, side, side % 2 ? 0.2 : -0.1, z[2] + 0.28, 0.26, { lit: side === 1, smoke: 0.15 });
+    for (const [side, u, lit] of [[0, -0.95, 0], [0, 0.98, 1], [1, -0.85, 0], [1, 0.1, 1], [1, 0.95, 0], [3, -0.8, 0], [3, 0.15, 0], [3, 0.95, 1], [2, 0.5, 0]]) pane(b, f1, h1 * 0.985, side, u, YARD + 1.13, 0.4, { lit });
+    for (const [side, u, lit] of [[0, -0.5, 0], [0, 0.5, 1], [1, -0.45, 0], [1, 0.5, 0], [3, -0.45, 1], [3, 0.5, 0], [2, 0, 0]]) pane(b, floors[1][0], floors[1][1] * 0.985, side, u, z[1] + 0.3, 0.36, { lit, soot: 0 });
+    for (const side of [0, 1, 2, 3]) pane(b, floors[2][0], floors[2][1] * 0.985, side, 0, z[2] + 0.12, 0.28, { lit: side === 1, soot: 0 });
   }
   const [tx, ty] = back(0.78)(0, 0), n = plain ? 7 : 12, at = (r, h) => ring(n, r, h, { cx: tx, cy: ty, rot: 0.13 }), top = z[3];
   b.loft([at(0.56, top - 0.1), at(0.5, top + 0.44), at(0.6, top + 0.52), at(0.6, top + 0.6), at(0.48, top + 0.6), at(0.48, top + 0.52)], { stuff: STONE, edge: plain ? EDGE.NONE : EDGE.ENDS }).cap(at(0.48, top + 0.53), SOOT);

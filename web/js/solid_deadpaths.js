@@ -1,10 +1,10 @@
 /**
- * Die Pfade der Toten (solid_deadpaths.js): das Dunkle Tor im Fuß des Dwimorbergs. Ein niedriger, breiter Bogen aus rohen Blöcken,
- * dahinter nichts als Schwarz. Davor der Dimholt, enge schwarze Tannen, und mitten im Weg ein einzelner Stein. Der Weg von Dunharg
+ * Die Pfade der Toten (solid_deadpaths.js): das Dunkle Tor im Fuß des Dwimorbergs. Ein breiter Bogen aus rohen, helleren
+ * Blöcken auf zwei Pfosten, darüber ein Sturz mit verwitterten Zeichen, dahinter nichts als Schwarz. Davor der Dimholt, enge schwarze Tannen, und mitten im Weg ein einzelner Stein. Der Weg von Dunharg
  * nach Süden läuft westlich vorbei und bleibt frei. Maße in Daten-Pixeln um AT.
  */
 
-import { EDGE, STUFF, Solid, ring } from "./solid_kit.js";
+import { EDGE, STRIDE, STUFF, Solid, ring } from "./solid_kit.js";
 import { dice } from "./solid_parts.js";
 import { boulder, noiseOf } from "./solid_slope.js";
 import { landOf } from "./solid_hang.js";
@@ -39,33 +39,61 @@ const LAND = [
   "14 18 18 22 19 7 3 3 8 18 29 33 30 25 22 26 31 28 28 30 31 31 41 52 54 56 61",
 ];
 const land = landOf(LAND, 3664, 1748), into = facing(FACE), ground = (x, y) => land(x + AT[0], y + AT[1]);
-const slope = (x, y) => { const [u, v] = into(x, y); return ground(u, v); }; // Höhe im gedrehten Bau
-const flank = flankOf(slope, { x0: -6, x1: 6, z0: -0.5, z1: 11, south: 0.6, north: -9 });
+const SIDE = -0.95, OUT = 0.6; // so weit nach Westen und nach vorn gerückt, sonst steht der Hang im Eingang
+const slope = (x, y) => { const [u, v] = into(x + SIDE, y + OUT); return ground(u, v); }; // Höhe im gedrehten Bau
+const flank = flankOf(slope, { x0: -6, x1: 6, z0: -0.5, z1: 11, south: 0.4, north: -9 });
+/** Dreht das Tor in die Wand. */
+const placed = (b) => { for (let o = 0; o < b.data.length; o += STRIDE) { b.data[o] += SIDE; b.data[o + 1] += OUT; } return turned(b, FACE); };
 
-const SILL = 0.45;
-const arch = (w, h, n = 9) => [[-w, SILL], ...Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * w * (1 + 0.05 * Math.sin(i * 5)), SILL + h * 0.42 + Math.sin(a) ** 0.8 * h * 0.58 * (1 + 0.05 * Math.sin(i * 3 + 1))]; }), [w, SILL]];
-const RIM = [[-1.35, SILL - 0.5], [-1.42, SILL + 1.5], [-1.15, SILL + 2.3], [-0.3, SILL + 2.62], [0.6, SILL + 2.55], [1.28, SILL + 2.2], [1.4, SILL + 1.3], [1.36, SILL - 0.5]];
+const SILL = 0.7, WIDE = 1.22, SPRING = 1.35, RISE = 1.15; // Schwelle, halbe Breite der Öffnung, Höhe der Pfosten, Stich des Bogens
+/** Weiter, etwas schiefer Bogen: Punkte vom linken zum rechten Kämpfer, out nach außen versetzt. */
+const vault = (out, n) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * (WIDE + out), SILL + SPRING + Math.sin(a) ** 0.85 * (RISE + out) * (1 + 0.04 * Math.sin(i * 3 + 1))]; });
+const mouthOf = (n, k = 1) => [[-WIDE, SILL - 0.1], ...vault(0, n), [WIDE, SILL - 0.1]].map(([x, z]) => [x * k, SILL + (z - SILL) * k]);
+const RIM = [[-1.75, SILL - 0.7], [-1.95, SILL + 1.3], [-1.85, SILL + 2.7], [-1.35, SILL + 3.45], [-0.3, SILL + 3.62], [0.7, SILL + 3.5], [1.5, SILL + 3.3], [1.9, SILL + 2.5], [1.92, SILL + 1.3], [1.8, SILL - 0.7]];
 
 export function buildDeadRock(plain = false) {
   const b = new Solid(), noise = noiseOf(dice(2951));
-  crag(b, { rim: dense(RIM, plain ? 0.8 : 0.22), front: (x, z) => 0.16 - Math.max(0, z - 3.1) * 1.1, flank, noise, side: 2.9, up: 0.8, down: 0.9, rings: plain ? 6 : 15, rough: 2.3, stuffOf: () => STUFF.STONE });
-  return turned(b, FACE);
+  crag(b, { rim: dense(RIM, plain ? 0.8 : 0.22), front: (x, z) => 0.05 - Math.max(0, z - 4.2) * 1.0, flank, noise, side: 2.9, up: 1.0, down: 0.9, rings: plain ? 6 : 15, rough: 2.3, stuffOf: () => STUFF.STONE });
+  return placed(b);
+}
+
+/** Alles in der Fläche von first an liegt im Schwarzen: gleiche Richtung, kein Glanz, keine Federstriche. */
+const black = (b, first) => { for (let o = first; o < b.data.length; o += STRIDE) { b.data[o + 3] = 0.25; b.data[o + 4] = 0; b.data[o + 5] = 0.97; } };
+/** Roher Block zwischen vier Ecken [x, z] der Stirn, von y0 (hinten) bis y1 (vorn), vorn etwas kleiner: gebrochene Kanten. */
+function hewn(b, face, y0, y1, plain, stuff = STUFF.STONE) {
+  const [mx, mz] = [0, 1].map((c) => face.reduce((m, p) => m + p[c] / face.length, 0)), ringAt = (k, y) => face.map(([x, z]) => [mx + (x - mx) * k, y, mz + (z - mz) * k]);
+  b.loft([ringAt(1, y0), ringAt(1, y1 - 0.09), ringAt(0.9, y1)], { stuff, edge: plain ? EDGE.NONE : EDGE.ENDS }).cap(ringAt(0.9, y1), stuff);
 }
 
 export function buildDeadDoor(plain = false) {
-  const b = new Solid(), rng = dice(3018), n = plain ? 6 : 9, mouth = arch(0.92, 1.95, n), V = -0.02;
-  // Rohe Blöcke um die Öffnung, jeder etwas anders gesetzt
-  const out = [[-1.4, SILL - 0.4], ...Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n), k = 1.4 + (rng() - 0.5) * 0.12; return [Math.cos(a) * k, SILL + 1.0 + Math.sin(a) ** 0.8 * (1.5 + (rng() - 0.5) * 0.14)]; }), [1.4, SILL - 0.4]];
-  for (let i = 0; i + 1 < mouth.length; i++) {
-    const y = V + (plain ? 0 : rng() * 0.12), at = ([x, z], d) => [x, d, z], [p, q, r, s] = [mouth[i], mouth[i + 1], out[i + 1], out[i]];
-    b.quad(at(p, y), at(q, y), at(r, y - 0.05), at(s, y - 0.05), STUFF.STONE, plain ? EDGE.NONE : EDGE.ALL).quad(at(p, y), at(q, y), at(q, -0.75), at(p, -0.75), STUFF.ROOF, EDGE.NONE);
+  const b = new Solid(), rng = dice(3018), n = plain ? 5 : 7, mouth = mouthOf(n), DEEP = -0.95;
+  // Schlund: gleich hinter dem Rahmen dunkler Fels, danach nichts mehr
+  reveal(b, mouth, 0.1, mouthOf(n, 0.97), -0.22, STUFF.ROOF);
+  const first = b.data.length;
+  reveal(b, mouthOf(n, 0.97), -0.22, mouthOf(n, 0.86), DEEP, STUFF.WALL); plate(b, mouthOf(n, 0.87), DEEP + 0.01, STUFF.WALL);
+  b.quad([-WIDE, 0.12, SILL - 0.02], [WIDE, 0.12, SILL - 0.02], [WIDE * 0.86, DEEP, SILL], [-WIDE * 0.86, DEEP, SILL], STUFF.WALL, EDGE.NONE);
+  black(b, first);
+  // Rahmen: zwei Pfosten aus je einem Stein, darüber breite Keilsteine, jeder etwas anders gesetzt
+  const off = (k) => (plain ? 0 : (rng() - 0.5) * k);
+  for (const s of [-1, 1]) { // links ein einziger Stein, rechts zwei, der obere verschoben
+    const x = (k) => s * (WIDE + k), z = s < 0 ? SILL + SPRING : SILL + 0.72;
+    hewn(b, [[x(0), SILL - 0.6], [x(0.72), SILL - 0.6], [x(0.52), z - 0.06], [x(-0.02), z]], -0.3, 0.46, plain);
+    if (s > 0) hewn(b, [[x(-0.05), z + 0.02], [x(0.6), z - 0.04], [x(0.44), SILL + SPRING + 0.05], [x(0), SILL + SPRING]], -0.3, 0.34, plain);
   }
-  plate(b, mouth, -0.5, STUFF.DARK);
-  if (!plain) { // halb verwitterte Zeichen über dem Bogen
-    for (const [x, z, k] of [[-0.5, 2.6, 0.1], [-0.12, 2.72, 0.12], [0.24, 2.7, 0.09], [0.55, 2.58, 0.1]]) b.quad([x - k * 0.3, V + 0.14, z - k], [x + k * 0.2, V + 0.14, z - k], [x + k * 0.5, V + 0.14, z + k], [x, V + 0.14, z + k], STUFF.ROOF, EDGE.NONE);
-    for (let i = 0; i < 3; i++) b.quad([-0.95 - i * 0.12, 0.05 + i * 0.36, SILL - i * 0.1], [0.95 + i * 0.12, 0.05 + i * 0.36, SILL - i * 0.1], [1.0 + i * 0.12, 0.42 + i * 0.36, SILL - i * 0.1], [-1.0 - i * 0.12, 0.42 + i * 0.36, SILL - i * 0.1], STUFF.STONE, EDGE.ENDS).quad([-1.0 - i * 0.12, 0.42 + i * 0.36, -0.2], [1.0 + i * 0.12, 0.42 + i * 0.36, -0.2], [1.0 + i * 0.12, 0.42 + i * 0.36, SILL - i * 0.1], [-1.0 - i * 0.12, 0.42 + i * 0.36, SILL - i * 0.1], STUFF.ROOF, EDGE.NONE);
+  const low = vault(0, n), high = vault(0.52, n);
+  for (let i = 0; i < n; i++) { const t = off(0.26), key = i === (n - 1) / 2 ? 0.12 : 0; hewn(b, [low[i], low[i + 1], [high[i + 1][0], high[i + 1][1] + t + key], [high[i][0], high[i][1] + t + key]], -0.3, 0.34 + key + off(0.2), plain); }
+  // Sturz über dem Bogen: eine schwere Platte, rechts abgebrochen, darauf halb verwitterte Zeichen
+  const Z = SILL + SPRING + RISE + 0.62;
+  hewn(b, [[-1.86, Z + 0.1], [-0.6, Z - 0.02], [1.2, Z - 0.1], [1.5, Z + 0.12], [1.08, Z + 0.34], [0.7, Z + 0.6], [-0.7, Z + 0.68], [-1.7, Z + 0.6]], -0.5, 0.46, plain);
+  if (!plain) {
+    for (const [x, k, l] of [[-1.3, 0.13, 0.4], [-0.95, 0.1, -0.5], [-0.6, 0.14, 0.2], [-0.2, 0.12, 0], [0.18, 0.15, -0.4], [0.55, 0.1, 0.5], [0.88, 0.12, 0.1]]) b.quad([x - 0.035, 0.475, Z + 0.27 - k], [x + 0.03, 0.475, Z + 0.27 - k], [x + 0.03 + k * l, 0.475, Z + 0.27 + k], [x - 0.03 + k * l, 0.475, Z + 0.27 + k], STUFF.ROOF, EDGE.NONE);
+    for (let i = 0; i < 3; i++) for (const [x0, x1] of [[-1.35, -0.42], [-0.38, 0.5], [0.54, 1.3]]) { // ausgetretene Stufen aus einzelnen Platten, manche abgesackt oder fort
+      if (i === 2 && x0 > 0) continue;
+      const y = 0.14 + i * 0.4 + rng() * 0.05, l = y + 0.38 + rng() * 0.08, h = () => SILL - 0.02 - i * 0.18 - rng() * 0.07, q = [[x0 - i * 0.05, y, h()], [x1, y, h()], [x1, l, h()], [x0 - i * 0.05, l, h()]];
+      b.quad(...q, STUFF.STONE, EDGE.NONE).quad([q[3][0], l, -0.3], [q[2][0], l, -0.3], q[2], q[3], STUFF.ROOF, EDGE.NONE);
+    }
   }
-  turned(b, FACE);
+  placed(b);
   // Der einzelne Stein mitten im Weg, dazu ein paar umgesunkene der alten Reihe
   const menhir = (x, y, h, w, lean, turn) => { const z = ground(x, y), at = (k, t) => ring(5, w * k, z + h * t, { cx: x + lean * t, cy: y + lean * 0.4 * t, rot: turn }); b.loft([at(1.05, -0.3), at(1, 0.35), at(0.78, 0.82), at(0.3, 1)], { stuff: STUFF.STONE, edge: plain ? EDGE.NONE : EDGE.SIDES }).cap(at(0.3, 1), STUFF.STONE); };
   menhir(-3.0, 1.5, 1.35, 0.26, 0.1, 0.4);
@@ -77,19 +105,19 @@ export function buildDeadDoor(plain = false) {
 
 /** Kaum sichtbarer kalter Schimmer im Eingang, nur bei Nacht. */
 export function buildDeadGleam() {
-  const b = new Solid(), low = [[-0.62, SILL], [-0.5, SILL + 0.45], [-0.12, SILL + 0.72], [0.3, SILL + 0.5], [0.6, SILL]];
-  plate(b, low, -0.46, STUFF.STONE);
-  return turned(b, FACE);
+  const b = new Solid(), low = [[-0.8, SILL], [-0.66, SILL + 0.5], [-0.16, SILL + 0.85], [0.4, SILL + 0.58], [0.78, SILL]];
+  plate(b, low, -0.9, STUFF.STONE);
+  return placed(b);
 }
 
 /** Tanne: schmal und schwarz, die Zweige hängen in drei bis vier Stufen. */
-export function fir(b, [x, y, z], high, rng, plain) {
+export function fir(b, [x, y, z], high, rng, plain, leaf = STUFF.STONE) {
   const n = plain ? 5 : 7, tiers = plain ? 2 : 4, lean = (rng() - 0.5) * 0.06 * high;
   b.loft([ring(4, high * 0.035, z - 0.1, { cx: x, cy: y }), ring(4, high * 0.03, z + high * 0.3, { cx: x, cy: y })], { stuff: STUFF.DARK, edge: EDGE.NONE });
   for (let k = 0; k < tiers; k++) {
     const t = k / tiers, r = high * 0.25 * (1 - t * 0.78), low = z + high * (0.14 + t * 0.72), top = Math.min(z + high, low + high * (0.42 - t * 0.1)), rot = rng() * 6, cx = x + lean * t, cy = y;
     const skirt = ring(n, r, low, { cx, cy, rot }).map(([a, c, h], i) => { const j = 0.78 + rng() * 0.4; return [cx + (a - cx) * j, cy + (c - cy) * j, h - (i % 2 ? 0.05 : 0) * high]; });
-    b.loft([skirt, ring(n, r * 0.06, top, { cx, cy, rot })], { stuff: STUFF.STONE, edge: EDGE.NONE });
+    b.loft([skirt, ring(n, r * 0.06, top, { cx, cy, rot })], { stuff: leaf, edge: EDGE.NONE });
   }
 }
 const ROAD = (y) => -5.5 + 0.35 * Math.sin(y * 0.3); // so weit westlich läuft der Weg der Karte

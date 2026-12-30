@@ -13,7 +13,7 @@ import { SITES } from "./solid_sites.js";
 /** Ellipse mit eigenem Pflanzplan: Mitte und Halbmesser in Daten-Pixeln. */
 export const FIELD = { at: [4118, 1884], r: [100, 78] };
 export const KINDS = ["log", "oak", "poplar", "pine", "fruit", "bush", "hedge", "house", "barn", "oast", "stack", "rock", "plot", "ruin",
-  "spruce", "mirk", "mallorn", "flet", "ancient", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder",
+  "spruce", "mirk", "mallorn", "flet", "ancient", "elder", "jungle", "palm", "acacia", "dead", "tuft", "hobbit", "hall", "cottage", "clay", "tent", "hut", "elf", "stones", "boulder",
   "spire", "spirepair", "rotunda", "elfarcade", "elfring", "elfgate", "elfstub", "keep", "arches", "husk", "pillars", "fang", "fangs", "barrowdoor", "barrowstone", "barrowmark"]; // ab hier field_relics.js
 export const PER = 10; // Zahlen je Standort: x, y, Höhe, Größe, Drehung, Farbe, ab welcher Vergrößerung, Zufall, Breite zu Tiefe, Farbzeile der Gegend
 const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
@@ -161,6 +161,18 @@ export const TILES = [{ size: 128, from: 0, to: 5 }, { size: 64, from: 5, to: 99
 const PAD = 16, BIN = 32, THICK = 10; // so weit wird über den Rand mitgerechnet; Fächer der Ablage; ab dieser Vergrößerung stehen alle Bäume da
 const FARM_CELL = 15, DEEP_WOOD = /mirkwood|ancient|jungle|mallorn/; // dort sind Lichtungen selten
 
+/**
+ * Alte Wälder, die weiter reichen als die einzelnen Bäume der Kartendaten: Umriss, Baumart, Lichtungen [x, y, Halbmesser].
+ * Hier steht geschlossener Wald. Wasser, Wege, Orte und Fels bleiben von selbst frei.
+ */
+const GROVES = [
+  { sprite: "tree_ancient", open: [[3640, 1514, 9]], line: [[3596, 1470], [3640, 1445], [3696, 1406], [3752, 1406], [3764, 1450], [3758, 1520], [3748, 1572], [3722, 1612], [3690, 1636], [3630, 1620], [3584, 1590], [3592, 1540]] }, // Fangorn
+  { sprite: "tree_mallorn", open: [[3822, 1332.5, 8.6]], line: [[3764, 1236], [3788, 1218], [3862, 1328], [3849, 1361], [3814, 1366], [3770, 1387], [3728, 1387], [3738, 1350], [3756, 1318], [3758, 1276]] }, // das Naith von Lórien rund um Caras Galadhon
+  { sprite: "tree_leaf", open: [[3656.2, 1059.5, 11]], line: [[3624, 1070], [3634, 1066], [3640, 1072], [3640, 1082], [3632, 1090], [3621, 1084]] }, // lichter Wald vor dem Eingang ins Tal von Bruchtal
+  { sprite: "tree_leaf", open: [[3656.2, 1059.5, 11]], line: [[3668, 1050], [3692, 1050], [3692, 1074], [3676, 1070], [3668, 1064]] }, // und im oberen Tal
+];
+const within = (line, x, y) => { let hit = false; for (let i = 0, j = line.length - 1; i < line.length; j = i++) { const [a, b] = line[i], [c, d] = line[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) hit = !hit; } return hit; };
+
 /** env wie oben, dazu keep: [x, y, rx, ry] Flächen, die frei bleiben, nameOf(x, y) Gegend, rowOf(x, y) Farbzeile, barren(x, y). */
 export function makePlanter(env) {
   const { lift, rise = lift, bog = () => 0, wet, ways, details, replaced, keep, nameOf, rowOf, barren } = env, bins = new Map();
@@ -199,6 +211,13 @@ export function makePlanter(env) {
     const q = { x: o.x, y: o.ground ?? o.y + (o.h || 0) * 0.4, sprite: o.sprite, h: o.h || 6, late: o.late };
     if (/^(tree_|dead_tree|detail_(tall|gnarled|mallorn))/.test(o.sprite)) bin("tree", q.x, q.y).push(q);
     else if (/^(village|field_|vineyard|detail_standing)/.test(o.sprite)) bin("farm", q.x, q.y).push(q);
+  }
+  for (const { sprite, line, open } of GROVES) { // Saat für den dichten Wald, je Feld ein Punkt. late: steht nicht selbst da
+    const S = 6, [xs, ys] = [0, 1].map((k) => line.map((p) => p[k]));
+    for (let y = Math.min(...ys); y < Math.max(...ys); y += S) for (let x = Math.min(...xs); x < Math.max(...xs); x += S) {
+      const h = hashXY(x, y, 0x6d1), u = x + ((h & 255) / 255) * S, v = y + (((h >>> 8) & 255) / 255) * S;
+      if (within(line, u, v) && !wet(u, v) && !open.some(([a, b, r]) => Math.hypot(u - a, v - b) < r)) bin("tree", u, v).push({ x: u, y: v, sprite, h: 6, late: true });
+    }
   }
   let pelennor = null;
   const rows = new Map(), rowAt = (x, y) => { const k = Math.floor(x / 5) * 4096 + Math.floor(y / 5); let r = rows.get(k); if (r === undefined) { if (rows.size > 60000) rows.clear(); rows.set(k, r = rowOf(x, y)); } return r; };
@@ -265,10 +284,15 @@ export function makePlanter(env) {
       for (let q = Math.floor((x - 14) / 16); q <= Math.floor((x + 14) / 16); q++) for (let w = Math.floor((y - 14) / 16); w <= Math.floor((y + 14) / 16); w++) for (const t of beds.get(q * 4096 + w) ?? []) { const e = Math.hypot(t.x - x, t.y - y); if (e < 14) count++; if (e < d) { d = e; best = t; } }
       if (!best) continue;
       const p = patch(x, y, 11, 1) * 0.6 + patch(x, y, 4, 2) * 0.4;
-      if (count < 4 ? d > 0.7 + p * 2 : d > 3.6 + p * 5 || p < (DEEP_WOOD.test(best.sprite) ? 0.2 : 0.3)) continue; // allein stehende Bäume bekommen nur ein paar Nachbarn
+      if (count < 4 ? d > 0.7 + p * 2 : d > 3.6 + p * 5 || p < (DEEP_WOOD.test(best.sprite) ? (best.late && /mallorn/.test(best.sprite) ? 0.1 : 0.2) : 0.3)) continue; // allein stehende Bäume bekommen nur ein paar Nachbarn
       if (!free(x, y, 0.25)) continue;
+      if (best.late && (wet(x - 1.4, y) || wet(x + 1.4, y) || wet(x, y - 1.3) || wet(x, y - 2.5) || wet(x, y + 1.3))) continue; // im geschlossenen Wald bleibt das Ufer frei, sonst verschwinden die Bäche unter den Kronen
       rng = mulberry32(h);
       const deep = count < 4 ? 0.3 : Math.min(1, count / 9) * Math.min(1, (p - 0.2) * 2.5), [kind, tall] = treeOf(best.sprite, rng, deep, DRY_WOOD.has(nameOf(best.x, best.y)));
+      if (/ancient/.test(best.sprite) && u > 0.72) { // Unterholz im alten Wald: gestürzte Stämme, tote Bäume, Farn und Büsche
+        const what = rng();
+        if (what < 0.5) { put(what < 0.09 ? "log" : what < 0.13 ? "dead" : what < 0.32 ? "bush" : "tuft", x, y, what < 0.09 ? 1.3 + rng() : what < 0.13 ? 1.5 : 0.45 + rng() * 0.4, { from: from + 2 }); continue; }
+      }
       // Am Rand Jungwuchs, innen hohe Kronen, dazwischen Gruppen alter und junger Bäume: So wölbt sich der Wald
       const stand = 0.82 + 0.42 * patch(x, y, 9, 3), old = rng();
       put(kind, x, y, tall * (0.55 + 0.42 * deep + rng() * 0.3 + (old > 0.93 ? 0.35 : 0)) * stand, { from, hue: Math.min(1, rng() * 0.6 + p * 0.4) });
@@ -340,7 +364,7 @@ function treeOf(sprite, rng, deep, dry = false) {
   if (/mirkwood/.test(sprite)) return dice < 0.22 ? ["pine", 1.8] : dice < 0.28 ? ["dead", 1.3] : ["mirk", 1.5 + 0.3 * deep];
   if (/mallorn_flet/.test(sprite)) return ["flet", 3.3];
   if (/mallorn/.test(sprite)) return dice < 0.06 ? ["flet", 3.2] : dice < 0.26 ? ["oak", 1.2] : ["mallorn", 2.5 + 0.5 * deep];
-  if (/ancient|gnarled/.test(sprite)) return dice < 0.3 ? ["oak", 1.6] : ["ancient", 1.9 + 0.5 * deep];
+  if (/ancient|gnarled/.test(sprite)) return dice < 0.16 ? ["oak", 1.7] : dice < 0.22 ? ["pine", 2.3] : dice < 0.24 ? ["dead", 1.8] : dice < 0.4 ? ["elder", 2.5 + 0.7 * deep] : ["ancient", 1.9 + 0.6 * deep];
   if (/jungle/.test(sprite)) return dice < 0.22 ? ["palm", 1.3] : ["jungle", 1.5 + 0.3 * deep];
   if (/dead/.test(sprite)) return ["dead", 1.2];
   return dice < 0.1 ? ["poplar", 1.45] : ["oak", 1.2];

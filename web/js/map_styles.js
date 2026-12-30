@@ -439,7 +439,7 @@ export function buildFundstueckeGeoJSON(world) {
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
     if (item?.x == null || item?.y == null) continue;
-    const [lng, lat] = dataToLngLat(...besidePlace(world, Number(item.x), Number(item.y)));
+    const [lng, lat] = dataToLngLat(...(item.fixed ? [item.x, item.y] : besidePlace(world, Number(item.x), Number(item.y))));
     features.push({
       type: "Feature",
       id: i + 1,

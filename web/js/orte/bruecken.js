@@ -6,7 +6,9 @@ const THARBAD = { ...ALT, load: () => import("../solid_tharbad.js"), reach: 10.4
 const KIES = { ...ALT, high: 0.4, tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK", "BARK_D"], WALL: [["SAND_D", 0.72], ["MOSS", 0.7]], GREEN: [["SAND", 0.8], ["SAND_D", 0.84]] }, tint: { ...ALT.tint, nacht: [0.5, 0.53, 0.6] }, lawn: 0.05, floor: false };
 /** Was an einer Furt steht: STONE Stein, ROCK Holz, GREEN Gras. */
 const UFER = { ...ALT, tint: { ...ALT.tint, nacht: [0.68, 0.72, 0.8] }, tones: { STONE: ["STONE_L", "STONE"], ROCK: ["BARK", "BARK_D"], ROOF: [["LEAF_D", 0.9], ["LEAF_D", 0.8]], WALL: [["STONE", 0.9], ["ROCK_D", 0.9]], GREEN: [["HILL_M", 0.74], ["HILL_D", 0.8]] }, lawn: 0.26 };
-const ISEN = { load: () => import("../solid_isenfords.js"), reach: 5.6 };
+const ISEN = { load: () => import("../solid_isenfords.js"), reach: 6 };
+/** Am Isen sind ROOF und WALL zwei Töne für Gebüsch, GREEN ist trockenes Gras auf den Erdwällen. */
+const ISEN_TON = { ...UFER.tones, ROOF: [["LEAF_D", 0.86], ["LEAF_D", 0.7]], WALL: [["MOSS", 0.82], ["MOSS", 0.62]], GREEN: [["HILL_M", 0.77], ["HILL_D", 0.74]] };
 const OSTEN = { load: () => import("../solid_eastroad.js"), reach: 7.5 };
 const NADELN = [["PINE_M", 0.86], ["PINE_D", 0.9]];
 const KLEIN = { load: () => import("../solid_smallfords.js"), reach: 5.8 };
@@ -45,9 +47,9 @@ export default {
     // Mitte des Flusses auf der Straße. Zwischen den Erdwällen führt der Kies des Körpers durch das Wasser
     site: { at: [3524.4, 1598], scale: 1, ring: 5, clear: 8, bare: 5, frame: [-6.2, -5, 5, 8, -1], finds: {}, gap: [[3522.5, 1598.5], [3526.2, 1598.4]] },
     bodies: [
-      { ...KIES, ...ISEN, make: "buildIsenBed" },
-      { ...UFER, ...ISEN, make: "buildIsenFords", high: 1.4 },
-      { ...UFER, ...ISEN, make: "buildIsenGraves", high: 1.6, from: 163 }, // seit der zweiten Schlacht an den Furten
+      { ...KIES, ...ISEN, make: "buildIsenBed", tones: { ...KIES.tones, WALL: [["STONE", 0.9], ["ROCK_D", 0.9]], GREEN: [["EARTH", 1.07], ["EARTH", 0.98]] } },
+      { ...UFER, ...ISEN, make: "buildIsenFords", high: 1.4, tones: ISEN_TON, lawn: 0.5 },
+      { ...UFER, ...ISEN, make: "buildIsenGraves", high: 1.6, from: 163, tones: { ...UFER.tones, GREEN: ISEN_TON.GREEN } }, // seit der zweiten Schlacht an den Furten
     ],
   },
   "Last Bridge": {
@@ -73,7 +75,7 @@ export default {
     ],
   },
   "Sarn Ford": {
-    site: { at: [3022, 1250.3], scale: 1, ring: 5, clear: 7, bare: 4.6, frame: [-4.5, -5, 5, 4.5, 0], finds: {}, gap: [[3021.95, 1248.9], [3023.0, 1251.5]] },
+    site: { at: [3022, 1250.3], scale: 1, ring: 5, clear: 7, bare: 4.6, frame: [3.9, 65.3, 13.4, 74.8, 8.4], finds: {}, gap: [[3021.95, 1248.9], [3023.0, 1251.5]] },
     bodies: [
       { ...KIES, ...KLEIN, make: "buildSarnBed" },
       { ...UFER, ...KLEIN, make: "buildSarnFord", high: 1.5 },

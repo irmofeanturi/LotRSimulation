@@ -14,7 +14,7 @@ export const RANGES = [
     land: { rough: 0.65, facet: 0.55, strata: 0.5, snow: 1, meadow: 0.5, forest: 1, rock: ["ROCK_D", "STONE", 0.45], shade: ["MORD_M", "ROCK_D", 0.5], wood: ["MIRK_M", "MIRK_D", 0.4], grass: ["MIRK_M", "HILL_D", 0.4], relief: 0.8 } },
   // Ein einzelner Berg über der Ebene, Schnee bis in den Frühling
   { name: "Erebor", shapes: [[4335, 868, 62, 48]], style: { form: "lone", slim: 1, tall: 1 },
-    land: { rough: 0.95, facet: 0.75, grain: 1.2, snow: 0.97, meadow: 0.16, forest: 0.12, strata: 0.25, relief: 0.9, grass: ["HILL_D", "HILL_M", 0.4], rock: ["ROCK_M", "ROCK_L", 0.55], scree: ["ROCK_M", "HILL_L", 0.5] } },
+    land: { rough: 0.95, facet: 0.75, grain: 1.2, snow: 0.97, meadow: 0.27, forest: 0.06, strata: 0.25, relief: 0.9, grass: ["HILL_M", "SAND_D", 0.5], rock: ["ROCK_M", "ROCK_L", 0.55], scree: ["ROCK_M", "HILL_L", 0.5] } },
   // Einsame Höhen am Binnenmeer, auf Tolkiens Karte nur mit wenigen Strichen
   { name: "Berge am Meer von Rhûn", shapes: [[4700, 1400, 150, 170], [4870, 1235, 85, 45], [4930, 1510, 55, 80], [5030, 1320, 50, 80], [5090, 1420, 70, 40]], style: { form: "old", slim: 1.1, tall: 0.8 },
     land: { rough: 0.85, facet: 0.4, grain: 1.3, snow: 1, meadow: 0.36, forest: 0.5, strata: 0.3, relief: 0.85 } },
@@ -50,7 +50,7 @@ export const ZONES = [
   { shapes: [[3312, 988, 55, 50]], land: { meadow: 0.26, forest: 0.1, rough: 1.1, facet: 0.8, snow: 1 } },                                            // Wetterberge: kahle Kuppen
   { shapes: [[3994, 1625, 40, 62]], land: { meadow: 0.34, forest: 0.35, facet: 0.7, relief: 0.75 } },                                  // Emyn Muil westlich des Flusses: Amon Hen, grüne Hänge
   { shapes: [[4104, 1600, 20, 62]], land: { meadow: 0, forest: 0, rough: 1.3, shade: ["ROCK_M", "ROCK_D", 0.4], relief: 0.9 } },       // Ostabbruch zu den Totensümpfen
-  { shapes: [[4335, 836, 54, 16]], land: { meadow: 0.02, forest: 0, shade: ["ROCK_D", "MORD_M", 0.5], scree: ["ASH", "HILL_M", 0.45] } }, // Nordhang des Erebor, Smaugs Einöde
+  { shapes: [[4335, 836, 54, 16]], land: { meadow: 0.2, forest: 0, shade: ["ROCK_D", "MORD_M", 0.5], scree: ["ASH", "HILL_M", 0.45] } }, // Nordhang des Erebor, Smaugs Einöde
   { shapes: [[4336, 890, 34, 14]], land: { meadow: 0.3, forest: 0.3 } },                                                               // Vorhöhen über Thal, wieder grün
   { shapes: [[4295, 1040, 48, 42]], land: { rough: 0.8, facet: 0.7, meadow: 0.36, rock: ["ROCK_D", "STONE", 0.3], shade: ["MORD_M", "ROCK_D", 0.3], relief: 1.05 } },  // Düsterwald: der höhere Ostteil, nackter schwarzer Fels
   { shapes: [[4785, 1480, 42, 90]], land: { rough: 1.15, facet: 0.8, meadow: 0.2, forest: 0.25, relief: 1 } },                           // Rhûn: Steilküste über dem Meer
@@ -547,6 +547,8 @@ export const TERRAIN = [
   { kind: "grat", w: 4, pts: [[3673, 4982, 2.8], [3676, 4975, 12.6], [3674, 4968, 14.3], [3669, 4961, 5.6]] },
   { kind: "grat", w: 4, pts: [[3572, 5095, 2.0], [3567, 5100, 8.9], [3561, 5104, 10.1], [3558, 5112, 3.9]] },
   { kind: "grat", w: 4, pts: [[3592, 5107, 1.1], [3585, 5104, 5.0], [3577, 5105, 5.6], [3569, 5109, 2.2]] },
+  // Vorland des Erebor: breite, grasige Rücken laufen in die Ebene aus, statt eines Kranzes kleiner Kegel. Tor, Eilend und Thal bleiben frei
+  { kind: "fuss", at: [4337, 872], r: [74, 54], h: 7, n: 7, frei: [[4337, 886, 2], [4337, 892, 3], [4322, 894.5, 2], [4342, 903, 6]] },
 ];
 
 /** Gestalten der Berge, siehe hires_mountains.js. */

@@ -22,7 +22,7 @@ export default {
   },
   "Caras Galadhon": {
     // Hügel zwischen Silberlauf und Anduin. Der Stieg aus Moria kommt von Westen und endet südlich vor der Brücke
-    site: { at: [3822.0, 1332.5], scale: 1, ring: 7, clear: 10, bare: 7.2, frame: GALADHON_FRAME, finds: {} },
+    site: { at: [3822.0, 1332.5], scale: 1, ring: 7, clear: 7.6, bare: 7.2, frame: GALADHON_FRAME, finds: {} },
     bodies: [
       { load: () => import("../solid_carasgaladhon.js"), make: "buildGaladhonHill", plainBelow: 9, reach: 8.8, high: 3.2, // ROCK ist hier schattiges Gras, WALL der Weg
         tones: { STONE: [["WHITE", 0.86], ["WHITE_D", 0.84]], ROCK: [["LEAF_M", 0.8], ["LEAF_D", 0.86]], ROOF: ["WHITE_D", "STONE"], WALL: ["STONE_L", "STONE"], GREEN: [["MOSS", 0.92], ["LEAF_M", 0.74]] }, row: 0.08, fray: 0, lawn: 0.34, dust: [0, 0, 1] },
@@ -44,8 +44,10 @@ export default {
     bodies: [
       { ...GATE, make: "buildWestGate", until: GATE_FALL },
       { ...GATE, make: "buildWestGateBroken", from: GATE_FALL },
-      { name: "Westtor, Felswand", load: () => import("../solid_westgate.js"), make: "buildGateCliff", plainBelow: 7, reach: 17, high: 21, // bleibt in der Ferne im wahren Maßstab. ROOF ist hier Wasser
-        tones: { STONE: ["ROCK_M", "ROCK_D"], ROCK: [["ROCK_M", 0.8], ["ROCK_D", 0.84]], ROOF: [["WATER", 0.74], ["WATER", 0.6]], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["PINE_M", "PINE_D"] }, row: 0.3, fray: 0, dust: [0, 0, 1] },
+      { name: "Westtor, Felswand", load: () => import("../solid_westgate.js"), make: "buildGateCliff", plainBelow: 7, reach: 17, high: 21, // bleibt in der Ferne im wahren Maßstab
+        tones: { STONE: ["ROCK_M", "ROCK_D"], ROCK: [["ROCK_M", 0.8], ["ROCK_D", 0.84]], WALL: ["ROCK_M", "ROCK_D"], GREEN: ["PINE_M", "PINE_D"] }, row: 0.3, fray: 0, dust: [0, 0, 1] },
+      { name: "Westtor, See", load: () => import("../solid_westgate.js"), make: "buildGateLake", plainBelow: 7, reach: 19, high: 6, // Wasser vom Rand zur Tiefe: STONE, GREEN, ROOF. Halb Hell und halb Dunkel eines Tons ergibt das Helle des nächsten
+        tones: { STONE: [["WATER", 0.62], ["WATER", 0.186]], GREEN: [["WATER", 0.44], ["WATER", 0.132]], ROOF: [["WATER", 0.31], ["WATER", 0.093]], ROCK: [["STONE", 0.62], ["BARK_D", 0.95]], WALL: [["ROCK_M", 0.78], ["ROCK_D", 0.76]] }, row: 60, fray: 0, dust: [0, 0, 1] },
     ],
   },
   "East Gate": { // Das Tor sitzt in der Wand am Ende der Mulde, die Treppe endet am Weg der Karte
@@ -56,11 +58,11 @@ export default {
     ],
   },
   "Paths of the Dead": { // Das Dunkle Tor steckt im Fuß des Dwimorbergs, östlich des Wegs von Dunharg nach Erech
-    site: { at: [3677.5, 1760.1], scale: 1, clear: 7, bare: 3, frame: [-5, -17, 11, 4, 3], hit: [4, -1], finds: { "gondor-baldor": { x: 3677.5, ground: 1761.5, high: 0.4, solid: true } } },
+    site: { at: [3677.5, 1760.1], scale: 1, clear: 7, bare: 3, frame: [-5, -17, 11, 4, 3], hit: [3.2, -4], finds: { "gondor-baldor": { x: 3674.4, ground: 1766.4, high: 0.3, solid: true } } },
     bodies: [
-      { load: () => import("../solid_deadpaths.js"), make: "buildDeadDoor", plainBelow: 6, reach: 5.6, high: 4, // ROOF ist hier dunkler Fels
-        tones: { STONE: [["STONE", 0.62], ["ROCK_D", 0.62]], ROOF: [["ROCK_D", 0.62], ["TOWER_M", 0.8]] }, row: 60, fray: 0, dust: [0, 0, 1] },
-      { ...CLIFF, name: "Pfade der Toten, Fels", load: () => import("../solid_deadpaths.js"), make: "buildDeadRock", plainBelow: 6, reach: 7, high: 9, tint: { papier: [0.8, 0.8, 0.82], farbe: [0.68, 0.64, 0.61], nacht: [0.62, 0.6, 0.62] } },
+      { load: () => import("../solid_deadpaths.js"), make: "buildDeadDoor", plainBelow: 6, reach: 5.6, high: 5.6, // ROOF ist hier dunkler Fels, WALL das Schwarz im Eingang
+        tones: { STONE: [["STONE", 0.88], ["ROCK_D", 0.86]], ROOF: [["ROCK_D", 0.62], ["TOWER_M", 0.8]], WALL: [["INK", 0.24], ["INK", 0.16]] }, row: 60, fray: 0, dust: [0, 0, 1] },
+      { ...CLIFF, name: "Pfade der Toten, Fels", load: () => import("../solid_deadpaths.js"), make: "buildDeadRock", plainBelow: 6, reach: 7.2, high: 9, tint: { papier: [0.8, 0.8, 0.82], farbe: [0.68, 0.64, 0.61], nacht: [0.62, 0.6, 0.62] } },
       { name: "Dimholt", load: () => import("../solid_deadpaths.js"), make: "buildDimholt", plainBelow: 9, reach: 13, high: 5, // STONE sind Tannen
         tones: { STONE: [["PINE_D", 0.8], ["PINE_D", 0.52]] }, row: 60, fray: 0, dust: [0, 0, 1], tint: { papier: [0.86, 0.9, 1], farbe: [1, 1, 1], nacht: [1, 1, 1] } },
       { name: "Pfade der Toten, Schimmer", load: () => import("../solid_deadpaths.js"), make: "buildDeadGleam", plainBelow: 1, reach: 2, high: 2,

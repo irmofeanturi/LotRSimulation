@@ -15,54 +15,13 @@ const TAU = Math.PI * 2, { at: AT } = SITES["Helm's Deep"];
 const here = (list) => list.map(([x, y, ...z]) => [x - AT[0], y - AT[1], ...z]);
 const clamp = (t) => Math.max(0, Math.min(1, t)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-/** Grundriss der Klamm: Hier bleibt der Boden der Karte frei. Im Osten eine Bucht, an ihrer Wand liegt der Eingang zu den Grotten. */
-const GORGE = here([[3565.6, 1636], [3566.6, 1643.4], [3565.9, 1645.4], [3566.7, 1647.6], [3567.2, 1650], [3568.6, 1651.1], [3570.3, 1650.5], [3571.6, 1649.2], [3573.6, 1648.7], [3574.7, 1647.7], [3573, 1645.8], [3575, 1644], [3576.6, 1642], [3578, 1636]]);
-/** Felsstöcke: Mitte, Halbmesser, Höhe. Nach außen laufen sie flach unter das Gelände. */
-const CRAGS = here([[3562.6, 1648.6, 5.4, 6, 7.2], [3569.2, 1651.9, 6.4, 3.9, 4.3], [3575.8, 1648.2, 4.8, 5.6, 7.2], [3576.9, 1644, 2.5, 2.5, 3.6], [3561.6, 1644.4, 3.8, 3.4, 4]]);
 const BURG = here([[3564.1, 1641.9]])[0], TOP = 2.4; // Mitte der Hornburg und Höhe des Hornfelsens
 const GATE = -1.85, ROCK_R = 3.05, OUTER = 2.55;
 const WALL_LINE = here([[3566.2, 1642.5], [3568, 1642.75], [3570.2, 1643.05], [3572.6, 1643.45], [3575.6, 1644.1]]), WALL_TOP = 1.95, THICK = 0.72;
 const DIKE = here([[3561.6, 1632.3], [3565, 1631.7], [3569, 1631.9], [3573.4, 1632.9], [3577.4, 1634.8], [3581, 1637.6], [3583.4, 1640.6], [3584.4, 1643.2]]);
-const CAVE = here([[3573.95, 1646.85, 2.35]])[0], CAVE_DIR = 2.28; // Blick aus dem Berg nach Südwesten
+const CAVE = here([[3573.3, 1647.3, 0.45]])[0], CAVE_DIR = 2.28; // Blick aus dem Berg nach Südwesten
 
 const spot = ([cx, cy], a, r, side = 0) => [cx + Math.cos(a) * r - Math.sin(a) * side, cy + Math.sin(a) * r + Math.cos(a) * side];
-/** Abstand zu einem Linienzug, dahinter der nächste Punkt darauf. */
-const nearest = (line, x, y) => line.slice(1).map(([bx, by], i) => {
-  const [ax, ay] = line[i], [dx, dy] = [bx - ax, by - ay], t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)), [px, py] = [ax + dx * t, ay + dy * t];
-  return [Math.hypot(x - px, y - py), px, py];
-}).reduce((a, q) => (q[0] < a[0] ? q : a));
-const inside = (poly, x, y) => poly.reduce((odd, [ax, ay], i) => { const [bx, by] = poly[(i + 1) % poly.length]; return (ay > y) !== (by > y) && x < ax + ((bx - ax) * (y - ay)) / (by - ay) ? !odd : odd; }, false);
-
-/** Weiches Rauschen auf der Fläche, fest je Ort. */
-function field(rng) {
-  const N = 32, v = Array.from({ length: N * N }, () => rng() - 0.5), at = (i, j) => v[((j % N + N) % N) * N + ((i % N + N) % N)];
-  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), [s, t] = [x - i, y - j].map((q) => q * q * (3 - 2 * q)); return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t; };
-}
-
-/**
- * Die Steilwände der Klamm als Höhenfeld aus großen, gebrochenen Flächen. Wo es unter dem Gelände liegt, sieht man das Gelände,
- * so wachsen beide ineinander. Ecken nahe am Rand der Klamm rücken genau darauf, dort steht der Fels senkrecht.
- */
-function cliffs(b, rng, step) {
-  const n = field(rng), edge = [...GORGE, GORGE[0]];
-  const high = (x, y, d) => {
-    let top = 0;
-    for (const [cx, cy, rx, ry, h] of CRAGS) { const a = Math.atan2(y - cy, x - cx), q = Math.hypot((x - cx) / rx, (y - cy) / ry) * (1 + n(a * 2.6 + cx, 3.5) * 0.5); if (q < 1) top = Math.max(top, h * (1 - q ** 1.35)); }
-    return top * (0.62 + 0.38 * smooth(0.3, 1.9, d)) * (1 + (rng() - 0.5) * 0.42) - 0.1;
-  };
-  const [[x0, y0], [x1, y1]] = here([[3556.6, 1640.6], [3581, 1656]]), nx = Math.round((x1 - x0) / step), ny = Math.round((y1 - y0) / step), rows = [];
-  for (let j = 0; j <= ny; j++) rows.push(Array.from({ length: nx + 1 }, (_, i) => {
-    const x = x0 + (i + (j % 2) * 0.5 + (rng() - 0.5) * 0.5) * step, y = y0 + (j + (rng() - 0.5) * 0.5) * step, [d, px, py] = nearest(edge, x, y), hole = inside(GORGE, x, y);
-    if (d < step * 0.55) return hole ? [px, py, -0.3] : [px + ((x - px) / d) * Math.max(d, 0.16), py + ((y - py) / d) * Math.max(d, 0.16), high(x, y, d)];
-    return [x, y, hole ? -0.3 : high(x, y, d)];
-  }));
-  const tri = (...q) => { if (q.some((p) => p[2] > 0.02)) { const [p, r, s] = q.map(([x, y, z]) => [x, y, Math.max(0, z)]); const u = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], v = [s[0] - p[0], s[1] - p[1], s[2] - p[2]], flat = Math.abs(u[0] * v[1] - u[1] * v[0]) / Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); b.quad(p, r, s, lerp3(p, s, 0.01), flat > 0.56 ? STUFF.GREEN : STUFF.ROCK, EDGE.NONE); } }; // auf den Absätzen wächst Gras
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const [p, q, r, s] = [rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1], rows[j][i]];
-    if (j % 2) { tri(p, q, s); tri(q, r, s); } else { tri(p, q, r); tri(p, r, s); }
-  }
-}
-
 /** Dunkler Bogen auf einer Wand: Mitte p am Boden z, Blick nach a. */
 function arch(b, [x, y], z, a, wide, tall, stuff = STUFF.DARK) {
   const w = wide / 2, shape = [[-w, 0], [w, 0], [w, tall * 0.6], [w * 0.62, tall * 0.88], [0, tall], [-w * 0.62, tall * 0.88], [-w, tall * 0.6]].map(([u, h]) => [x - Math.sin(a) * u, y + Math.cos(a) * u, z + h]);
@@ -248,10 +207,9 @@ export function buildHelmsDeep(plain = false) {
   return b;
 }
 
-/** Was zum Gelände gehört und immer im wahren Maßstab bleibt: Steilwände der Klamm, Eingang der Grotten, Helms Damm. */
+/** Was zum Gelände gehört und immer im wahren Maßstab bleibt: Eingang der Grotten, Helms Damm. */
 export function buildDeepRock(plain = false) {
   const b = new Solid(), rng = mulberry32(2758);
-  cliffs(b, rng, plain ? 0.95 : 0.72);
   cave(b, rng, plain);
   dike(b, rng, plain);
   return b;

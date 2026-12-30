@@ -53,7 +53,7 @@ const ground = landOf([
 /** Rand des Hofs. Die Mauer läuft ihm nach, außen liegt rechts. */
 const WARD = [[4191.2, 1747.2], [4191.5, 1750.0], [4193.1, 1752.0], [4194.9, 1752.5], [4196.6, 1752.5], [4198.7, 1751.1], [4199.3, 1748.5], [4198.3, 1745.8], [4195.6, 1744.7], [4192.6, 1745.3]];
 /** Grat, der den Sporn mit der Nordwand verbindet. */
-const RIDGE = [[4198.9, 1741.0, 10.6], [4197.8, 1742.8, 7.6], [4196.8, 1744.2, 5.7], [4196.2, 1745.4, 4.8]];
+const RIDGE = [[4198.9, 1741.0, 9.4], [4197.8, 1742.8, 6.4], [4196.8, 1744.2, 5.0], [4196.2, 1745.4, 4.5]];
 /** Fahrweg aus dem Kessel zum Tor. */
 const DRIVE = [[4205.0, 1750.6, 2.9], [4203.9, 1752.6, 2.0], [4202.0, 1754.4, 1.75], [4199.7, 1755.3, 2.5], [4197.3, 1755.2, 3.5], [4195.5, 1754.3, 4.3], [4194.9, 1753.0, YARD]];
 
@@ -62,7 +62,7 @@ const STEEP = [[0, 1], [0.14, 0.66], [0.34, 0.58], [0.46, 0.26], [0.7, 0.13], [1
 const fall = (t, rib) => { let i = 1; while (STEEP[i][0] < t) i++; const [a, p] = STEEP[i - 1], [c, q] = STEEP[i]; return YARD * (p + (q - p) * soft((t - a) / (c - a)) + (i > 1 && i < 5 ? 0.1 * (0.5 - rib) : 0)); };
 
 /** Dunkle Rinnen im Fels: schmal, sie laufen vom Hof hinab. */
-const gully = (noise, x, y, steep) => { const a = Math.atan2(y - AT[1], x - AT[0]), d = outside(WARD, x, y); return steep > 0.12 && noise(a * 7 + 20 + noise(d * 1.1, a * 2) * 0.5, d * 0.45) > 0.16 + 0.12 * Math.abs(d - 1.6); };
+const gully = (noise, x, y, steep) => { const a = Math.atan2(y - AT[1], x - AT[0]), d = outside(WARD, x, y); return steep > 0.12 && d < 3 && noise(a * 7 + 20 + noise(d * 1.1, a * 2) * 0.5, d * 0.45) > 0.16 + 0.12 * Math.abs(d - 1.6); };
 
 function spur(noise) {
   return (x, y, g) => {

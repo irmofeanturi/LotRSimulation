@@ -18,6 +18,7 @@ const KINDS = {
   path: { w: 0.4 },
   fort_wall: { w: 0.9 },
 };
+export const PATH = KINDS.path;
 /** Ab hier (x in Daten-Pixeln) steigt der Weg von Minas Morgul als Treppe zum Pass. */
 const STAIRS_FROM = 4219, VALE_SOIL = fx({ soft: true, a: 0.42 });
 const A = Object.fromEntries([0.16, 0.3, 0.45, 0.6, 0.8].map((a) => [a, fx({ a })]));

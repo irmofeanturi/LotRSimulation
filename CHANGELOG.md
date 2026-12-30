@@ -41,6 +41,26 @@ Einträge, die vor dem 21.12.2026 entstanden, sind aus Git-Historie, PR-Beschrei
 
 ---
 
+## v3.47.0 (2026-12-30) Orte wachsen aus dem Gelände, dichte alte Wälder, Leuchtfeuer und Dunharg als Körper
+
+- **Gebaut von:** Claude Opus 5.6 (Claude Code). Die Nacharbeit an Festungen, Furten und Bergorten (Pakete N1 bis N3) kommt aus drei weiteren Sitzungen mit Claude Opus 5.6.
+- **Wunsch des Nutzers:** Helms Klamm, Dunharg, Bruchtal mit seinem Weg und Caras Galadhon besser einbinden, Leuchtfeuer verbessern, Fangorn dichter bewalden, die Hügel um den Erebor in die Landschaft holen, das Springen der Grasbüschel beim Drehen beheben. Dazu prüfen, ob Orte und Routen zusammenpassen.
+- **Warum:** Fels war bisher teils Körper, teils Gelände. Beides passte an den Rändern nicht zusammen. Ab jetzt gilt: Fels gehört zum Gelände, nur Gebautes ist ein Körper.
+- **Änderung:**
+  - Gelände: vier neue Formen `fuss`, `grund`, `fels` und `rampe` (`tools/web_export/export_gebirge.py`, erklärt in `web/js/gebirge/README.md`).
+  - Erebor: Rücken laufen in die Ebene aus und tragen deren Boden (`gebirge/rand/gebirge.js`, `relief_layer.js`).
+  - Helms Klamm: Die Schlucht ist Gelände, die Hornburg steht darin frei (`gebirge/weisse_berge/gebirge.js`, `solid_helmsdeep.js`).
+  - Dunharg: Felsstufe mit Stiegenweg, Púkel-Männern, Heerlager und Steinreihen (`solid_dunharrow.js`, `orte/rohan.js`).
+  - Bruchtal: beide Talflanken im Gelände, die Straße endet an der Furt, danach führt ein Pfad den Rücken hinauf, davor lichter Wald (`solid_rivendell.js`, `solid_sites.js`, `gebirge/nebelgebirge/gebirge.js`).
+  - Leuchtfeuer: sieben Körper mit Plattform, Holzstoß, Stufen und Wachhütte (`solid_beacons.js`).
+  - Wald: Fangorn und das Naith von Lórien sind geschlossen bewaldet, die Bäche bleiben frei. Neu sind knorrige Riesen und Unterholz (`field_sites.js`, `field_models.js`).
+  - Boden: Gras, Kiesel und Schraffur liegen fest auf der Karte, nur der Halm dreht sich mit dem Blick (`ground_layer.js`).
+  - Positionen: 16 Fundstücke liegen jetzt an ihrem Ort (`find_spots.js`), die Namen von Sarn-Furt und Annúminas stehen bei ihren Bauten.
+  - Pakete N1 bis N3: Nacharbeit an Festungen, Furten und Bergorten.
+- **Entfernt oder reduziert:** Felskörper von Helms Klamm, der Kranz kleiner Kegel um den Erebor, die gezeichneten Leuchtfeuer in der Nähe. Aus N3 wurde das Moria-Osttor nicht übernommen, die bisherige Fassung ist von vorn besser zu erkennen.
+- **Geprüft:** Alle geänderten Orte im Safari-Kern des Mac (WebKit) in Farbe aus mehreren Richtungen und Stufen, eine Auswahl in Papier und Nacht, die Leuchtfeuer auch brennend zur Filmzeit. Lage aller 90 Orte, der Körper, Schlachtpunkte und 47 Fundstücke gegen Höhe, Wasser und Wege verglichen. Datenprüfung der 15 Orte, der 16 Gebiete und der 637 Entdeckungen ohne Fehler. Drehen in Fangorn, Lórien und Dunharg so schnell wie in v3.46.0 (24 bis 33 ms je Bild, vorher 25 bis 30). `rauchtest`, `befunde`, `daten`, `bilder`, `karte_fest` und `leistung` bestanden.
+- **Offen:** Nicht auf einem echten iPad oder iPhone geprüft. Von Süden verdeckt ein Berg den unteren Teil des Stiegenwegs von Dunharg. Acht Szenen des Films weichen noch von den Routen ab, die Korrektur liegt im Zweig für den Film-Abgleich.
+
 ## v3.46.1 (2026-12-30) Namen, Größen und Ränder nachgebessert
 
 - **Gebaut von:** Claude Opus 5.6 (Claude Code)

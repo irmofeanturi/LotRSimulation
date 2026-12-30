@@ -37,7 +37,7 @@ import { rangeAt } from "./ranges.js";
 import { shoreShift } from "./shore.js";
 import { BEACH, coastVillage, INLAND, QUAY } from "./areas/gondor/villages.js";
 import { brookMask, moorAt, nearest, openMouths, tideLines, waterMask, wavesWithLand } from "./hires_coast.js";
-import { roadObjects, readRoads } from "./hires_roads.js";
+import { PATH, roadObjects, readRoads } from "./hires_roads.js";
 import { placeLabels } from "./hires_labels.js";
 import { SH, SW, frontOf, swellAt, swellOf } from "./swell.js";
 import { FROZEN } from "./hires_marsh.js";
@@ -259,7 +259,7 @@ async function init(origin, peaks, names) {
   });
   places.sort((a, b) => a.y - b.y).forEach((q, rank) => bodyOf(q) || objects.push({ ...q, sprite: q.props.sprite, tier: 0, draw: buildPlace, rank, sort: 60000 + rank * 8 }));
   const summits = peaks.map(([x, y]) => summitUnder(x, y));
-  peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
+  if (!rockHeight) peaks.forEach(([x, y], i) => objects.push({ x, y, base: summits[i], sprite: "icon_beacon_peak", tier: 0, draw: buildHero }));
   const [vx, vy] = MOUNT_DOOM_CRATER;
   if (!sight.hills) objects.push({ x: vx, y: vy, sprite: "mtn_volcano", tier: 0, draw: buildLandmark, volcano: true, foot: DOOM_FOOT[1] });
   if (!rockHeight) objects.push({ x: BARAD_DUR_POS[0], y: BARAD_DUR_POS[1], sprite: "landmark_barad_dur", tier: 0, draw: buildLandmark, tower: true, foot: BARAD_DUR_POS[1] + BARAD_DUR_FOOT_DY });
@@ -291,7 +291,7 @@ async function init(origin, peaks, names) {
   if (rockHeight) { thinMountains(objects, gone); clearSlopes(objects, gone); }
   settleMountains(objects.filter((o) => /^(mtn_|detail_alpine)/.test(o.sprite)), places);
   if (water) mountainsAshore(objects);
-  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).map(leadToValley).flatMap(pathsToHalls).map(roadToHavens).flatMap(roadToPelargir).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
+  const read = readRoads(roads.features), ways = rockHeight ? withSpur(read).flatMap(breakBridge).flatMap((w) => wallBesideRoad(w, read)).flatMap(leadToValley).map((w) => (w.props.kind === "path" ? { ...w, kind: PATH } : w)).flatMap(pathsToHalls).map(roadToHavens).flatMap(roadToPelargir).filter((w) => w.props.kind !== "fort_wall" || !/rammas|causeway/.test(w.props.name)) : read;
   if (rockHeight) for (const w of ways) if (w.kind) w.pts = leadToGate(w.pts);
   const close = (list, o, r) => list.some(([x, y]) => Math.abs(x - o.x) < r && Math.hypot(x - o.x, y - o.y) < r);
   if (ground) {

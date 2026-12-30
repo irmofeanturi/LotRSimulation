@@ -9,7 +9,7 @@
 import { EDGE, STUFF, Solid } from "./solid_kit.js";
 import { TAU, dice, frameAt, rubble, shrub, tree } from "./solid_parts.js";
 import { boulder } from "./solid_slope.js";
-import { barrow, oldBridge, reeds, shallows, spear, spill, standingStone, stepStone } from "./solid_fords.js";
+import { barrow, oldBridge, reeds, riffle, spear, spill, standingStone, stepStone } from "./solid_fords.js";
 
 /** Kiesbank, die eben aus dem Wasser schaut. z: Spiegel des Flusses. */
 function shoal(b, [x, y], rx, ry, turn, z, rng, plain) {
@@ -44,7 +44,7 @@ const BRANDY = [[4.6, 0.62], [2.8, 0.4], [1.2, 0.2], [-0.2, 0.05], [-1.8, -0.1],
 export function buildSarnBed(plain = false) {
   const b = new Solid(), rng = dice(3), put = blot(b, rng, plain);
   for (const [x, y, r] of [[-0.5, -1.5, 0.95], [0.6, -1.4, 0.8], [0.4, 1.7, 1.0], [-0.7, 1.55, 0.8], [1.6, 1.6, 0.7]]) put(x, y, r);
-  shallows(b, BRANDY, (t) => 0.5 + 0.86 * Math.max(0, Math.sin(Math.PI * t)) ** 1.6, { z: 0.05, n: plain ? 10 : 22, foamy: (t, s) => (Math.abs(t - 0.5) < 0.22 ? 0.22 * (1 - Math.abs(s)) : 0) });
+  riffle(b, BRANDY, (t) => 0.5 + 0.86 * Math.max(0, Math.sin(Math.PI * t)) ** 1.6, { z: 0.05, n: plain ? 8 : 24, deep: 1.2, plain, foamy: (t, s) => (Math.abs(t - 0.5) < 0.22 ? 0.22 * (1 - Math.abs(s)) : 0) });
   return b;
 }
 export function buildSarnFord(plain = false) {

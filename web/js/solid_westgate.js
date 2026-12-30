@@ -2,15 +2,17 @@
  * Das Westtor von Moria als Körper (solid_westgate.js): eine geglättete Stelle in der Felswand, darin die Umrisse der Türen
  * Durins, zu beiden Seiten eine alte Stechpalme, davor der schmale Uferstreifen. Die Linien sind bei Tag kaum zu sehen, nachts
  * schimmern sie. Nach dem Angriff aus dem Wasser sind die Türen zerschlagen, Blöcke und die entwurzelten Bäume versperren den
- * Eingang (buildWestGateBroken). Eigener Körper im wahren Maßstab: Felswand und dunkler See (buildGateCliff).
+ * Eingang (buildWestGateBroken). Eigener Körper im wahren Maßstab: Felswand (buildGateCliff) und dunkler See (buildGateLake).
  * Maße in Daten-Pixeln um den Ort aus orte/wahrzeichen.js.
  *
- * Stoffe am Tor: ROOF glatter Fels, STONE Linien aus Ithildin, ROCK Rinde, GREEN Stechpalme. An der Wand: ROOF Wasser, WALL Blöcke.
+ * Stoffe am Tor: ROOF glatter Fels, STONE Linien aus Ithildin, ROCK Rinde, GREEN Stechpalme. Am See: STONE, GREEN und ROOF Wasser vom Rand zur Tiefe,
+ * ROCK Schlick und totes Holz, WALL Geröll.
  */
 
-import { EDGE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
+import { EDGE, STRIDE, STUFF, Solid, lerp3, ring } from "./solid_kit.js";
 import { TAU, dice, frameAt } from "./solid_parts.js";
-import { boulder, cliffWall, rounded } from "./solid_slope.js";
+import { boulder, cliffWall, noiseOf, rounded, smooth } from "./solid_slope.js";
+import { landOf } from "./solid_hang.js";
 import { SITES } from "./solid_sites.js";
 
 const FACE = Math.PI / 2 + 0.12; // schaut nach Süden auf den See, eine Spur nach Westen
@@ -136,23 +138,120 @@ const CLIFF = [
   { foot: [3638.0, 1308.8], edge: [3638.0, 1307.6], back: [3637.8, 1303.6], h: 3.6, base: 7.0, low: 18.8 },
   { foot: [3640.6, 1308.6], edge: [3640.6, 1307.8], back: [3640.4, 1305.4], h: 0.6, base: 6.8, low: 14.4 },
 ];
-const LEVEL = 2.95; // Spiegel des Sees. Das Ufer ergibt sich aus dem Gelände, das ihn durchstößt
-const LAKE = [[3622.6, 1312.4], [3625.6, 1311.0], [3630.0, 1311.4], [3634.6, 1311.2], [3638.2, 1311.8], [3640.2, 1313.4], [3640.6, 1315.4], [3639.6, 1317.6], [3637.2, 1319.2], [3633.6, 1319.0], [3630.4, 1320.4], [3627.2, 1321.4], [3624.0, 1320.2], [3622.8, 1317.2]];
+const LEVEL = 2.95; // Spiegel des Sees
+/** Gelände am See in Zehnteln, Schritt 1, ab (3618, 1308). */
+const BED = [
+  "46 53 46 31 24 27 34 42 50 58 69 73 69 68 77 95 113 126 129 124 119 121 124 118 100 78 52 28",
+  "53 57 48 36 35 40 44 47 51 60 72 78 78 80 83 92 102 111 111 103 98 98 102 97 77 55 37 18",
+  "58 61 53 47 48 48 44 43 48 61 74 79 83 88 87 84 84 85 83 80 79 75 74 70 55 40 25 10",
+  "61 64 56 50 47 41 31 28 36 49 63 74 80 80 77 70 64 58 56 60 59 55 53 48 39 28 14 7",
+  "61 62 55 49 42 33 22 20 28 39 54 66 66 60 59 52 41 34 33 40 41 41 41 36 28 17 8 11",
+  "62 61 57 52 42 30 20 19 27 36 47 52 46 41 43 39 27 21 20 25 29 32 31 27 20 11 10 17",
+  "67 64 54 46 40 34 24 22 28 35 40 39 33 32 33 30 23 17 16 19 22 24 24 22 18 13 16 24",
+  "71 64 53 42 43 42 31 26 30 34 35 31 28 28 29 26 20 16 14 15 17 18 19 21 18 15 22 31",
+  "74 67 59 50 48 47 36 31 31 32 30 26 24 25 26 23 20 19 16 15 16 15 15 23 20 19 30 40",
+  "79 73 65 57 52 49 42 35 31 27 25 24 22 22 24 22 21 22 18 16 16 12 13 24 23 26 39 48",
+  "74 72 69 63 58 55 47 38 30 23 22 24 21 19 23 21 21 24 20 18 19 13 9 21 26 33 47 56",
+  "59 58 62 62 61 58 49 38 28 18 19 24 21 18 22 21 21 27 24 23 25 18 12 24 33 41 53 62",
+  "46 43 47 50 54 58 51 39 27 15 17 26 25 21 26 25 25 35 34 33 34 25 21 34 47 52 50 54",
+  "35 30 32 37 48 58 55 42 30 17 18 30 33 30 33 30 32 44 45 43 44 34 30 44 59 63 54 50",
+  "31 26 26 34 48 58 54 40 27 17 20 35 41 39 41 37 38 54 58 56 54 44 43 57 69 74 71 66",
+  "32 28 27 33 47 55 48 34 25 19 22 37 48 50 50 44 46 62 69 70 65 56 57 68 77 81 84 84",
+  "36 35 35 39 49 52 43 34 31 25 25 38 51 60 61 54 52 63 75 81 77 67 65 66 70 75 80 90",
+  "49 49 51 54 56 51 43 41 40 30 30 43 55 66 72 66 61 66 76 80 74 63 55 49 51 61 76 93",
+  "59 62 66 66 64 58 51 50 47 35 36 50 62 72 80 79 75 78 77 68 58 49 37 35 47 64 83 102",
+];
+const bed = landOf(BED, 3618, 1308);
+/** Rand, den der See höchstens erreicht. Wo das Gelände höher liegt, ist dort schon Land, sonst hält ihn ein Wall aus Schutt. */
+const LAKE = [[3622.4, 1312.9], [3623.8, 1311.5], [3626.0, 1310.7], [3628.6, 1311.8], [3632.0, 1312.2], [3635.6, 1311.7], [3638.8, 1312.2], [3640.8, 1313.6], [3641.0, 1315.2], [3639.7, 1316.2], [3640.0, 1317.9], [3638.2, 1319.1], [3636.4, 1318.5], [3634.6, 1319.5], [3632.6, 1318.9], [3631.0, 1320.3], [3629.6, 1322.2], [3627.8, 1322.6], [3626.4, 1321.2], [3626.9, 1319.2], [3624.6, 1317.6], [3622.6, 1315.4]];
+/** Uferlinie mit Buchten und Zungen: dichte Punkte um den See, dazu die Richtung nach außen. */
+function shoreline(step) {
+  const noise = noiseOf(dice(1131)), n = Math.round(56 / step), pts = Array.from({ length: n }, (_, i) => smooth(LAKE, (i / n) * LAKE.length, true));
+  const out = pts.map((_, i) => { const p = pts[(i + n - 1) % n], q = pts[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
+  return pts.map(([x, y], i) => { const k = noise(x * 0.9, y * 0.9) * 0.55 + noise(x * 2.3 + 20, y * 2.3) * 0.22; return { x: x + out[i][0] * k, y: y + out[i][1] * k, nx: out[i][0], ny: out[i][1] }; });
+}
+const inside = (line, x, y) => { let odd = false; for (let i = 0, j = line.length - 1; i < line.length; j = i++) { const p = line[i], q = line[j]; if (p.y > y !== q.y > y && x < ((q.x - p.x) * (y - p.y)) / (q.y - p.y) + p.x) odd = !odd; } return odd; };
+const nearest = (line, x, y) => { let best = 1e9, at = line[0]; for (const p of line) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < best) { best = d; at = p; } } return [Math.sqrt(best), at]; };
+/** Punkte, an denen das Gelände den Spiegel durchstößt. */
+function waterline() {
+  const out = [], D = 0.25;
+  for (let y = 1309; y < 1324; y += D) for (let x = 3620; x < 3643; x += D) { const h = bed(x, y) - LEVEL; for (const [u, v] of [[D, 0], [0, D]]) { const g = bed(x + u, y + v) - LEVEL; if (h > 0 !== g > 0) { const t = h / (h - g); out.push({ x: x + u * t, y: y + v * t }); } } }
+  return out;
+}
+/** Vieleck aus Punkten { x, y, d }, abgeschnitten bei d = at. side 1: behält das Tiefere. */
+function clipped(poly, at, side) {
+  const out = [];
+  poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a = (p.d - at) * side, c = (q.d - at) * side; if (a >= 0) out.push(p); if (a >= 0 !== c >= 0) { const t = a / (a - c); out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, d: at }); } });
+  return out;
+}
+/** Drei Wassertöne vom Rand zur Tiefe. In jedem dreht sich die Richtung der Fläche von hell nach dunkel, das ergibt einen weichen Verlauf. */
+const DEPTHS = [STUFF.STONE, STUFF.GREEN, STUFF.ROOF], REACH = 2.5;
+const tilt = (t) => { const a = 0.285 + 0.081 * Math.max(0, Math.min(1, t)); return [Math.sin(a), 0, Math.cos(a)]; };
+
+/** Der aufgestaute See: dunkel und still, am Rand scheint der Grund durch. Ringsum Geröll, Schlick und tote Bäume. */
+export function buildGateLake(plain = false) {
+  const b = new Solid(), rng = dice(1980), O = SITES["West Gate"].at, line = shoreline(plain ? 1.4 : 0.3), size = plain ? 1.2 : 0.42;
+  const wall = [], natural = waterline(), shores = line.concat(natural), edge = (x, y) => (bed(x, y) > LEVEL ? 0 : nearest(shores, x, y)[0]);
+  const x0 = 3621, y0 = 1309.6, nx = Math.ceil(21 / size), ny = Math.ceil(14 / size), grid = Array.from({ length: ny + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => {
+    const x = x0 + i * size, y = y0 + j * size, wet = inside(line, x, y); if (wet) return { x, y, wet, d: edge(x, y) };
+    const [, p] = nearest(line, x, y); return { x: p.x, y: p.y, wet, d: 0 };
+  }));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]; if (!q.some((p) => p.wet) || q.every((p) => bed(p.x, p.y) > LEVEL + 0.8)) continue;
+    for (const tri of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) for (let k = 0; k < 3; k++) { // jede Tiefe bekommt ihren Ton, geschnitten an der Tiefenlinie
+      const part = REACH / 3, poly = clipped(clipped(tri, k ? k * part : -1, 1), k < 2 ? (k + 1) * part : 99, -1);
+      for (let c = 1; c + 1 < poly.length; c++) {
+        const t = [poly[0], poly[c], poly[c + 1]], v = t.map((p) => [p.x - O[0], p.y - O[1], LEVEL]), first = b.data.length;
+        b.quad(v[0], v[1], v[2], lerp3(v[0], v[2], 0.001), DEPTHS[k], EDGE.NONE);
+        if (b.data.length > first) [0, 1, 2, 0, 2, 0].forEach((m, o) => tilt(t[m].d / part - k).forEach((w, a) => { b.data[first + o * STRIDE + 3 + a] = w; }));
+      }
+    }
+  }
+  // Wall aus Schutt und Schlick, nur wo das Gelände tiefer liegt als der Spiegel
+  const N = line.length, rows = line.map((p, i) => { const h = 0.16 + 0.3 * Math.abs(Math.sin(i * 0.9) * Math.sin(i * 0.37 + 1)), far = (d) => [p.x + p.nx * d, p.y + p.ny * d], [ax, ay] = far(-0.12), [cx, cy] = far(0.35), [dx, dy] = far(0.9), [ex, ey] = far(1.6 + 0.5 * Math.sin(i * 0.6)); return [[ax, ay, LEVEL - 0.1], [cx, cy, LEVEL + h], [dx, dy, Math.max(bed(dx, dy), LEVEL * 0.6 + bed(dx, dy) * 0.4) + h * 0.5], [ex, ey, bed(ex, ey) - 0.25]]; });
+  for (let i = 0; i < N; i++) { const p = rows[i], q = rows[(i + 1) % N]; if (bed(line[i].x + line[i].nx * 0.5, line[i].y + line[i].ny * 0.5) > LEVEL + 0.5) continue; for (let k = 0; k < 3; k++) wall.push([p[k], q[k], q[k + 1], p[k + 1], k]); }
+  const first = b.data.length;
+  for (const [p, q, r, s, k] of wall) b.quad(...[p, q, r, s].map(([x, y, z]) => [x - O[0], y - O[1], z]), k ? STUFF.WALL : STUFF.ROCK, EDGE.NONE);
+  rounded(b, first, 0.2);
+  if (plain) return b;
+  const spot = (i, d) => { const p = line[((Math.round(i) % N) + N) % N], x = p.x + p.nx * d, y = p.y + p.ny * d; return [x - O[0], y - O[1], Math.max(LEVEL, bed(x, y))]; };
+  for (let i = 0; i < 120; i++) { // Geröll liegt in Haufen, dazwischen bleibt das Ufer frei
+    const k = rng() * N, heap = Math.sin(k * 0.21) + Math.sin(k * 0.083 + 2); if (heap < rng() - 0.35) continue;
+    const [x, y, z] = spot(k, (rng() - 0.42) * 1.3), r = 0.09 + rng() ** 2.2 * 0.42; if (z > LEVEL + 1.6) continue;
+    boulder(b, [x, y, z - r * 0.35], r, rng, STUFF.WALL);
+  }
+  for (let i = 0; i < 70; i++) { // am gewachsenen Ufer im Norden kleinere Steine, halb im Wasser
+    const p = natural[Math.floor(rng() * natural.length)], r = 0.08 + rng() ** 2 * 0.24; if (!inside(line, p.x, p.y) || Math.sin(p.x * 1.7) < rng() - 0.6) continue;
+    boulder(b, [p.x - O[0] + (rng() - 0.5) * 0.5, p.y - O[1] + (rng() - 0.3) * 0.4, LEVEL - r * 0.25], r, rng, STUFF.WALL);
+  }
+  for (const [x, y, high, lean, turn] of TREES) snag(b, [x - O[0], y - O[1], Math.max(bed(x, y), LEVEL - 0.4) - 0.1], high, lean, turn, rng);
+  for (const [x, y, l, turn] of LOGS) { const p = [x - O[0], y - O[1], LEVEL - 0.02], c = Math.cos(turn), s = Math.sin(turn); limb(b, p, [p[0] + c * l, p[1] + s * l, LEVEL + 0.2], 0.15, 0.08); limb(b, [p[0] + c * l * 0.55, p[1] + s * l * 0.55, LEVEL + 0.08], [p[0] + c * l * 0.7 - s * 0.3, p[1] + s * l * 0.7 + c * 0.3, LEVEL + 0.5], 0.06, 0.02); }
+  return b;
+}
+/** Tote Bäume [x, y, Höhe, Neigung, Richtung]: die meisten stehen noch im Wasser. */
+const TREES = [[3632.2, 1318.0, 2.0, 0.25, 1.9], [3634.0, 1318.4, 1.5, 0.4, 0.6], [3629.3, 1320.4, 2.1, 0.2, 2.6], [3638.4, 1317.4, 1.8, 0.35, 0.2], [3639.4, 1314.4, 1.5, 0.5, 5.6], [3636.6, 1317.6, 1.2, 0.7, 2.4], [3624.2, 1313.6, 1.5, 0.3, 3.4], [3630.4, 1315.4, 1.4, 0.45, 4.0]];
+const LOGS = [[3633.0, 1317.2, 1.3, 0.5], [3637.6, 1316.6, 1.1, 2.7], [3630.2, 1318.9, 1.2, 5.6], [3639.0, 1315.6, 0.9, 1.2]];
+/** Ast oder Stamm zwischen zwei Punkten, wird dünner. */
+function limb(b, p, q, r0, r1) {
+  const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d) || 1, u = Math.abs(d[2]) > l * 0.8 ? [1, 0, 0] : [0, 0, 1], v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]].map((c, _, a) => c / Math.hypot(...a)), w = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]].map((c) => c / l);
+  const at = (o, r) => Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU, c = Math.cos(a) * r, s = Math.sin(a) * r; return [0, 1, 2].map((k) => o[k] + v[k] * c + w[k] * s); });
+  b.loft([at(p, r0), at(q, r1)], { stuff: STUFF.ROCK, edge: EDGE.NONE });
+}
+/** Kahler Stamm mit abgebrochenen Ästen. */
+function snag(b, [x, y, z], high, lean, turn, rng) {
+  const at = (t) => [x + Math.cos(turn) * lean * t * t * high, y + Math.sin(turn) * lean * t * t * high, z + high * t];
+  limb(b, at(0), at(0.5), high * 0.1, high * 0.07); limb(b, at(0.5), at(1), high * 0.07, high * 0.02);
+  for (let k = 0; k < 5; k++) { const t = 0.38 + k * 0.12, p = at(t), a = k * 2.3 + rng(), l = high * (0.34 - k * 0.04) * (0.7 + rng() * 0.5); limb(b, p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l * (0.35 + rng() * 0.4)], high * 0.042, 0.014); }
+}
 
 function pine(b, [x, y, z], high, rng) { for (const [low, top, r] of [[0.1, 0.62, 0.26], [0.42, 1, 0.18]]) b.loft([ring(6, r * high, z + low * high, { cx: x, cy: y, rot: rng() }), ring(6, 0.02, z + top * high, { cx: x, cy: y })], { stuff: STUFF.GREEN, edge: EDGE.NONE }); }
 
-/** Felswand über dem Tor und der aufgestaute See. */
+/** Felswand über dem Tor. */
 export function buildGateCliff(plain = false) {
   const b = new Solid(), rng = dice(4319), O = SITES["West Gate"].at, per = plain ? 1 : 2;
   const wall = cliffWall(O, CLIFF, plain ? 26 : 74, rng, per).draw(b);
-  const lake = LAKE.map(([x, y]) => [x - O[0], y - O[1], LEVEL]);
-  b.cap(lake, STUFF.ROOF);
   if (plain) return b;
   for (let i = 0; i < 26; i++) { const u = 0.08 + rng() * 0.84, p = wall.at(u, 0.02); if (Math.abs(p[0] - DOOR.x) > 3.9) boulder(b, [p[0] + (rng() - 0.5) * 0.6, p[1] + rng() * 1.2, p[2] - 0.15], 0.16 + rng() * 0.3, rng); } // Geröll am Fuß
   for (let i = 0; i < 60; i++) { const u = 0.08 + rng() * 0.84, v = 0.42 + rng() * 0.45, p = wall.at(u, v); if (Math.abs(p[0] - DOOR.x) > 4.2 || v > 0.62) pine(b, p, 0.8 + rng() * 0.6, rng); } // Kiefern auf den Absätzen
-  for (let i = 0; i < 34; i++) { // Blöcke am Ufer, am dichtesten am Damm im Osten
-    const k = i < 14 ? 4 + rng() * 4 : rng() * lake.length, a = lake[Math.floor(k) % lake.length], e = lake[(Math.floor(k) + 1) % lake.length], t = k % 1;
-    boulder(b, [a[0] + (e[0] - a[0]) * t + (rng() - 0.5) * 0.5, a[1] + (e[1] - a[1]) * t + (rng() - 0.5) * 0.5, LEVEL - 0.25], (i < 14 ? 0.35 : 0.14) + rng() * 0.32, rng);
-  }
   return b;
 }

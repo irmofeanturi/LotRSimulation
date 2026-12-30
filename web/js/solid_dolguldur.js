@@ -37,7 +37,8 @@ const LOW = crag({ x: -0.4, y: 0.9, flat: 2.9, top: 1.5, fall: 2.0, turn: 0.4 })
 const SHOULDER = crag({ x: 3.5, y: -0.9, flat: 0.7, top: 1.75, fall: 2.3, turn: 1.2 }), TOOTH = crag({ x: -2.7, y: -2.0, flat: 0.35, top: 1.9, fall: 2.2, turn: 5.1, rough: 1.4 });
 const out = (d, u = 0) => [LOW.x + Math.cos(GATE) * d - Math.sin(GATE) * u, LOW.y + Math.sin(GATE) * d + Math.cos(GATE) * u]; // vom Tor weg, quer dazu
 const SPUR = crag({ x: out(4.85)[0], y: out(4.85)[1], flat: 0.55, top: 1.45, fall: 1.7, turn: 3.0 });
-const CRAGS = [LOW, MID, HIGH, SHOULDER, TOOTH, SPUR];
+const LEDGE = crag({ x: 0.2, y: -3.75, flat: 0.85, top: 1.4, fall: 1.4, turn: 2.7, rough: 1.3 }), HORN = crag({ x: 2.75, y: -3.1, flat: 0.3, top: 2.35, fall: 1.7, turn: 0.7, rough: 1.5 }); // Nordseite: Absatz mit Vorwerk, daneben ein Felszahn
+const CRAGS = [LOW, MID, HIGH, SHOULDER, TOOTH, SPUR, LEDGE, HORN];
 /** Der Aufstieg vom Waldrand bis zur Brücke, mit einer Kehre am Südhang. */
 const WAY = [[-6.6, 6.3, -0.04], [-5.4, 6.55, 0.0], [-3.9, 6.6, 0.1], [-2.2, 6.6, 0.24], [-0.4, 6.45, 0.4], [0.75, 6.0, 0.54], [1.05, 5.45, 0.64], [0.55, 5.05, 0.74], [-0.7, 5.0, 0.88], [-2.1, 5.15, 1.04], [-3.4, 5.1, 1.22], [-4.2, 4.6, 1.36], [...out(4.6), 1.45]];
 
@@ -91,9 +92,24 @@ function skin(b, rings, stuff, use) {
   }
 }
 
-/** Der Fels als Netz um die Mitte. Am Fuß greift der Waldboden in Zungen über das Geröll und läuft dann ins Land aus. */
+const HUB = [-0.3, 0.8], SHADED = [0.507, 0, 0.862]; // Mitte des Netzes, Richtung im Streiflicht
+/** Abstand des Felsfußes von der Mitte je Winkel, über die Nachbarn geglättet. */
+const FOOT = (() => {
+  const n = 96, raw = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; let q = 7; while (q > 3 && land(HUB[0] + Math.cos(a) * q, HUB[1] + Math.sin(a) * q) < 0.12) q -= 0.08; return q; });
+  return raw.map((q, i) => (q * 2 + raw[(i + 1) % n] + raw[(i + n - 1) % n]) / 4);
+})();
+const footAt = (a) => { const n = FOOT.length, t = ((((a / TAU) % 1) + 1) % 1) * n, i = Math.floor(t) % n; return FOOT[i] + (FOOT[(i + 1) % n] - FOOT[i]) * (t - Math.floor(t)); };
+/** Waldboden am Fuß: Er greift in Zungen über das Geröll und läuft auf zwei Daten-Pixel ins Land aus. */
+function skirt(x, y) {
+  const dx = x - HUB[0], dy = y - HUB[1], d = Math.sqrt(dx * dx + dy * dy) - footAt(Math.atan2(dy, dx)), wave = Math.sin(x * 2.3 + y) * 0.5 + Math.sin(y * 3.1 - x * 1.7) * 0.4 + Math.sin(x * 5.3 - y * 4.1) * 0.25;
+  const z = d < 0.1 ? Math.max(0.4, land(x, y) + 0.06) + 0.16 * wave + Math.min(0, d + 0.15) * 0.55 : (0.42 + 0.1 * wave) * (1 - soft((d - 0.1) / 1.9)) - 0.02 * soft(d / 2);
+  const [far, high] = nearWay(x, y);
+  return far < 0.9 ? Math.min(z, high - 0.04 + Math.max(0, far - 0.3) * 0.9) : z;
+}
+
+/** Der Fels als Netz um die Mitte. */
 function hill(b, plain) {
-  const N = plain ? 64 : 112, cx = -0.3, cy = 0.8, radii = plain ? [1.3, 2.3, 3.0, 3.6, 4.2, 4.8, 5.5, 6.3, 7.2] : [0.7, 1.3, 1.7, 2.0, 2.25, 2.5, 2.75, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.2, 4.45, 4.7, 5.0, 5.3, 5.65, 6.0, 6.4, 6.8, 7.3];
+  const N = plain ? 60 : 106, cx = -0.3, cy = 0.8, radii = plain ? [1.3, 2.3, 3.0, 3.6, 4.2, 4.8, 5.5, 6.3, 7.2] : [0.7, 1.3, 1.7, 2.0, 2.25, 2.5, 2.75, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.2, 4.45, 4.7, 5.0, 5.3, 5.65, 6.0, 6.4, 6.8, 7.3];
   const at = (r, i) => { const a = (i / N) * TAU, q = r * (1 + 0.05 * Math.sin(a * 3 + 1) * (r / 7)), x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q; return [x, y, r > 7 ? 0 : Math.max(0, land(x, y))]; };
   const rings = radii.map((r) => Array.from({ length: N }, (_, i) => at(r, i))), most = (q) => Math.max(q[0][2], q[1][2], q[2][2], q[3][2]), least = (q) => Math.min(q[0][2], q[1][2], q[2][2], q[3][2]);
   b.cap(rings[0], ROCK);
@@ -108,8 +124,12 @@ function hill(b, plain) {
     k = e;
   }
   skin(b, stone, ROCK, (q) => most(q) > LOW_EDGE + 0.001);
-  const low = rings.slice(plain ? 3 : 9).map((l) => l.map(([x, y, z]) => [x, y, z + 0.1 * soft(z / 0.08) - 0.42 * Math.max(0, z - 0.16) + (0.07 * Math.sin(x * 2.3 + y) + 0.06 * Math.sin(y * 3.1 - x * 1.7)) * soft((z - 0.12) / 0.25)]));
-  skin(b, low, SOIL, (q) => least(q) < 0.45 && most(q) > 0.01 && most(q) < 1.3);
+  for (let o = 0; o < b.data.length; o += STRIDE) { // am Fuß liegt der Fels im Schatten des Waldes, dort wird er dunkler
+    const k = 0.62 * soft((0.95 - b.data[o + 2]) / 0.8), n = [0, 1, 2].map((i) => b.data[o + 3 + i] * (1 - k) + SHADED[i] * k), l = Math.hypot(...n) || 1;
+    for (let i = 0; i < 3; i++) b.data[o + 3 + i] = n[i] / l;
+  }
+  const M = plain ? 40 : 84, apron = (plain ? [-0.6, 0, 0.8, 2.0] : [-0.95, -0.5, -0.2, 0.1, 0.5, 1.0, 1.5, 2.1]).map((d) => Array.from({ length: M }, (_, i) => { const a = (i / M) * TAU, q = footAt(a) + d, x = HUB[0] + Math.cos(a) * q, y = HUB[1] + Math.sin(a) * q; return [x, y, skirt(x, y)]; }));
+  skin(b, apron, SOIL, () => true);
 }
 
 /** Gebrochener Mauerkranz: hoch steht er nur stellenweise. broken 0 bis 1. */
@@ -254,6 +274,15 @@ export function buildDolGuldur(plain = false) {
   roundTower(b, [1.75, -0.2, HIGH.top], 0.36, 2.2, { broken: 0.2, turn: 0.2, deep: 1.4, slits: 3, rng, plain });
   roundTower(b, [1.1, -2.35, 2.3], 0.44, 3.4, { broken: 0.4, turn: 0.1, deep: 1.6, slits: 4, rng, plain });
   roundTower(b, [SHOULDER.x, SHOULDER.y, SHOULDER.top], 0.48, 1.7, { broken: 0.85, turn: 0.6, deep: 0.9, slits: 1, rng, plain }); // verfallener Vorposten im Osten
+  // Nordseite: Mauer über der Wand, Pfeiler hinab zum Absatz, dort ein Vorwerk mit halb verfallenem Turm
+  rampart(b, HIGH, -2.75, -0.4, { high: 0.5, inset: 0.1, rng, plain });
+  rampart(b, LEDGE, -3.2, -0.15, { high: 0.5, inset: 0.12, holes: [[0.62, 0.4]], rng, plain });
+  roundTower(b, on(LEDGE, -2.45, 0.15), 0.42, 1.55, { broken: 0.65, turn: 0.4, deep: 1.0, slits: 2, rng, plain });
+  roundTower(b, [HORN.x, HORN.y, HORN.top], 0.3, 1.0, { broken: 0.4, turn: 0.2, deep: 0.8, slits: 1, rng, plain });
+  for (const [a, wide] of [[-2.3, 0.34], [-1.05, 0.4], [-0.5, 0.32]]) {
+    const f = frameAt([HIGH.x, HIGH.y, 0], a), q = HIGH.edge(a), slab = (o, z, w) => [f(-w, q - 0.5, z), f(w, q - 0.5, z), f(w, q + o, z), f(-w, q + o, z)];
+    b.loft([slab(1.35, 0.5, wide * 0.6), slab(0.86, 1.75, wide * 0.52), slab(0.74, 1.8, wide * 0.44), slab(0.4, 2.85, wide * 0.42), slab(0.28, 2.9, wide * 0.36), slab(0.02, HIGH.top + 0.3, wide * 0.34)], { stuff: STONE, edge: plain ? EDGE.NONE : EDGE.ALL });
+  }
   // Hallen auf den Stufen
   house(b, [-0.55, 0.65, MID.top], Math.PI / 2 + 0.25, 1.35, 0.7, 0.62, { roof: 0.42, wall: STONE, chimney: false, windows: plain ? 0 : 3, plain });
   house(b, [-1.75, 1.9, LOW.top], GATE - 1.2, 0.95, 0.55, 0.4, { roof: 0.34, wall: PATCH, chimney: false, plain });
@@ -262,15 +291,16 @@ export function buildDolGuldur(plain = false) {
   grate(b, [-0.55, 2.85, LOW.top], 0.3, 0.4, plain);
   grate(b, [1.55, 2.35, LOW.top], 0.24, 1.1, plain);
   // Gürtel aus toten Bäumen und Stümpfen
-  const many = plain ? 0 : 34; // in der Ferne wüchsen sie mit der Burg
+  const many = plain ? 0 : 12; // in der Ferne wüchsen sie mit der Burg
   for (let k = 0, set = 0; set < many && k < 400; k++) {
-    const a = rng() * TAU, r = 5.4 + rng() * 2.9, x = -0.3 + Math.cos(a) * r, y = 0.8 + Math.sin(a) * r, z = r > 7 ? 0 : land(x, y);
-    if (z > 0.5 || nearWay(x, y)[0] < 0.55) continue;
+    const a = rng() * TAU, r = 5.4 + rng() * 2.9, x = -0.3 + Math.cos(a) * r, y = 0.8 + Math.sin(a) * r, z = Math.max(0, skirt(x, y), r > 7 ? 0 : land(x, y));
+    if (z > 0.6 || nearWay(x, y)[0] < 0.55) continue;
     set++;
     if (rng() < 0.25) { const q = 0.05 + rng() * 0.04, h = 0.08 + rng() * 0.12, c = { cx: x, cy: y }; b.loft([ring(5, q * 1.4, z - 0.05, c), ring(5, q, z + h, c)], { stuff: WOOD, edge: EDGE.NONE }).cap(ring(5, q, z + h, c), WOOD); } else deadTree(b, [x, y, z], 0.55 + rng() * 0.5, rng);
   }
   if (plain) return b;
   for (const [a, w] of [[1.42, 0.3], [1.12, 0.26]]) { const r = LOW.edge(a) + 0.42, x = LOW.x + Math.cos(a) * r, y = LOW.y + Math.sin(a) * r; cell(b, [x, y, 0.82], a, w, 0.36); }
+  cell(b, [0.62, -3.42, LEDGE.top], -Math.PI / 2, 0.36, 0.5); // Ausfallpforte am Absatz
   scaffold(b, [on(LOW, -0.05, -0.28)[0], on(LOW, -0.05)[1], LOW.top], 0, 0.8, 1.5);
   for (const [x, y, r, n] of [[2.9, 3.6, 0.9, 9], [4.6, 0.8, 0.9, 9], [-3.6, -0.6, 0.8, 7], [0.6, -4.4, 1.0, 10], [-4.6, -2.4, 0.7, 5]]) for (let k = 0; k < n; k++) { const a = rng() * TAU, d = r * rng() ** 0.7, p = x + Math.cos(a) * d, q = y + Math.sin(a) * d, z = land(p, q); rubble(b, [p, q, z], 0.02, 1, rng, { size: 0.2, stuff: ROCK }); }
   for (const a of [2.0, 1.25, 0.95, 0.35, 3.5]) { const r = LOW.edge(a) + 0.12; const x = LOW.x + Math.cos(a) * r, y = LOW.y + Math.sin(a) * r; briar(b, [x, y, land(x, y)], 0.45, rng); }
@@ -279,7 +309,7 @@ export function buildDolGuldur(plain = false) {
 
 /** Waldrand rings um den Berg: innen tote Stämme, Stümpfe und Blöcke, nach außen immer mehr lebende, dunkle Bäume. Bleibt in jeder Zoomstufe im wahren Maßstab. */
 export function buildGuldurWood(plain = false) {
-  const b = new Solid(), rng = dice(1100), most = plain ? 84 : 235, groves = Array.from({ length: 26 }, () => { const a = rng() * TAU, r = 12 + rng() * 6; return [Math.cos(a) * r, Math.sin(a) * r, 1.8 + rng() * 1.6]; });
+  const b = new Solid(), rng = dice(1100), most = plain ? 84 : 222, groves = Array.from({ length: 26 }, () => { const a = rng() * TAU, r = 12 + rng() * 6; return [Math.cos(a) * r, Math.sin(a) * r, 1.8 + rng() * 1.6]; });
   const free = (x, y) => nearWay(x, y)[0] > 0.8 && Math.hypot(x + 9.5, y - 6.2) > 2.4 && !(y > 11 + 2 * Math.sin(x * 0.9 + 1) && x > -16 && x < 10) && Math.hypot(x, y) < 18.6; // Weg und Entdeckungen im Süden bleiben offen
   for (let k = 0, set = 0; set < most && k < 4000; k++) {
     const a = rng() * TAU, r = 8.6 + rng() * 10, alive = soft((r - 9) / 5), g = groves[Math.floor(rng() * groves.length)], near = rng() < 0.78 * alive + 0.1;
@@ -290,15 +320,23 @@ export function buildGuldurWood(plain = false) {
     else if (rng() < 0.88) deadTree(b, [x, y, 0], 0.6 + rng() * 0.6, rng, plain);
     else outcrop(b, [x, y], 0.14 + rng() * 0.24, rng, plain);
   }
+  if (plain) return b;
+  for (let k = 0; k < 50; k++) { // Übergang vom Fels zum Wald: Blöcke dicht am Fuß, dazwischen junge und tote Bäume
+    const a = rng() * TAU, d = 0.05 + rng() ** 1.5 * 2.3, q = footAt(a) + d, x = HUB[0] + Math.cos(a) * q, y = HUB[1] + Math.sin(a) * q, z = Math.max(0, skirt(x, y));
+    if (nearWay(x, y)[0] < 0.85) continue;
+    if (k < 28) outcrop(b, [x, y, z], 0.1 + rng() ** 2 * 0.3, rng, d > 1.2);
+    else if (d > 0.35 && rng() < 0.62) wildTree(b, [x, y, z], 0.5 + rng() * 0.38, rng, true);
+    else deadTree(b, [x, y, z], 0.45 + rng() * 0.4, rng);
+  }
   return b;
 }
 /** Fels, der aus dem Waldboden schaut: flach, mit schrägem Rücken. */
-function outcrop(b, [x, y], r, rng, plain) {
-  const n = plain ? 5 : 8, rot = rng() * TAU, long = 1.3 + rng() * 0.6, tilt = rng() * 0.5, at = (q, h) => ring(n, r * q, 0).map(([u, v], i) => { const j = 1 + 0.16 * Math.sin(i * 2.7 + rot * 5), a = u * long * j, c = v * j; return [x + a * Math.cos(rot) - c * Math.sin(rot), y + a * Math.sin(rot) + c * Math.cos(rot), h * r * (1 + (tilt * u) / r)]; });
+function outcrop(b, [x, y, z = 0], r, rng, plain) {
+  const n = plain ? 5 : 8, rot = rng() * TAU, long = 1.3 + rng() * 0.6, tilt = rng() * 0.5, at = (q, h) => ring(n, r * q, 0).map(([u, v], i) => { const j = 1 + 0.16 * Math.sin(i * 2.7 + rot * 5), a = u * long * j, c = v * j; return [x + a * Math.cos(rot) - c * Math.sin(rot), y + a * Math.sin(rot) + c * Math.cos(rot), z + h * r * (1 + (tilt * u) / r)]; });
   b.loft([at(1, -0.1), at(0.82, 0.24), at(0.5, 0.42)], { stuff: ROCK, edge: EDGE.NONE }).cap(at(0.5, 0.42), ROCK);
 }
 /** Laub ist hier STONE, weil nur dieser Stoff je Kartenstil einen eigenen Ton haben kann. Dieselben Bäume wie im Wald ringsum (field_models.js), damit der Rand nicht auffällt. */
-function wildTree(b, [x, y], high, rng, plain) {
+function wildTree(b, [x, y, z = 0], high, rng, plain) {
   const pine = rng() < 0.3, stock = MODELS[pine ? "pine" : "mirk"].make(true).data, stamp = (px, py, pz, k, crownOnly) => {
     const a = rng() * TAU, c = Math.cos(a), s = Math.sin(a), wood = STUFF.DARK;
     for (let o = 0; o < stock.length; o += STRIDE) {
@@ -307,8 +345,8 @@ function wildTree(b, [x, y], high, rng, plain) {
       b.data.push(px + (c * v[0] - s * v[1]) * k, py + (s * v[0] + c * v[1]) * k, Math.max(0, pz + v[2] * k), c * v[3] - s * v[4], s * v[3] + c * v[4], v[5], v[6], v[7], v[8] * k, v[9] * k, trunk ? WOOD : STONE, EDGE.NONE);
     }
   };
-  stamp(x, y, 0, high, false);
+  stamp(x, y, z, high, false);
   if (pine || plain) return;
   const a = rng() * TAU; // zweiter Ballen, damit die Krone nicht rund ist
-  stamp(x + Math.cos(a) * high * 0.3, y + Math.sin(a) * high * 0.3, high * 0.12, high * 0.62, true);
+  stamp(x + Math.cos(a) * high * 0.3, y + Math.sin(a) * high * 0.3, z + high * 0.12, high * 0.62, true);
 }

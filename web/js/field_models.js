@@ -93,6 +93,21 @@ function ancient(plain) {
   ball(b, [0, 0, 0.8], 0.3, { flat: 0.62, wild: 0.26, rng });
   return b;
 }
+/** Baumriese Fangorns: gedrehter, gegabelter Stamm, weite Äste, die Krone in ungleichen Stockwerken, Bartflechten darunter. */
+function elder(plain) {
+  const b = new Solid(), rng = mulberry32(53), lean = (z) => [Math.sin(z * 5) * 0.03, Math.cos(z * 4) * 0.02 - 0.02], bole = (r, z, rot, flute = 0) => { const [cx, cy] = lean(z); return ring(8, r, z, { cx, cy, rot, flute }); };
+  b.loft([bole(0.21, -0.06, 0, 0.42), bole(0.13, 0.08, 0.2, 0.3), bole(0.1, 0.22, 0.4, 0.16), bole(0.095, 0.34, 0.6), bole(0.13, 0.42, 0.7)], { stuff: DARK, edge: EDGE.NONE });
+  if (plain) { ball(b, [-0.12, 0.05, 0.62], 0.36, { n: 6, m: 3, flat: 0.6, rng }); ball(b, [0.2, -0.08, 0.72], 0.32, { n: 6, m: 3, flat: 0.66, rng }); return b; }
+  for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3, l = 0.3 + rng() * 0.16; b.beam([Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.07], [Math.cos(a) * l, Math.sin(a) * l, -0.05], 0.045, 0.05, DARK); } // Wurzeln
+  for (const [a, l, z, r] of [[0.3, 0.42, 0.66, 0.2], [1.5, 0.34, 0.54, 0.17], [2.5, 0.44, 0.72, 0.21], [3.7, 0.4, 0.58, 0.19], [4.6, 0.36, 0.78, 0.2], [5.6, 0.45, 0.6, 0.18]]) {
+    const [x, y] = [Math.cos(a) * l, Math.sin(a) * l];
+    b.beam([0, 0, 0.34], [x * 0.55, y * 0.55, z - 0.12], 0.05, 0.05, DARK); b.beam([x * 0.55, y * 0.55, z - 0.12], [x, y, z - 0.04], 0.034, 0.034, DARK);
+    ball(b, [x, y, z], r, { n: 7, m: 4, flat: 0.62, wild: 0.36, rng }); ball(b, [x * 0.62, y * 0.62, z + 0.09], r * 0.8, { n: 6, m: 3, flat: 0.7, wild: 0.36, rng });
+    for (let k = 0; k < 2; k++) { const q = a + (k - 0.5) * 0.5, [u, v] = [Math.cos(q) * l * 0.92, Math.sin(q) * l * 0.92]; leafBlade(b, [u, v, z - 0.08], [u * 1.02, v * 1.02, z - 0.27 - rng() * 0.08], 0.05, BLADE, 0.3); }
+  }
+  ball(b, [0.02, 0, 0.88], 0.24, { n: 7, m: 4, flat: 0.7, wild: 0.34, rng });
+  return b;
+}
 /** Dschungelbaum: hoher Stamm, breiter Schirm in Stockwerken. */
 function jungle(plain) {
   const b = new Solid(), rng = mulberry32(43);
@@ -279,7 +294,7 @@ function log(plain) {
 export const MODELS = {
   oak: { make: oak }, poplar: { make: poplar }, pine: { make: pine }, fruit: { make: fruit }, bush: { make: bush }, hedge: { make: hedge, still: true },
   house: { make: house }, barn: { make: barn }, oast: { make: oast }, stack: { make: stack }, rock: { make: rock }, boulder: { make: boulder }, plot: { make: plot, still: true, flat: true }, ruin: { make: ruin },
-  spruce: { make: spruce }, mirk: { make: mirk }, mallorn: { make: mallorn }, flet: { make: (plain) => mallorn(plain, true) }, ancient: { make: ancient }, jungle: { make: jungle }, palm: { make: palm }, acacia: { make: acacia }, dead: { make: dead }, tuft: { make: tuft, faint: true },
+  spruce: { make: spruce }, mirk: { make: mirk }, mallorn: { make: mallorn }, flet: { make: (plain) => mallorn(plain, true) }, ancient: { make: ancient }, elder: { make: elder }, jungle: { make: jungle }, palm: { make: palm }, acacia: { make: acacia }, dead: { make: dead }, tuft: { make: tuft, faint: true },
   log: { make: log },
   hobbit: { make: hobbit }, hall: { make: hall }, cottage: { make: cottage }, clay: { make: clay }, tent: { make: tent }, hut: { make: hut }, elf: { make: elf }, stones: { make: stones },
   ...RELICS, // Elbentürme, kleine Ruinen und Gräber

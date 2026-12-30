@@ -5,15 +5,15 @@
  * Alle Punkte stehen als Orte der Karte im Code.
  *
  * Stoffe: Am Wall ist STONE Mauerwerk, WALL die abgetretenen Gänge, ROOF Eisen und altes Holz. In den Erdwerken ist STONE der Fels, weil nur
- * dieser Stoff je Kartenstil einen eigenen Ton haben kann, ROOF die Fahrbahn, WALL der nasse Grund des Grabens, GREEN aufgeworfene Erde.
+ * dieser Stoff je Kartenstil einen eigenen Ton haben kann, ROOF die Fahrbahn, ROCK dieselbe Erde im Graben, GREEN aufgeworfene Erde.
  */
 
-import { EDGE, STUFF, Solid } from "./solid_kit.js";
+import { EDGE, STRIDE, STUFF, Solid } from "./solid_kit.js";
 import { dice, frameAt, opening, rubble, steps } from "./solid_parts.js";
 import { boulder, noiseOf } from "./solid_slope.js";
 import { along, bastion, curtain, fang, fell, landOf, soft } from "./solid_hang.js";
 
-const { STONE, DARK, FIRE, ROOF: IRON, WALL: DECK, GREEN: SOIL } = STUFF, ROCK = STUFF.STONE, ROAD = STUFF.ROOF, MUD = STUFF.WALL;
+const { STONE, DARK, FIRE, ROOF: IRON, WALL: DECK, GREEN: SOIL } = STUFF, ROCK = STUFF.STONE, ROAD = STUFF.ROOF, PIT = STUFF.ROCK;
 const AT = [4237.4, 1748.6], AXIS = 1748, GATE = 4237.8, SILL = 0.55; // Mitte beider Körper wie in orte/festungen.js, Lage des Walls, Tor, Höhe der Schwelle
 const SOUTH = Math.PI / 2;
 
@@ -67,6 +67,7 @@ function works(noise) {
   };
 }
 
+const SHADED = [0.507, 0, 0.862]; // Richtung, in der eine Fläche nur noch Streiflicht bekommt
 export function buildCarachGround(plain = false) {
   const b = new Solid(), rng = dice(1420), noise = noiseOf(rng), height = works(noise), here = ([x, y, z = 0]) => [x - AT[0], y - AT[1], z];
   const spur = (x, y) => Math.min(...SPURS.map((s) => Math.hypot(x - s.x, y - s.y) / s.r));
@@ -74,8 +75,15 @@ export function buildCarachGround(plain = false) {
     const v = y - AXIS, [d] = along(WAY, x, y);
     if (d < 0.62 && !(v > 0.9 && v < 4.4)) return ROAD;
     if (spur(x, y) < 1.05 && (z > 1.1 || steep > 0.25)) return ROCK;
-    return Math.abs(v - 2.72) < 1.18 * soft(Math.min(x - 4226.8, 4247.4 - x) / 4) ? MUD : SOIL; // läuft an beiden Enden spitz aus
+    return v > 0.5 && v < 4.8 && x > 4225.6 && x < 4248.6 ? PIT : SOIL;
   } });
+  // Tiefe des Grabens: Die Erde dreht sich Punkt für Punkt vom Licht weg, so wird sie zur Sohle hin dunkel und hat nirgends eine Kante
+  for (let o = 0; o < b.data.length; o += STRIDE) {
+    if (b.data[o + 10] !== PIT) continue;
+    const x = b.data[o] + AT[0], y = b.data[o + 1] + AT[1], v = y - AXIS + noise(x * 0.9, y * 0.9) * 0.22 + noise(x * 2.3 + 4, y * 2.3) * 0.12, ends = Math.min(x - 4226.4, 4247.8 - x) + noise(x * 0.7, y + 9) * 0.8;
+    const k = 0.95 * soft((v - 0.95) / 1.25) * soft((4.45 - v) / 1.35) * soft(ends / 5), n = [0, 1, 2].map((i) => b.data[o + 3 + i] * (1 - k) + SHADED[i] * k), l = Math.hypot(...n) || 1;
+    for (let i = 0; i < 3; i++) b.data[o + 3 + i] = n[i] / l;
+  }
   if (plain) return b;
   for (let i = 0; i < 60; i++) { // Geröll am Fuß der Schultern, Brocken im Vorwall
     const s = SPURS[i % 2], a = rng() * 6.3, r = s.r * (0.75 + rng() * 0.5), x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, h = Math.max(height(x, y, ground(x, y)), ground(x, y));

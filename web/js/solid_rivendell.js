@@ -259,6 +259,8 @@ export function buildValley(plain = false) {
   const [px, py] = here([3654.1, 1068.1]); // Stromschnelle, wo der Bach mündet
   for (const [x, y, q] of [[-0.9, -0.05, 0.34], [-0.1, 0.12, 0.4], [0.75, -0.1, 0.36], [1.4, 0.1, 0.25]]) b.cap(ring(8, 1, 0.05).map(([u, v, z]) => [px + x + u * q, py + y + v * q * 0.36, z]), WATER);
   for (const [x, y, q] of [[-1.3, -0.3, 0.2], [-0.5, 0.35, 0.16], [0.3, -0.35, 0.22], [0.9, 0.25, 0.18], [1.5, -0.2, 0.2], [0.1, 0.05, 0.12]]) boulder(b, [px + x, py + y, 0], q, rng);
+  // Der Weg von der Furt: am Westende des Rückens den Hang hinauf bis an den Rand
+  { const up = [[3634.6, 1077.1, 0.06], [3637.0, 1077.0, 0.5], [3639.4, 1077.3, 1.15], [3641.6, 1077.6, 1.8], [3643.3, 1077.3, 2.28]].map(([x, y, z]) => [...here([x, y]), z + 0.12]), n = plain ? 8 : 24; ribbon(b, Array.from({ length: n + 1 }, (_, i) => smooth(up, (i / n) * (up.length - 1))), 0.46, { skirt: 0.5 }); }
   // Der Pfad: über den Rand im Süden, in vier Kehren zur Brücke hinab
   const uOf = (x) => uAt(south, x);
   const a = uOf(3643.4), m = uOf(3646.4), c = uOf(3650.6), e = uOf(3654.2);
@@ -276,9 +278,9 @@ export function buildValley(plain = false) {
   const onPath = (p) => Math.hypot(p[0] - here([3643.4, 0])[0], p[1] - here([0, 1075.4])[1]) < 1.6;
   const plant = (slope, count, [v0, v1], make, [h0, h1], skip = () => false) => { for (let k = 0; k < count; k++) { const u = 0.03 + rng() * 0.94, v = v0 + rng() * (v1 - v0), p = slope.at(u, v), h = h0 + rng() * (h1 - h0); if (skip(u, v, p) || p[2] < 0.05) continue; make(b, p, h, rng, plain); } };
   const falls = (u) => FALLS.some(([x]) => Math.abs(north.at(u, 0.05)[0] + VALLEY.at[0] - x) < 0.8), k = plain ? 0.6 : 1;
-  plant(north, 74 * k, [0.68, 0.97], pine, [1.1, 1.9], falls);
+  plant(north, 120 * k, [0.62, 0.97], pine, [1.1, 1.9], falls);
   plant(north, 26 * k, [0.24, 0.4], broadleaf, [0.8, 1.2], falls);
-  plant(south, 50 * k, [0.68, 0.97], pine, [1.0, 1.7], (u, v, p) => onPath(p) || Math.abs(u - a) < 0.05);
+  plant(south, 96 * k, [0.62, 0.97], pine, [1.0, 1.7], (u, v, p) => onPath(p) || Math.abs(u - a) < 0.05);
   plant(south, 22 * k, [0.08, 0.42], broadleaf, [0.8, 1.3], (u) => u > a - 0.03 && u < e + 0.03);
   for (const [x, y, h] of [[3646.2, 1062.6, 1.5], [3647.4, 1064.6, 1.4], [3647.6, 1061.0, 1.3], [3665.8, 1064.2, 1.5], [3667.4, 1062.6, 1.3], [3666.2, 1053.4, 1.4], [3668.2, 1055.0, 1.5], [3659.8, 1066.4, 1.2], [3662.6, 1065.8, 1.3], [3641.4, 1067.4, 1.2]]) broadleaf(b, [...here([x, y]), 0], h, rng, plain);
   if (!plain) for (let i = 0; i < 46; i++) { const s = i % 2 ? north : south, p = s.at(0.04 + rng() * 0.92, 0.015 + rng() * 0.05); boulder(b, [p[0], p[1], 0], 0.12 + rng() * 0.22, rng); } // Blöcke am Ufer

@@ -86,7 +86,7 @@ export function buildTharbad(plain = false) {
 export function buildTharbadMoor(plain = false) {
   const b = new Solid(), rng = dice(3018);
   // Das Moor holt die Stadt zurück: dunkler, nasser Boden, der in die Wiese ausläuft
-  const patch = (x, y, r, k = 1) => { const p = rng() * 6, q = rng() * 6; spill(b, [x, y], (a) => r * (0.86 + 0.12 * Math.sin(a * 2 + p) + 0.1 * Math.sin(a * 3 + q)), { high: 0.05 * k, n: plain ? 9 : 22, sink: 0.01 }); };
+  const patch = (x, y, r, k = 1, n = plain ? 9 : 22) => { const p = rng() * 6, q = rng() * 6; spill(b, [x, y], (a) => r * (0.86 + 0.12 * Math.sin(a * 2 + p) + 0.1 * Math.sin(a * 3 + q)), { high: 0.05 * k, n, sink: 0.01 }); };
   for (const [x, y, r] of [[-5.2, -5, 3.1], [-2, -6.2, 2.5], [1.7, -5.7, 2.2], [-6.2, 0.4, 2.3], [-3.7, -2.9, 2.0], [5.2, 2.6, 2.9], [2.6, 6.2, 2.4], [6.2, 0.1, 2.0], [-0.3, 6.6, 1.7], [5.6, 5.4, 2.1]]) patch(x, y, r, 0.8);
   // Pflaster der Gassen, lückig: Moos und Wasser haben die meisten Platten geschluckt
   const lane = frameAt([0, 0], TURN);
@@ -95,9 +95,9 @@ export function buildTharbadMoor(plain = false) {
     const q = frameAt([x, y, 0.062 + rng() * 0.012], TURN + (rng() - 0.5) * 0.3), u = 0.12 + rng() * 0.1, w = 0.11 + rng() * 0.05; b.quad(q(-u, -w), q(u, -w), q(u, w), q(-u, w), STUFF.ROOF, EDGE.NONE);
   }
   for (const [x, y, px, py, turn] of POOLS) {
-    const rx = px * 0.86, ry = py * 0.86; patch(x, y, rx * 1.9);
+    const rx = px * 0.86, ry = py * 0.86; patch(x, y, rx * 1.9, 1, plain ? 7 : 22);
     const n = plain ? 7 : 16, c = Math.cos(turn), s = Math.sin(turn), wob = Array.from({ length: n }, () => 0.88 + rng() * 0.24), at = (k, i) => { const a = (i / n) * TAU, u = Math.cos(a) * rx * k * wob[i % n], v = Math.sin(a) * ry * k * wob[i % n]; return [x + c * u - s * v, y + s * u + c * v, 0.06]; };
-    for (let i = 0; i < n; i++) { const m = [x, y, 0.06]; wetQuad(b, [at(1, i), at(1, i + 1), at(0.5, i + 1), at(0.5, i)], [0.5, 0.5, 1.5, 1.5]); wetQuad(b, [at(0.5, i), at(0.5, i + 1), m.map((v, k) => v + (at(0.5, i + 1)[k] - v) * 0.02), m], [1.5, 1.5, 2.6, 2.6]); }
+    for (let i = 0; i < n; i++) { const m = [x, y, 0.06]; wetQuad(b, [at(1, i), at(1, i + 1), at(0.5, i + 1), at(0.5, i)], [0.5, 0.5, 1.5, 1.5]); wetQuad(b, [at(0.5, i), at(0.5, i + 1), m.map((v, k) => v + (at(0.5, i + 1)[k] - v) * 0.02), m], [1.5, 1.5, 2.6, 2.6]); b.data.length -= 36; }
     for (let i = 0; i < (plain ? 0 : 8); i++) { const a = rng() * TAU, q = 1.02 + rng() * 0.25, u = Math.cos(a) * rx * q, v = Math.sin(a) * ry * q; reeds(b, [x + c * u - s * v, y + s * u + c * v], 0.42, rng, { n: 6 }); }
   }
   for (const [x, y, r] of [[-3.2, 1.6, 0.6], [-4.9, 3.6, 0.7], [2.6, -3.6, 0.6], [3.0, 1.0, 0.6], [0.2, 3.6, 0.6], [5.4, -0.6, 0.6]]) for (let i = 0; i < (plain ? 0 : 6); i++) reeds(b, [x + (rng() - 0.5) * r * 2, y + (rng() - 0.5) * r], 0.46, rng, { n: 6 });

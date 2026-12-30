@@ -55,9 +55,13 @@ Maße in Daten-Pixeln, `h` in Tausend Höheneinheiten: Ein hoher Gipfel des Nebe
 { kind: "insel", at: [x, y], r: 4.6, h: 13 }      // steiler Fels im Wasser, r = halbe Breite am Fuß. Nur wo das Wasser räumlich ist (water_sites.js)
 { kind: "hoch",   at: [x, y], r: [130, 430], k: 1.45 } // Gegend höher (über 1) oder niedriger
 { kind: "art",    at: [x, y], r: [200, 90], steil: 1.2, dicht: 0.8, rau: 1.3, tal: 0.8 } // Eigenart, fehlende Felder bleiben normal (1)
+{ kind: "fuss",   at: [x, y], r: [74, 54], h: 7, n: 7, frei: [[x, y, r]] } // freistehender Berg: n breite Rücken laufen in das Land aus, gemalt mit dem Boden der Gegend
+{ kind: "grund",  rand: [[x, y], ...], h: 5.6, saum: 1.4 } // ebene Fläche auf fester Höhe, etwa für ein Lager
+{ kind: "fels",   rand: [[x, y], ...], hoch: [[x, y, h], ...], wand: 2.2, rau: 0.45 } // Felsstock nach Umriss: wand = wie breit der Rand ansteigt, hoch = Höhen im Inneren
+{ kind: "rampe",  pts: [[x, y, h], ...], w: 0.42, saum: 0.9 } // Weg am Hang auf seiner Höhe
 ```
 
-`gestalt`: Wie die Berge hier aussehen, `{ kind: "gestalt", at, r, form: "zahn", neig: 0.4 }`. Formen: `horn`, `alp`, `alt`, `zahn`, `tafel`, `eis`, `pult`, `wand`, `huegel`. Jedes Feld aus `STIL` in `berge.py` lässt sich überschreiben. Spätere Einträge liegen über früheren.
+`gestalt`: Wie die Berge hier aussehen, `{ kind: "gestalt", at, r, form: "zahn", neig: 0.4 }`. Formen: `horn`, `alp`, `alt`, `zahn`, `tafel`, `eis`, `pult`, `wand`, `huegel`. Jedes Feld aus `STIL` in `berge.py` lässt sich überschreiben. Spätere Einträge liegen über früheren. `fuss`, `grund`, `fels` und `rampe` kommen ganz zuletzt, nach Wasser und Abtragung: Damit bekommt ein Ort genau den Fels, den er braucht. Von Süden gesehen verdeckt ein Hang der Höhe h alles, was weniger als h nördlich von ihm liegt.
 Im Kern eines Gebirges stehen die Berge dicht, höher und durch Grate verbunden, dort sind Täler nur Schluchten. Nach außen rücken sie auseinander, davor stehen Vorposten. Das folgt aus der Fläche (`kerngebiet`) und muss nirgends eingetragen werden. Danach schneidet Wasser Rinnen und Seitengrate ein (`verwittern`).
 `ruecken`: Berg hinter einem Tor oder einer Höhle, `at` ist der Fuß des Motivs, `h` die Höhe.
 `grat`, `gipfel`, `tal`, `kar` und `hoch` sagen, wo Berge stehen und wie hoch sie werden, nicht mehr ihre genaue Form. Von `art` wirkt nur noch `tal`.
